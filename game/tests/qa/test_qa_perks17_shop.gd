@@ -23,11 +23,12 @@ const PRICES := {
 	&"reroll": [270, 680],
 	&"head_start": [480, 1140],
 }
-const DOCTOR: Array[StringName] = [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit"]
+## «Стабилизатор» and «Сброс» are sold in a run that gives ampoules only (§8яяе.4): test_the_doctor_s_steps.
+const DOCTOR: Array[StringName] = [&"health", &"rest", &"guard", &"threshold", &"profit"]
 const ENGINEER: Array[StringName] = [&"fists", &"aim", &"calibration", &"drive", &"cock", &"long_dash", &"dash_charge"]
 const TEACHER: Array[StringName] = [&"notebook", &"scouting", &"reroll", &"head_start"]
 ## «Доступно: ярус 2»; «Вторая попытка» after the first win over the Trio (meta/second_wind/tier).
-const TIER_2: Array[StringName] = [&"purge", &"threshold", &"profit", &"second_wind", &"dash_charge", &"reroll", &"head_start"]
+const TIER_2: Array[StringName] = [&"threshold", &"profit", &"second_wind", &"dash_charge", &"reroll", &"head_start"]
 ## Tiers 3-4: seen with a lock, not sold in this pass - whose and which tier.
 const LATER := {&"revive_hp": [&"doctor", 3], &"second_module": [&"engineer", 4], &"tier_map": [&"teacher", 3], &"choice_four": [&"teacher", 3]}
 const REST_STEP := 10.0

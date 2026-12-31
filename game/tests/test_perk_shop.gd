@@ -188,7 +188,7 @@ func test_it_fits_the_screen() -> bool:
 	tree.root.size = Vector2i(1600, 900)
 	var screen := _screen()
 	await frames(1)
-	var counts := {PerkShopScreen.ENGINEER: 17, PerkShopScreen.DOCTOR: 10, PerkShopScreen.TEACHER: 7}
+	var counts := {PerkShopScreen.ENGINEER: 17, PerkShopScreen.DOCTOR: 8, PerkShopScreen.TEACHER: 7}
 	for tier: int in [1, 2]:
 		if tier == 2:
 			MetaPerks.open_tier(2)

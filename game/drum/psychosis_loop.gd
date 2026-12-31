@@ -19,7 +19,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## (DrumController.overclock_price).
 	&"psychosis/overclock_shot": 10.0,
 	&"psychosis/overclock_least": 4.0,
-	## A shot of the drum adds this for each flashed taking in it (DrumLive.flash_price).
+	## A shot of the drum adds this for each flashed taking in it (flash_price).
 	&"psychosis/flash_shot": 0.5,
 	## §8яу.8: the breakdown's and the ampoule's rise of the floor never over this.
 	&"psychosis/floor_max": 60.0,
@@ -192,6 +192,16 @@ func tune(key: StringName) -> float:
 
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
+
+
+## What `takings` flashed ones add to a shot's psychosis.
+static func flash_price(takings: int) -> float:
+	return maxf(tuned(&"psychosis/flash_shot"), 0.0) * takings
+
+
+## A run gives ampoules at all: with none the drum's key is deaf, the help and the doctor's shop say nothing of them.
+static func gives_ampoules() -> bool:
+	return roundi(tuned(&"psychosis/ampoules")) > 0
 
 
 ## The node of the loop's psychosis in `tree`; null without one. Below the systems: PsychosisLive's

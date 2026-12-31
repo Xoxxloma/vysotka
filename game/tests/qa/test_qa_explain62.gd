@@ -8,7 +8,7 @@ const HelpView := preload("res://ui/help_view.gd")
 ## §8яч.6: the sections' order, by the words of each title. The 15th, «редкость» in §8яч.6, is the cards' levels
 ## (§8яь.1: the rarity gone, its place the levels); «случайный выстрел» gone with Q's shot (the wheel's drum).
 const SECTIONS: Array[Array] = [
-	["бой"], ["барабан"], ["камор", "осечк"], ["модул"], ["перепрош"], ["психоз"],
+	["бой"], ["барабан"], ["камор", "осечк"], ["модул"], ["прошит"], ["психоз"],
 	["ступен"], ["кобальт"], ["ампул"], ["срыв"], ["фантом"], ["брон", "враг"], ["брон", "геро"], ["улучшен"],
 	["уровн"], ["ослаблен"], ["стил"], ["босс", "элит"], ["трофе"], ["комнат"], ["норм"], ["лом"], ["убежищ"], ["смерт"],
 ]
@@ -67,7 +67,8 @@ func test_how_it_works_in_the_pause_and_the_settings() -> bool:
 		_check_sections(view, "the pause")
 		var first := view.text()
 		var titles := view.find_child("Titles", true, false)
-		var cobalt := titles.get_child(7) as Button if titles != null and titles.get_child_count() > 7 else null
+		var cobalt := titles.get_node_or_null(^"Section_FLOOR") as Button if titles != null else null
+		check(cobalt != null, "control: the section «Кобальт в крови»")
 		check(not first.is_empty(), "§8яч.6 the first section's text on the right")
 		if cobalt != null:
 			await click(cobalt)

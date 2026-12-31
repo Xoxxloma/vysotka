@@ -93,6 +93,9 @@ const DEFS: Dictionary[StringName, Array] = {
 	# Rules §8у.13: made with the Brigade's victory's tier 3.
 	&"choice_four": [POWER, 3, 1, 1, true],
 }
+## The rows that act on the ampoules alone: with a run that gives none they are not in the shop, a step bought stays in
+## the save.
+const OF_AMPOULES: Array[StringName] = [&"stabilizer", &"purge"]
 ## The rows that act only under a condition: the words a row sold says it in, by its string's key.
 const MARKS: Dictionary[StringName, StringName] = {
 	&"booster": &"SHOP_MARK_PSYCHOSIS",
@@ -362,7 +365,12 @@ static func state(id: StringName) -> StringName:
 	return SHORT if MetaStore.scrap() < price_of(id, bought + 1) else BUY
 
 
-## The rows of `who` (DOCTOR, ENGINEER, TEACHER) in the order of the tables:
+## Row `id` has something to give in a run now: the shop shows and sells it.
+static func _offered(id: StringName) -> bool:
+	return not OF_AMPOULES.has(id) or PsychosisLoop.gives_ampoules()
+
+
+## The rows of `who` (DOCTOR, ENGINEER, TEACHER) in the order of the tables, those _offered:
 ## {id, title, line, bought, steps, price, state, tier, kind}. `line` the effect
 ## of the next step (of the last when all are bought), `steps` all there are
 ## (the notebook's 5), `price` the next step's (0 when there is none), `tier`
@@ -371,6 +379,8 @@ static func state(id: StringName) -> StringName:
 static func rows(who: StringName) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for id: StringName in ROWS.get(who, []):
+		if not _offered(id):
+			continue
 		var def: Array = DEFS[id]
 		var bought := MetaStore.steps(id)
 		var now := state(id)
@@ -394,9 +404,9 @@ static func rows(who: StringName) -> Array[Dictionary]:
 
 ## Buys the next step of `id` (rules §8л.5: one at a time, in order): the scrap
 ## paid, the step kept, Events.meta_bought and meta_changed. It acts from the
-## shelter's door on (begin_run). False when it cannot be bought now (state not BUY).
+## shelter's door on (begin_run). False when it cannot be bought now (state not BUY, or not _offered).
 static func buy(id: StringName) -> bool:
-	if not DEFS.has(id) or state(id) != BUY:
+	if not DEFS.has(id) or not _offered(id) or state(id) != BUY:
 		return false
 	var before := MetaStore.scrap()
 	var step := MetaStore.steps(id) + 1

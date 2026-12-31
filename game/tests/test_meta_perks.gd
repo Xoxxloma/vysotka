@@ -5,6 +5,7 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
+const AMPOULES_SOURCE := &"test_meta_perks_ampoules"
 
 
 func pinned() -> Dictionary:
@@ -15,6 +16,7 @@ func pinned() -> Dictionary:
 func cleanup() -> void:
 	super.cleanup()
 	MetaPerks.clear()
+	Tuning.remove_modifiers(AMPOULES_SOURCE)
 	# The knobs' own defaults: default_of() of a key nobody has read yet is 0.
 	Tuning.set_value(&"meta/enabled", MetaPerks.TUNING[&"meta/enabled"])
 	Tuning.set_value(&"meta/health/price_1", float(MetaPerks.PRICES[&"health"][0]))
@@ -52,12 +54,12 @@ func test_buying_a_step_at_a_time() -> bool:
 	check_eq(MetaStore.scrap(), 5, "nothing taken")
 	check_eq(MetaStore.steps(&"health"), 2, "two steps")
 	MetaStore.add_scrap(5000)
-	check_eq(MetaPerks.state(&"purge"), MetaPerks.LOCKED, "«Сброс» (ярус 2) locked at tier 1")
-	check(not MetaPerks.buy(&"purge"), "not sold")
+	check_eq(MetaPerks.state(&"series"), MetaPerks.LOCKED, "«Серия» (ярус 2) locked at tier 1")
+	check(not MetaPerks.buy(&"series"), "not sold")
 	check_eq(MetaPerks.state(&"revive_hp"), MetaPerks.LOCKED, "«Живучесть» (ярус 3) locked")
 	MetaPerks.open_tier(2)
-	check(MetaPerks.buy(&"purge"), "«Сброс» sold at tier 2")
-	check_eq(MetaPerks.state(&"purge"), MetaPerks.DONE, "all bought")
+	check(MetaPerks.buy(&"series"), "«Серия» sold at tier 2")
+	check_eq(MetaPerks.state(&"series"), MetaPerks.DONE, "all bought")
 	check_eq(MetaPerks.state(&"revive_hp"), MetaPerks.LOCKED, "tier 3 still locked at tier 2")
 	check(MetaPerks.buy(&"notebook") and MetaPerks.buy(&"notebook"), "the notebook's two pages")
 	check_eq(MetaPerks.state(&"notebook"), MetaPerks.SOON, "pages 3-5: soon")
@@ -93,14 +95,14 @@ func test_the_rows_of_the_three() -> bool:
 	MetaStore.add_scrap(50)
 	var doctor := MetaPerks.rows(MetaPerks.DOCTOR)
 	var ids: Array = doctor.map(func(row: Dictionary) -> StringName: return row["id"])
-	check_eq(ids, [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind", &"revive_hp"], "§8м.1 the doctor's rows: at once, tier 2, tier 3 (task 80: «Живучесть» last)")
+	check_eq(ids, [&"health", &"rest", &"guard", &"threshold", &"profit", &"feed", &"second_wind", &"revive_hp"], "§8м.1 the doctor's rows: at once, tier 2, tier 3 (task 80: «Живучесть» last), those of the ampoules out")
 	var health: Dictionary = doctor[0]
 	check_eq(health["title"], "Здоровье", "its title")
 	check_eq(health["line"], "+10 к максимуму здоровья", "the next step's line")
 	check_eq([health["bought"], health["steps"], health["price"], health["state"]], [0, 5, 20, MetaPerks.BUY], "0 of 5, 20, buy")
 	check_eq((doctor[1] as Dictionary)["state"], MetaPerks.SHORT, "«Отдых» 60 of 50: short")
-	check_eq([(doctor[4] as Dictionary)["state"], (doctor[4] as Dictionary)["tier"]], [MetaPerks.LOCKED, 2], "«Сброс»: locked, tier 2")
-	check_eq([(doctor[8] as Dictionary)["tier"], (doctor[9] as Dictionary)["tier"]], [2, 3], "task 80.2: «Вторая попытка» tier 2, «Живучесть» tier 3")
+	check_eq([(doctor[3] as Dictionary)["state"], (doctor[3] as Dictionary)["tier"]], [MetaPerks.LOCKED, 2], "«Порог»: locked, tier 2")
+	check_eq([(doctor[6] as Dictionary)["tier"], (doctor[7] as Dictionary)["tier"]], [2, 3], "task 80.2: «Вторая попытка» tier 2, «Живучесть» tier 3")
 	var engineer := MetaPerks.rows(MetaPerks.ENGINEER)
 	check_eq(engineer.map(func(row: Dictionary) -> StringName: return row["id"]), [
 		&"fists", &"aim", &"calibration", &"drive", &"cock",
@@ -111,6 +113,32 @@ func test_the_rows_of_the_three() -> bool:
 	var teacher := MetaPerks.rows(MetaPerks.TEACHER)
 	check_eq([(teacher[0] as Dictionary)["id"], (teacher[0] as Dictionary)["steps"]], [&"notebook", 5], "the notebook: five pages in all")
 	check_eq(Strings.of(Strings.key_of(&"SHOP_TALK", MetaPerks.TEACHER)), "тетрадь", "the teacher's talk: «тетрадь»")
+	return true
+
+
+## The doctor's rows that act on the ampoules alone: with a run that gives none neither shown nor sold, a step bought
+## stays in the save; the run gives them again - shown as bought and sold.
+func test_the_rows_of_the_ampoules_go_and_come_with_them() -> bool:
+	const OF_AMPOULES: Array[StringName] = [&"stabilizer", &"purge"]
+	var shown := func() -> Array[StringName]:
+		var ids: Array[StringName] = []
+		for row: Dictionary in MetaPerks.rows(MetaPerks.DOCTOR):
+			if OF_AMPOULES.has(row["id"]) and (row["bought"] as int) == MetaStore.steps(row["id"] as StringName):
+				ids.append(row["id"])
+		return ids
+	check(not PsychosisLoop.gives_ampoules(), "control: a run of the game gives none")
+	MetaPerks.open_tier(2)
+	MetaStore.add_scrap(5000)
+	MetaStore.buy_step(&"stabilizer", 70)
+	var scrap := MetaStore.scrap()
+	check_eq(shown.call(), [] as Array[StringName], "no row of them, the one bought too")
+	for id in OF_AMPOULES:
+		check(not MetaPerks.buy(id), "«%s» is not sold" % MetaPerks.title(id))
+	check_eq([MetaStore.scrap(), MetaStore.steps(&"stabilizer")], [scrap, 1], "nothing paid, the bought step kept")
+	Tuning.add_modifier(AMPOULES_SOURCE, &"psychosis/ampoules", Tuning.Op.SET, 1.0)
+	check_eq(shown.call(), OF_AMPOULES, "a run that gives one: both rows, the bought step in its row")
+	check(MetaPerks.buy(&"stabilizer") and MetaPerks.buy(&"purge"), "both sold")
+	check_eq([MetaStore.steps(&"stabilizer"), MetaStore.steps(&"purge")], [2, 1], "the steps")
 	return true
 
 

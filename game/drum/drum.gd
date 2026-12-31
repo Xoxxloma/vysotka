@@ -53,19 +53,17 @@ const DEFAULTS: Dictionary[StringName, float] = {
 
 
 ## A place for one of the chamber's own passives (slots()): what stands in it, ModuleDb.NONE nothing, the level the
-## place gives it, how many times it was taken flashed (flash()).
+## place gives it.
 class Slot:
 	extends RefCounted
 	var place: int
 	var module: StringName
 	var level: int
-	var flashed: int
 
-	func _init(p_place: int, p_module: StringName, p_level: int, p_flashed: int) -> void:
+	func _init(p_place: int, p_module: StringName, p_level: int) -> void:
 		place = p_place
 		module = p_module
 		level = p_level
-		flashed = p_flashed
 
 	func is_empty() -> bool:
 		return module == ModuleDb.NONE
@@ -156,7 +154,7 @@ func own_level() -> int:
 func slots() -> Array[Slot]:
 	var out: Array[Slot] = []
 	for place in chamber_count():
-		out.append(Slot.new(place, module_at(place), level_at(place), flashed_of(module_at(place))))
+		out.append(Slot.new(place, module_at(place), level_at(place)))
 	return out
 
 
@@ -257,16 +255,11 @@ func flashed_of(id: StringName) -> int:
 	return _flashed.get(id, 0)
 
 
-## flashed_of() the run's own chamber.
-func own_flashed() -> int:
-	return flashed_of(_own)
-
-
 ## The flashed takings of the whole drum.
 func flashed_total() -> int:
-	var total := own_flashed()
-	for slot in slots():
-		total += slot.flashed
+	var total := 0
+	for id in _flashed:
+		total += _flashed[id]
 	return total
 
 

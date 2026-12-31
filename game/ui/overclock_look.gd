@@ -15,7 +15,6 @@ const COLOR_DEEP := Palette.GLITCH_DEEP
 const NOTE_COLOR := Palette.GLITCH_PALE
 const NOTE_SHOT_KEY := &"OVERCLOCK_TAG_SHOT"
 const FLASH_SHOT_KEY := &"FLASH_TAG_SHOT"
-const FLASH_KNOB := &"psychosis/flash_shot"
 ## The toothed ring as a white picture (its shape for the world's static:
 ## STATIC.picture_material), the dial's edge drawn big: the mark over the hero
 ## (ChamberMark); the share of its side the chamber inside it takes.
@@ -130,7 +129,7 @@ static func note(price: float) -> String:
 
 ## What `takings` flashed ones of an augment add to a shot's psychosis.
 static func flash_price(takings: int) -> float:
-	return PsychosisLoop.tuned(FLASH_KNOB) * takings
+	return PsychosisLoop.flash_price(takings)
 
 
 ## The line of what flashed cards add to every shot's psychosis, `price` - one card's or the whole drum's.

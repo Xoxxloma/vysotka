@@ -6,8 +6,9 @@ const PERKS_PATH := "res://run/meta_perks.gd"
 const ARMOR := "§8м-armor"
 var META_PATH: String = qa_meta_path("meta18")
 
-## §8м.1: the rows by when they are sold, within that the task's tables.
-const DOCTOR_ROWS: Array[StringName] = [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind", &"revive_hp"]
+## §8м.1: the rows by when they are sold, within that the task's tables; «Стабилизатор» and «Сброс» (§8яа.7) not among
+## them while a run gives no ampoule (§8яяе.4).
+const DOCTOR_ROWS: Array[StringName] = [&"health", &"rest", &"guard", &"threshold", &"profit", &"feed", &"second_wind", &"revive_hp"]
 ## §8яу.21: the psych's three - «Усилитель» (booster), «Тактовая частота» (clock) at once, «Развёртка» (unfold)
 ## at tier 2 - and «Модуль «Белый шум»» at once, in the catalog's order; §8яу.28: the teacher's «Допуск» (blat), tier 2.
 const ENGINEER_ROWS: Array[StringName] = [

@@ -434,9 +434,9 @@ static func overclock_price() -> float:
 	return clampf(whole * _cards_share(), minf(PsychosisLoop.tuned(&"psychosis/overclock_least"), whole), whole)
 
 
-## `psychosis/flash_shot` for each flashed taking in the drum; 0 with the drum switched off.
+## PsychosisLoop.flash_price of every flashed taking in the drum; 0 with the drum switched off.
 func flash_price() -> float:
-	return maxf(PsychosisLoop.tuned(&"psychosis/flash_shot"), 0.0) * drum.flashed_total() if _psychosis_on() else 0.0
+	return PsychosisLoop.flash_price(drum.flashed_total()) if _psychosis_on() else 0.0
 
 
 ## Q: the wheel's (_wheel_q). §8в.6: no R.
@@ -557,7 +557,7 @@ func relieve_rest(amount: float) -> float:
 		return 0.0
 	var before := psychosis_total()
 	var taken := psychosis.relieve(amount)
-	# §8яд: seen and heard - the bar drains, a sigh, the caption.
+	# §8яд: seen and heard - the bar drains, a sigh; the room's caption says it (rooms.gd).
 	if taken > 0.001:
 		Events.psychosis_drained.emit(before, psychosis_total())
 	_refresh_psychosis()
@@ -671,9 +671,9 @@ func ampoules_left() -> int:
 	return maxi(roundi(PsychosisLoop.tuned(&"psychosis/ampoules")) - _ampoules_used, 0)
 
 
-## The run gives ampoules at all (`psychosis/ampoules`): with none the key is deaf and the screen says nothing of them.
+## The run gives ampoules at all (PsychosisLoop.gives_ampoules): with none the key is deaf and the screen says nothing of them.
 func has_ampoules() -> bool:
-	return floor_on() and roundi(PsychosisLoop.tuned(&"psychosis/ampoules")) > 0
+	return floor_on() and PsychosisLoop.gives_ampoules()
 
 
 ## §8яа.3: an ampoule may be pricked now - one left, psychosis over the floor

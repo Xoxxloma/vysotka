@@ -63,7 +63,7 @@ func pick(index: int) -> void:
 
 ## Section `id` is listed: the ampoule's only while the run gives ampoules.
 static func _listed(id: StringName) -> bool:
-	return id != &"AMPOULE" or roundi(PsychosisLoop.tuned(&"psychosis/ampoules")) > 0
+	return id != &"AMPOULE" or PsychosisLoop.gives_ampoules()
 
 
 ## The section shown now (its index in SECTIONS).

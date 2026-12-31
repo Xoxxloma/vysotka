@@ -59,7 +59,7 @@ func _take(id: StringName) -> void:
 
 ## How many flashed takings the chamber and each of `ids` have.
 func _flashed(ids: Array[StringName]) -> Array:
-	return [_drum().own_flashed()] + ids.map(_drum().flashed_of)
+	return [_drum().flashed_of(_drum().own_chamber())] + ids.map(_drum().flashed_of)
 
 
 ## The note card `id` of a choice of the run has now.

@@ -60,13 +60,13 @@ static func _strs(ids: Array) -> Array[String]:
 	return out
 
 
-## 1: the doctor's 10 rows, the engineer's 17, the teacher's 6 - by when they are sold (at
+## 1: the doctor's 8 rows, the engineer's 17, the teacher's 6 - by when they are sold (at
 ## once, tier 2, tiers 3-4), within that the task's tables; each of the seven at its own,
 ## its title, kind, steps and prices; the knobs the rules name.
 func test_the_rows_by_when_they_are_sold() -> bool:
 	_fresh()
 	MetaPerks.register()
-	check_eq(_ids(&"doctor"), _strs(DOCTOR_ROWS), "§8м.1 the doctor's 10 rows: at once, then tier 2 with «Подпитка» last of them, then tier 3")
+	check_eq(_ids(&"doctor"), _strs(DOCTOR_ROWS), "§8м.1 the doctor's 8 rows: at once, then tier 2 with «Подпитка» last of them, then tier 3")
 	check_eq(_ids(&"engineer"), _strs(ENGINEER_ROWS), "§8м.1 x §8л.15 x §8яу.21 the engineer's 17 rows by the catalog: at once (each style's damage after «Кулаки», «Длинный рывок», «Броня», «Сервопривод», «Пневмоудар», the psych's two), tier 2 («Прицельная планка» before «Шлейф», «Развёртка»), tiers 3-4")
 	check_eq(_ids(&"teacher"), _strs(TEACHER_ROWS), "§8м.1 x §8яу.28 the teacher's 7: «Допуск» at tier 2")
 	# By when they are sold: at tier 1 no row opens before the one above it.
