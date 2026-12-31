@@ -41,11 +41,12 @@ func take(choice: StringName, deal: EventDeal) -> void:
 	deal.armor = tuned(&"event/guest/armor")
 
 
-## The drum holds what psychosis grows by: an overclocked chamber (its shots, §8яу.4) or «Обратная связь» (§8яу.19).
+## The drum holds what psychosis grows by: an overclocked chamber (its shots, §8яу.4), a flashed taking or «Обратная
+## связь» (§8яу.19).
 func _psychosis_grows() -> bool:
 	if port.drum == null or not port.drum.floor_on():
 		return false
-	return port.drum.drum.has_overclocked() or port.drum.drum.module_ids().has(Augments.WHISPER)
+	return port.drum.drum.has_overclocked() or port.drum.drum.flashed_total() > 0 or port.drum.drum.module_ids().has(Augments.WHISPER)
 
 
 func term_over(goes_on: bool) -> void:

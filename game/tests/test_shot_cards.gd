@@ -237,24 +237,17 @@ func test_the_spark_of_a_shot_s_crit_once_a_shot() -> bool:
 	return true
 
 
-## The psych's cards but «Перепрошивка», its crossings and «Шесть палочек» live by an overclocked shot or its psychosis;
-## «Рассинхрон» is given without one, its boss falls first.
-func test_what_lives_by_the_overclock_waits_for_it() -> bool:
+## The psych's cards, its crossings and its trophies wait for no overclocked chamber: they come from the first tier.
+func test_what_lives_by_psychosis_waits_for_nothing() -> bool:
 	Tuning.add_modifier(SOURCE, &"meta/unlock_stage", Tuning.Op.SET, 4.0)
 	var run := RunState.new()
-	run.level = 3
 	run.chamber = &"wave"
 	run.cards_taken = [&"caliber", &"recoil", &"nobrakes", &"sweep"] as Array[StringName]
-	var waiting: Array[StringName] = [
-		&"on_demand", &"comedown", &"nobrakes", &"n7", &"sweep", &"numb", &"overheat", &"tremor", &"mania", &"straitjacket",
-	]
-	for id in waiting:
-		check(StyleCards.held_back(run).has(id), "§8яяд.3 «%s» waits" % StyleCards.title(id))
-	check(not Styles.open_crossings(run).has(&"overheat"), "a crossing due waits too")
-	run.overclocked = true
-	for id in waiting:
-		check(not StyleCards.held_back(run).has(id), "overclocked: «%s» may come" % StyleCards.title(id))
-	check(Styles.open_crossings(run).has(&"overheat"), "and the crossing that is due")
-	check(ModuleDb.trophies_of_tier(1, false).has(&"desync") and ModuleDb.trophies_of_tier(1, true).has(&"desync"), "«Рассинхрон»")
-	check(not ModuleDb.trophies_of_tier(4, false).has(&"six_batons") and ModuleDb.trophies_of_tier(4, true).has(&"six_batons"), "«Шесть палочек»")
+	var of_psych := Upgrades.pool().filter(func(id: StringName) -> bool: return Styles.style_of(id) == &"psych")
+	check(not of_psych.is_empty(), "control: the style has cards")
+	for id: StringName in of_psych + StyleCards.crossings().filter(func(each: StringName) -> bool: return StyleCards.pair(each).has(&"psych")):
+		check(not StyleCards.held_back(run).has(id), "«%s» may come" % StyleCards.title(id))
+	check(Styles.open_crossings(run).has(&"overheat"), "a crossing due opens")
+	check(ModuleDb.trophies_of_tier(1).has(&"desync"), "«Рассинхрон»")
+	check(ModuleDb.trophies_of_tier(4).has(&"six_batons"), "«Шесть палочек»")
 	return true

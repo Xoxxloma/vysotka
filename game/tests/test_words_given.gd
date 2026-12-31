@@ -70,7 +70,8 @@ func test_the_cards() -> bool:
 		gives.assign(row.get("gives", []) as Array)
 		var takes: Array[StringName] = []
 		takes.assign(row.get("takes", []) as Array)
-		await _gives(id, ModuleDb.NONE, gives, takes, row.get("overclocked_only", false) as bool)
+		# The psych's and its crossings' live by psychosis.
+		await _gives(id, ModuleDb.NONE, gives, takes, Styles.style_of(id) == &"psych" or StyleCards.pair(id).has(&"psych"))
 	return true
 
 

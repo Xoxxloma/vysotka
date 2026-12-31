@@ -14,7 +14,6 @@ const AUGMENT_SCRAP_TEXT := &"OVERLAY_AUGMENT_SCRAP"
 ## §8щ: a boss's trophies - their title, their cards' notes.
 const TROPHY_TITLE := &"OVERLAY_TROPHY_TITLE"
 const TROPHY_NOTE := &"CARD_TROPHY_PASSIVE"
-const WAITS_NOTE := &"CARD_NOTE_OVERCLOCK_WAITS"
 ## §8яяг.3: a new one for a full drum - it goes in place of another.
 const REPLACES_NOTE := &"CARD_NOTE_REPLACES"
 ## Rules §8б.13: the heading of the upgrades' cards.
@@ -31,14 +30,14 @@ const START_COLUMNS := 3
 const GUARD_KEY := "HOUSE_GUARD_CARD_%s"
 
 
-## §8б.13: the choice of upgrades `ids` of `run` (`drum` for «Перепрошивка»'s note, for the words lit by the
+## §8б.13: the choice of upgrades `ids` of `run` (`drum` for the note of what a card does to it, for the words lit by the
 ## build and the numbers they change, null none);
 ## «Перебросить (N)» under them while the run has `rerolls` left (§8л).
 static func upgrades(run: RunState, drum: Drum, ids: Array[StringName], rerolls: int) -> CARD_OFFER:
 	var shown: Array[Dictionary] = []
 	for id: StringName in ids:
 		# Rules §8яс.2: its style and the path to it, «Стрелок 2/3» (upgrade/styles 1).
-		var card := Upgrades.PSYCH_CARDS.noted(Styles.marked(Upgrades.card(run, id), run), drum)
+		var card := Upgrades.PSYCH_CARDS.noted(Styles.marked(Upgrades.card(run, id), run), drum, run.card_level(id))
 		BUILD.mark(card, run, drum)
 		NOW_THEN.put(card, NOW_THEN.taken(id, run, drum))
 		shown.append(card)
@@ -62,9 +61,6 @@ static func augments(run: RunState, drum: Drum, ids: Array[StringName], guard: S
 			trophies = true
 			card["kind"] = CardKind.ELITE
 			card["note"] = Strings.of(TROPHY_NOTE)
-			if ModuleDb.get_def(id).waits_overclock and drum != null and not drum.has_overclocked():
-				card["note"] = Strings.of(WAITS_NOTE)
-				card["note_overclock"] = true
 		elif drum != null and not drum.has_empty() and not exchange and not drum.module_ids().has(id):
 			card["note"] = Strings.of(REPLACES_NOTE)
 			card["level_by_place"] = true

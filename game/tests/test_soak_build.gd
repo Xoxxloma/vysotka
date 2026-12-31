@@ -25,8 +25,9 @@ func cleanup() -> void:
 
 
 ## The run straight onto the stairs before the tier: a build is of a run on its way, how it came there is no matter here.
+## The crossings are open: a player's of many runs.
 func pinned() -> Dictionary:
-	return {&"run/start_tier": float(TIER)}
+	return {&"run/start_tier": float(TIER), Upgrades.LEVELS.STAGE_KEY: 4.0}
 
 
 func _on_the_stairs() -> BUILD:
@@ -40,7 +41,7 @@ func _on_the_stairs() -> BUILD:
 
 func test_a_build_goes_on_whole() -> bool:
 	var build := await _on_the_stairs()
-	var trophies := ModuleDb.trophies_of_tier(1, false)
+	var trophies := ModuleDb.trophies_of_tier(1)
 	var on := build.put_on({
 		"chamber": CHAMBER, "passives": ["wave_wide:2", "wave_wall"], "cards": ["karepin:2", "caliber"], "trophies": [trophies[0]]})
 	check(on and build.refused.is_empty(), "the whole sheet is on: %s" % [build.refused])
@@ -56,21 +57,21 @@ func test_a_build_goes_on_whole() -> bool:
 
 func test_what_the_rules_hold_back_is_refused() -> bool:
 	var build := await _on_the_stairs()
-	var ahead := ModuleDb.trophies_of_tier(TIER, false)[0]
+	var ahead := ModuleDb.trophies_of_tier(TIER)[0]
 	var on := build.put_on({
-		"chamber": CHAMBER, "passives": ["wave_wall", "wave_pull", "rail_fan"], "cards": ["sweep"], "trophies": [ahead]})
+		"chamber": CHAMBER, "passives": ["wave_wall", "wave_pull", "rail_fan"], "cards": ["haze"], "trophies": [ahead]})
 	check(not on, "a sheet with things that may not be is not on")
-	for id: StringName in [&"wave_pull", &"rail_fan", &"sweep", ahead]:
+	for id: StringName in [&"wave_pull", &"rail_fan", &"haze", ahead]:
 		check(Array(build.refused).any(func(line: String) -> bool: return line.contains(id)), "%s is refused by name" % id)
 	var held := _scene.drum.drum.module_ids()
 	check(held.has(&"wave_wall") and not held.has(&"wave_pull") and not held.has(&"rail_fan"), "nothing refused is in the drum")
-	check_eq(_scene.director.run.card_level(&"sweep"), 0, "nor among the cards")
+	check_eq(_scene.director.run.card_level(&"haze"), 0, "nor among the cards")
 	return true
 
 
 func test_a_card_waits_for_the_one_it_needs() -> bool:
 	var build := await _on_the_stairs()
-	var on := build.put_on({"chamber": CHAMBER, "cards": ["sweep", "overload"]})
-	check(on, "the overclock first, then what lives by it: %s" % [build.refused])
-	check(_scene.drum.drum.is_overclocked(CHAMBER), "its chamber overclocked")
+	var on := build.put_on({"chamber": CHAMBER, "cards": ["overheat", "caliber", "recoil", "nobrakes", "sweep"]})
+	check(on, "the pair's cards first, then their crossing: %s" % [build.refused])
+	check_eq(_scene.director.run.card_level(&"overheat"), 1, "the crossing is held")
 	return true

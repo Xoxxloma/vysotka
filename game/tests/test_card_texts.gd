@@ -106,7 +106,7 @@ func test_every_rise_says_what_it_brings() -> bool:
 	var drum := Drum.new()
 	drum.setup_augments(&"wave")
 	for id in _on_offer():
-		for level: int in [2, 3] if Upgrades.LEVELS.has_levels(id) and id != Upgrades.PSYCH_CARDS.OVERLOAD else []:
+		for level: int in [2, 3] if Upgrades.LEVELS.has_levels(id) else []:
 			var run := RunState.new()
 			run.upgrades[id] = level - 1
 			Upgrades.apply(run.upgrades)

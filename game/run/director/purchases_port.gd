@@ -27,7 +27,7 @@ var on_offered_upgrades: Callable
 var on_offer_upgrades: Callable
 var on_roll_levels: Callable
 var on_open_upgrade_choice: Callable
-var on_caption_overclocked: Callable
+var on_caption_drum: Callable
 
 
 ## The room of the run (rebuilt in place room by room).
@@ -119,6 +119,6 @@ func open_upgrade_choice(ids: Array[StringName]) -> void:
 	on_open_upgrade_choice.call(ids)
 
 
-## «ПЕРЕПРОШИТ» after a card's caption (`chamber` -1: none overclocked).
-func caption_overclocked(chamber: int) -> void:
-	on_caption_overclocked.call(chamber)
+## What card `id` did to the drum's `chamber` (-1: nothing) after the card's caption.
+func caption_drum(id: StringName, chamber: int) -> void:
+	on_caption_drum.call(id, chamber)

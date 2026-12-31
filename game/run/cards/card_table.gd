@@ -13,8 +13,6 @@ extends RefCounted
 #   nothing at that level); a crossing's "pair" [style, style]; a rung's "rung" true;
 #   "no_flight": true - no choice brings it to a run whose chamber flies the hero (ModuleDef.flight);
 #   "shelved": true - no choice brings it (rules §8яяд.2); its row and its deed stay, the key gone it is back.
-#   "overclocked_only": true - it lives by psychosis over the floor, a breakdown or an overclocked shot: it comes only in a run whose chamber is
-#     overclocked (rules §8яяд.3).
 #   "says": the hero's numbers it changes (run/hero_numbers.gd), the ones that matter most first: its card says each
 #     «now → then» (run/now_then.gd); a card of new behaviour, of no number the hero had, has no key;
 #     nor has one whose line gives the hero's own number whole (its «вместо 2,2 м»).
@@ -115,6 +113,7 @@ func on_take(_run: RunState, _id: StringName) -> void:
 	pass
 
 
-## What card `id` does to `drum` as it is taken: the chamber it overclocked, -1 none.
+## What card `id`, new to the run, does to `drum` as it is taken (a level up does nothing): the place it overclocked or
+## flashed, -1 none.
 func on_drum(_id: StringName, _drum: Drum) -> int:
 	return -1

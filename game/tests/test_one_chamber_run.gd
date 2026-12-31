@@ -3,7 +3,6 @@ extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
 const RUN_SEED := 1250
-const DRAWS := 200
 const SOURCE := &"test_one_chamber_run"
 
 var _scene: Node
@@ -28,26 +27,17 @@ func _run(run_seed: int = RUN_SEED) -> RunDirector:
 	return _scene.get(&"director") as RunDirector
 
 
-func _reflashes(run: RunState) -> int:
-	var out := 0
-	for seed_value in DRAWS:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = seed_value
-		out += 1 if Styles.draw_upgrades(run, rng).has(&"overload") else 0
-	return out
-
-
 ## Overclocked once, by whoever: nothing is left for «Перепрошивка».
 func test_no_reflash_of_an_overclocked_chamber() -> bool:
 	var director := await _run()
 	var drum := director.ctx.drum as DrumController
 	var chamber := drum.drum.own_chamber()
-	check_eq(_reflashes(director.run), 0, "§8яяд.5 tier 1: the card does not come yet")
+	check(Styles.held_back(director.run).has(&"overload"), "§8яяд.5 tier 1: the card is held back yet")
 	director.run.level = 2
-	check(_reflashes(director.run) > 0, "control: tier 2, a plain chamber - the card comes")
+	check(not Styles.held_back(director.run).has(&"overload"), "control: tier 2, a plain chamber - it is not")
 	check(drum.drum.overclock(chamber), "control: overclocked")
 	Events.drum_changed.emit()
-	check_eq(_reflashes(director.run), 0, "§8яяг.12 nothing left to overclock: the card does not come")
+	check(Styles.held_back(director.run).has(&"overload"), "§8яяг.12 nothing left to overclock: held back")
 	return true
 
 

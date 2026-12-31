@@ -134,7 +134,6 @@ func test_a_crossing_at_two_and_two() -> bool:
 func test_step_one_as_before() -> bool:
 	_step(1)
 	var run := _run([&"karepin", &"reflex", &"damper", &"synapse"] as Array[StringName])
-	run.overclocked = true  # The psych's cards wait for it at any step (rules §8яяд.3).
 	Tuning.add_modifier(SOURCE, Styles.SHARE, Tuning.Op.SET, 1.0)
 	for seed_value in 30:
 		var rng := _rng(seed_value)

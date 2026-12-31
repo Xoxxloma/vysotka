@@ -4,7 +4,7 @@ extends TestCase
 
 const SEEDS := 60
 ## The catalogue's names of the ones off the draw (their ids).
-const SHELVED: Array[StringName] = [&"scavenger", &"cover", &"haze", &"breach", &"payback", &"tumbler", &"berserk", &"double_count"]
+const SHELVED: Array[StringName] = [&"scavenger", &"cover", &"haze", &"breach", &"payback", &"tumbler", &"berserk", &"double_count", &"overload"]
 const TIERS := 4
 const RUNS := 200
 const CHOICES := 5
@@ -44,7 +44,6 @@ func test_the_cards_off_the_draw_never_come() -> bool:
 func test_every_style_has_cards_on_every_tier() -> bool:
 	for level in range(1, TIERS + 1):
 		var run := _run(level)
-		run.overclocked = true  # The psych's wait for it: test_the_psych_s_road.
 		var held := Styles.held_back(run)
 		var open := Upgrades.pool().filter(func(id: StringName) -> bool: return not held.has(id))
 		for style: StringName in Styles.ORDER:
@@ -60,15 +59,12 @@ func _open_of(run: RunState, style: StringName) -> Array:
 	return Upgrades.pool().filter(func(id: StringName) -> bool: return Styles.style_of(id) == style and not held.has(id))
 
 
-## Rules §8яяд.5: «Перепрошивка» alone opens the psych; taken first, it leads, its rung is due with STEP of the style.
+## The psych's cards wait for nothing: they come from the first tier; one taken first leads, the style's rung is due with
+## STEP of its cards.
 func test_the_psych_s_road() -> bool:
-	check_eq(_open_of(_run(1), &"psych"), [], "tier 1: none")
-	var run := _run(2)
-	check_eq(_open_of(run, &"psych"), [&"overload"], "tier 2: «Перепрошивка» first")
-	run = _run(2, [&"overload"])
-	run.overclocked = true
+	check(_open_of(_run(1), &"psych").size() >= Styles.STEP, "open on tier 1: %s" % [_open_of(_run(1), &"psych")])
+	var run := _run(2, [&"nobrakes"])
 	check_eq(Styles.leading(run), &"psych", "taken first, it leads")
-	check(_open_of(run, &"psych").size() >= Styles.STEP, "the rest of the style is open: %s" % [_open_of(run, &"psych")])
 	run.bosses_won = 1
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 129500
@@ -108,8 +104,7 @@ func test_a_thousand_choices_of_tier_1_are_whole() -> bool:
 					twice += ids.size() - seen.size()
 					if ids.is_empty():
 						continue
-					var id: StringName = &"overload" if ids.has(&"overload") else ids[rng.randi_range(0, ids.size() - 1)]
-					run.overclocked = run.overclocked or id == &"overload"
+					var id := ids[rng.randi_range(0, ids.size() - 1)]
 					run.upgrades[id] = run.card_level(id) + 1
 					Styles.take(run, id)
 			check_eq(short, 0, "stage %d, style «%s»: choices short of a card" % [stage, only])
@@ -118,7 +113,7 @@ func test_a_thousand_choices_of_tier_1_are_whole() -> bool:
 
 
 func test_the_brigade_gives_no_smoke_break() -> bool:
-	check(not ModuleDb.trophies_of_tier(2, true).has(&"smoke_break"), "§8яяд.2 «Перекур» is not given")
-	check_eq(ModuleDb.trophies_of_tier(2, true).size(), 3, "the other three are")
+	check(not ModuleDb.trophies_of_tier(2).has(&"smoke_break"), "§8яяд.2 «Перекур» is not given")
+	check_eq(ModuleDb.trophies_of_tier(2).size(), 3, "the other three are")
 	check(ModuleDb.trophy_ids(&"brigade").has(&"smoke_break"), "its row stays")
 	return true

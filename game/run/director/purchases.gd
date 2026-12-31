@@ -162,16 +162,17 @@ func _all_perks() -> Array[StringName]:
 
 
 ## Gives the run upgrade `id` with no choice («Фора»; the tests): on the knobs,
-## the serum's heal as a choice gives it; «Перепрошивка» its overclock (§8яу.18).
+## the serum's heal as a choice gives it; what a new card does to the drum (§8яу.18).
 ## A level up of a held one (new at 1), never past its cap.
 func grant_upgrade(id: StringName) -> void:
 	if port.live.run == null:
 		return
-	port.live.run.upgrades[id] = Upgrades.LEVELS.offer_level(id, int(port.live.run.upgrades.get(id, 0)))
+	var held := port.live.run.card_level(id)
+	port.live.run.upgrades[id] = Upgrades.LEVELS.offer_level(id, held)
 	Upgrades.apply(port.live.run.upgrades)
 	# §8яд: the serum's gain is to player/max_hp alone (the hero heals by the gain).
-	if is_instance_valid(port.drum()):
-		port.caption_overclocked(StyleCards.on_drum(id, port.drum().drum))
+	if held == 0 and is_instance_valid(port.drum()):
+		port.caption_drum(id, StyleCards.on_drum(id, port.drum().drum))
 	if port.teacher() != null:
 		port.teacher().on_upgrade_taken(id)
 

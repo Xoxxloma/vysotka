@@ -34,7 +34,7 @@ func put_on(sheet: Dictionary) -> bool:
 		for word: Variant in sheet.get(key, []):
 			for level in maxi(int(str(word).get_slice(LEVEL_MARK, 1)), 1) if str(word).contains(LEVEL_MARK) else 1:
 				left.append([key, StringName(str(word).get_slice(LEVEL_MARK, 0))])
-	# One may wait for another: a crossing for its pair's cards, a psych card for the overclock.
+	# One may wait for another: a crossing for its pair's cards.
 	var went := true
 	while went and not left.is_empty():
 		went = false
@@ -71,7 +71,7 @@ func draw(chamber: StringName, rng: RandomNumberGenerator, augments: int, cards:
 				_take("cards", ids[rng.randi_range(0, ids.size() - 1)])
 		if tier < top:
 			run.bosses_won = maxi(run.bosses_won, tier)
-			var won := ModuleDb.trophies_of_tier(tier, run.overclocked).filter(_drum.drum.can_take_trophy)
+			var won := ModuleDb.trophies_of_tier(tier).filter(_drum.drum.can_take_trophy)
 			if not won.is_empty():
 				_take("trophies", won[rng.randi_range(0, won.size() - 1)] as StringName)
 			_grant_rung()
@@ -128,9 +128,9 @@ func _why_not(key: String, id: StringName) -> String:
 		"passives":
 			return _why_no_passive(id)
 	for tier in range(1, _director.run.level):
-		if ModuleDb.trophies_of_tier(tier, _director.run.overclocked).has(id):
+		if ModuleDb.trophies_of_tier(tier).has(id):
 			return "" if _drum.drum.can_take_trophy(id) else "its boss's slot is taken"
-	return "of no boss behind him, off the choices or for an overclocked chamber alone"
+	return "of no boss behind him or off the choices"
 
 
 func _why_no_card(id: StringName) -> String:
@@ -140,7 +140,7 @@ func _why_no_card(id: StringName) -> String:
 	if StyleCards.crossings().has(id):
 		return "its crossing is not open"
 	if Styles.held_back(run).has(id):
-		return "held back in this run (its chamber, no overclock, a level the tier does not give)"
+		return "held back in this run (its chamber, a level the tier does not give)"
 	return "" if Upgrades.candidates(run.upgrades).has(id) else "not in the choices (off them, or at its top level)"
 
 

@@ -172,17 +172,12 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 		table.apply(taken, add)
 
 
-## The cards held back from a choice of `run`: the ones that do not go with its chamber (a row's "no_flight",
-## "overclocked_only"), the ones their tables hold back (CardTable.held_back).
+## The cards held back from a choice of `run`: the ones that do not go with its chamber (a row's "no_flight"), the ones
+## their tables hold back (CardTable.held_back).
 static func held_back(run: RunState) -> Array[StringName]:
 	var chamber := ModuleDb.get_def(run.chamber)
-	var shut: Array[String] = []
-	if chamber != null and chamber.flight:
-		shut.append("no_flight")
-	if not run.overclocked:
-		shut.append("overclocked_only")
-	var out := _built().ids.filter(func(id: StringName) -> bool:
-		return shut.any(func(key: String) -> bool: return row(id).get(key, false)))
+	var flies := chamber != null and chamber.flight
+	var out := _built().ids.filter(func(id: StringName) -> bool: return flies and row(id).get("no_flight", false))
 	for table: CardTable in _built().tables:
 		out.append_array(table.held_back(run))
 	return out
@@ -201,7 +196,8 @@ static func on_take(run: RunState, id: StringName) -> void:
 		_built().table_of[id].on_take(run, id)
 
 
-## Card `id` taken, `drum` the hero's (null none): its table's on_drum. The chamber overclocked, -1 none.
+## Card `id`, new to the run, taken, `drum` the hero's (null none): its table's on_drum. The place it overclocked or
+## flashed, -1 none.
 static func on_drum(id: StringName, drum: Drum) -> int:
 	return _built().table_of[id].on_drum(id, drum) if has(id) and drum != null else -1
 

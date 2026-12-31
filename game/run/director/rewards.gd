@@ -49,6 +49,7 @@ const CAPTION_TROPHY := &"RUN_CAPTION_TROPHY"
 const CAPTION_AUGMENT_LEVEL := &"RUN_CAPTION_AUGMENT_LEVEL"
 const LEVELS := preload("res://drum/module_levels.gd")
 const CAPTION_OVERCLOCKED := &"RUN_CAPTION_OVERCLOCKED"
+const CAPTION_FLASHED := &"RUN_CAPTION_FLASHED"
 
 var port: RewardsPort
 ## The things laid on the room's floor by other parts (an easter's scrap and wish).
@@ -109,13 +110,13 @@ func _grant_rung(rung: StringName) -> void:
 	style_rung.emit(StyleCards.style_of(rung), rung)
 
 
-## A card overclocked the module of `chamber` as it was taken (-1 none) -
-## «ПЕРЕПРОШИТ: «…»» in the static's kind, after the card's own caption (SHOW_SEC on).
-func caption_overclocked(chamber: int) -> void:
+## Card `id` overclocked or flashed the module of `chamber` as it was taken (-1 none) -
+## «ПЕРЕПРОШИТ: «…»», «ПРОШИТ: «…»» in the static's kind, after the card's own caption (SHOW_SEC on).
+func caption_drum(id: StringName, chamber: int) -> void:
 	if chamber < 0 or not is_instance_valid(port.drum()):
 		return
 	var def := ModuleDb.get_def(port.drum().drum.module_at(chamber))
-	var text := Strings.of(CAPTION_OVERCLOCKED) % (def.title if def != null else "")
+	var text := Strings.of(CAPTION_OVERCLOCKED if StyleCards.row(id).get("overclocks", false) else CAPTION_FLASHED) % (def.title if def != null else "")
 	get_tree().create_timer(Events.CAPTION_SEC, false).timeout.connect(func() -> void: Events.caption_requested.emit(text, Drum.OUT_GLITCH))
 
 
@@ -284,6 +285,7 @@ func take_upgrade(id: StringName) -> bool:
 	if port.live.state != RewardsPort.LIVE.State.CHOOSE or not _upgrade_offer.has(id):
 		return false
 	var offered := _upgrade_offer.duplicate()
+	var fresh := not port.live.run.has_card(id)
 	# The card at the level the choice brought it (new at 1, a held one up).
 	port.live.run.upgrades[id] = maxi(int(port.live.run.upgrades.get(id, 0)), Upgrades.offered_level(port.live.run, id))
 	Upgrades.offer_levels(port.live.run, {})
@@ -291,7 +293,7 @@ func take_upgrade(id: StringName) -> bool:
 	# On player/max_hp: the hero follows it and heals by the gain (the serum's +25).
 	Upgrades.apply(port.live.run.upgrades)
 	# §8яд: the serum's gain is to player/max_hp alone.
-	var overclocked := StyleCards.on_drum(id, port.drum().drum) if is_instance_valid(port.drum()) else -1
+	var changed := StyleCards.on_drum(id, port.drum().drum) if fresh and is_instance_valid(port.drum()) else -1
 	if port.teacher() != null:
 		port.teacher().on_upgrade_taken(id)
 	_upgrade_offer.clear()
@@ -300,7 +302,7 @@ func take_upgrade(id: StringName) -> bool:
 		_choosing.queue_free()
 	_choosing = null
 	Events.caption_requested.emit(Strings.of(CAPTION_UPGRADE) % Upgrades.title_of(id), Events.CAPTION_INFO)
-	caption_overclocked(overclocked)
+	caption_drum(id, changed)
 	upgrade_taken.emit(id, offered)
 	get_tree().paused = false
 	port.to_state(RewardsPort.LIVE.State.CLEARED)
@@ -592,7 +594,7 @@ func on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 	if pickup.trophy:
 		# Rules §8щ.1: a boss's trophy - its three, no tier's augmentation spent;
 		# §8яф.3: none while its boss's slot of the drum is taken (one trophy a boss).
-		ids = ModuleDb.trophies_of_tier(port.live.run.level, port.live.run.overclocked).filter(port.drum().drum.can_take_trophy)
+		ids = ModuleDb.trophies_of_tier(port.live.run.level).filter(port.drum().drum.can_take_trophy)
 	else:
 		ids = AugmentDraw.offer(port.drum().drum, port.live.run.rng(RunState.STREAM_AUGMENT + next_augment_draw()))
 		if not pickup.apart:

@@ -221,6 +221,17 @@ func test_the_guest_lends_his_armour() -> bool:
 	return true
 
 
+## A flashed taking alone in the drum: its shots add psychosis, so he has his offer to put it off.
+func test_the_guest_counts_the_flashed() -> bool:
+	await _meet(&"guest", 118405)
+	check_eq(_director.services.events.event_rows().size(), 1, "control: a clean drum - the armour alone")
+	check(_drum().drum.flash(_drum().drum.own_chamber()), "control: flashed")
+	Events.drum_changed.emit()
+	var rows := _director.services.events.event_rows()
+	check(rows.any(func(row: Dictionary) -> bool: return row["id"] == &"opt_1"), "the first row: %s" % [rows])
+	return true
+
+
 ## An overclocked module into the drum: psychosis has what to grow by.
 func _overclock_one() -> void:
 	var id: StringName = ModuleDb.augment_actives().filter(func(each: StringName) -> bool: return not _drum().drum.module_ids().has(each))[0]

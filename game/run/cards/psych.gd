@@ -1,20 +1,20 @@
 ## The fourth style's cards (`psych`, «Любитель хрома»: the first step's «Без тормозов», «Препарат Н-7», step 2's) and
-## its rung (rules §8яу.17-18); a CardTable. Their strength is the psychosis over the floor, which
-## overclocked shots bring: all but «Перепрошивка» wait for one ("overclocked_only"). The cards lay knobs PsychEffects reads;
-## «Перепрошивка» acts as taken.
+## its rung (rules §8яу.17-18); a CardTable. Their strength is the psychosis over the floor; the shots bring it, so each
+## card new to the run flashes one clean place of the drum as it is taken. The cards lay knobs PsychEffects reads;
+## «Перепрошивка» flashes nothing, it overclocks.
 extends CardTable
 
 const PSYCH := &"psych"
 const OVERLOAD := &"overload"
 const ROWS: Array[Dictionary] = [
-	{"id": &"n7", "says": [&"psychosis_weakened"], "takes": [BuildWords.WEAK], "style": PSYCH, "catalog": 14, "overclocked_only": true},
-	{"id": &"nobrakes", "says": [&"psychosis_fist"], "style": PSYCH, "catalog": 15, "verb": true, "overclocked_only": true},
-	{"id": &"overload", "says": [&"chamber_damage"], "overclocks": true, "style": PSYCH, "verb": true},
-	{"id": &"sweep", "says": [&"psychosis_reach"], "gives": [BuildWords.WALL], "style": PSYCH, "overclocked_only": true},
-	{"id": &"comedown", "says": [&"breakdown_fist", &"breakdown_taken"], "style": PSYCH, "overclocked_only": true},
+	{"id": &"n7", "says": [&"psychosis_weakened"], "takes": [BuildWords.WEAK], "style": PSYCH, "catalog": 14},
+	{"id": &"nobrakes", "says": [&"psychosis_fist"], "style": PSYCH, "catalog": 15, "verb": true},
+	{"id": &"overload", "says": [&"chamber_damage"], "overclocks": true, "style": PSYCH, "verb": true, "shelved": true},
+	{"id": &"sweep", "says": [&"psychosis_reach"], "gives": [BuildWords.WALL], "style": PSYCH},
+	{"id": &"comedown", "says": [&"breakdown_fist", &"breakdown_taken"], "style": PSYCH},
 	{"id": &"haze", "style": PSYCH, "shelved": true},
-	{"id": &"numb", "says": [&"psychosis_taken"], "style": PSYCH, "overclocked_only": true},
-	{"id": &"on_demand", "style": PSYCH, "overclocked_only": true},
+	{"id": &"numb", "says": [&"psychosis_taken"], "style": PSYCH},
+	{"id": &"on_demand", "style": PSYCH},
 	{"id": &"resonance", "says": [&"psychosis_fist", &"psychosis_taken", &"psychosis_weakened", &"psychosis_reach"], "style": PSYCH, "rung": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1»: the rules' number ÷ 1.5 by
@@ -162,15 +162,34 @@ func apply(taken: Dictionary, add: Callable) -> void:
 	Upgrades.lay_leveled(LEVELED, taken, add)
 
 
-## «Перепрошивка» overclocks the drum's chamber as it is taken, no other card and no lot does (rules §8яяд.5).
+## «Перепрошивка» overclocks the drum's chamber as it is taken, no other card and no lot does (rules §8яяд.5); any other
+## card of the style flashes a clean place.
 func on_drum(id: StringName, drum: Drum) -> int:
-	return overload(drum) if id == OVERLOAD else -1
+	return overload(drum) if id == OVERLOAD else _flash(drum)
 
 
-## «Перепрошивка» comes from tier 2, once: a chamber overclocked already has no use for it (rules §8яяд.5). It opens the
-## style's other cards, so a run of this one style (§8яс.17) has it from the first choice.
+## «Перепрошивка» comes from tier 2, once: a chamber overclocked already has no use for it (rules §8яяд.5).
 func held_back(run: RunState) -> Array[StringName]:
-	return [OVERLOAD] if run.overclocked or (Tiers.def(run.level).base and run.style_only != PSYCH) else []
+	return [OVERLOAD] if run.overclocked or Tiers.def(run.level).base else []
+
+
+## The place a card of the style flashes in `drum`, nothing changed yet (-1 none): the first one never taken flashed -
+## the run's own chamber, then its passives in the hammer's order. The card says it before it is taken.
+static func _flash_target(drum: Drum) -> int:
+	for place in drum.places():
+		var id := drum.module_at(place)
+		if id != ModuleDb.NONE and drum.flashed_of(id) == 0:
+			return place
+	return -1
+
+
+## _flash_target() of `drum` flashed. The place, -1 none.
+static func _flash(drum: Drum) -> int:
+	var place := _flash_target(drum)
+	if place < 0 or not drum.flash(drum.module_at(place)):
+		return -1
+	Events.drum_changed.emit()
+	return place
 
 
 ## «Перепрошивка» (§8яу.18, role 3): overload_target() of `drum` overclocked. The chamber, -1 none.
@@ -198,16 +217,29 @@ static func overload_target(drum: Drum) -> int:
 	return -1
 
 
-## `card` (CardChoiceScreen's) with «Перепрошивка»'s note: the chamber of `drum` it overclocks as it is taken
-## (CARD_NOTE_OVERCLOCK), with none to overclock CARD_NOTE_OVERCLOCK_NONE. "note_overclock" true; another card as it was.
-static func noted(card: Dictionary, drum: Drum) -> Dictionary:
-	if drum == null or StringName(card.get("id", &"")) != OVERLOAD:
+## `card` (CardChoiceScreen's) of the style, held at `held` (0 - new), with the note of what it does to `drum` as it is
+## taken, "note_overclock" true; a level up, a card with nothing to flash and one of another style as it was.
+static func noted(card: Dictionary, drum: Drum, held: int) -> Dictionary:
+	var id := StringName(card.get("id", &""))
+	if drum == null or held > 0 or not ROWS.any(func(row: Dictionary) -> bool: return row["id"] == id):
 		return card
-	var chamber := overload_target(drum)
+	var note := _overload_note(drum) if id == OVERLOAD else _flash_note(drum)
+	if note.is_empty():
+		return card
 	var out := card.duplicate()
-	out["note"] = Strings.of(&"CARD_NOTE_OVERCLOCK") % _title(drum.module_at(chamber)) if chamber >= 0 else Strings.of(&"CARD_NOTE_OVERCLOCK_NONE")
+	out["note"] = note
 	out["note_overclock"] = true
 	return out
+
+
+static func _overload_note(drum: Drum) -> String:
+	var chamber := overload_target(drum)
+	return Strings.of(&"CARD_NOTE_OVERCLOCK") % _title(drum.module_at(chamber)) if chamber >= 0 else Strings.of(&"CARD_NOTE_OVERCLOCK_NONE")
+
+
+static func _flash_note(drum: Drum) -> String:
+	var place := _flash_target(drum)
+	return Strings.of(&"CARD_NOTE_FLASH") % _title(drum.module_at(place)) if place >= 0 else ""
 
 
 ## A module's name on the screen (its id with no def).

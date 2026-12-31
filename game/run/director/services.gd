@@ -261,7 +261,7 @@ func _link_giving() -> void:
 	purchases_port.on_offer_upgrades = rewards.offer_upgrades
 	purchases_port.on_roll_levels = rewards.roll_levels
 	purchases_port.on_open_upgrade_choice = rewards.open_upgrade_choice
-	purchases_port.on_caption_overclocked = rewards.caption_overclocked
+	purchases_port.on_caption_drum = rewards.caption_drum
 	var events_port := events.port
 	events_port.on_open_doors = doors.open_doors
 	events_port.on_told_room = rooms.info

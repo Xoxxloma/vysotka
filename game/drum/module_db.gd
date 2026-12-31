@@ -301,7 +301,7 @@ const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"thermo_loop", "boss": &"trio", "lays": {&"crit/chance": &"trophy/thermo_loop/crit"}, "says": [&"crit_chance"], "gives": [BuildWords.CRIT], "takes": [BuildWords.CRIT]},
 	{"id": &"ram_drive", "boss": &"trio", "gives": [BuildWords.WALL], "takes": [BuildWords.STRIKE]},
 	{"id": &"watch_code", "boss": &"trio"},
-	{"id": &"desync", "boss": &"trio", "waits_overclock": true},
+	{"id": &"desync", "boss": &"trio"},
 	{"id": &"coupling", "boss": &"brigade", "takes": [BuildWords.DASH]},
 	{"id": &"counter_plan", "boss": &"brigade", "takes": [BuildWords.KILL]},
 	{"id": &"smoke_break", "boss": &"brigade", "takes": [BuildWords.HURT], "shelved": true},
@@ -318,7 +318,7 @@ const TROPHY_ROWS: Array[Dictionary] = [
 		"effect": "res://drum/trophies/kettledrums.gd"},
 	{"id": &"mark", "boss": &"conductor", "gives": [BuildWords.CRIT],
 		"effect": "res://drum/trophies/mark.gd"},
-	{"id": &"six_batons", "boss": &"conductor", "overclocked_only": true,
+	{"id": &"six_batons", "boss": &"conductor",
 		"effect": "res://drum/trophies/six_batons.gd"},
 ]
 
@@ -465,15 +465,12 @@ static func trophy_ids(boss: StringName) -> Array[StringName]:
 	return out
 
 
-## The trophies the boss of tier `level` gives (§8щ.1, TierDef.tier_boss; none for a tier without them) to a run with its
-## chamber `overclocked` or not: none shelved, none that would do nothing there.
-static func trophies_of_tier(level: int, overclocked: bool) -> Array[StringName]:
+## The trophies the boss of tier `level` gives (§8щ.1, TierDef.tier_boss; none for a tier without them), none shelved.
+static func trophies_of_tier(level: int) -> Array[StringName]:
 	var boss := TierDef.tier_boss(level)
 	if boss == null:
 		return [] as Array[StringName]
-	return trophy_ids(boss.id).filter(func(id: StringName) -> bool:
-		var def := get_def(id)
-		return not def.shelved and (overclocked or not def.overclocked_only))
+	return trophy_ids(boss.id).filter(func(id: StringName) -> bool: return not get_def(id).shelved)
 
 
 ## Rules §8яф.2-3: the slot of the drum trophy `id` stands in - its boss's tier's less one, tier 1's the first (0);

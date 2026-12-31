@@ -1,4 +1,4 @@
-## Rules §8яяг: a run's drum has one firing chamber - no choice brings a card that gives nothing with one: «Перепрошивка»
+## Rules §8яяг: a run's drum has one firing chamber - a card that gives nothing with one is held back: «Перепрошивка»
 ## once it is overclocked, «Больше хрома» at all.
 extends TestCase
 
@@ -30,11 +30,11 @@ func _taken(ids: Array[StringName]) -> RunState:
 
 
 func test_no_reflash_of_a_chamber_already_reflashed() -> bool:
-	check(_draws(_taken([]), &"overload") > 0, "control: a plain chamber's run draws it")
-	check(_draws(_taken([&"nobrakes"]), &"overload") > 0, "§8яяд.5 with a card of Псих taken too: that one overclocks nothing")
+	check(not Styles.held_back(_taken([])).has(&"overload"), "control: a plain chamber has a use for it")
 	var run := _taken([&"nobrakes"])
+	check(not Styles.held_back(run).has(&"overload"), "§8яяд.5 with a card of the psych taken too: that one overclocks nothing")
 	run.overclocked = true
-	check_eq(_draws(run, &"overload"), 0, "overclocked already: it does not come")
+	check(Styles.held_back(run).has(&"overload"), "overclocked already: held back")
 	return true
 
 
@@ -42,15 +42,14 @@ func test_no_reflash_of_a_chamber_already_reflashed() -> bool:
 func test_no_reflash_on_the_first_tier() -> bool:
 	var run := _taken([])
 	run.level = 1
-	check_eq(_draws(run, &"overload"), 0, "not on tier 1")
+	check(Styles.held_back(run).has(&"overload"), "not on tier 1")
 	run.level = 3
-	check(_draws(run, &"overload") > 0, "on tier 3")
+	check(not Styles.held_back(run).has(&"overload"), "on tier 3")
 	return true
 
 
 func test_no_crossing_of_the_wheel() -> bool:
 	var run := _taken([&"nobrakes", &"n7", &"clip", &"bolt"])
-	run.overclocked = true
 	check(Styles.open_crossings(run).has(&"overheat"), "control: the pair's other crossing opens")
 	check_eq(_draws(run, &"double_count"), 0, "«Больше хрома» never")
 	return true

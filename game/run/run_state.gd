@@ -62,8 +62,7 @@ var armor: float = 0.0
 ## perk 1), the fighting rooms of the tier cleared (an upgrade after every second), the
 ## augmentations of the elites taken (their containers opened, «В ЛОМ» too: §8б.7).
 var upgrades: Dictionary[StringName, int] = {}
-## Its chamber is overclocked (the director's, by the drum as it is): a card that overclocks it gives nothing, one that
-## lives by its shots gives something.
+## Its chamber is overclocked (the director's, by the drum as it is): a card that overclocks it gives nothing.
 var overclocked: bool = false
 ## The chamber the run is played with (ModuleDb id; the director's, by the drum as it is), &"" none: some
 ## cards do not go with some (StyleCards.held_back).

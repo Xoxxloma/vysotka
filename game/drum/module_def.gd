@@ -48,7 +48,7 @@ const OPTIONAL: Dictionary[StringName, Array] = {
 		"gives", "takes",
 	],
 	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect", "grows", "stronger", "lays", "says", "not_with", "gives", "takes"],
-	TROPHY: ["effect", "shelved", "overclocked_only", "waits_overclock", "lays", "says", "gives", "takes"],
+	TROPHY: ["effect", "shelved", "lays", "says", "gives", "takes"],
 }
 
 var id: StringName
@@ -123,11 +123,6 @@ var extras: Dictionary = {}
 var step: int = 1
 ## A trophy no boss gives now (rules §8яяд.2): its row and its deed stay, the key gone it is back.
 var shelved: bool = false
-## A trophy that works by overclocked shots alone (rules §8яяд.3): given only in a run whose chamber is overclocked.
-var overclocked_only: bool = false
-## A trophy that works by overclocked shots too, but given without one (rules §8яяд.3: its boss falls before any card may
-## overclock): its card says it waits.
-var waits_overclock: bool = false
 ## The chamber a passive one is the own of (ModuleDb id): it works and is offered with that chamber alone; &"" one of
 ## all chambers.
 var chamber: StringName = &""
@@ -189,8 +184,6 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.extras = row.get("extras", def.extras)
 	def.step = row.get("step", def.step)
 	def.shelved = row.get("shelved", def.shelved)
-	def.overclocked_only = row.get("overclocked_only", def.overclocked_only)
-	def.waits_overclock = row.get("waits_overclock", def.waits_overclock)
 	def.chamber = row.get("chamber", def.chamber)
 	def.grows.assign(row.get("grows", {}) as Dictionary)
 	def.stronger = row.get("stronger", def.stronger)
