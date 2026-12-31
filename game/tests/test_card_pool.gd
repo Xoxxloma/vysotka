@@ -112,12 +112,12 @@ func test_a_thousand_choices_of_tier_1_are_whole() -> bool:
 	return true
 
 
-## §8яяд.2: a shelved trophy comes after no boss, its row stays; its boss still gives a whole choice of three.
+## §8яяд.2: a shelved trophy comes after no boss, its row stays; its boss still gives a whole choice.
 func test_a_shelved_trophy_is_not_given() -> bool:
 	var shelved: Dictionary[int, StringName] = {2: &"smoke_break"}
 	for tier in shelved:
 		var id := shelved[tier]
 		check(not ModuleDb.trophies_of_tier(tier).has(id), "«%s» is not given" % ModuleDb.get_def(id).title)
-		check_eq(ModuleDb.trophies_of_tier(tier).size(), 3, "tier %d: the other three are" % tier)
+		check(ModuleDb.trophies_of_tier(tier).size() >= 3, "tier %d: a whole choice without it" % tier)
 		check(ModuleDb.trophy_ids(TierDef.tier_boss(tier).id).has(id), "its row stays")
 	return true

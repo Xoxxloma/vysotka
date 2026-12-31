@@ -117,6 +117,14 @@ def smoke_break():
     return {"lines": lines, "dots": []}
 
 
+def rush_work():
+    """«Штурмовщина» (the Brigade's end-of-the-month rush): a sledgehammer coming down, three bursts round its blow -
+    one for each of the crowd."""
+    lines = turned([[(50, 40), (50, 96)], [(26, 14), (74, 14), (74, 40), (26, 40), (26, 14)]], -35)
+    lines += [[(4, 60), (4, 84)], [(14, 66), (22, 86)], [(90, 42), (96, 62)]]
+    return {"lines": lines, "dots": []}
+
+
 def desync():
     """«Рассинхрон» (the Trio's: her faces switched, the click of the change): a face
     cut across - its lower half thrown aside out of step with the upper, a torn line
@@ -230,6 +238,7 @@ def six_batons():
 
 ICONS = (("thermo_loop", thermo_loop), ("ram_drive", ram_drive), ("watch_code", watch_code),
          ("coupling", coupling), ("counter_plan", counter_plan), ("smoke_break", smoke_break),
+         ("rush_work", rush_work),
          ("desync", desync), ("hot_shop", hot_shop),
          ("flourish", flourish), ("rubber_stamp", rubber_stamp), ("penalty", penalty), ("personal_file", personal_file),
          ("extra_arms", extra_arms), ("kettledrums", kettledrums), ("mark", mark), ("six_batons", six_batons))

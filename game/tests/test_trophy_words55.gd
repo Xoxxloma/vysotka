@@ -24,6 +24,8 @@ const NUMBERS: Array[Array] = [
 	[&"smoke_break", "за 4 с", &"trophy/smoke_break/window", 4.0],
 	[&"smoke_break", "в 4 м вокруг", &"trophy/smoke_break/away", 4.0],
 	[&"smoke_break", "25% урона", &"trophy/smoke_break/back", 0.25],
+	[&"rush_work", "на 20% больше", &"trophy/rush_work/per", 0.2],
+	[&"rush_work", "Не больше 60%", &"trophy/rush_work/most", 0.6],
 	[&"desync", "6 секунд", &"trophy/desync/sec", 6.0],
 	[&"desync", "на 4% больше", &"trophy/desync/amp", 0.04],
 	[&"desync", "Не больше 20%", &"trophy/desync/most", 0.2],

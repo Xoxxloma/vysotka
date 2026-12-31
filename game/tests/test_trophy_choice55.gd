@@ -114,7 +114,7 @@ func test_a_trophy_chosen_stands_in_its_slot_with_no_chamber_to_choose() -> bool
 	return true
 
 
-## §8яф.19: a boss's four trophies' cards in a row
+## §8яф.19: a boss's four trophies' cards in a row (those he gives, a shelved one in the place of a missing fourth)
 ## on a 1600 x 900 screen - each whole on it, none over another, its line of effect
 ## whole inside its card.
 func test_four_trophies_cards_fit_in_a_row_at_1600_by_900() -> bool:
@@ -123,7 +123,9 @@ func test_four_trophies_cards_fit_in_a_row_at_1600_by_900() -> bool:
 	var view := Rect2(Vector2.ZERO, Vector2(1600.0, 900.0))
 	for boss: StringName in [&"trio", &"brigade", &"kadrovik"]:
 		var ids := ModuleDb.trophy_ids(boss)
-		check_eq(ids.size(), 4, "control: %s's four" % boss)
+		ids.sort_custom(func(a: StringName, b: StringName) -> bool: return not ModuleDb.get_def(a).shelved and ModuleDb.get_def(b).shelved)
+		ids.resize(4)
+		check(ids.all(ModuleDb.is_trophy), "control: %s's four: %s" % [boss, ids])
 		var cards := CardChoiceScreen.new()
 		add_node(cards)
 		await frames(1)

@@ -45,7 +45,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"id": BRIGADE, "name_key": &"HUD_BRIGADE", "role": &"brigade", "hp_key": &"t2boss/hp", "scene": "res://enemies/brigade.tscn",
 		"room": "res://run/bosses/brigade_room.gd", "arena": &"brigade_hall", "intro": "res://story/brigade_intro.gd",
 		"track": &"brigade_boss", "board": &"BOSS2", "sign_key": &"ROUTE_T2_BOSS",
-		"trophies": [&"coupling", &"counter_plan", &"smoke_break", &"hot_shop"],
+		"trophies": [&"coupling", &"counter_plan", &"smoke_break", &"rush_work", &"hot_shop"],
 		"house_key": "brigade_form", "house_field": "form", "house_line": &"HOUSE_BOSS2",
 		"lines": {
 			BossDef.AFTER_LOSS: "BOSS2_AFTER_LOSS_%d", BossDef.AFTER_WIN: "BOSS2_AFTER_WIN_%d", BossDef.KILL: "BOSS2_KILL_%d",
