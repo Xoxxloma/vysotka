@@ -1965,7 +1965,6 @@ test-only-api | game/art/hologram.gd | 5 | game-developer-3 | step 6 | why: the 
 test-only-api | game/art/house_guard_mark.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/kamikaze_look.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/led_board.gd | 4 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/art/light_poster.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/neon_glow.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/punch_marks.gd | 3 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/screen_ripple.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count

@@ -9,6 +9,7 @@ const LIE_LOOK := preload("res://art/lie_look.gd")
 const EDGE_NOISE := preload("res://ui/edge_noise.gd")
 const SWAP_LOOK := preload("res://art/swap_look.gd")
 const SLOGAN := preload("res://art/poster_slogan.gd")
+const PAPER := preload("res://tests/stubs/slogan_paper.gd")
 const STATIC := preload("res://art/static_look.gd")
 const SOURCE := &"test_ladder_look58"
 const BUILD := preload("res://ui/pause_build_screen.gd")
@@ -373,6 +374,36 @@ func test_the_swap_changes_the_room_and_moves_nothing() -> bool:
 		check((board.get_node(^"Screen") as Node3D).scale.x > 0.0, "below 60: the board's line as it was")
 	for i in lights.size():
 		check((lights[i] as Light3D).light_color == colours[i], "below 60: lamp %s its own light" % lights[i].name)
+	return true
+
+
+## §8е.6в: the swapped slogan's paper is lit with its picture too, a paper poster's is not; below 60 each its own light.
+func test_the_swapped_slogans_are_lit_with_their_pictures() -> bool:
+	var arena: Arena = await _room()
+	var posters: Array[LightPoster] = []
+	for node: Node in arena.find_children("*", "Node3D", true, false):
+		var poster := node as LightPoster
+		if poster != null:
+			# No ripples of static: they take a poster's light down for a moment.
+			poster.level_override = 0
+			posters.append(poster)
+	check(not posters.is_empty() or not RoomLook.available(), "control: the kitchen has a lit poster")
+	add_node(SWAP_LOOK.new())
+	var ladder := _ladder(65.0)
+	await seconds(SWAP_LOOK.LOOK_SEC + 0.1)
+	var own: Array[float] = []
+	for poster: LightPoster in posters:
+		own.append(PAPER.light_on(poster))
+	ladder.swap_started.emit(arena)
+	await seconds(SWAP_LOOK.BURST_SEC + 0.2)
+	for poster: LightPoster in posters:
+		check(PAPER.light_on(poster) > 0.0, "§8е.6в: the swapped slogan lit with its picture")
+	for paper: Node in arena.find_children(SWAP_LOOK.PAPER_NAME + "*", "MeshInstance3D", true, false):
+		check_near(PAPER.light_on(paper), 0.0, "§8е.6в: no light behind a paper poster's")
+	ladder.set_psychosis(45.0)
+	await seconds(0.2)
+	for i: int in posters.size():
+		check_near(PAPER.light_on(posters[i]), own[i], "below 60: lit poster %d its own light" % i)
 	return true
 
 

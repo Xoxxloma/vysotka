@@ -197,10 +197,10 @@ func _undo(row: Dictionary) -> void:
 	match row["kind"]:
 		&"lit":
 			var face := node as MeshInstance3D
-			SLOGAN.uncover(face)
 			var material := face.material_override as ShaderMaterial
 			material.set_shader_parameter(&"picture", row["picture"])
 			material.set_shader_parameter(&"backlight", row["backlight"])
+			SLOGAN.uncover(face)
 		&"paper":
 			var paper := node as MeshInstance3D
 			SLOGAN.uncover(paper)

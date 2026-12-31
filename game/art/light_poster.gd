@@ -101,6 +101,9 @@ var picture: ShaderMaterial
 var stretches: Array[Dictionary] = []
 var pool: SpotLight3D
 var dead_stretch: int = -1
+## The picture's quad, its slogan's strip on it.
+var _face: MeshInstance3D
+var _torn: bool = false
 var _rng := RandomNumberGenerator.new()
 var _on: bool = true
 var _wait: float = 0.0
@@ -157,6 +160,7 @@ func _picture_face(box: Node3D, size: Vector2, texture: Texture2D) -> void:
 	picture.shader = _picture_shader
 	picture.set_shader_parameter(&"picture", texture)
 	picture.set_shader_parameter(&"backlight", BACKLIGHT)
+	picture.set_shader_parameter(&"glitch", 0.0)
 	picture.set_shader_parameter(&"glitch_tint", Palette.GLITCH)
 	picture.set_shader_parameter(&"seed", float(seed % 89))
 	face.material_override = picture
@@ -164,6 +168,7 @@ func _picture_face(box: Node3D, size: Vector2, texture: Texture2D) -> void:
 	face.position.z = 0.005
 	SLOGAN.paste(face, poster, seed)
 	box.add_child(face)
+	_face = face
 
 
 ## Its tube round the edge of the picture of `size` in STRETCHES pieces, one of them dead (`dead_stretch`).
@@ -258,7 +263,10 @@ func _process(delta: float) -> void:
 		lit += int(value > 0.5)
 	if pool != null:
 		pool.light_energy = POOL_ENERGY * float(lit) / float(maxi(stretches.size(), 1))
-	picture.set_shader_parameter(&"glitch", 1.0 if _ripple_left > 0.0 else 0.0)
+	if is_glitched() != _torn:
+		_torn = is_glitched()
+		picture.set_shader_parameter(&"glitch", 1.0 if _torn else 0.0)
+		SLOGAN.relight(_face)
 
 
 ## True while it shows a ripple of static.

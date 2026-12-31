@@ -3,6 +3,7 @@
 ## of the boards, of each other and of the hologram's run; the hologram's run clear of the boards.
 extends TestCase
 
+const PAPER := preload("res://tests/stubs/slogan_paper.gd")
 const PLACES: Array[StringName] = [&"kitchen_v2", &"corridor_kitchen", &"pillar_hall_v2", &"gallery_v2", &"corridor_t", &"corridor_l", &"hall", &"tech_floor", &"vent_ducts", &"vent_box", RoomTemplates.TIER_BOSS]
 ## The rooms' own seeds of their dressing (the run's director gives each one).
 const DRESS_SEEDS: Array[int] = [1, 2]
@@ -236,6 +237,32 @@ func test_a_lit_poster_s_slogan_is_its_picture_s() -> bool:
 			check(wanted.has(said[0]), "%s: a slogan of its own set: «%s»" % [file, said[0]])
 			seen[said[0]] = true
 		check_eq(seen.size(), wanted.size(), "%s: every slogan of its set on some seed" % file)
+	return true
+
+
+## §8е.6в: the box lights the slogan's paper too - below the picture's own light, down with the picture under a ripple
+## of static, up again after it.
+func test_the_slogan_s_paper_is_lit_with_its_picture() -> bool:
+	var poster := LightPoster.new()
+	poster.level_override = 0
+	add_node(poster)
+	await frames(2)
+	var lit := PAPER.light_on(poster)
+	check(lit > 0.0, "§8е.6в: the paper lit from behind: %.2f" % lit)
+	var backlight: float = poster.picture.get_shader_parameter(&"backlight")
+	check(lit < backlight, "§8е.6в: below the picture's light: %.2f" % lit)
+	poster.level_override = 2
+	for seen: bool in [true, false]:
+		for i: int in 300:
+			if poster.is_glitched() == seen:
+				break
+			await frames(1)
+		poster.level_override = 0
+		check_eq(poster.is_glitched(), seen, "control: a ripple of static, then none")
+		if seen:
+			check(PAPER.light_on(poster) < lit * 0.5, "§8е.6в: the paper goes down with the picture: %.2f of %.2f" % [PAPER.light_on(poster), lit])
+		else:
+			check_near(PAPER.light_on(poster), lit, "§8е.6в: lit again after it")
 	return true
 
 

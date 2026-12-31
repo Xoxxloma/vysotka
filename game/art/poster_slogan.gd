@@ -1,24 +1,42 @@
 ## Rules §8е.6в, §8яу.39: the slogan over a poster's picture - a strip of paper over its lower part, the words cut to
 ## be read from the game's camera. One strip for the poster's own words (paste) and for the swapped ones (cover: the
-## own hidden under them, uncover: the own again). No class_name: preload("res://art/poster_slogan.gd").
+## own hidden under them, uncover: the own again), lit from behind with the picture (relight).
+## No class_name: preload("res://art/poster_slogan.gd").
 extends RefCounted
 
 ## The strip: its share of the picture's width and height, how low its middle is (a share of the height), how far
 ## it stands out of the picture and its words out of it, its tilt either way.
-const WIDTH := 0.94
-const HEIGHT := 0.36
-const LOW := 0.3
+const WIDTH := 0.96
+const HEIGHT := 0.31
+const LOW := 0.335
 const OUT := 0.006
 const WORDS_OUT := 0.003
-const TILTS_DEG: Array[float] = [-2.5, 2.0]
+const TILTS_DEG: Array[float] = [-1.5, 1.2]
 const PAPER := Color(0.86, 0.84, 0.77)
 const INK := Color(0.07, 0.07, 0.08)
+## The paper's light: this share of its picture's backlight; under the picture's static this much of it is left, as of
+## the picture's own.
+const GLOW := 0.24
+const TORN_GLOW := 0.25
+const PAPER_CODE := """
+shader_type spatial;
+render_mode cull_back, specular_schlick_ggx;
+uniform vec4 paper : source_color;
+instance uniform float light = 0.0;
+void fragment() {
+	ALBEDO = paper.rgb;
+	ROUGHNESS = 0.95;
+	EMISSION = paper.rgb * light;
+}
+"""
+const LIGHT := &"light"
 ## The words' room on it, and their letters: drawn this many times taller than wide (the camera looks down on a
 ## wall and flattens them; the words fill the strip), a line's height in ems (capitals alone).
-const ROOM := Vector2(0.95, 0.9)
+const ROOM := Vector2(0.92, 0.92)
 const TALL := Vector2(1.2, 1.7)
 const LINE := 1.0
 const FONT_SIZE := 64
+const BOLD := 0.7
 ## A sign that never begins a line.
 const DASH := "—"
 const KEY := "POSTER_PSY_%s_%d"
@@ -27,7 +45,7 @@ const OWN_NAME := ^"Slogan"
 const SWAP_NAME := ^"SwapSlogan"
 const WORDS_NAME := ^"Words"
 
-static var _paper: StandardMaterial3D
+static var _paper: ShaderMaterial
 static var _font: FontFile
 
 
@@ -54,20 +72,22 @@ static func slogans_of(file: String) -> Array[String]:
 	return out
 
 
-## The strip's paper, one for all.
-static func paper() -> StandardMaterial3D:
+## The strips' paper, one for all: each strip's light is its own (LIGHT).
+static func paper() -> ShaderMaterial:
 	if _paper == null:
-		_paper = StandardMaterial3D.new()
-		_paper.albedo_color = PAPER
-		_paper.roughness = 0.95
+		_paper = ShaderMaterial.new()
+		_paper.shader = Shader.new()
+		_paper.shader.code = PAPER_CODE
+		_paper.set_shader_parameter(&"paper", PAPER)
 	return _paper
 
 
-## The words' font: the game's own with mipmaps - its letters come out some 8 px high.
+## The words' font: the game's own, bolder and with mipmaps - its letters come out some 8 px high.
 static func font() -> FontFile:
 	if _font == null:
 		_font = ThemeDB.fallback_font.duplicate() as FontFile
 		_font.generate_mipmaps = true
+		_font.set_embolden(0, BOLD)
 	return _font
 
 
@@ -97,6 +117,24 @@ static func cover(face: MeshInstance3D, file: String, index: int) -> void:
 static func uncover(face: MeshInstance3D) -> void:
 	_take_off(face)
 	_show_own(face, true)
+	relight(face)
+
+
+## The light behind `face`'s strips is its picture's as it is now: call it as the picture's backlight or static changes.
+static func relight(face: MeshInstance3D) -> void:
+	for child: Node in face.get_children():
+		if child.name == OWN_NAME.get_name(0) or child.name == SWAP_NAME.get_name(0):
+			(child as MeshInstance3D).set_instance_shader_parameter(LIGHT, _light_of(face))
+
+
+## None behind a paper print.
+static func _light_of(face: MeshInstance3D) -> float:
+	var picture := face.material_override as ShaderMaterial
+	if picture == null or picture.get_shader_parameter(&"backlight") == null:
+		return 0.0
+	var backlight: float = picture.get_shader_parameter(&"backlight")
+	var torn: float = picture.get_shader_parameter(&"glitch")
+	return backlight * GLOW * lerpf(1.0, TORN_GLOW, torn)
 
 
 static func _take_off(face: MeshInstance3D) -> void:
@@ -126,6 +164,7 @@ static func _put(face: MeshInstance3D, strip_name: NodePath, file: String, index
 	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	strip.position = Vector3(0.0, -picture.size.y * LOW, OUT)
 	strip.rotation.z = deg_to_rad(TILTS_DEG[index % TILTS_DEG.size()])
+	strip.set_instance_shader_parameter(LIGHT, _light_of(face))
 	strip.add_child(_words(slogans[index % slogans.size()], sheet.size * ROOM))
 	face.add_child(strip)
 
