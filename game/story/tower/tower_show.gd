@@ -11,6 +11,7 @@ const HOUSE := preload("res://story/tower/tower_house.gd")
 const PLACE := preload("res://story/tower/tower_place.gd")
 const PLACES := preload("res://story/tower/tower_places.gd")
 const VIEW := preload("res://story/tower/tower_view.gd")
+const SOUND := preload("res://story/tower/tower_sound.gd")
 
 const LAYER := 80
 ## The places by their number: 0 - the basement, then the tiers, the last - the roof.
@@ -43,6 +44,7 @@ var _clock: float = 0.0
 var _skipped_at: float = -1.0
 var _warm: int = 0
 var _last_usec: int = 0
+var _sound: SOUND
 var _house: HOUSE
 var _places: Array[PLACE] = []
 var _from: PLACE
@@ -163,6 +165,9 @@ func _take_pictures() -> void:
 	add_child(view)
 	move_child(view, 0)
 	view.build(_house, _places, _from, _to, _textures)
+	_sound = SOUND.new()
+	add_child(_sound)
+	_sound.build(_house, _from, _to)
 	_draw_second(show_second(0.0, _repeat))
 	_warm = WARM_FRAMES
 	_step = Step.WARMING
@@ -175,13 +180,15 @@ func _draw_second(second: float) -> void:
 	elif Settings.glitches() == Settings.GLITCH_OFF:
 		strength = 0.0
 	view.show_at(second, strength, not Settings.flicker())
+	_sound.show_at(second, strength, 1.0 - dark.color.a)
 
 
-## Dark, its pictures let go.
+## Dark and silent, its pictures let go.
 func _end() -> void:
 	_step = Step.OVER
 	dark.color.a = 1.0
 	view.queue_free()
 	view = null
+	_sound.queue_free()
 	_textures.clear()
 	finished.emit()

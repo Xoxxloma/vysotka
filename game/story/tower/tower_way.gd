@@ -25,6 +25,15 @@ static func up_to(line: PackedVector2Array, share: float) -> PackedVector2Array:
 	return _first(line, _length(line) * clampf(share, 0.0, 1.0))
 
 
+## How far along `line` each of its points lies, a share of its length.
+static func turns(line: PackedVector2Array) -> PackedFloat32Array:
+	var whole := _length(line)
+	var out: PackedFloat32Array = []
+	for at in line.size():
+		out.append(_length(line.slice(0, at + 1)) / whole)
+	return out
+
+
 ## The last `metres` of `line`.
 static func tail(line: PackedVector2Array, metres: float) -> PackedVector2Array:
 	var back := line.duplicate()

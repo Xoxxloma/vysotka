@@ -180,6 +180,19 @@ static func share(span: Vector2, t: float) -> float:
 	return clampf(inverse_lerp(span.x, span.y, t), 0.0, 1.0)
 
 
+## How much of the static is on before `to` at `t`, 0..1: in its wall, or in the sky where there is none.
+static func static_level(to: PLACE, t: float) -> float:
+	if to.open_air:
+		return minf(smoothstep(SKY_STATIC.x, SKY_STATIC.y, t), 1.0 - smoothstep(SKY_STATIC.z, SKY_STATIC.w, t))
+	return sin(PI * share(EAT, t))
+
+
+## The share of the stair his light has climbed at `t`.
+static func way_done(t: float) -> float:
+	var climbed := share(CLIMB, t)
+	return lerpf(climbed, smoothstep(0.0, 1.0, climbed), 0.45)
+
+
 func _show_sky(t: float, strength: float) -> void:
 	var out := 1.0 - smoothstep(OUTSIDE.x, OUTSIDE.y, t)
 	var light := smoothstep(SKY_LIGHT.x, SKY_LIGHT.y, t) if _to.open_air else 0.0
@@ -199,9 +212,7 @@ func _show_sky(t: float, strength: float) -> void:
 	var middle := eye.at(Vector2(0.0, 30.0))
 	_sky.set_shader_parameter(&"glow_at", Vector3(middle.x, middle.y, maxf(420.0, 30.0 * middle.z)))
 	_sky.set_shader_parameter(&"glow", Vector2(0.15 + 0.27 * out + 0.05 * light, 0.07 + 0.15 * out))
-	var broken := 0.0
-	if _to.open_air:
-		broken = minf(smoothstep(SKY_STATIC.x, SKY_STATIC.y, t), 1.0 - smoothstep(SKY_STATIC.z, SKY_STATIC.w, t))
+	var broken := static_level(_to, t) if _to.open_air else 0.0
 	_sky.set_shader_parameter(&"static_alpha", broken * SKY_STATIC_ALPHA * strength)
 	_sky.set_shader_parameter(&"tick", floorf(t * STATIC_HZ))
 	var beams := PackedVector4Array()
@@ -271,7 +282,7 @@ func _show_way(t: float, open: float) -> void:
 		_stroke(_tail, PackedVector2Array(), width, 0.0)
 		_place_spot(Vector2(WAITS_AT, _from.storey.floor_at), open, 0.8)
 		return
-	var line := WAY.up_to(_way, lerpf(climbed, smoothstep(0.0, 1.0, climbed), 0.45))
+	var line := WAY.up_to(_way, way_done(t))
 	var came := 1.0 - pow(1.0 - share(COME_IN, t), 2.0)
 	if climbed >= 1.0:
 		var door := Vector2(_way[-1].x, _to.storey.floor_at)

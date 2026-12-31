@@ -174,11 +174,11 @@ func _ready() -> void:
 	AudioBuses.ensure()
 	_rng.randomize()
 	for id: StringName in SOUNDS:
-		_streams[id] = _load(id)
+		_streams[id] = files_of(id)
 	# The enemies' sounds there are now; their knobs come with their files.
 	for table: Dictionary in [ENEMY.SOUNDS, MORE.SOUNDS]:
 		for id: StringName in table:
-			_streams[id] = _load(id)
+			_streams[id] = files_of(id)
 			if not _streams[id].is_empty():
 				level(id)
 	for i: int in FLAT_VOICES:
@@ -234,6 +234,11 @@ func tune(key: StringName) -> float:
 
 ## The level of a sound, 0-1 (`sfx/<id>`).
 func level(id: StringName) -> float:
+	return level_of(id)
+
+
+## The same for a sound that plays past this player (a scene of the story).
+static func level_of(id: StringName) -> float:
 	return Tuning.f(StringName("sfx/%s" % id), float(LEVEL_TABLE.LEVELS.get(id, entry(id)[4])))
 
 
@@ -531,7 +536,7 @@ func set_ambience(ids: Array[StringName]) -> void:
 		var player := AudioStreamPlayer.new()
 		player.name = "Ambience_%s" % id
 		player.bus = entry(id)[2]
-		player.stream = _looped_stream(streams[_rng.randi_range(0, streams.size() - 1)])
+		player.stream = looped(streams[_rng.randi_range(0, streams.size() - 1)])
 		player.volume_db = -80.0
 		add_child(player)
 		if not _silent:
@@ -598,8 +603,9 @@ func _follow_hero() -> void:
 	_listener.global_transform = Transform3D(basis, hero.global_position)
 
 
-func _load(id: StringName) -> Array:
-	var out: Array = []
+## The recordings of `id` that are there.
+static func files_of(id: StringName) -> Array[AudioStream]:
+	var out: Array[AudioStream] = []
 	for path in paths_of(id):
 		if ResourceLoader.exists(path):
 			var stream := load(path) as AudioStream
@@ -621,7 +627,7 @@ func start_loop(id: StringName, owner: Node3D) -> bool:
 		return false
 	var player := AudioStreamPlayer3D.new()
 	player.name = "Loop_%s" % id
-	player.stream = _looped_stream(streams[0])
+	player.stream = looped(streams[0])
 	player.bus = entry(id)[2]
 	_place_voice(player)
 	_set_space_db(player, linear_to_db(gain) + fight_db(id))
@@ -664,7 +670,7 @@ func _drop_ended_loops() -> void:
 
 
 ## A copy of `stream` looped over the whole of it.
-func _looped_stream(stream: AudioStream) -> AudioStream:
+static func looped(stream: AudioStream) -> AudioStream:
 	var wav := stream as AudioStreamWAV
 	if wav == null:
 		return stream

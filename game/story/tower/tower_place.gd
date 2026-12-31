@@ -41,6 +41,8 @@ var dark: StringName = &""
 var lit: StringName = &""
 var windows: StringName = &""
 var lights: Array[Light] = []
+## The sound of its light: a lamp's as it comes on; for a slow one (SLOW) - the hum that grows with it.
+var lamp: StringName = &""
 ## The sides of a piece of the light fade over this, a share of the picture's width.
 var soft: float = 0.0
 ## The light left once he has gone up from here.

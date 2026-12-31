@@ -12,6 +12,7 @@ const ROWS: Array[Dictionary] = [
 	{"storey": &"b", "name_key": &"TIER_NAME_0", "keep": 0.55, "stairs": Vector2(-0.55, 0.72), "name_up": 0.3},
 	{
 		"storey": &"1", "name_key": &"TIER_NAME_1", "stairs": Vector2(0.72, 7.2), "aim": -2.0, "zoom": 36.0,
+		"lamp": &"card_hover",
 		"lights": [
 			[-6.0, -1.6, 0.0, 0.49, 0.05, PLACE.BLINK], [8.7, 13.0, 0.0, 0.49, 0.22, PLACE.BLINK],
 			[-1.6, 6.7, 0.49, 1.0, 0.12, PLACE.BLINK], [-6.0, -2.8, 0.49, 1.0, 0.0, PLACE.EVEN],
@@ -24,6 +25,7 @@ const ROWS: Array[Dictionary] = [
 	},
 	{
 		"storey": &"2", "name_key": &"TIER_NAME_2", "stairs": Vector2(7.2, 15.6), "aim": -3.2, "zoom": 42.0, "soft": 0.7,
+		"lamp": &"menu_ok",
 		"lights": [
 			[-6.0, -1.5, 0.0, 1.0, 0.0, PLACE.STRIKE], [-1.5, 3.0, 0.0, 1.0, 0.14, PLACE.STRIKE],
 			[3.0, 7.3, 0.0, 1.0, 0.28, PLACE.STRIKE], [7.3, 13.1, 0.0, 1.0, 0.42, PLACE.STRIKE],
@@ -32,6 +34,7 @@ const ROWS: Array[Dictionary] = [
 	},
 	{
 		"storey": &"3", "name_key": &"TIER_NAME_3", "stairs": Vector2(15.6, 23.0), "aim": -3.2, "zoom": 46.0,
+		"lamp": &"board_tick",
 		"lights": [
 			[-6.0, -3.075, 0.47, 1.0, 0.0, PLACE.STRIKE], [-3.075, -0.15, 0.47, 1.0, 0.06, PLACE.STRIKE],
 			[-0.15, 2.775, 0.47, 1.0, 0.12, PLACE.STRIKE], [2.775, 5.7, 0.47, 1.0, 0.18, PLACE.STRIKE],
@@ -41,11 +44,12 @@ const ROWS: Array[Dictionary] = [
 	},
 	{
 		"storey": &"4", "name_key": &"TIER_NAME_4", "stairs": Vector2(23.0, 31.6), "aim": -3.2, "zoom": 46.0,
+		"lamp": &"footlights_loop",
 		"lights": [[-9.6, 9.6, 0.0, 1.0, 0.0, PLACE.SLOW]],
 	},
 	{
 		"storey": &"top", "name_key": &"TIER_NAME_ROOF", "aim": -0.6, "aim_up": 41.2, "zoom": 27.0, "push": -0.05,
-		"open_air": true, "lit": &"roof_on",
+		"open_air": true, "lit": &"roof_on", "lamp": &"decoy_cast",
 	},
 ]
 ## A place's name from outside, a share of its storey's height up.
@@ -75,6 +79,7 @@ static func _place(row: Dictionary, house: HOUSE, index: int) -> PLACE:
 	if not place.open_air:
 		place.dark = StringName("tier_%s_off" % id)
 		place.windows = StringName("windows_%s" % id)
+	place.lamp = row.get("lamp", &"")
 	place.keep = row.get("keep", 0.0)
 	place.stairs = row.get("stairs", Vector2.ZERO)
 	place.name_up = row.get("name_up", lerpf(storey.floor_at, storey.ceiling, NAME_UP))
