@@ -25,10 +25,12 @@ extends "res://tests/qa/qa_fight51.gd"
 
 const LIE_LOOK := preload("res://art/lie_look.gd")
 const EDGE_NOISE := preload("res://ui/edge_noise.gd")
-const LADDER_GROUP := &"psychosis_ladder"
-const LIE_GROUP := &"lie_zones"
+const PsychosisLadder := preload("res://drum/psychosis_ladder.gd")
+const LieZone := preload("res://drum/lie_zone.gd")
+const SwapLook := preload("res://art/swap_look.gd")
+const LADDER_GROUP := Groups.PSYCHOSIS_LADDER
+const LIE_GROUP := Groups.LIE_ZONES
 const PSY := {
-	&"psychosis/floor_mode": 1.0, &"psychosis/base_normal": 0.0, &"psychosis/base_handmade": 0.0,
 }
 ## §8яу.36: the four steps.
 const STEPS: Array[float] = [20.0, 40.0, 60.0, 80.0]
@@ -96,13 +98,13 @@ func _done() -> void:
 	await finish()
 
 
-func _ladder() -> Node:
-	return tree.get_first_node_in_group(LADDER_GROUP)
+func _ladder() -> PsychosisLadder:
+	return tree.get_first_node_in_group(LADDER_GROUP) as PsychosisLadder
 
 
 func _step() -> int:
 	var node := _ladder()
-	return int(node.call(&"step")) if node != null else 0
+	return node.step() if node != null else 0
 
 
 func _arc() -> PsychosisArc:
@@ -266,7 +268,8 @@ func test_the_enemies_by_step_walk_blow_pause_the_windup_never_shorter() -> bool
 ## §8яу.36, 44: the steps by psychosis at 20 / 40 / 60 / 80, one more at each; the arc's four marks, the passed
 ## lit; up - the sound and the caption for 2 s, once a run; down by the ampoule (C) - its sound.
 func test_the_steps_come_on_at_20_40_60_80_and_pile_up_seen_and_heard() -> bool:
-	await _start(58202)
+	# The step down is the ampoule's: a run of the game gives none.
+	await _start(58202, {&"psychosis/ampoules": 1.0})
 	await stage()
 	var keep := await _enemy(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
 	var arc := _arc()
@@ -321,7 +324,7 @@ func test_the_steps_come_on_at_20_40_60_80_and_pile_up_seen_and_heard() -> bool:
 ## arc's marks, the pause's table under «Прокачка» (Esc, the button).
 func test_threshold_twice_moves_all_four_steps_the_marks_and_the_table() -> bool:
 	MetaStore.set_steps(&"threshold", 2)
-	await _start(58203, {&"meta/perks": 1.0, &"meta/enabled": 1.0})
+	await _start(58203, {&"meta/enabled": 1.0})
 	await stage()
 	var keep := await _enemy(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
 	var moved: Array[float] = []
@@ -355,8 +358,7 @@ func test_threshold_twice_moves_all_four_steps_the_marks_and_the_table() -> bool
 			check(row.begins_with("%d · %s" % [moved[i], names[i]]), "§8л «Порог» 2, §8яу.44: the table's step %d at %d: «%s»" % [i + 1, moved[i], row.get_slice("\n", 0)])
 		var lie := String(lines[4])
 		check(lie.contains("каждый четвёртый убитый оставляет фантома") and lie.contains("белом шуме"), "§8яу.40 the table's «Ложь»: «%s»" % lie)
-		# §8яу.40 (the author, 14 December, c463024b): static on the screen's edges, no dark. Q-37 closed by
-		# 31a28504 (the line said «края экрана темнеют», cbba7e29).
+		# §8яу.40: static on the screen's edges, no dark (Q-37: the line said «края экрана темнеют»).
 		check(lie.contains("по краям экрана помехи") and not lie.contains("темне"), "§8яу.40 (Q-37) the table's «Ложь»: static on the edges, no dark: «%s»" % lie)
 		check(String(lines[5]).contains("Ступени копятся"), "§8яу.36 the table's note: the steps pile up")
 	await press_key(KEY_ESCAPE)
@@ -407,9 +409,9 @@ func test_a_false_zone_every_6_s_by_the_hero_no_blow_no_source() -> bool:
 			var contour := zone.get_node_or_null(NodePath(LIE_LOOK.CONTOUR_NAME)) as MeshInstance3D if is_instance_valid(zone) else null
 			check(contour != null and contour.is_visible_in_tree(), "§8яу.40 its static contour round it")
 			var edges := _edge_noise()
-			check(edges != null and bool(edges.call(&"is_on")), "§8яу.40 80+: static on the screen's edges")
+			check(edges != null and edges.is_on(), "§8яу.40 80+: static on the screen's edges")
 			# The hero stands in it to its end: no blow, nobody winding up, no windup's sound.
-			var covered := is_instance_valid(zone) and bool(zone.call(&"covers", player.global_position))
+			var covered := is_instance_valid(zone) and (zone as LieZone).covers(player.global_position)
 			var life := float(zone.get(&"life")) if is_instance_valid(zone) else 0.0
 			var winding := false
 			var until := clock.now + life + 0.3
@@ -433,13 +435,13 @@ func test_a_false_zone_every_6_s_by_the_hero_no_blow_no_source() -> bool:
 	return true
 
 
-func _edge_noise() -> Node:
+func _edge_noise() -> EDGE_NOISE:
 	var arc := _arc()
 	if arc == null:
 		return null
 	for node in arc.find_children("*", "", true, false):
 		if node.get_script() == EDGE_NOISE:
-			return node
+			return node as EDGE_NOISE
 	return null
 
 
@@ -502,20 +504,20 @@ func test_the_boss_takes_only_angry_and_her_room_no_false_zones() -> bool:
 	await _start(58206)
 	await stage()
 	var room := 0
-	for index in director.run.tier.size():
-		if director.run.tier.type_of(index + 1) == TierPlan.BOSS:
+	for index in director.plan().size():
+		if director.plan().type_of(index + 1) == Tiers.BOSS:
 			room = index + 1
 	check(room > 0, "control: tier 1's boss room")
 	if room == 0:
 		await _done()
 		return true
 	director.run.room = room
-	director.call(&"_start_tier_room")
+	director.start_room()
 	await physics_frames(5)
 	var boss: Enemy = null
 	var until := clock.now + 3.0
 	while boss == null and clock.now < until:
-		for node in tree.get_nodes_in_group(Enemy.GROUP):
+		for node in tree.get_nodes_in_group(Groups.ENEMIES):
 			if node is Boss and main.is_ancestor_of(node):
 				boss = node as Enemy
 		await physics_frames(1)
@@ -545,7 +547,7 @@ func test_the_boss_takes_only_angry_and_her_room_no_false_zones() -> bool:
 		drum.set_psychosis_total(85.0)
 		await physics_frames(1)
 		lies += _lies().size()
-		for node in tree.get_nodes_in_group(Enemy.GROUP):
+		for node in tree.get_nodes_in_group(Groups.ENEMIES):
 			if node != boss and node is Enemy and main.is_ancestor_of(node) and (node as Enemy).is_active() and helper_paces.size() < 3:
 				helper_paces.append((node as Enemy).pace())
 	check(drum.combat_active, "control: her fight on all along")
@@ -680,6 +682,7 @@ static func _phantom_waves(spawned: Array[Array], ghost_ids: Dictionary) -> int:
 
 ## Through the room's open door on: true when a door took the hero.
 func _next_room() -> bool:
+	RunSteps.answer_finds(director)
 	for kind: StringName in [Door.KIND_NEXT, Door.KIND_FIGHT, Door.KIND_STAIRS, Door.KIND_VENT, Door.KIND_FLATS, Door.KIND_REST]:
 		if door_of(kind) != null:
 			return await walk_through(kind, 3.0)
@@ -708,8 +711,7 @@ func _solid() -> Dictionary:
 ## flicker off (the settings' «мерцание неона», §8н.4: `access/flicker`) the lamps dim by half and stay so.
 func test_the_swap_moves_nothing_that_collides_and_its_lamps_dim_steady_with_no_flicker() -> bool:
 	# The settings' «мерцание неона» off, as the player turns it (Settings.set_flicker: `light/flicker` 0).
-	var settings := tree.root.get_node(^"Settings")
-	settings.call(&"set_flicker", false)
+	Settings.set_flicker(false)
 	await _start(58208)
 	await stage()
 	var keep := await _enemy(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
@@ -722,8 +724,8 @@ func test_the_swap_moves_nothing_that_collides_and_its_lamps_dim_steady_with_no_
 			lamps.append(node as Light3D)
 			colours.append((node as Light3D).light_color)
 	await _hold(65.0, 2.0)
-	var swap := main.find_child("SwapLook", true, false)
-	check(swap != null and bool(swap.call(&"is_swapped")), "control: §8яу.39 the room swapped at 65")
+	var swap := main.find_child("SwapLook", true, false) as SwapLook
+	check(swap != null and swap.is_swapped(), "control: §8яу.39 the room swapped at 65")
 	var seen: Dictionary = {}
 	for i in lamps.size():
 		seen[i] = []
@@ -765,7 +767,7 @@ func test_the_swap_moves_nothing_that_collides_and_its_lamps_dim_steady_with_no_
 	check(moved.is_empty(), "§8яу.39 «Подмена»: nothing that collides moves (%d): %s" % [moved.size(), moved.slice(0, 6)])
 	kill(keep)
 	await _done()
-	settings.call(&"set_flicker", true)
+	Settings.set_flicker(true)
 	return true
 
 
@@ -798,10 +800,10 @@ func test_ladder_off_the_game_as_before_batch_58() -> bool:
 	check(_step_captions.filter(func(row: Array) -> bool: return CAPTIONS.map(func(key: StringName) -> String: return Strings.of(key)).has(row[0])).is_empty(), "§8яу.36 ladder 0: no step's caption")
 	var arc := _arc()
 	check(arc != null and arc.ladder_marks().is_empty(), "§8яу.36 ladder 0: no ladder's marks on the arc (the old two)")
-	var swap := main.find_child("SwapLook", true, false)
-	check(swap == null or not bool(swap.call(&"is_swapped")), "§8яу.36 ladder 0: no swap at 85")
+	var swap := main.find_child("SwapLook", true, false) as SwapLook
+	check(swap == null or not swap.is_swapped(), "§8яу.36 ladder 0: no swap at 85")
 	var edges := _edge_noise()
-	check(edges == null or not bool(edges.call(&"is_on")), "§8яу.36 ladder 0: no static on the edges at 85")
+	check(edges == null or not edges.is_on(), "§8яу.36 ladder 0: no static on the edges at 85")
 	kill(keep)
 	await _done()
 	return true

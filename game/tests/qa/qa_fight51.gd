@@ -1,17 +1,13 @@
-## Shared stage of the acceptance of tasks 50-51 (not a test file: the suites extend it by path): the
-## real game (main.tscn) on the drum's loop as the author plays it (preset 7, the rewards of §8б), a
-## room's fight held by enemies that stand and do no harm, the hero on open floor. The helpers are
-## those of test_qa_aim25 / test_qa_loop10 (the open spot, the open way, a standing enemy, the hammer
-## put on a chamber, the mouse and the pad's events).
+## Shared stage of the drum-loop acceptance (not a test itself; suites extend it by path): the real game (main.tscn)
+## on the drum's loop (preset 7, the rewards of §8б), a room's fight held by enemies that stand and do no harm, the
+## hero on open floor; helpers for the open spot and way, a standing enemy, the hammer on a chamber, mouse and pad.
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"wave/spawn_telegraph": 0.0,
+	&"env/count_max": 0.0, &"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
 }
-const PAD_TRIGGER := ["axis", JOY_AXIS_TRIGGER_RIGHT, 1.0]
 ## The strong strike's windup (rules 8c.1: 0.25 s) and its blow out.
 const STRIKE_OUT := 0.6
 
@@ -36,6 +32,20 @@ func _setup(run_seed: int, knobs: Dictionary = {}, real_stops: bool = false) -> 
 	aim(Vector3.RIGHT)
 	_strike = player.get_node_or_null(^"WeaponMount/Strike") as Strike
 	check(_strike != null, "control: the strong strike on the hero")
+	await physics_frames(2)
+
+
+## The grey room's open floor (qa_base.open_room()) for a scene that needs more of it than a tier's room
+## may have: the hero again at its centre.
+func _to_open_room() -> void:
+	await open_room()
+	_centre = arena.to_global(Vector3.ZERO)
+	for clear: float in [4.0, 3.0, 2.0]:
+		var spot := _open_spot(clear)
+		if spot.is_finite():
+			_centre = spot
+			break
+	place_player(_centre)
 	await physics_frames(2)
 
 
@@ -99,11 +109,11 @@ func _enemy(role: StringName, at: Vector3) -> Enemy:
 ## into a loaded one), `reflashed`: overclocked. True with it there.
 func _put(chamber: int, id: StringName, reflashed: bool = false) -> bool:
 	if drum.drum.module_at(chamber) == ModuleDb.NONE:
-		drum.install(chamber, id, reflashed)
+		drum.install(chamber, id)
 	elif drum.drum.module_at(chamber) != id:
-		drum.exchange(chamber, id, reflashed)
-	elif reflashed and not drum.drum.is_overclocked_chamber(chamber):
-		# The chamber's own module reflashed where it sits (as the card of the fourth style does it).
+		drum.exchange(chamber, id)
+	if reflashed and not drum.drum.is_overclocked_chamber(chamber):
+		# Reflashed where it sits, as «Перепрошивка» does it.
 		drum.drum.overclock(id)
 		Events.drum_changed.emit()
 	await physics_frames(2)
@@ -117,7 +127,7 @@ func _enemy_of(path: String, at: Vector3, chase: bool) -> Enemy:
 	enemy.setup(player if chase else null, arena.nav)
 	enemy.position = Vector3(at.x, 0.0, at.z)
 	waves.add_child(enemy)
-	waves.call(&"_track", enemy)
+	waves.track(enemy)
 	var until := clock.now + 1.5
 	while not enemy.is_active() and clock.now < until:
 		await physics_frames(1)
@@ -136,19 +146,19 @@ func _charge() -> void:
 
 ## The hammer put on `id`'s chamber, the drum charged. True with `id` the next shot.
 func _to(id: StringName) -> bool:
-	for chamber in drum.drum.chamber_count():
+	for chamber in drum.drum.places():
 		if drum.drum.module_at(chamber) == id:
 			drum.drum.hammer = chamber
 			await _charge()
-			return drum.drum.module_at(drum.drum.shot_chamber(true)) == id
+			return drum.drum.module_at(drum.drum.shot_chamber()) == id
 	return false
 
 
 ## The shots of `id` fired since `from` (an index into `fired`).
-func _shots_of(id: StringName, from: int = 0) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+func _shots_of(id: StringName, from: int = 0) -> Array[ShotResult]:
+	var out: Array[ShotResult] = []
 	for i in range(from, fired.size()):
-		if StringName(fired[i].get("outcome", &"")) == Drum.OUT_MODULE and StringName(fired[i].get("module", &"")) == id:
+		if fired[i].outcome == Drum.OUT_MODULE and fired[i].module == id:
 			out.append(fired[i])
 	return out
 

@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="RealSeat" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.25, 0.8)
+break_class = &"cover"
+after_breakthrough = 3
+
+[node name="Seat" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, -0.05)
+prop = "car_seat_bench"
+size = Vector3(1.149, 0.95, 0.58)
+break_class = &"cover"

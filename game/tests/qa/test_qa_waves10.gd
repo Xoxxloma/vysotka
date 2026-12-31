@@ -1,20 +1,10 @@
-## Acceptance, rules 8c.15 (task 10, D-045; 85f78c6, 31fef61; the defaults the tier
-## as it was): the pressure of the playtest's config.
-## `tier/wave_next_share` 0.6 - the next wave once 60 % of the one before is killed
-## (6 creeps: on the 4th, not the 3rd; 4 creeps of the vent: on the 3rd); `tier/wave_timeout` 20 - or 20 s after it
-## came, for every wave of the tier, the horde too; the horde keeps its half.
-## Defaults 1 and 45 before task 32 T1 (the whole wave or 45 s); 0.6 and 20 since (the author's balance, §8в.15).
-## `tier/fight_healer` 1 - from the middle of the tier on, a healer in the second
-## wave of a fight; before the middle none.
-## `tier/late_specials` (the jumper and the kamikaze) waits: they are not in the code.
-##
-## The code (game-developer's 2bc0cc4): TierPlan's knobs, WaveDef.timeout,
-## WaveDirector.wave_index, RunDirector.room_info (type, second_half). Until the code
-## holds `tier/wave_next_share`, PENDING.
+## Acceptance, rules §8c.15, §8в.15: the waves' pressure - `tier/wave_next_share` 0.6 (the next wave once 60 % of
+## the one before is killed), `tier/wave_timeout` 20 (or 20 s after it came, for every wave of the tier, the horde
+## too). PENDING until the code holds `tier/wave_next_share`.
 extends "res://tests/qa/qa_base.gd"
 
 const TIER := {
-	&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
+	&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 	&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"support/aura_heal": 0.0,
 }
 
@@ -60,8 +50,8 @@ func _wave_in(index: int, limit: float = 60.0) -> float:
 func _fight_first(seeds: Array, knobs: Dictionary) -> bool:
 	for run_seed: int in seeds:
 		await _start(run_seed, knobs)
-		var info: Dictionary = director.call(&"room_info")
-		if info.get("type") == &"fight":
+		var info: RoomInfo = director.room_info()
+		if info.type == &"fight":
 			return true
 		await finish()
 	return false
@@ -70,7 +60,7 @@ func _fight_first(seeds: Array, knobs: Dictionary) -> bool:
 ## 15: 0.6 - wave 2 does not come at 3 of 6 killed, comes at the 4th; the default 1 -
 ## not at 5 of 6, at the 6th.
 func test_the_next_wave_comes_at_60_percent_killed() -> bool:
-	# 0.6 the default since task 32 T1 (the author's balance, §8в.15; was 1.0): 0.6 by the game's own, 1.0 set.
+	# 0.6 is the default (§8в.15): 0.6 by the game's own, 1.0 set.
 	for row: Array in [[0.6, 3], [1.0, 5]]:
 		var knobs := {&"tier/wave_timeout": 1000.0}
 		if float(row[0]) >= 1.0:
@@ -96,10 +86,9 @@ func test_the_next_wave_comes_at_60_percent_killed() -> bool:
 	return true
 
 
-## 15 (85f78c6): 20 s after the first wave came, the second whatever is alive - the default since task 32 T1
-## (was 45 s).
+## 15: 20 s after the first wave came, the second whatever is alive.
 func test_the_next_wave_comes_20_s_after_the_one_before() -> bool:
-	# 20 the default since task 32 T1 (the author's balance, §8в.15; was 45): 20 by the game's own, 45 set.
+	# 20 is the default (§8в.15): 20 by the game's own, 45 set.
 	for row: Array in [[20.0, false], [45.0, true]]:
 		var knobs := {}
 		if row[1]:
@@ -113,35 +102,16 @@ func test_the_next_wave_comes_20_s_after_the_one_before() -> bool:
 	return true
 
 
-## The roles in the wave director's enemies now.
-func _roles() -> Array:
-	var out: Array = []
-	for enemy in _live():
-		out.append(enemy.get_script().get_global_name())
-	return out
-
-
-## 15, 85f78c6: a walk of the tier - in every fight its second wave has a healer
-## from the middle on (fight_healer 1), none before; the horde's waves come 20 s
-## apart with nobody killed (the timeout for every wave of the tier).
-func test_a_healer_in_the_late_fights_and_the_horde_on_20_s() -> bool:
-	await _start(10421, {&"tier/fight_healer": 1.0, &"tier/wave_timeout": 20.0, &"tier/wave_next_share": 0.6})
-	var fights := {true: 0, false: 0}
+## 15: a walk of the tier - the horde's waves come 20 s apart with nobody killed
+## (the timeout for every wave of the tier).
+func test_the_horde_on_20_s() -> bool:
+	await _start(10421, {&"tier/wave_timeout": 20.0, &"tier/wave_next_share": 0.6})
 	var horde_seen := false
 	for room in 14:
 		await physics_frames(3)
-		var info: Dictionary = director.call(&"room_info")
-		var type: StringName = info.get("type", &"")
-		var late: bool = info.get("second_half", false)
-		if type == &"fight":
-			await _wave_in(0)
-			for enemy in _live():
-				kill(enemy)
-			await _wave_in(1, 25.0)
-			var has_healer := _roles().has(&"Support")
-			check_eq(has_healer, late, "§8c.15 a fight %s the middle: a healer in its second wave %s (%s)" % ["past" if late else "before", "yes" if late else "no", _roles()])
-			fights[late] = int(fights[late]) + 1
-		elif type == &"horde":
+		var info: RoomInfo = director.room_info()
+		var type: StringName = info.type
+		if type == &"horde":
 			var began := await _wave_in(0)
 			var came := await _wave_in(1, 25.0)
 			check_near(came - began, 20.0, "§8c.15 (85f78c6) the horde's second wave 20 s after its first with nobody killed", 0.1)
@@ -154,7 +124,6 @@ func test_a_healer_in_the_late_fights_and_the_horde_on_20_s() -> bool:
 		var kind := _a_door()
 		if kind == &"" or not await walk_through(kind):
 			break
-	check(int(fights[true]) >= 1 and int(fights[false]) >= 1, "control: fights before and past the middle (%s)" % [fights])
 	check(horde_seen, "control: the horde was met")
 	await finish()
 	return true
@@ -162,6 +131,7 @@ func test_a_healer_in_the_late_fights_and_the_horde_on_20_s() -> bool:
 
 func _a_door() -> StringName:
 	var names := (Door as Script).get_script_constant_map()
+	RunSteps.answer_finds(director)
 	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_VENT", "KIND_FLATS", "KIND_REST"]:
 		if names.has(key) and door_of(names[key]) != null:
 			return names[key]

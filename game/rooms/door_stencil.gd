@@ -1,21 +1,12 @@
-## Rules §8б.19 (task 47.4, the author on doors_47_4.jpg: «мне нравится трафарет на
-## полу»): a door's sign painted through a stencil on the floor before its doorway -
-## the way's pictogram (game/art/ui/door_stencils, tools/art/door_stencils.py), its
-## word under it, the decrees of the way beside it (the Housekeeper's amber, as on
-## his boards, §8ям.2); worn ochre paint, no white and no colour of a signal. Read
-## from the game's camera far off; what the way gives stands in the door's line when
-## the hero is at it (Door). Under the Door, in its
-## frame (+Z into the room): the pictogram FROM_WALL off the wall, its top to the
-## door; beside the doorway's middle - the flat's leaf (DoorLook's way of a door with
-## no doorway cut) swings over its left side.
-## Task 49.P4 (the author: «сейчас двери не сильно видно; предлагаю подсвечивать жёлтым или
-## чтобы значки моргали»; of two on the frames his pick «подсветка»): an open door's sign lit -
-## its pictogram and word in the interface's ochre (Palette.UI_HEAD) LIT over itself, unshaded
-## (no light whitens it), glowing; its doorway's edge glowing and a warm light at it. Never the
-## gold of the three (Palette.ALLY). A shut door's sign (§8ц.7) as ever, worn paint, unlit.
+## §8б.19: a door's sign painted through a stencil on the floor before its doorway - the way's pictogram, its
+## word, the way's decrees beside it (§8ям.2). Worn ochre paint (Palette.UI_HEAD), lit and glowing while the
+## door is open; a shut door's sign (§8ц.7) stays worn and unlit. Never white, gold or a signal colour.
 extends Node3D
 
-const NAME := "DoorStencil"
+## §8ям.2: the decrees' names and signs (the room's, below the run).
+const DECREE_LOOK := preload("res://rooms/decree_look.gd")
+const WORDS := preload("res://rooms/door_words.gd")
+const NAME := WORDS.SIGN
 const GLOW_NAME := "DoorGlow"
 ## The paint lit of itself (unshaded: no light whitens it) this much over the ochre -
 ## a little past 1, glowing; the doorway's edge (its width, m, and its glow), the light at the
@@ -26,7 +17,8 @@ const EDGE_ENERGY := 2.4
 const LIGHT_ENERGY := 0.9
 const LIGHT_RANGE := 4.0
 const LIGHT_AT := Vector3(0.0, 1.4, 1.1)
-## The doorway it lights (Door.WIDTH, Door.HEIGHT: no Door here - Door loads this script).
+## The doorway it lights (Door.WIDTH, Door.HEIGHT: no Door here - Door loads this script) unless its door is drawn
+## in another size (`doorway`: DoorLook).
 const DOORWAY := Vector2(2.4, 2.6)
 const PATH := "res://art/ui/door_stencils/%s.png"
 const PAINT := Color(0.56, 0.42, 0.18)
@@ -34,8 +26,6 @@ const PAINT := Color(0.56, 0.42, 0.18)
 const SIZE := 1.8
 const SMALL := 1.2
 const FROM_WALL := 0.35
-const WORD_HEIGHT := 0.32
-const WORD_GAP := 0.1
 const DECREE_SIZE := 0.6
 const DECREE_GAP := 0.08
 ## Over the floor's tiles, under anything standing on it.
@@ -47,15 +37,26 @@ const LEAF_SIDE := 0.75
 static var _paints: Dictionary[String, StandardMaterial3D] = {}
 static var _letters: StandardMaterial3D
 static var _lit_letters: StandardMaterial3D
+static var _edge: StandardMaterial3D
 
 var icon: String = ""
 var word: String = ""
+var doorway := DOORWAY
+## What is painted now (paint()'s arguments); empty before the first.
+var _painted: Array = []
 
 
 ## Paints `p_icon` (a file of PATH), `p_word` under it, a cross over it when
 ## `crossed` (§8ц.7), the decrees `decrees` beside it; `size` its side, `aside` m
-## to the side.
+## to the side. The same sign again only shows it: a door says its sign anew at each of its words (its line, its
+## decrees, its scouting), and letters, glow and light built four times over held the frame a room is won in.
 func paint(p_icon: String, p_word: String, decrees: Array[StringName], size: float = SIZE, crossed: bool = false, aside: float = 0.0) -> void:
+	visible = true
+	var wanted: Array = [p_icon, p_word, decrees.duplicate(), size, crossed, aside, doorway]
+	if _painted == wanted:
+		_settle()
+		return
+	_painted = wanted
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -63,28 +64,36 @@ func paint(p_icon: String, p_word: String, decrees: Array[StringName], size: flo
 	icon = p_icon
 	word = p_word
 	var middle := Vector3(aside, LIFT, FROM_WALL + size * 0.5)
-	# 49.P4: an open door's lit; a shut one's (crossed) worn paint as ever.
+	# An open door's sign is lit; a shut one's (crossed) stays worn paint.
 	var lit := not crossed
-	_quad("Icon", p_icon, size, middle, null, PAINT, lit)
+	_quad(WORDS.ICON, p_icon, size, middle, null, PAINT, lit)
 	if lit:
 		_glow()
 	if crossed:
 		_quad("Cross", "cross", size * 0.9, middle + Vector3(0.0, 0.002, 0.0))
 	if not p_word.is_empty():
-		var letters := T2Materials.stencil(p_word, WORD_HEIGHT)
-		letters.name = "Word"
+		var letters := T2Materials.stencil(p_word, WORDS.HIGH)
+		letters.name = WORDS.WORD
 		for letter in letters.get_children():
 			(letter as MeshInstance3D).material_override = _letter_paint(lit)
-		letters.position = Vector3(aside, LIFT, FROM_WALL + size + WORD_GAP + WORD_HEIGHT * 0.5)
+		letters.position = WORDS.under(middle, size)
 		letters.rotation.x = -PI * 0.5
 		add_child(letters)
 	for index in decrees.size():
-		var texture := Decree.icon(decrees[index])
+		var texture := DECREE_LOOK.icon(decrees[index])
 		if texture == null:
 			continue
 		var at := Vector3(aside + size * 0.5 + DECREE_GAP + DECREE_SIZE * 0.5, LIFT, FROM_WALL + DECREE_SIZE * 0.5 + float(index) * (DECREE_SIZE + DECREE_GAP))
-		_quad("Decree_%s" % decrees[index], "", DECREE_SIZE, at, texture, Decree.AMBER)
-	visible = true
+		_quad(WORDS.DECREE_PREFIX + decrees[index], "", DECREE_SIZE, at, texture, DECREE_LOOK.AMBER)
+	_settle()
+
+
+## The words of the room's doors, this one's too, off one another.
+func _settle() -> void:
+	var door := get_parent()
+	var room := door.get_parent() as Node3D if door != null else null
+	if room != null:
+		WORDS.settle(room)
 
 
 func _quad(quad_name: String, file: String, size: float, at: Vector3, texture: Texture2D = null, colour: Color = PAINT, lit: bool = false) -> void:
@@ -133,24 +142,29 @@ static func _lit() -> Color:
 	return ochre
 
 
+static func _edge_paint() -> StandardMaterial3D:
+	if _edge == null:
+		_edge = StandardMaterial3D.new()
+		_edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_edge.albedo_color = Palette.UI_HEAD
+		_edge.emission_enabled = true
+		_edge.emission = Palette.UI_HEAD
+		_edge.emission_energy_multiplier = EDGE_ENERGY
+	return _edge
+
+
 ## The doorway's edge glowing (its jambs and head, just before its frame) and a warm
 ## light at it over the painted sign.
 func _glow() -> void:
 	var glow := Node3D.new()
 	glow.name = GLOW_NAME
-	var edge := StandardMaterial3D.new()
-	edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	edge.albedo_color = Palette.UI_HEAD
-	edge.emission_enabled = true
-	edge.emission = Palette.UI_HEAD
-	edge.emission_energy_multiplier = EDGE_ENERGY
-	var half := DOORWAY.x * 0.5 + EDGE * 0.5
-	for part: Array in [[Vector3(EDGE, DOORWAY.y, EDGE), Vector3(-half, DOORWAY.y * 0.5, 0.14)],
-			[Vector3(EDGE, DOORWAY.y, EDGE), Vector3(half, DOORWAY.y * 0.5, 0.14)],
-			[Vector3(DOORWAY.x + EDGE * 2.0, EDGE, EDGE), Vector3(0.0, DOORWAY.y + EDGE * 0.5, 0.14)]]:
+	var half := doorway.x * 0.5 + EDGE * 0.5
+	for part: Array in [[Vector3(EDGE, doorway.y, EDGE), Vector3(-half, doorway.y * 0.5, 0.14)],
+			[Vector3(EDGE, doorway.y, EDGE), Vector3(half, doorway.y * 0.5, 0.14)],
+			[Vector3(doorway.x + EDGE * 2.0, EDGE, EDGE), Vector3(0.0, doorway.y + EDGE * 0.5, 0.14)]]:
 		var bar := BoxMesh.new()
 		bar.size = part[0]
-		bar.material = edge
+		bar.material = _edge_paint()
 		var node := MeshInstance3D.new()
 		node.mesh = bar
 		node.position = part[1]

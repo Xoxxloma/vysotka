@@ -1,0 +1,16 @@
+{
+  "id": "01a299e9-9109-7051-8c14-65fe6aae82c1",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A grand piano walking on four heavy mechanical legs, with an accompanist in a black tailcoat grown into it from the waist up out of the keyboard, his arms fused into the keys, the largest common enemy of the palace level, a resident of a Soviet megablock in the year 2091, a performer of the endless gala evening in the palace on the top level. His face gaunt, red glowing eyes. The piano lid works as a huge jaw, inside it the strings glow red. The front of the piano is armoured by the closed lid; the sides and the back are open. Keep the figure closer to a real person, elegant and restrained, the augmentations compact. Elite augmentations: neat, expensive, heavy Soviet engineering of the AI era, dark steel and graphite with muted antique gilt trim, never bright gold, never brass yellow. Clothes black, graphite and cold grey; no burgundy, no purple, no blue. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no logos, no state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797878551107,
+  "started_at": 1797878551115,
+  "finished_at": 1797878578731,
+  "expires_at": 1798137778731,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299e9-9109-7051-8c14-65fe6aae82c1_0.png?Expires=1798137778&Signature=azmnfwl2xDQC2bz6ugs90yj0bdJf4r5yJvGgw8~DzPesFcaQE6Jx~ONBBgjW-gnAVrsPD9say-EOn8~Zh394YekTP6tyC82YvuBP3SRGpmoJt7P0fBzXj4dmZF10Nt~pyHh8rw8yRz4h4q~JyukMI-6ROWLv8-Narme4h2loJkUmSbvpkresj3ZexxhrATHmvl60UPUkDJy87Oy~velVLv8qjmYMtAuvtw4~zhi5rdhyGCW9GN9d-Xfhn-lnwbt8r3xZHxUO60FnNjnqhDT8Yf0zq7TSiHF6QOVZwWbaW75LvbHX6JdgCH0Rgj20l1wCsGCyTxxcLkI1F7f1IHWnHg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

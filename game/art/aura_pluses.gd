@@ -1,25 +1,14 @@
-## Task 48.9 (the author, 11 Dec: the ring alone read as an attack's red floor - «тонкий круг и
-## плюсики поплотнее», «что-то среднее»; his pick «92 плюсика»): the aura's pluses, a child of its
-## thin ring (AuraLook.ring_of) - seen and hidden with it.
-## - Thin red pluses near the floor inside the ring: DENSITY a square metre (92 in the healer's
-##   5 m), spread even - random, none nearer another than APART of their mean spacing (0.65 m in
-##   the healer's); each floats up RISE_M (below the knee) over LIFE s, coming and melting, all out
-##   of step. A huge aura (the fused's 13.5 m) as dense, MOST of them at most (the frame's cost).
-## - On the room's floor alone (cut): a plus over the shaft, a hatch, a drop or past the walls is
-##   not drawn; cut again as its owner moves STEP_M.
-## - An elite's denser (ELITE_DENSITY) and brighter (its arms thicker, fully opaque).
-## - Its owner's death blows them out (AuraLook.burst: blown(), BLOW_M off in BURST_SEC, fading) -
-##   those whose way out stays on the floor.
-## The danger's red (Palette.DANGER); a thin plus, never on white (a red cross on white is a
-## protected emblem). By TIME in the shader: they move on a paused tree, as the ring's pulse.
+## The aura's pluses, a child of its thin ring (AuraLook.ring_of): red pluses (Palette.DANGER) floating up inside the ring,
+## cut to the room's floor, denser for an elite, blown out at the owner's death (blown()). Never on white: a red cross on
+## white is a protected emblem. TIME in the shader moves them on a paused tree, as the ring's pulse.
 extends MultiMeshInstance3D
 
+const SELF := preload("res://art/aura_pluses.gd")
 const NAME := "AuraPluses"
 const DENSITY := 92.0 / (PI * 25.0)
 const ELITE_DENSITY := 1.5
-## Task 48.9's measure (.logs/game-developer-3/t489/cost489.gd, a room of tier 1 at 1600 x 900,
-## RTX 4070 laptop): the fused's 671 +0.25 ms of the GPU a frame, twice as many +0.35; MOST holds
-## a still larger aura's (a knob made bigger) near the fused's.
+## The frame's cost (a tier 1 room at 1600 x 900, RTX 4070 laptop): the fused's ~670 pluses +0.25 ms of the
+## GPU a frame, twice as many +0.35; MOST holds a still larger aura near the fused's.
 const MOST := 700
 const APART := 0.7
 ## Its points kept this far inside the ring.
@@ -250,7 +239,7 @@ static func on_floor(point: Vector2, layout: RoomLayout) -> bool:
 ## its look, of those drawn now whose way out (BLOW_M) stays on the room's floor - none flies over a
 ## pit or past a wall.
 func blown() -> MultiMeshInstance3D:
-	var copy: MultiMeshInstance3D = (get_script() as GDScript).new()
+	var copy: SELF = (get_script() as GDScript).new()
 	copy.name = NAME
 	var shown := _shown.duplicate()
 	if _layout != null:
@@ -260,7 +249,7 @@ func blown() -> MultiMeshInstance3D:
 			var way := _offsets[index].normalized() * BLOW_M
 			if shown[index] == 1 and not (on_floor(start + way * 0.5, _layout) and on_floor(start + way, _layout)):
 				shown[index] = 0
-	copy.call(&"_copy_of", _radius, _offsets, _phases, shown)
+	copy.fill_as(_radius, _offsets, _phases, shown)
 	var made := (material_override as ShaderMaterial).duplicate() as ShaderMaterial
 	made.set_shader_parameter(&"burst", 0.001)
 	copy.material_override = made
@@ -269,7 +258,8 @@ func blown() -> MultiMeshInstance3D:
 	return copy
 
 
-func _copy_of(radius: float, offsets: PackedVector2Array, phases: PackedFloat32Array, shown: PackedByteArray) -> void:
+## The copy blown() makes drawn as its source was: `radius`, its points' `offsets`, `phases` and `shown`.
+func fill_as(radius: float, offsets: PackedVector2Array, phases: PackedFloat32Array, shown: PackedByteArray) -> void:
 	_radius = radius
 	_offsets = offsets.duplicate()
 	_phases = phases.duplicate()

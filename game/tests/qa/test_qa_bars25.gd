@@ -1,23 +1,10 @@
-## Acceptance, the author's task 25 §10 (tasks/25_bugs.md «У всех врагов полоски здоровья по разделу
-## 10; броня громилы - 10 делений; у босса - большая полоска с фазами») with rules 8ya-d.5, 5a, 5b
-## (game-developer-3's 3679b45), in the real game (main.tscn, the drum's loop, preset 7):
-## 1. a bar over every enemy's head, turned to the camera, thin; its length by type - the creep
-##    short, the shooter and the healer middle, the brute and an elite long; red; a full one dim,
-##    a hurt one bright (5b); what a blow took white first, gone smoothly 0.4 s later;
-## 2. a phantom's bar violet (while it glows);
-## 3. the brute's armour - a steel row of 10 cells over its bar, a punch counted puts one out, a
-##    shot all at once; an elite's shield mark by its bar while the shield holds;
-## 4. the setting «всегда / после урона / выкл», default always; after a hit 3 s (5a);
-## 5. the bars never cover the chamber mark over the hero (faded there);
-## 6. the boss: a big bar at the bottom of the screen, centred, with her name «Трёхликая» and
-##    marks at her phases' thresholds (rules §7a.5: 75 %, 35 %); no bar over her head.
-## The code by name: EnemyHealthBar (of, length, shown), Settings (health_bars, set_health_bars,
-## BARS_*), GameHud (is_boss_bar_shown, get_boss_bar, get_boss_marks), ChamberMark.
+## Acceptance, rules 8ya-d.5, 5a, 5b (enemies' health bars), in the real game (main.tscn, the drum's loop, preset 7):
+## a bar over every enemy by its type, a phantom's the glitch's, the brute's 10 armour cells and an elite's shield
+## mark, the setting «всегда / после урона / выкл», never over the chamber mark; the boss's big bar (§7a.5).
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"wave/spawn_telegraph": 0.0,
+	&"env/count_max": 0.0, &"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 40.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"shooter/hp": 5000.0, &"support/hp": 5000.0,
 	&"brute/damage": 0.0, &"brute/hp": 5000.0, &"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0,
@@ -98,10 +85,10 @@ func _enemy(role: StringName, at: Vector3, elite: bool = false, shield: bool = f
 		enemy = ROLE_SCENES[role].instantiate()
 		enemy.setup(null, arena.nav)
 		enemy.make_elite()
-		enemy.call(&"give_shield")
+		EliteShield.give(enemy)
 		enemy.position = Vector3(at.x, 0.0, at.z)
 		waves.add_child(enemy)
-		waves.call(&"_track", enemy)
+		waves.track(enemy)
 	else:
 		enemy = spawn(role, at, false, elite)
 	var until := clock.now + 1.5
@@ -118,7 +105,7 @@ func _spawn_path(path: String, at: Vector3) -> Enemy:
 	enemy.setup(null, arena.nav)
 	enemy.position = Vector3(at.x, 0.0, at.z)
 	waves.add_child(enemy)
-	waves.call(&"_track", enemy)
+	waves.track(enemy)
 	var until := clock.now + 1.5
 	while not enemy.is_active() and clock.now < until:
 		await physics_frames(1)
@@ -157,7 +144,7 @@ func _charge() -> void:
 
 ## The drum out of charge for a while (the strike the fists' only).
 func _uncharge() -> void:
-	drum.call(&"_start_cooldown", 60.0)
+	drum.start_cooldown(60.0)
 	await physics_frames(2)
 
 
@@ -248,7 +235,7 @@ func test_a_bar_over_each_enemy_by_its_type() -> bool:
 	return true
 
 
-## 2: a phantom's bar the glitch's (task 57: its white, was violet) while it glows.
+## 2: a phantom's bar the glitch's white while it glows.
 func test_a_phantom_s_bar_the_glitch_s() -> bool:
 	await _setup(25302, {&"creep/hp": 5000.0})
 	var phantom := await _spawn_path(Phantom.SCENE_CREEP, _centre + Vector3(3.0, 0.0, -2.0))
@@ -286,7 +273,7 @@ func test_the_armour_s_cells_and_the_shield_s_mark() -> bool:
 	await _press_on(brute, &"punch", 0.9)
 	check_eq(int(bar.shown()["cells_lit"]), ARMOR_CELLS - 1, "§10 a punch counted: one cell out")
 	await _charge()
-	check_eq(drum.drum.module_at(drum.drum.shot_chamber(true)), &"wave", "control: «Импульс» under the hammer, charged")
+	check_eq(drum.drum.module_at(drum.drum.shot_chamber()), &"wave", "control: «Импульс» under the hammer, charged")
 	await _press_on(brute, &"grab", 0.8)
 	check(not bool(_armor_intact(brute)), "control: the shot broke the armour")
 	check_eq(int(bar.shown()["cells_lit"]), 0, "§10 a shot: all cells out at once")
@@ -300,16 +287,16 @@ func test_the_armour_s_cells_and_the_shield_s_mark() -> bool:
 	await _charge()
 	elite.face(Vector3.LEFT)
 	await _press_on(elite, &"grab", 0.8)
-	var shield: Node = elite.guard_of(EliteShield)
-	check(shield == null or not bool(shield.call(&"is_intact")), "control: the shot broke the shield")
+	var shield := elite.guard_of(EliteShield) as EliteShield
+	check(shield == null or not shield.is_intact(), "control: the shot broke the shield")
 	check(elite_bar != null and not bool(elite_bar.shown()["shield"]), "§10 the shield broken: its mark gone")
 	await _teardown()
 	return true
 
 
 func _armor_intact(brute: Node) -> bool:
-	var armor: Node = brute.call(&"armor") if brute.has_method(&"armor") else null
-	return armor != null and bool(armor.call(&"is_intact"))
+	var armor: BruteArmor = (brute as Brute).armor() if brute is Brute else null
+	return armor != null and armor.is_intact()
 
 
 ## 4: the setting - always by default; after a hit: hidden till hit, shown 3 s then hidden; off:
@@ -389,6 +376,7 @@ func test_the_bars_never_cover_the_chamber_mark() -> bool:
 func test_the_trio_s_big_bar_at_the_bottom() -> bool:
 	await start_main(25306, LOOP.merged({&"run/start_at_boss": 1.0, &"boss/hp": 3000.0}, true))
 	no_hit_stop()
+	await past_the_entrance()
 	var boss: Enemy = null
 	var until := clock.now + 12.0
 	while clock.now < until and (boss == null or not overlay.hud.is_boss_bar_shown()):
@@ -424,7 +412,7 @@ func test_the_trio_s_big_bar_at_the_bottom() -> bool:
 	return true
 
 
-## Rules 8ya-d.7 (the critic's check of task 25; game-developer-3's a0786df): a boss's bar hides with
+## Rules 8ya-d.7: a boss's bar hides with
 ## the bottom HUD while a talk's window is open and comes back as it shuts - the Trio's short
 ## entrance (met before), on the screen: the window shown, her bar not; the talk over, her bar.
 func test_the_trio_s_bar_hidden_while_her_entrance_talks() -> bool:
@@ -434,7 +422,7 @@ func test_the_trio_s_bar_hidden_while_her_entrance_talks() -> bool:
 	var intro: BossIntro = null
 	var until := clock.now + 6.0
 	while clock.now < until and (intro == null or intro.boss == null or not overlay.hud.is_talk_open()):
-		intro = director.boss_intro()
+		intro = _boss_intro()
 		await physics_frames(1)
 	check(intro != null and intro.boss != null and not intro.full, "control: her short entrance")
 	check(overlay.hud.is_talk_open() and overlay.talk_panel.visible, "control: her talk's window on the screen")
@@ -450,3 +438,13 @@ func test_the_trio_s_bar_hidden_while_her_entrance_talks() -> bool:
 	check(overlay.hud.is_boss_bar_shown(), "§8яд.7 her bar back as the window shuts")
 	await _teardown()
 	return true
+
+
+## The Trio's entrance playing now (the stage's; null outside it).
+func _boss_intro() -> BossIntro:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.entrance() as BossIntro if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

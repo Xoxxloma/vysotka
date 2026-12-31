@@ -1,20 +1,15 @@
-## Rules §8ян.9, task 33.13 (the author on tier 1 with no upgrades, dead in room 8:
-## «с количеством врагов всё же немного переборщили — снизь процентов на 15»):
-## each wave of a fighting room of either tier `wave/count_scale` (0.85) of its
-## enemies. The share off is the wave's whole - (1 - scale) of all of them - taken
-## off its mass only (the creeps, tier 2's shock-workers): never an elite, never
-## another role (the guarantees of the roles, the shooters, the brutes, the healers
-## stay as they were), never a wave's last of its role. Rounded by the room's own
-## draw (6 x 0.15 = 0.9 is 1 nine times in ten, 0 once): the rounding up of a
-## wave's single entries (WaveDirector.scaled_count, each enemy an entry of one)
-## would keep every one of them.
+## Rules §8ян.9: each wave of a fighting room of either tier has `wave/count_scale` of its enemies,
+## the cut taken off its mass only (apply()).
 extends RefCounted
 
-const MASS: Array[StringName] = [LevelTable.CREEP, Tiers.SHOCK]
+const MASS: Array[StringName] = [Roles.CREEP, Roles.SHOCK]
 
 
 ## `rows` (the room's waves, lists of {role, elite}) with `scale` of each wave
-## (in place; also returned); `rng` the room's own draw.
+## (in place; also returned); `rng` the room's own draw. The share off - (1 - scale) of the
+## wave's whole - comes off its mass only (the creeps, tier 2's shock-workers): never an elite,
+## another role, a wave's last of its role. Rounded by the draw, as rounding each single entry
+## up (WaveDirector.scaled_count) would keep every one of them.
 static func apply(rows: Array, scale: float, rng: RandomNumberGenerator) -> Array:
 	if scale >= 1.0 - 0.0001:
 		return rows

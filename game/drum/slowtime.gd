@@ -1,35 +1,17 @@
-## Rules §8яо.2 (task 34.2): «Четвёртое измерение» - the active chamber's shot.
-## For `slowtime/sec` 3 s the world runs `slowtime/slow` 95 % slower
-## (WorldTime: the enemies, their shots and beams, the hazards, the lifts, the
-## waves; a boss `slowtime/boss_sec` 1.5 s - task 64.8: with a boss in the room the
-## whole of it 1.5 s, this node's grey and muffle too, WorldTime.begin); the hero,
-## his blows and his shots as ever. This node runs the world's clock in the hero's time and, meanwhile:
-## - the world's particles slowed (their speed_scale), new ones too;
-## - the world's loose bodies (WorldTime.BODIES: the kamikaze's wreck) slowed -
-##   their speeds, gravity and damping - their settle timers stopped; back after;
-## - the world grey, the hero in his colour (no violet - that is psychosis): his
-##   toon writes his stencil mark (HeroLook.MASK_REF 2) in the opaque pass while
-##   it lasts (a copy of the toon shader, swapped back after), and a full-screen
-##   quad, the first of the transparent pass, greys every pixel not his - the
-##   telegraphs, puddles, x-rays and lines drawn after it keep their colours;
-## - the sound muffled (AudioBuses.slowtime_muffle).
-## A second shot renews it. One node a room, under its arena (gone with it),
-## dormant between shots: task 35 (the author's drop on task-34 - each shot
-## compiled the grey's shader anew, the first the hero's too: 58-117 ms, then
-## 16-27 ms) - drum/slowtime_watch.gd warms it at a room's start with the chamber
-## in the drum: its shaders drawn once (the hero's marking toon, the grey at
-## amount 0: unseen), the world's particles listed as they come; a shot then
-## only switches it on, its end off.
+## «Четвёртое измерение» (rules §8яо.2): the world's clock (WorldTime) runs slow in the hero's time - its particles and
+## loose bodies (WorldTime.BODIES) slowed, the world grey but the hero, the sound muffled (AudioBuses.slowtime_muffle).
+## One node a room, under its arena, dormant between shots and warmed at a room's start: a shot's compile drops a frame.
 extends Node
 
+const SELF := preload("res://drum/slowtime.gd")
 const GROUP := &"slowtime"
 const FADE_SEC := 0.15
 const GREY := 0.92
 ## The first of the transparent pass (Godot sorts it by priority, then far to near).
 const QUAD_PRIORITY := -128
-## Task 35: the frames the warm-up draws the hero's marking toon and the grey.
+## The frames the warm-up draws the hero's marking toon and the grey.
 const WARM_FRAMES := 2
-## Task 35: the screen's copy without its mip chain (filter_linear: no blur pass a frame).
+## The screen's copy without its mip chain (filter_linear: no blur pass a frame).
 const QUAD_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
@@ -52,7 +34,6 @@ const META_BODY := &"slowtime_body"
 ## The world's particle systems listed at most before the freed ones are dropped.
 const PARTICLES_PRUNE := 256
 
-static var _hero_shader: Shader = null
 static var _quad_shader: Shader = null
 
 var _hero: Node3D
@@ -68,56 +49,53 @@ var _swapped: Dictionary[ShaderMaterial, Shader] = {}
 ## The world's particle systems (not the hero's) - those slowed now keep META_SPEED.
 var _particles: Array[Node] = []
 var _piles: Array[Node] = []
+## The world's loose bodies (WorldTime.BODIES, kept: engineering §11.2).
+var _bodies: GroupList
 
 
-## The shot: the world slowed by `hero`'s «Четвёртое измерение» (a second one
-## renews the one on). The room's node (made now if not warm yet).
+## The shot: the world slowed by `hero`'s «Четвёртое измерение» (`slowtime/slow`, with a boss in the room
+## `slowtime/boss_share` of it; a second one renews the one on). The room's node (made now if not warm yet).
 static func start(hero: Node3D) -> Node:
 	var node := _node_for(hero)
 	if node != null:
-		node.call(&"shoot")
+		node.shoot()
 	return node
 
 
-## Task 35: the room's node made now, dormant - its shaders drawn once, before
+## The room's node made now, dormant - its shaders drawn once, before
 ## the chamber's first shot (drum/slowtime_watch.gd). The one there if made.
 static func warm(hero: Node3D) -> Node:
 	return _node_for(hero)
 
 
 ## The node of the room `hero` is in (under its arena), made if none.
-static func _node_for(hero: Node3D) -> Node:
+static func _node_for(hero: Node3D) -> SELF:
 	if hero == null or not is_instance_valid(hero) or not hero.is_inside_tree():
 		return null
 	var tree := hero.get_tree()
-	var arena := tree.get_first_node_in_group(Arena.GROUP)
+	var arena := tree.get_first_node_in_group(Groups.ARENA)
 	var home: Node = arena if arena != null and not arena.is_queued_for_deletion() else hero.get_parent()
 	for node in tree.get_nodes_in_group(GROUP):
 		if is_instance_valid(node) and not node.is_queued_for_deletion() and node.get_parent() == home:
-			return node
-	var made: Node = (load("res://drum/slowtime.gd") as GDScript).new()
-	made.set(&"_hero", hero)
+			return node as SELF
+	var made := SELF.new(hero)
 	home.add_child(made)
 	return made
 
 
-## The shader of the hero's toon that also marks his pixels in the stencil
-## (ArtToon's, one line more): made once.
-static func marking_shader() -> Shader:
-	if _hero_shader == null:
-		var code := ArtToon.TOON_SHADER.code
-		var mode := "render_mode cull_disabled, specular_disabled;"
-		_hero_shader = Shader.new()
-		_hero_shader.code = code.replace(mode, mode + "\nstencil_mode write, compare_always, %d;" % HeroLook.MASK_REF) if code.contains(mode) else code
-	return _hero_shader
-
-
-## Task 35: the grey's shader, made once (a new one a shot compiled anew).
+## The grey's shader, made once (a new one a shot compiled anew): a full-screen quad, the first of the transparent
+## pass, greys every pixel without the hero's stencil mark (HeroLook.MASK_REF, written by a copy of his toon while it
+## lasts) - the telegraphs, puddles, x-rays and lines drawn after it keep their colours.
 static func quad_shader() -> Shader:
 	if _quad_shader == null:
 		_quad_shader = Shader.new()
 		_quad_shader.code = QUAD_SHADER
 	return _quad_shader
+
+
+## `hero`: whose «Четвёртое измерение» it is (he keeps his colour and pace).
+func _init(hero: Node3D = null) -> void:
+	_hero = hero
 
 
 func _ready() -> void:
@@ -127,16 +105,17 @@ func _ready() -> void:
 	for node in arena.find_children("*", "GPUParticles3D", true, false) + arena.find_children("*", "CPUParticles3D", true, false):
 		_track(node)
 	get_tree().node_added.connect(_on_node_added)
+	_bodies = GroupList.new(get_tree(), WorldTime.BODIES)
 	# The warm-up: its shaders and their pipelines drawn now, not at the shot.
 	_build_quad()
-	_mark_hero(true)
+	_mark_hero()
 	if _quad != null:
 		_quad.visible = true
 	_warm_left = WARM_FRAMES
 
 
-## The shot: the world slow from now - its clock, the hero's mark, the sound, the
-## particles, the grey; on already, its 3 s (and the boss's 1.5) anew.
+## The shot: the world slow from now - its clock, the hero's mark, the sound, the particles, the grey; on
+## already, its time anew.
 func shoot() -> void:
 	WorldTime.begin(self)
 	if _on:
@@ -144,12 +123,11 @@ func shoot() -> void:
 	_on = true
 	_ending = false
 	_warm_left = 0
-	_mark_hero(true)
+	_mark_hero()
 	AudioBuses.slowtime_muffle(true)
-	# dev1's bot on task-34b (seed 691527): sparks and puffs listed live under a
-	# second - the freed ones dropped before a call takes one.
+	# Sparks and puffs listed live under a second: the freed ones dropped before a call takes one.
 	_prune_particles()
-	for node in _particles:
+	for node: Node in _particles:
 		_slow_particles(node)
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
 	if camera != null and (_quad == null or not is_instance_valid(_quad) or _quad.get_parent() != camera):
@@ -162,7 +140,7 @@ func _physics_process(delta: float) -> void:
 	if not _on:
 		return
 	WorldTime.tick(delta)
-	for pile in get_tree().get_nodes_in_group(WorldTime.BODIES):
+	for pile: Node in _bodies.nodes():
 		if not pile.has_meta(META_BODY):
 			_slow_pile(pile, true)
 	if WorldTime.left() <= 0.0:
@@ -176,7 +154,7 @@ func _process(delta: float) -> void:
 	if _warm_left > 0:
 		_warm_left -= 1
 		if _warm_left == 0 and not _on:
-			_mark_hero(false)
+			_unmark_hero()
 			_hide_quad()
 	if not _on and not _ending:
 		return
@@ -194,7 +172,7 @@ func _exit_tree() -> void:
 		WorldTime.end()
 		_restore()
 	elif _warm_left > 0:
-		_mark_hero(false)
+		_unmark_hero()
 	if get_tree() != null and get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.disconnect(_on_node_added)
 	if is_instance_valid(_quad):
@@ -204,15 +182,15 @@ func _exit_tree() -> void:
 ## The world as it was: its particles, its loose bodies, the hero's toon, the sound.
 func _restore() -> void:
 	_prune_particles()
-	for node in _particles:
+	for node: Node in _particles:
 		if is_instance_valid(node) and node.has_meta(META_SPEED):
-			node.set(&"speed_scale", float(node.get_meta(META_SPEED)))
+			_set_speed(node, float(node.get_meta(META_SPEED)))
 			node.remove_meta(META_SPEED)
-	for pile in _piles:
+	for pile: Node in _piles:
 		if is_instance_valid(pile):
 			_slow_pile(pile, false)
 	_piles.clear()
-	_mark_hero(false)
+	_unmark_hero()
 	AudioBuses.slowtime_muffle(false)
 
 
@@ -253,8 +231,25 @@ func _slow_particles(found: Variant) -> void:
 	var node := found as Node
 	if node == null or node.has_meta(META_SPEED):
 		return
-	node.set_meta(META_SPEED, float(node.get(&"speed_scale")))
-	node.set(&"speed_scale", float(node.get(&"speed_scale")) * WorldTime.world_scale())
+	node.set_meta(META_SPEED, _speed_of(node))
+	_set_speed(node, _speed_of(node) * WorldTime.world_scale())
+
+
+## A particle system's speed_scale (GPU or CPU: the only ones listed).
+static func _speed_of(node: Node) -> float:
+	if node is GPUParticles3D:
+		return (node as GPUParticles3D).speed_scale
+	if node is CPUParticles3D:
+		return (node as CPUParticles3D).speed_scale
+	return 0.0
+
+
+static func _set_speed(node: Node, speed: float) -> void:
+	if node is GPUParticles3D:
+		(node as GPUParticles3D).speed_scale = speed
+	elif node is CPUParticles3D:
+		(node as CPUParticles3D).speed_scale = speed
+
 
 ## A pile of the world's loose bodies (the kamikaze's wreck) slowed (`on`) or
 ## back: its bodies' speeds and damping x the world's share, their gravity x its
@@ -282,25 +277,27 @@ func _slow_pile(pile: Node, on: bool) -> void:
 		pile.remove_meta(META_BODY)
 
 
-## The hero's toon materials marking his pixels (`on`) or as they were.
-func _mark_hero(on: bool) -> void:
-	if not on:
-		for material: ShaderMaterial in _swapped:
-			if is_instance_valid(material):
-				material.shader = _swapped[material]
-		_swapped.clear()
-		return
+## The hero's toon materials as they were (the tick's end of the slow: no search, §11.2).
+func _unmark_hero() -> void:
+	for material: ShaderMaterial in _swapped:
+		if is_instance_valid(material):
+			material.shader = _swapped[material]
+	_swapped.clear()
+
+
+## The hero's toon materials marking his pixels (the shot, the warm-up: never the tick).
+func _mark_hero() -> void:
 	if _hero == null or not is_instance_valid(_hero):
 		return
 	for node in _hero.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null:
 			continue
-		for surface in mesh.mesh.get_surface_count():
+		for surface: int in mesh.mesh.get_surface_count():
 			var toon := mesh.get_active_material(surface) as ShaderMaterial
 			if toon != null and toon.shader == ArtToon.TOON_SHADER and not _swapped.has(toon):
 				_swapped[toon] = toon.shader
-				toon.shader = marking_shader()
+				toon.shader = ArtToon.marking_shader(HeroLook.MASK_REF)
 
 
 ## The grey: a quad over the whole screen under the camera.

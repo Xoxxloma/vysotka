@@ -1,13 +1,15 @@
-## Task 47.3 (the author, 11 Dec; design.md §8н.3, §8б.22, §10.9): a clean pause -
-## its buttons Продолжить · Прокачка · Управление · Настройки · Выйти в меню and
-## nothing else (no controls, no list of what was taken); «Прокачка» the run's
-## cards, each with its poster when it has one (a frame when not), «×N» on one
-## taken again, the styles' paths; «Управление» the device's keys; Esc or B on
-## either back to the pause; both within 1600 x 900; no white words, no signal
-## colour on a word.
+## §8н.3, §8б.22, §10.9 a clean pause: Продолжить · Прокачка · Управление · Настройки · Выйти в меню only; «Прокачка»
+## the run's cards with posters, level marks and the styles' paths, «Управление» the device's keys; Esc or B back;
+## both within 1600 x 900; no white words, no signal colour on a word.
 extends TestCase
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const SCREEN := Vector2i(1600, 900)
+const PIPS := preload("res://ui/level_pips.gd")
+const PIP_WORDS := preload("res://tests/stubs/pip_words.gd")
+## The run's director for the pause: its run and what it has taken.
+const DirectorStub := preload("res://tests/stubs/director_stub.gd")
 ## The run's cards of the check: posters (karepin, synapse, reflex, windup, tupolin,
 ## damper, serum, servo, thrust, hydraulics), and a teacher's perk with none.
 const POSTERED: Array[StringName] = [&"karepin", &"synapse", &"reflex", &"windup", &"tupolin",
@@ -16,19 +18,10 @@ const POSTERED: Array[StringName] = [&"karepin", &"synapse", &"reflex", &"windup
 var _size_was := Vector2i.ZERO
 
 
-## The run's director for the pause: its run and what it has taken.
-class DirectorStub extends Node:
-	var run := RunState.new()
-
-	func taken_upgrades() -> Dictionary[StringName, int]:
-		var out: Dictionary[StringName, int] = {}
-		out.merge(run.upgrades)
-		return out
-
-
-## The old presets (the grab, the revolver's F and Q), as test_pause_overlay's.
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
 func pinned() -> Dictionary:
-	return OLD_PRESETS
+	return {&"meta/unlock_stage": 4.0}
 
 
 func pin() -> void:
@@ -57,7 +50,7 @@ func _press(action: StringName) -> void:
 
 func _director(upgrades: Dictionary) -> DirectorStub:
 	var director := DirectorStub.new()
-	director.add_to_group(&"run_director")
+	director.add_to_group(Groups.RUN_DIRECTOR)
 	for id: StringName in upgrades:
 		director.run.upgrades[id] = int(upgrades[id])
 		for i in int(upgrades[id]):
@@ -67,7 +60,7 @@ func _director(upgrades: Dictionary) -> DirectorStub:
 
 
 func _perk() -> StringName:
-	return TeacherTasks.PERKS.keys()[0]
+	return TeacherTasks.PERKS[0]
 
 
 func _labels_seen(root: Node) -> Array[Label]:
@@ -125,9 +118,10 @@ func test_the_build_shows_each_card_with_its_poster() -> bool:
 			check(build.card_poster(id) == poster, "%s: its poster" % id)
 		else:
 			check(build.card_poster(id) == null and button.find_child("Frame", true, false) != null, "%s: no poster - its frame" % id)
-	var times := build.card_button(&"karepin").find_child("Times", true, false) as Label
-	check(times != null and times.text == "×2", "«×2» on the one taken twice")
-	check(build.card_button(&"synapse").find_child("Times", true, false) == null, "none on one taken once")
+	# The copies are levels - the one taken twice ур. 2 (●●○), no «×N».
+	var level := build.card_button(&"karepin").find_child("Pips", true, false) as PIPS
+	check(PIP_WORDS.of(level) == "●●○", "the one taken twice: level 2, ●●○")
+	check(build.card_button(&"karepin").find_child("Times", true, false) == null, "no «×2»: a level now")
 	check(build.card_button(ids[0]).has_focus(), "the focus on the first card")
 	check_eq(build.shown_id(), ids[0], "the first card large")
 	build.card_button(&"synapse").grab_focus()
@@ -182,7 +176,6 @@ func test_nothing_taken_says_so() -> bool:
 
 func test_the_controls_name_the_device_s_keys() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/mode", 1.0)
 	var pause := add_node(PauseOverlay.new()) as PauseOverlay
 	pause.set_paused(true)
 	pause.open_controls()
@@ -190,17 +183,22 @@ func test_the_controls_name_the_device_s_keys() -> bool:
 	var screen := pause.controls_screen()
 	check(pause.is_controls_open() and screen.is_visible_in_tree(), "«Управление» open")
 	var keys := screen.key_names()
-	for key: String in ["WASD", "ЛКМ", "F", "Q", "Esc"]:
+	for key: String in ["WASD", "ЛКМ", "F", "Esc"]:
 		check(keys.has(key), "§10.9 the keyboard's «%s»: %s" % [key, keys])
+	check(not keys.has("Q"), "§8яу.52 Q under the wheel names nothing: %s" % [keys])
 	check((screen.find_child("Back", true, false) as Button).has_focus(), "the stick's focus on «Назад»")
 	var button := InputEventJoypadButton.new()
-	button.button_index = JOY_BUTTON_START
+	button.button_index = JOY_BUTTON_LEFT_STICK
 	button.pressed = true
-	pause._input(button)
+	Input.parse_input_event(button)
+	await frames(1)
+	button.pressed = false
+	Input.parse_input_event(button)
 	await frames(1)
 	keys = screen.key_names()
-	for key: String in ["X", "RT", "A", "RB", "LB"]:
+	for key: String in ["X", "RT", "A", "RB"]:
 		check(keys.has(key), "§10.9 the gamepad's «%s»: %s" % [key, keys])
+	check(not keys.has("LB"), "§8яу.52 LB (Q) under the wheel names nothing: %s" % [keys])
 	check(not keys.has("ЛКМ"), "and not the mouse's")
 	check(not keys.has("Esc") and not keys.has("F11"), "the pause's own: the gamepad's buttons alone (the author, 11 Dec): %s" % [keys])
 	check(keys.has("B или Start"), "B or Start: %s" % [keys])
@@ -209,8 +207,7 @@ func test_the_controls_name_the_device_s_keys() -> bool:
 	check(not pause.is_controls_open() and pause.is_paused(), "B: back to the pause")
 	check(pause.buttons()[2].has_focus(), "the focus on «Управление»")
 	pause.set_paused(false)
-	for key: StringName in [&"drum/enabled", &"drum/mode"]:
-		Tuning.set_value(key, Tuning.default_of(key))
+	Tuning.set_value(&"drum/enabled", Tuning.default_of(&"drum/enabled"))
 	return true
 
 
@@ -218,7 +215,7 @@ func test_the_controls_name_the_device_s_keys() -> bool:
 ## longest line of effect large); every word inside its panel.
 func test_the_screens_fit_the_screen() -> bool:
 	var taken := {}
-	for id in Upgrades.ALL:
+	for id in StyleCards.offered_ids(1):
 		taken[id] = 1
 	taken[_perk()] = 1
 	_director(taken)
@@ -252,7 +249,7 @@ func test_the_screens_fit_the_screen() -> bool:
 	return true
 
 
-## The author: «без белого шрифта» - no word of the pause or its screens in the
+## «без белого шрифта» - no word of the pause or its screens in the
 ## interface's white; none in red, teal or violet (the signals' own).
 func test_no_white_words() -> bool:
 	var taken := {&"karepin": 2, &"synapse": 1}
@@ -278,14 +275,14 @@ func test_no_white_words() -> bool:
 		var violet := colour.h > 0.7 and colour.h < 0.85 and colour.s > 0.3
 		check(not red and not teal and not violet, "«%s» of no signal: %s" % [label.text.left(30), colour])
 	for button: Button in pause.buttons():
-		check(button.get_theme_color(&"font_color") == PauseOverlay.PAPER, "«%s» in cream" % button.text)
-	# §8н.3 (QA's find): the headings, the focus and the panels' rim the muted ochre,
+		check(button.get_theme_color(&"font_color") == PAUSE_KIT.PAPER, "«%s» in cream" % button.text)
+	# §8н.3: the headings, the focus and the panels' rim the muted ochre,
 	# out of the allies' gold band (test_qa_colors: hue 0.10-0.145, s and v 0.6 up).
-	var inks: Array[Color] = [PauseOverlay.INK_HEAD, (pause.buttons()[0].get_theme_stylebox(&"focus") as StyleBoxFlat).border_color,
-		PauseOverlay.panel_box().border_color, (pause.get_node(^"Dim/Centre/Menu/Title") as Label).get_theme_color(&"font_color")]
+	var inks: Array[Color] = [PAUSE_KIT.INK_HEAD, (pause.buttons()[0].get_theme_stylebox(&"focus") as StyleBoxFlat).border_color,
+		PAUSE_KIT.panel_box().border_color, (pause.get_node(^"Dim/Centre/Menu/Title") as Label).get_theme_color(&"font_color")]
 	for ink in inks:
 		var gold := ink.a >= 0.15 and ink.h >= 0.1 and ink.h <= 0.145 and ink.s >= 0.6 and ink.v >= 0.6
 		check(not gold, "§8н.3 not the allies' gold: %s (h %.3f s %.2f v %.2f)" % [ink, ink.h, ink.s, ink.v])
-	check_eq(PauseOverlay.INK_HEAD, Palette.UI_HEAD, "the interface's ochre")
+	check_eq(PAUSE_KIT.INK_HEAD, Palette.UI_HEAD, "the interface's ochre")
 	pause.set_paused(false)
 	return true

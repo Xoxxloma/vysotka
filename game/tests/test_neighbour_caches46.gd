@@ -1,15 +1,11 @@
-## Polish backlog 30 (task 46; QA's measure: the test run's statics +110 MB, the
-## game 150-300 MB of pictures for the session after the first neighbour's room):
-## the neighbours' caches held what they made strongly - NeighbourLook's lifted
-## paints (and with them their toons and mipmapped pictures), its clips, HeldThings'
-## dimmed paints of the goods. Now each is held weakly: it goes with the room that
-## wears it, and a neighbour met again makes his anew. The look the same.
+## The neighbours' caches hold what they make weakly (NeighbourLook's lifted paints, its clips, HeldThings' dimmed
+## goods): it goes with the room that wears it (held strongly, it kept 150-300 MB for the session), and a neighbour
+## met again makes his anew. The look the same.
 extends TestCase
 
 const SOURCE := &"test_neighbour_caches46"
 const MAIN_SCENE := preload("res://main.tscn")
 const NEIGHBOUR_LOOK := preload("res://art/neighbour_look.gd")
-const HELD := preload("res://art/held_things.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -42,10 +38,10 @@ func _moonshiner() -> Node:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
-	(_director.get(&"_f1_part") as Node).call(&"start_tour", 1, 1)
+	_director.services.f1.start_tour(1, 1)
 	await physics_frames(2)
-	_director.run.room = NeighbourTour.STOPS[1].find(ResidentEvents.MOONSHINE) + 1
-	_director.call(&"_start_tier_room")
+	_director.run.room = NeighbourTour.stops(1).find(ResidentEvents.MOONSHINE) + 1
+	_director.start_room()
 	await physics_frames(4)
 	return _director.resident()
 
@@ -79,7 +75,7 @@ func test_a_neighbour_s_paints_and_clips_go_with_his_room() -> bool:
 
 
 func test_the_goods_dimmed_go_with_them() -> bool:
-	var goods := HELD.goods(&"ration_stack") as Node3D
+	var goods := FindLook.goods(&"ration_stack") as Node3D
 	check(goods != null, "control: the rations' stack (its finds' models)")
 	if goods == null:
 		return true
@@ -91,7 +87,7 @@ func test_the_goods_dimmed_go_with_them() -> bool:
 			if dim != null and not ids.has(dim.get_instance_id()):
 				ids.append(dim.get_instance_id())
 	check(not ids.is_empty(), "control: the goods' paints dimmed")
-	var again := HELD.goods(&"ration_stack") as Node3D
+	var again := FindLook.goods(&"ration_stack") as Node3D
 	var shared := false
 	for node in again.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D

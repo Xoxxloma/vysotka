@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac95-2f20-75b2-b461-29dbd3f6887d",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The same person from the reference as a clean model sheet picture. Keep her exactly: adult ballerina of about twenty-five, dark hair in a bun, calm mocking face, big stretched grey knitted cardigan, closed at the front, over a modest dark ballet dress with a high neckline, dark opaque tights. Changes: she STANDS, no chair; the skirt is a soft simple dark knee-length skirt hanging close to the legs, not a wide tutu; remove the device at the ear and the lights on the back; the legs from the knees down stay smooth white prosthetic shins, simple and solid, with white ballet shoes, both feet flat on the same level. Full body from head to feet, straight front view at eye level, standing straight in a relaxed A-pose, both arms straight and held well away from the body, both hands empty and open with well separated fingers, legs slightly apart with a clear gap between the feet. Nothing held, no furniture, no loose cables, no lights, no glow. Plain flat light grey background, even soft lighting, no dramatic shadows, no floor, no outline around the character, no text. Same face, same art style, same clean flat materials.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798191800376,
+  "started_at": 1798191800386,
+  "finished_at": 1798191817710,
+  "expires_at": 1798451017710,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac95-2f20-75b2-b461-29dbd3f6887d_0.png?Expires=1798451017&Signature=TF7fEvQAtOll4easKUJpYjUEr9Zxwh9WBV8lVDG5LX~r14BKnzvOIABbkYuBdV80F6Ikq8Vpg3l0soGX1tOjA2brJ3QouKt2oO8Au1XQGIJHGmaUNmFj2HddIrfT~Z0SBeO2ooqrozOtCNCFbP08aFXsEc0SGEER0R66AWXbkp6u35Zfh6m193MJUNHzBCCfaoe8wpoPKq01lNEffk1chKMzFOuFGYSdLqpjb33NgOfxeLn-i1i-vSuoEMr6oGGcetCDQp~e~F01ePuga0Fuwm8IfJVmHil5JnlCtluZvsPTNGOMC~UFc~R25HieLDkn-02SIGMgBjtiP6nWOH5zJw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,29 +1,15 @@
-## Task 29, §2 (the author): the freight lift through a shaft on tiers 1-2 - a
-## warning (the lamp lit and blinking, a light growing, the hum), then the pass
-## up or down (the clang, the thud as its floor goes by the room's), the cabin
-## hidden again; every `lift/period_min`..`max` s. No body: nothing is stopped
-## by it. Over `lift/cut_from` it dissolves (lift_cut.gdshader). Not in the
-## ventilation, not in the furnace, not in the shaft room - its cabin hangs
-## still in its shaft (the lead). Off in the tests unless pinned (TestCase).
-## §3: its load - 1 to 3 of its tier's ready props on its platform, each a model
-## and cut; empty at times; on tier 2 at times a still meat proxy, its cable up
-## the shaft. The lead after 339a377: the warning reads - the lamp's halo, the
-## light a band on the well's walls. §4: at psychosis 70+ now and then (once a
-## room) a thing of the real world rides in it - the empty car seat, the drip
-## stand, or warm headlights out of an empty cabin; reality's warm palette, no
-## violet, no glow.
+## The freight lift in its shaft on tiers 1-2: warning, pass, hidden cabin, no body, dissolving over
+## `lift/cut_from`, still in the ventilation, furnace and shaft room; its loads, and at high psychosis
+## a thing of the real world in warm light (story's «Кузов», «Крыша»). Off in tests unless pinned.
 extends TestCase
 
 
-## The drum's psychosis as the lift reads it (DrumController's group).
-class FakeDrum extends Node:
+## The run's psychosis as the lift reads it (the live psychosis' group).
+class FakeLive extends PsychosisLive:
 	var total: float = 0.0
 
-	func psychosis_total() -> float:
+	func shown_total() -> float:
 		return total
-
-	func psychosis_shown() -> bool:
-		return true
 
 const SOURCE := &"test_freight_lift29"
 const PERIOD := 0.3
@@ -92,7 +78,7 @@ func test_a_warning_then_a_pass_then_it_is_gone() -> bool:
 	check(lift.cabin != null and lift.cabin.visible, "the cabin going by")
 	if lift.cabin != null:
 		check(lift.cabin.find_children("*", "CollisionObject3D", true, false).is_empty(), "§2 no body: it stops no one")
-		check(lift.cabin.get_node_or_null(^"Model") != null or not ResourceLoader.exists(ObstacleLook.PROPS_DIR.path_join(FreightLift.CABIN_PROP).path_join("model.glb")), "the cabin's model (the author's C)")
+		check(lift.cabin.get_node_or_null(^"Model") != null or not ResourceLoader.exists(PropModels.PROPS_DIR.path_join(FreightLift.CABIN_PROP).path_join("model.glb")), "the cabin's model (the author's C)")
 		check(lift.cabin.get_node_or_null(^"Panel") != null, "its amber panel on its post (H8)")
 		var meshes := lift.cabin.find_children("*", "MeshInstance3D", true, false)
 		var cut := meshes.all(func(node: Node) -> bool:
@@ -227,7 +213,7 @@ func test_a_still_meat_proxy_its_cable_up_the_shaft() -> bool:
 	if lift == null:
 		return true
 	var load := lift.cabin.get_node(NodePath(FreightLift.LOAD_NAME))
-	var figure := load.get_node_or_null(^"Figure") as MeatProxies.Figure
+	var figure := load.get_node_or_null(^"Figure") as MeatProxyLook.Figure
 	check(figure != null, "its figure")
 	var cable := load.get_node_or_null(^"FigureCable") as MeshInstance3D
 	check(cable != null, "its cable up the shaft")
@@ -235,9 +221,7 @@ func test_a_still_meat_proxy_its_cable_up_the_shaft() -> bool:
 		check(figure.cable != null and not figure.cable.visible, "not its cable down to the floor")
 	if cable != null:
 		check(cable.get_aabb().end.y > 5.0, "the cable going up: %.1f m" % cable.get_aabb().end.y)
-	# The lead after task 33's full check: the figure, its port's bits and its cable
-	# dissolve over the cut as the rest of the cabin (the figure its toon's own cut,
-	# its ink line's too).
+	# The figure, its port's bits and its cable dissolve over the cut as the rest of the cabin.
 	var uncut: Array[String] = []
 	for node in load.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
@@ -268,8 +252,8 @@ func _cut_at(material: Material, from: float) -> bool:
 	return ink == null or is_equal_approx(float(ink.get_shader_parameter(&"cut_from")), from)
 
 
-## The lead after task 33's full check: the lift's draws by its room - the same
-## room the same loads pass by pass, never the clock's; another dress seed, others.
+## The lift's draws follow its room: the same room the same loads pass by pass, never the clock's;
+## another dress seed, others.
 func test_its_draws_by_the_room() -> bool:
 	var first: Array = []
 	for attempt in 2:
@@ -306,15 +290,15 @@ func test_the_warning_reads() -> bool:
 	return true
 
 
-func _drum(total: float) -> void:
-	var drum := FakeDrum.new()
-	drum.total = total
-	drum.add_to_group(DrumController.GROUP)
-	add_node(drum)
+func _psychosis(total: float) -> void:
+	var live := FakeLive.new()
+	live.total = total
+	live.add_to_group(PsychosisLive.GROUP)
+	add_node(live)
 
 
 func test_a_thing_of_the_real_world_at_psychosis_70() -> bool:
-	_drum(80.0)
+	_psychosis(80.0)
 	var lift: FreightLift = await _warned(&"t2_lathe_hall", {&"lift/reality_chance": 1.0, &"lift/empty_chance": 0.0})
 	check(lift != null, "control: the lift")
 	if lift == null:
@@ -343,7 +327,7 @@ func test_a_thing_of_the_real_world_at_psychosis_70() -> bool:
 
 
 func test_none_under_psychosis_70() -> bool:
-	_drum(60.0)
+	_psychosis(60.0)
 	var lift: FreightLift = await _warned(&"t2_lathe_hall", {&"lift/reality_chance": 1.0})
 	check(lift != null and not lift.reality, "§4 psychosis 60: none")
 	return true
@@ -355,7 +339,7 @@ func test_the_things_are_the_story_s() -> bool:
 	check_eq(kinds, ["car_seat", "drip_stand", "headlights"], "§4 the story's things only")
 	for kind: Array in FreightLift.REALITY:
 		if String(kind[1]) != "":
-			check(ResourceLoader.exists(ObstacleLook.PROPS_DIR.path_join(String(kind[1])).path_join("model.glb")), "its ready prop: %s" % kind[1])
+			check(ResourceLoader.exists(PropModels.PROPS_DIR.path_join(String(kind[1])).path_join("model.glb")), "its ready prop: %s" % kind[1])
 	var warm := FreightLift.REALITY_WARM
 	check(warm.h < 0.1 and warm.s < 0.5, "reality's palette warm and pale: %s" % warm)
 	return true

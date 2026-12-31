@@ -6,8 +6,7 @@ bit painted over by ERASE. Each concept is brought down
 to HEIGHT at most (never up: the author's own cut-outs are small), its
 proportions kept, its edges faded to clear over FEATHER of its shorter side (the
 card's plate and its rim show round it; the elite's rim is red). The phantom
-(the creep's copy psychosis makes) is the creep's concept in the glitch's violet
-(the signal colours: violet only for the glitch and psychosis). A card with no
+is a card drawn after a shot of its own model (task 131). A card with no
 concept here (the house's core) keeps its model's render (EnemyPortraits).
 Out: game/art/enemy_cards/<role>.png.
 
@@ -39,11 +38,10 @@ SOURCES = {
     "welder": "welder/concept.png",
     "inspector": "inspector/concept.png",
     "elite": "brute/concept_armor_1.png",
-    "phantom": "creep_blades/concept.png",
+    "phantom": "phantom/card_drawn.png",
     "boss": "boss_triple/concept.png",
     "brigade": "brigadier/concept.png",
 }
-VIOLET = {"phantom"}
 # The author (11 Dec, the card sheet: «вырезаны враги из общего кадра слегка
 # плохо… сузь»): the workers cut again from his roster sheet (the crops of
 # 36efba2e took bits of their neighbours), and the square concepts cut to 3:4 by
@@ -68,27 +66,6 @@ ERASE = {
 ERASE_SOFT = 10.0
 HEIGHT = 640
 FEATHER = 0.08
-# The glitch's violet by the picture's lightness (0-1): the creep's grey ground
-# (0.19) kept as dark as the card's plate, the figure's lights through
-# Palette.GLITCH_DEEP and Palette.GLITCH to Palette.GLITCH_PALE.
-VIOLET_STOPS = [
-    (0.0, (0.01, 0.01, 0.02)),
-    (0.19, (0.09, 0.07, 0.14)),
-    (0.32, (0.22, 0.08, 0.38)),
-    (0.55, (0.66, 0.36, 1.0)),
-    (1.0, (0.78, 0.62, 1.0)),
-]
-
-
-def violet(image):
-    """`image` in the glitch's violet: its lightness through VIOLET_STOPS."""
-    rgb = np.asarray(image.convert("RGB"), dtype=np.float32) / 255.0
-    light = rgb @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
-    out = np.zeros(rgb.shape, dtype=np.float32)
-    marks = [stop[0] for stop in VIOLET_STOPS]
-    for channel in range(3):
-        out[..., channel] = np.interp(light, marks, [stop[1][channel] for stop in VIOLET_STOPS])
-    return Image.fromarray(np.clip(out * 255.0 + 0.5, 0, 255).astype(np.uint8), "RGB")
 
 
 def feathered(image):
@@ -144,8 +121,6 @@ def card(role):
     if image.height > HEIGHT:
         width = round(image.width * HEIGHT / image.height)
         image = image.resize((width, HEIGHT), Image.LANCZOS)
-    if role in VIOLET:
-        image = violet(image)
     return feathered(image)
 
 

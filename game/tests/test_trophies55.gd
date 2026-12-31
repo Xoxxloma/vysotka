@@ -1,25 +1,13 @@
-## Rules §8яф.7-8, §8яф.11 (task 55) with §8яф.12-17 (task 56; the author: «перки
-## которые мы получаем с боссов должны коррелировать с нашими перками», «сделать все
-## перки боссов пассивными»; of the five but «Код вахты»: «будто бы они вообще никакой
-## связи с нашими ветками прокачек не имеют»): what the six trophies do from their
-## slots, each by an action a branch pays for, with no timer and no cap of its own -
-## «Таран-привод» (every strong strike a sweep: those the strike's own arc takes the
-## blow whole, the far ones half of it and its whole push; its floor wet), «Термоконтур»
-## (a crit leaves a puddle under the one it hit burning 30 % of that blow among those
-## in it; no crit, no puddle; +5 % to the crit's chance while in its slot - the
-## author's word; the puddle's division: test_trophies56), «Код вахты»
-## (one resident a shot, they add up; a resident's blow inherits the fists', his crit,
-## the modules' damage, the shot's strength - x2 at most), «Сцепка» (a dash through an
-## enemy couples it 4 s; a quarter of a blow on a coupled one divided among the
-## others), «Перекур» (a quarter of a hit back once, inside 4 s, nobody stands within
-## 4 m - in a fight only: the author's word), and the room's record of them. «Встречный
-## план»: test_trophies21, test_trophy_words55.
+## Rules §8яф.7-8, §8яф.11, §8яф.12-17: what the trophies do from their slots, each by an action a branch pays
+## for, no timer or cap of their own - «Таран-привод», «Термоконтур», «Код вахты», «Сцепка», «Перекур» (in a
+## fight only) - and the room's record of them. «Встречный план»: test_trophies21, test_trophy_words55.
 extends TestCase
 
 const SOURCE := &"test_trophies55"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -35,7 +23,6 @@ var _sounds: Array[StringName] = []
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 	Upgrades.clear()
 	if Events.enemy_hit.is_connected(_on_enemy_hit):
 		Events.enemy_hit.disconnect(_on_enemy_hit)
@@ -63,11 +50,6 @@ func _knob(key: StringName, value: float) -> void:
 ## first chamber) as Stage.add_drum lays it, `ids` in their slots; in a fight.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
-	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
-	_knob(&"psychosis/bonus_max", 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)
@@ -146,23 +128,23 @@ static func _off_aim(metres: float, degrees: float) -> Vector3:
 
 func test_ram_drive_every_strong_strike_a_sweep_the_far_ones_half_and_the_whole_push() -> bool:
 	_stage([&"ram_drive"])
-	# No live enemies for the drum: the strike is uncharged - 20 x 0.6 = 12.
+	# §8ящ.3: the loop's strike is the solo blow, 30, the drum asked or not.
 	_controller.combat_active = false
-	check_near(Tuning.default_of(&"trophy/ram/far"), 0.5, "the rule: `trophy/ram/far` 0.5")
 	var near := _still(_creep(Vector3(0.0, 0.0, -1.8)))
 	var wide := _still(_creep(_off_aim(3.4, 62.0)))
 	var long := _still(_creep(Vector3(0.0, 0.0, -3.4)))
 	var aside := _still(_creep(_off_aim(1.8, -62.0)))
 	var behind := _still(_creep(Vector3(0.0, 0.0, 3.0)))
-	var beyond := _still(_creep(Vector3(0.0, 0.0, -6.5)))
+	# Its body's near edge 3.4 m off: just past the sweep's reach.
+	var beyond := _still(_creep(Vector3(0.0, 0.0, -3.8)))
 	await physics_frames(3)
 	check_near(float(_controller.trophy_slot(0)["ready"]), 1.0, "§8яф.17 the slot ready: no pause of its own")
 	await _strike_now()
-	check_eq(_took(near, Strike.TAG), [12.0] as Array[float], "§8яф.13 one the strike's own arc and reach take: the blow whole, as with no trophy")
-	check_eq(_took(wide, Strike.TAG), [6.0] as Array[float], "§8яф.13 140 degrees: one outside the strike's own 110 - half the blow")
-	check_eq(_took(long, Strike.TAG), [6.0] as Array[float], "§8яф.13 4 m: one past the strike's own 2.4 m - half the blow")
-	check_eq(_took(aside, Strike.TAG), [6.0] as Array[float], "near but outside the strike's own arc: a far one too")
-	check(_took(behind, Strike.TAG).is_empty() and _took(beyond, Strike.TAG).is_empty(), "none behind him, none past 4 m")
+	check_eq(_took(near, Strike.TAG), [30.0] as Array[float], "§8яф.13 one the strike's own arc and reach take: the blow whole, as with no trophy")
+	check_eq(_took(wide, Strike.TAG), [15.0] as Array[float], "§8яф.13 140 degrees: one outside the strike's own 110 - half the blow")
+	check_eq(_took(long, Strike.TAG), [15.0] as Array[float], "§8яф.13 3.2 m: one past the strike's own 2.4 m - half the blow")
+	check_eq(_took(aside, Strike.TAG), [15.0] as Array[float], "near but outside the strike's own arc: a far one too")
+	check(_took(behind, Strike.TAG).is_empty() and _took(beyond, Strike.TAG).is_empty(), "none behind him, none past 3.2 m")
 	for hit in _hits:
 		if hit[2] == Strike.TAG:
 			check_eq(hit[4], &"" if hit[0] == near else &"ram_drive", "§8яф.14 the trophy's in the record: the far ones' blows, not the near one's")
@@ -170,7 +152,8 @@ func test_ram_drive_every_strong_strike_a_sweep_the_far_ones_half_and_the_whole_
 	check_eq(wets.size(), 1, "§8яф.13 the sweep's floor wet")
 	if not wets.is_empty():
 		var wet := wets[0]
-		check(wet.covers(Vector3(0.0, 0.0, -3.5)) and wet.covers(_off_aim(3.4, 62.0)) and not wet.covers(Vector3(0.0, 0.0, 3.0)), "the sweep's sector")
+		check(wet.covers(Vector3(0.0, 0.0, -3.1)) and wet.covers(_off_aim(3.1, 62.0)), "the sweep's sector")
+		check(not wet.covers(Vector3(0.0, 0.0, -3.3)) and not wet.covers(Vector3(0.0, 0.0, 3.0)), "no wider than the blow")
 		check_near(wet.time_left(), 5.0, "§8яф.13 wet 5 s", 0.6)
 	check_near(float(_controller.trophy_slot(0)["ready"]), 1.0, "§8яф.17 ready after it too: the slot never waits")
 	check_eq(_sounds.count(&"ram_shot"), 1, "the sweep's own sound, once")
@@ -179,10 +162,37 @@ func test_ram_drive_every_strong_strike_a_sweep_the_far_ones_half_and_the_whole_
 		_forget()
 		await seconds(1.3)
 		await _strike_now()
-		check_eq(_took(wide, Strike.TAG), [6.0] as Array[float], "§8яф.13 every strong strike a sweep, no pause of the trophy's (strike %d)" % (again + 2))
-		check_eq(_took(near, Strike.TAG), [12.0] as Array[float], "and the near one its whole blow")
+		check_eq(_took(wide, Strike.TAG), [15.0] as Array[float], "§8яф.13 every strong strike a sweep, no pause of the trophy's (strike %d)" % (again + 2))
+		check_eq(_took(near, Strike.TAG), [30.0] as Array[float], "and the near one its whole blow")
 	check_eq(_sounds.count(&"ram_shot"), 3, "three strikes: three sweeps")
 	return true
+
+
+## The picture is the blow's size, whatever the knob: the swing's sheen, its edge and the water.
+func test_ram_drive_the_look_is_as_wide_as_the_blow() -> bool:
+	_stage([&"ram_drive"])
+	for reach: float in [Knob.default_of(&"trophy/ram/reach"), 2.7]:
+		_knob(&"trophy/ram/reach", reach)
+		await _strike_now()
+		var swings := _effects.find_children("FxSwing*", "", true, false)
+		check(not swings.is_empty(), "control: the swing seen")
+		if not swings.is_empty():
+			for part in swings[-1].find_children("*", "MeshInstance3D", true, false):
+				check_near(_farthest((part as MeshInstance3D).mesh), reach, "%.1f m: the swing's %s" % [reach, part.name], 0.05)
+		var wets := _wets()
+		check(not wets.is_empty(), "control: the floor wet")
+		if not wets.is_empty():
+			check_near(_farthest((wets[-1].get_node(^"Water") as MeshInstance3D).mesh), reach, "%.1f m: the water" % reach, 0.05)
+		await seconds(1.3)
+	return true
+
+
+## The farthest vertex of `mesh` from its middle, on the floor (m).
+static func _farthest(mesh: Mesh) -> float:
+	var far := 0.0
+	for point in mesh.get_faces():
+		far = maxf(far, Vector2(point.x, point.z).length())
+	return far
 
 
 func test_ram_drive_the_far_ones_take_the_blow_s_whole_push() -> bool:
@@ -206,8 +216,8 @@ func test_ram_drive_a_charged_strike_sweeps_too() -> bool:
 	await physics_frames(3)
 	check(_controller.can_act(), "control: the drum charged, live enemies")
 	await _strike_now()
-	check_eq(_took(wide, Strike.TAG), [10.0] as Array[float], "§8яф.13 charged: a far one half of 20")
-	check(not _took(wide, &"wave").is_empty(), "control: the chamber fired with the blow, as ever")
+	check_eq(_took(wide, Strike.TAG), [15.0] as Array[float], "§8яф.13 the drum charged: a far one half of 30 (§8ящ.3)")
+	check(_took(wide, &"wave").is_empty(), "§8ящ.1 no chamber fired with the blow")
 	for hit in _hits:
 		if hit[0] == wide and hit[2] == Strike.TAG:
 			check_eq(hit[4], &"ram_drive", "§8яф.11 the sweep's blow on a far one is the trophy's in the record")
@@ -217,23 +227,24 @@ func test_ram_drive_a_charged_strike_sweeps_too() -> bool:
 
 func test_ram_drive_inherits_the_fists_damage_the_crit_and_torsion() -> bool:
 	_stage([&"ram_drive"])
-	_knob(&"strike/knockback", 0.0)
+	_knob(&"strike/solo_knockback", 0.0)  # §8ящ.3: the loop's strike pushes by its own knob
 	_controller.combat_active = false
-	Upgrades.apply({Upgrades.KAREPIN: 1})
+	Upgrades.apply({&"karepin": 1})
 	var scale := Tuning.f(&"fists/damage_scale", 1.0)
 	check(scale > 1.05, "control: «Карепин» on the fists' damage (%.2f)" % scale)
 	var wide := _creep(_off_aim(3.4, 62.0))
 	await physics_frames(3)
 	await _strike_now()
 	var took := _took(wide, Strike.TAG)
-	check(took.size() == 1 and absf(took[0] - 6.0 * scale) < 0.01, "§8яф.8 «Карепин» makes the sweep stronger: %s, wanted %.2f" % [took, 6.0 * scale])
+	check(took.size() == 1 and absf(took[0] - 15.0 * scale) < 0.01, "§8яф.8 «Карепин» makes the sweep stronger: %s, wanted %.2f" % [took, 15.0 * scale])
 	# His crit: the sweep is his strong strike.
 	_knob(&"crit/chance", 1.0)
+	_knob(&"crit/chance_max", 1.0)  # A sure crit past the cap.
 	_forget()
 	await seconds(1.3)
 	await _strike_now()
 	took = _took(wide, Strike.TAG)
-	check(took.size() == 1 and absf(took[0] - 6.0 * scale * 2.0) < 0.01, "§8яф.8 a crit of the sweep: x2 - %s" % [took])
+	check(took.size() == 1 and absf(took[0] - 15.0 * scale * 2.0) < 0.01, "§8яф.8 a crit of the sweep: x2 - %s" % [took])
 	# «Торсион» (§8яс.11а): +50 % once 4 s have gone by since the last strong strike.
 	_knob(&"crit/chance", 0.0)
 	_knob(&"strike/torsion", 0.5)
@@ -241,13 +252,12 @@ func test_ram_drive_inherits_the_fists_damage_the_crit_and_torsion() -> bool:
 	await seconds(4.1)
 	await _strike_now()
 	took = _took(wide, Strike.TAG)
-	check(took.size() == 1 and absf(took[0] - 6.0 * scale * 1.5) < 0.01, "§8яф.15 the sweep is his strong strike: «Торсион»'s gain in it - %s" % [took])
+	check(took.size() == 1 and absf(took[0] - 15.0 * scale * 1.5) < 0.01, "§8яф.15 the sweep is his strong strike: «Торсион»'s gain in it - %s" % [took])
 	return true
 
 
 func test_ram_drive_no_sweep_without_the_trophy_nor_by_a_windup_broken_off() -> bool:
 	_stage([])
-	_knob(&"strike/knockback", 0.0)
 	_controller.combat_active = false
 	var wide := _creep(_off_aim(3.4, 62.0))
 	await physics_frames(3)
@@ -284,8 +294,6 @@ func _puddles() -> Array[WaterPuddle]:
 
 func test_thermo_loop_a_crit_leaves_a_puddle_under_the_enemy_burning_a_share_of_the_blow() -> bool:
 	_stage([&"thermo_loop"])
-	check_near(Tuning.default_of(&"trophy/thermo_loop/share"), 0.3, "the rule: `trophy/thermo_loop/share` 0.3")
-	check_near(Tuning.default_of(&"trophy/thermo_loop/radius"), 1.5, "the rule: `radius` 1.5")
 	var struck := _still(_creep(Vector3(3.0, 0.0, 0.0)))
 	var beside := _still(_creep(Vector3(3.8, 0.0, 0.5)))
 	var away := _still(_creep(Vector3(-3.0, 0.0, 0.0)))
@@ -297,6 +305,7 @@ func test_thermo_loop_a_crit_leaves_a_puddle_under_the_enemy_burning_a_share_of_
 	check(_puddles().is_empty(), "§8яф.17 a blow that is no crit: no puddle")
 	# A crit: the puddle under the one it hit.
 	_knob(&"crit/chance", 1.0)
+	_knob(&"crit/chance_max", 1.0)  # A sure crit past the cap.
 	_forget()
 	var crit := _punch(struck)
 	check(crit.crit and absf(crit.amount - 20.0) < 0.001, "control: a crit of 20")
@@ -307,7 +316,7 @@ func test_thermo_loop_a_crit_leaves_a_puddle_under_the_enemy_burning_a_share_of_
 	var puddle := puddles[0]
 	check(puddle.burns_enemies_only(), "it burns the enemies, not the hero")
 	check_near(puddle.radius, 1.5, "§8яф.13 1.5 m")
-	check(Enemy.flat_distance(puddle.centre, struck.global_position) < 0.01, "§8яф.13 under the enemy the crit hit, not round the hero: %s" % puddle.centre)
+	check(Flat.distance(puddle.centre, struck.global_position) < 0.01, "§8яф.13 under the enemy the crit hit, not round the hero: %s" % puddle.centre)
 	check(puddle.find_child("Steam", true, false) != null, "with steam (not red)")
 	check_eq(_sounds.count(&"thermo_splash"), 1, "its splash, once")
 	# The hero steps into it: never burnt.
@@ -334,6 +343,7 @@ func test_thermo_loop_a_crit_leaves_a_puddle_under_the_enemy_burning_a_share_of_
 func test_thermo_loop_the_puddle_is_of_the_blow_itself_once() -> bool:
 	_stage([&"thermo_loop"])
 	_knob(&"crit/chance", 1.0)
+	_knob(&"crit/chance_max", 1.0)  # A sure crit past the cap.
 	# Everything the hero deals x2 (the psychosis's): in the blow already, not laid on the puddle again.
 	_knob(&"player/damage_scale", 2.0)
 	var struck := _still(_creep(Vector3(3.0, 0.0, 0.0)))
@@ -357,7 +367,6 @@ func test_thermo_loop_the_puddle_is_of_the_blow_itself_once() -> bool:
 
 func test_thermo_loop_adds_five_per_cent_to_the_crit_s_chance_while_in_its_slot() -> bool:
 	_stage([])
-	check_near(Tuning.default_of(&"trophy/thermo_loop/crit"), 0.05, "the author's word: `trophy/thermo_loop/crit` 0.05")
 	check_near(Crit.tuned(&"crit/chance"), 0.0, "control: no chance of a crit with no card")
 	check(_controller.take_trophy(&"thermo_loop") == 0, "control: «Термоконтур» into its slot")
 	check_near(Crit.tuned(&"crit/chance"), 0.05, "the author, 14 Dec: its own crit chance, +5 %% - at once as it is taken")
@@ -380,9 +389,9 @@ func test_thermo_loop_adds_five_per_cent_to_the_crit_s_chance_while_in_its_slot(
 
 ## Fires the drum's first chamber (the wave) now.
 func _fire() -> void:
-	_controller.drum.hammer = 0
+	_controller.drum.hammer = Drum.OWN
 	_controller.advance(_controller.cooldown_left() + 0.01)
-	check(_controller.spin_shot(), "control: the drum fired")
+	check(_controller.fire(), "control: the drum fired")
 
 
 ## The residents' first blow at `creep` after a shot: its amount (-1 none in 3 s).
@@ -402,9 +411,8 @@ func test_watch_code_s_residents_inherit_the_fists_the_modules_and_the_shot() ->
 	# Far from the wave (4.5 m), near enough for the residents to come.
 	var creep := _creep(Vector3(6.0, 0.0, 0.0))
 	await physics_frames(3)
-	check_near(Tuning.default_of(&"trophy/watch_code/damage"), 5.0, "the rule (the lead, 14 Dec): a resident's blow 5")
 	check_near(await _first_blow(creep), 5.0, "§8яф.7 a resident's blow: 5", 0.01)
-	Upgrades.apply({Upgrades.KAREPIN: 1})
+	Upgrades.apply({&"karepin": 1})
 	var fist := Tuning.f(&"fists/damage_scale", 1.0)
 	check_near(await _first_blow(creep), 5.0 * fist, "§8яф.8 «Карепин» makes the residents strike harder", 0.01)
 	# The modules' damage («Накал Корчатова», «Калибровка»).
@@ -425,7 +433,7 @@ func test_watch_code_a_reflashed_shot_calls_them_half_as_strong_again() -> bool:
 	check(_controller.drum.install(1, &"stun") == ModuleDb.NONE, "control: a plain chamber beside the reflashed one")
 	_controller.drum.hammer = 1
 	_controller.advance(_controller.cooldown_left() + 0.01)
-	check(bool(_controller.strike_shot().get("charged", false)), "control: the plain chamber fired")
+	check(bool(_controller.loop_shot().get("charged", false)), "control: the plain chamber fired")
 	await physics_frames(1)
 	var strengths: Array[float] = []
 	for resident in _trophies.residents():
@@ -442,7 +450,7 @@ func test_watch_code_all_it_inherits_is_twice_at_most() -> bool:
 	_knob(&"fists/damage_scale", 2.0)
 	_knob(&"module/damage_scale", 2.0)
 	_knob(&"crit/chance", 1.0)
-	check_near(Tuning.default_of(&"trophy/watch_code/most"), 2.0, "the rule (the lead, the author's words of 14 Dec): the cap x2")
+	_knob(&"crit/chance_max", 1.0)  # A sure crit past the cap.
 	check_near(await _first_blow(creep), 10.0, "§8яф.8 x2 x2 and a crit x2 - x2 at most: 5 -> 10", 0.01)
 	check_near(Trophies.resident_scale(1.5, 1.0), 2.0, "a reflashed shot on top: still x2")
 	_knob(&"fists/damage_scale", 1.0)
@@ -455,9 +463,8 @@ func test_watch_code_all_it_inherits_is_twice_at_most() -> bool:
 	return true
 
 
-## The author, 14 Dec: «стрелок будет спавнить союзников … чуть ли не каждую секунду» - six
-## standing at once: none of them a body anybody runs into, their blows on one enemy in one
-## frame all counted, their tick a small share of a frame (engineering.md §7.3).
+## «Код вахты» may stand six residents at once: none of them a body anybody runs into, their blows on one
+## enemy in one frame all counted, their tick a small share of a frame (engineering §11).
 func test_watch_code_six_at_once_hinder_nobody_and_cost_no_frame() -> bool:
 	_stage([&"watch_code"])
 	var creep := _creep(Vector3(-2.0, 0.0, 0.0))
@@ -522,8 +529,6 @@ func _dash() -> void:
 
 func test_coupling_a_dash_through_two_and_a_blow_on_one_gives_the_other_a_quarter() -> bool:
 	_stage([&"coupling"])
-	check_near(Tuning.default_of(&"trophy/coupling/share"), 0.25, "the rule: `trophy/coupling/share` 0.25")
-	check_near(Tuning.default_of(&"trophy/coupling/sec"), 4.0, "the rule: `trophy/coupling/sec` 4")
 	var first := _still(_creep(Vector3(0.0, 0.0, -1.6)))
 	var second := _still(_creep(Vector3(0.6, 0.0, -3.0)))
 	var aside := _still(_creep(Vector3(4.0, 0.0, -2.0)))
@@ -599,7 +604,7 @@ func test_coupling_one_alone_shares_nothing_and_its_time_runs_out() -> bool:
 	_hero_hit(first, 100.0)
 	check(_took(far, &"coupling").is_empty() and _took(first, &"coupling").is_empty(), "§8яф.14 one coupled: nobody to share with")
 	# A second dash, through the other: no pause of the trophy's - two coupled now.
-	far.global_position = Enemy.flat(_player.global_position) + Vector3(0.0, 0.0, -1.6)
+	far.global_position = Flat.of(_player.global_position) + Vector3(0.0, 0.0, -1.6)
 	await seconds(0.5)
 	await _dash()
 	check_eq(_trophies.coupled().size(), 2, "§8яф.13 the next dash couples at once: no pause")
@@ -613,7 +618,7 @@ func test_coupling_one_alone_shares_nothing_and_its_time_runs_out() -> bool:
 	check(_took(first, &"coupling").is_empty(), "and takes no share")
 	# A dash through one coupled already: its 4 s again.
 	check(_trophies.coupled_left(far) < 1.5, "control: the other's time well on its way (%.2f s left)" % _trophies.coupled_left(far))
-	_player.global_position = Enemy.flat(far.global_position) + Vector3(0.0, 0.0, 1.6)
+	_player.global_position = Flat.of(far.global_position) + Vector3(0.0, 0.0, 1.6)
 	await seconds(0.5)
 	await _dash()
 	check(_trophies.coupled_left(far) > 3.5, "§8яф.13 a new dash through it: 4 s again (%.2f)" % _trophies.coupled_left(far))
@@ -631,9 +636,6 @@ func _hurt(amount: float) -> void:
 
 func test_smoke_break_a_quarter_back_once_nobody_is_within_four_metres() -> bool:
 	_stage([&"smoke_break"])
-	check_near(Tuning.default_of(&"trophy/smoke_break/back"), 0.25, "the rule: `trophy/smoke_break/back` 0.25")
-	check_near(Tuning.default_of(&"trophy/smoke_break/window"), 4.0, "the rule: `window` 4")
-	check_near(Tuning.default_of(&"trophy/smoke_break/away"), 4.0, "the rule: `away` 4")
 	var health := _player.get_node(^"Health") as Health
 	var creep := _still(_creep(Vector3(2.0, 0.0, 0.0)))
 	await physics_frames(3)
@@ -647,7 +649,7 @@ func test_smoke_break_a_quarter_back_once_nobody_is_within_four_metres() -> bool
 	_trophies.advance(0.1)
 	check_near(health.hp, hurt + 5.0, "§8яф.17 the hit, then nobody within 4 m: a quarter back")
 	check_near(_trophies.owed(), 0.0, "paid once")
-	check_eq(_sounds.count(&"smoke_break"), 1, "its sound")
+	check_eq(_sounds.count(&"smoke_lit"), 1, "its sound")
 	_trophies.advance(5.0)
 	check_near(health.hp, hurt + 5.0, "no more: no rate, no store")
 	# An enemy near all the 4 s: nothing.
@@ -687,7 +689,7 @@ func test_smoke_break_each_hit_its_own_time_and_the_armour_s_part_aside() -> boo
 	return true
 
 
-## The author, 14 Dec: «хил нужно учитывать только в бою, как только бой закончился хил не работает».
+## «Перекур» heals in a fight only: once the fight is over, nothing comes back.
 func test_smoke_break_in_a_fight_only_the_last_enemy_s_death_gives_nothing_back() -> bool:
 	_stage([&"smoke_break"])
 	var health := _player.get_node(^"Health") as Health
@@ -735,6 +737,7 @@ func test_smoke_break_in_a_fight_only_the_last_enemy_s_death_gives_nothing_back(
 func test_the_room_s_record_tells_the_trophies_apart() -> bool:
 	_stage([&"thermo_loop", &"smoke_break"])
 	_knob(&"crit/chance", 1.0)
+	_knob(&"crit/chance_max", 1.0)  # A sure crit past the cap.
 	var metrics := FightMetrics.new()
 	metrics.attach(_player)
 	metrics.begin_run()
@@ -777,7 +780,6 @@ func test_the_room_s_record_tells_the_trophies_apart() -> bool:
 
 func test_the_room_s_record_counts_the_dashes_through_and_the_sweep_s_far_blows() -> bool:
 	_stage([&"ram_drive", &"coupling"])
-	_knob(&"strike/knockback", 0.0)
 	_controller.combat_active = false
 	var metrics := FightMetrics.new()
 	metrics.attach(_player)
@@ -789,7 +791,7 @@ func test_the_room_s_record_counts_the_dashes_through_and_the_sweep_s_far_blows(
 	var record: Dictionary = metrics.room_record().get("trophies", {})
 	check(record.has("ram_drive"), "control: the sweep in the record")
 	if record.has("ram_drive"):
-		check_near(float(record["ram_drive"]["damage"]), 6.0, "§8яф.14 the trophy's damage: the far one's blow alone - what it added (the near one's 12 is the strike's)", 0.01)
+		check_near(float(record["ram_drive"]["damage"]), 15.0, "§8яф.14 the trophy's damage: the far one's blow alone - what it added (the near one's 30 is the strike's, §8ящ.3)", 0.01)
 		check_eq(int(record["ram_drive"]["procs"]), 1, "one sweep")
 	check(near.health.hp < 5000.0 and wide.health.hp < 5000.0, "control: both struck")
 	# A dash through the near one (the wide one is not in its way): counted with or without «Сцепка».

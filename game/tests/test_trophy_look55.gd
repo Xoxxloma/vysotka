@@ -1,10 +1,6 @@
-## Rules §8яф.6 (task 55; the author: «посередине барабана сделать … отсеки под …
-## перка от боссов (вне камор)», «4 слота»): what a trophy's slot is drawn as by
-## what DrumController.trophy_slot says of it (closed, empty, held, the plan; no
-## waiting one since task 56: no trophy has a pause of its own, task 58), each of the six trophies its icon (tools/art/trophy_icons.py: white lines,
-## the colour the engine's), and the slots' colours - the trophies' cold white and
-## a dull grey, none of the signal colours (art bible §2: no red, teal, violet) and
-## no gold (the three's).
+## Rules §8яф.6: a trophy slot drawn by DrumController.trophy_slot (closed, empty, held, the plan), every trophy
+## its icon (tools/art/trophy_icons.py: white lines, the engine's colour), the slots in cold white and dull grey -
+## no signal colour (art bible §2) and no gold (the three's).
 extends TestCase
 
 const TROPHY := preload("res://ui/trophy_slots.gd")
@@ -51,13 +47,13 @@ func test_the_states_read_apart() -> bool:
 
 
 func test_every_trophy_has_its_icon() -> bool:
-	# Task 58 (§8яф.18): the bosses' fourth trophies («Рассинхрон», «Горячий цех») drawn as
+	# §8яф.18: the bosses' fourth trophies («Рассинхрон», «Горячий цех») drawn as
 	# the six before them: every trophy its icon.
 	var ids: Array[StringName] = []
 	for row: Dictionary in ModuleDb.TROPHY_ROWS:
 		ids.append(row["id"])
-	check_eq(ids.size(), 8, "control: the eight trophies (four a boss, §8яф.18)")
 	check(ids.has(&"desync") and ids.has(&"hot_shop"), "control: the fourth ones among them")
+	check(ids.has(&"flourish") and ids.has(&"personal_file"), "control: the Kadrovik's among them (task 101)")
 	for id in ids:
 		for suffix: String in ["", TROPHY.SMALL_SUFFIX, TROPHY.SLOT_SUFFIX]:
 			check(TROPHY.texture_of(id, suffix) != null, "task 55: %s's icon «%s»" % [id, suffix])
@@ -103,7 +99,7 @@ static func _hue(color: Color) -> float:
 	return color.h * 360.0
 
 
-## Art bible §2: red the enemies', teal the hero's, violet the glitch's, gold the
+## Art bible §2: red the enemies', teal the hero's, no violet, gold the
 ## three's - a slot wears none.
 func test_the_slots_wear_no_signal_colour() -> bool:
 	var colours: Dictionary[String, Color] = {

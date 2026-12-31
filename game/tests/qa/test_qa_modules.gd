@@ -1,13 +1,11 @@
-## Acceptance, rules section 4: the ten modules in a fight, fired from the drum.
-## psychosis/bonus_max is 0 here, so every number is the number of the table;
-## the bonus itself is checked in test_qa_psychosis.gd.
+## Acceptance, rules section 4: the modules in a fight, fired from the game's drum (the loop, §8в;
+## its F, §8ящ.2). §8в.12: no bonus of psychosis, so every number is the number of the table. The
+## wave's, the chain's, the arson's and the heartburst's numbers are §3а's in the loop (§8д.21):
+## test_qa_modules_3a's and «Синтез»'s (§8яб.2) own suites.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
 const EXACT := {
-	&"psychosis/bonus_max": 0.0,
-	&"drum/mode": 1.0,
-	&"drum/misfire_per_strong": 0.0,
 }
 
 
@@ -15,6 +13,8 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, EXACT.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -24,53 +24,32 @@ static func _ahead(distance: float, degrees: float) -> Vector3:
 	return HERO + Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(degrees)) * distance
 
 
-## Puts `id` in the drum (chamber 1 unless it is there already), turns the hammer
-## to it and fires it with F. A live enemy must be in the room.
+## Puts `id` in the drum as a reward lays it, unless it is there already (§8яяг.2: the run's drum holds the wave alone, in
+## none of the places; §8б.9: a module goes into an empty place while there is one); its place.
+func _lay(id: StringName) -> int:
+	for place in drum.drum.places():
+		if drum.drum.module_at(place) == id:
+			return place
+	var chamber := 0
+	for slot in drum.drum.slots():
+		if slot.is_empty():
+			chamber = slot.place
+			break
+	drum.install(chamber, id)
+	return chamber
+
+
+## Puts `id` in the drum (_lay), turns the hammer to it and fires it with F. A live enemy must be in the room.
 func _fire(id: StringName) -> void:
-	var chamber := -1
-	for i in Drum.MODULE_CHAMBERS:
-		if drum.drum.module_at(i) == id:
-			chamber = i
-	if chamber < 0:
-		chamber = 0
-		drum.install(0, id)
+	var chamber := _lay(id)
 	drum.drum.hammer = chamber
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
 	var shots := fired.size()
 	await tap(&"drum_fire")
-	var ok: bool = fired.size() == shots + 1 and fired[shots]["outcome"] == Drum.OUT_MODULE and fired[shots]["module"] == id
+	var ok: bool = fired.size() == shots + 1 and fired[shots].outcome == Drum.OUT_MODULE and fired[shots].module == id
 	check(ok, "control: F fired `%s`" % id)
 	check(has_caption(TITLES[id], &"module"), "§3.5/§10.5 the caption names %s" % TITLES[id])
-
-
-func test_wave_hurts_everyone_within_4_5_m_and_throws_them_at_14_mps() -> bool:
-	# The damage knob is set to the rules' number here; its default is test_qa_numbers' business.
-	var damage: float = RULES[&"mod/wave_damage"]
-	await _setup(1601, {&"creep/hp": 200.0, &"mod/wave_damage": damage})
-	var east := spawn(&"creep", _ahead(4.3, 0.0))
-	# South-east, with 3.3 m of floor behind it: the wave is measured alone, not a
-	# slam into the wall (rules 2.15) that a creep due south would get from it.
-	var south := spawn(&"creep", _ahead(4.3, -30.0))
-	var west := spawn(&"creep", _ahead(4.7, 180.0))
-	var brute := spawn(&"brute", _ahead(3.0, 90.0))
-	await physics_frames(2)
-	var east_from := east.global_position
-	var brute_from := brute.global_position
-	await _fire(&"wave")
-	await game_seconds(0.6)
-	for victim: Enemy in [east, south, brute]:
-		check_near(damage_on(victim), damage, "§4 wave: %s within 4.5 m takes %d" % [victim.role, damage], 0.001)
-		var hits := hits_on(victim)
-		check(hits.size() == 1 and hits[0]["kind"] == HitInfo.KIND_DRUM, "§4 wave: one drum hit")
-		check(hits.size() == 1 and is_equal_approx(hits[0]["knockback"], 14.0), "§4 wave: pushes at 14 m/s")
-	check(hits_on(west).is_empty(), "§4 wave: a creep 4.7 m away is untouched")
-	# 14^2 / 60 = 3.27 m for a creep; the brute 3.5 m/s, 0.2 m.
-	check_near(flat_distance(east.global_position, east_from), 3.27, "§4 wave: a creep is thrown about 3.3 m away", 0.25)
-	check(flat(east.global_position - east_from).normalized().dot(Vector3.RIGHT) > 0.95, "§4 wave: away from the hero")
-	check_near(flat_distance(brute.global_position, brute_from), 0.2, "§4/§7 wave: the brute is pushed four times weaker", 0.08)
-	await finish()
-	return true
 
 
 func test_ram_flies_7_m_in_0_27_s_invulnerable_and_hits_the_1_6_m_lane_for_30() -> bool:
@@ -98,8 +77,8 @@ func test_ram_flies_7_m_in_0_27_s_invulnerable_and_hits_the_1_6_m_lane_for_30() 
 	check(invulnerable, "§4 ram: the hero is invulnerable in flight")
 	check_near(player.health.hp, hp, "§4 ram: nothing hurts him on the way")
 	await game_seconds(0.1)
-	# §8яш.1 (task 64.10): a creep the ram pushes into a neighbour hits both with a body's
-	# blow of its own (tags bump / bumped) - the ram's own blows apart.
+	# §8яш.1: a creep the ram pushes into a neighbour hits both with a body's blow of its own (tags
+	# bump / bumped) - the ram's own blows apart.
 	var own := func(enemy: Enemy) -> Array[Dictionary]:
 		return hits_on(enemy).filter(func(h: Dictionary) -> bool: return h["tag"] != &"bump" and h["tag"] != &"bumped")
 	for victim: Enemy in [in_lane, other_side]:
@@ -148,85 +127,10 @@ func test_uppercut_hits_a_120_deg_arc_of_3_m_for_15_and_leaves_them_helpless_1_s
 	return true
 
 
-func test_chain_hits_up_to_4_enemies_first_within_7_m_then_jumps_of_5_m() -> bool:
-	# The damage knob is set to the rules' number here; its default is test_qa_numbers' business.
-	var damage: float = RULES[&"mod/chain_damage"]
-	await start_main(1605, EXACT.merged({&"creep/hp": 200.0, &"mod/chain_damage": damage}))
-	no_hit_stop()
-	await stage()
-	place_player(Vector3(-10.0, 0.0, 2.0))
-	aim(Vector3.RIGHT)
-	var links: Array[Enemy] = [
-		spawn(&"creep", Vector3(-3.5, 0.0, 2.0)),
-		spawn(&"creep", Vector3(1.0, 0.0, 2.0)),
-		spawn(&"creep", Vector3(5.5, 0.0, 2.0)),
-		spawn(&"creep", Vector3(10.0, 0.0, 2.0)),
-	]
-	var fifth := spawn(&"creep", Vector3(10.0, 0.0, 6.0))
-	await physics_frames(2)
-	await _fire(&"chain")
-	var cast_at := clock.now - TICK
-	for i in links.size():
-		check_near(damage_on(links[i]), damage, "§4 chain: link %d takes %d" % [i + 1, damage], 0.001)
-		check(links[i].is_stunned(), "§4 chain: link %d is stunned" % (i + 1))
-	check(hits_on(fifth).is_empty(), "§4 chain: no more than 4 targets")
-	var order: Array[int] = []
-	for entry in enemy_hits:
-		var index := links.find(entry["enemy"])
-		if index >= 0:
-			order.append(index)
-	check_eq(order, [0, 1, 2, 3] as Array[int], "§4 chain: the nearest first, then the nearest to it, and so on")
-	while links[0].is_stunned() and clock.now - cast_at < 1.0:
-		await physics_frames(1)
-	check_near(clock.now - cast_at, 0.3, "§4 chain: stunned 0.3 s", 3.0 * TICK)
-	await finish()
-	# Reach: the first target 7.5 m away is out; a jump of 5.5 m is out.
-	await start_main(1606, EXACT.merged({&"creep/hp": 200.0, &"mod/chain_damage": damage}))
-	no_hit_stop()
-	await stage()
-	place_player(Vector3(-10.0, 0.0, 2.0))
-	var too_far := spawn(&"creep", Vector3(-2.5, 0.0, 2.0))
-	await physics_frames(2)
-	await _fire(&"chain")
-	check(hits_on(too_far).is_empty(), "§4 chain: the first target must be within 7 m")
-	too_far.global_position = Vector3(-3.5, 0.0, 2.0)
-	var jump_too_far := spawn(&"creep", Vector3(2.0, 0.0, 2.0))
-	await physics_frames(2)
-	await _fire(&"chain")
-	check_near(damage_on(too_far), damage, "§4 chain: a target 6.5 m away is hit", 0.001)
-	check(hits_on(jump_too_far).is_empty(), "§4 chain: a jump of 5.5 m does not happen")
-	await finish()
-	return true
-
-
-func test_arson_burns_a_5_by_3_m_strip_3_s_for_3_every_0_25_s_but_not_the_hero() -> bool:
-	await _setup(1607)
-	var inside := spawn(&"brute", _ahead(2.5, 0.0))
-	var aside := spawn(&"creep", HERO + Vector3(2.5, 0.0, 1.8))
-	var past := spawn(&"creep", HERO + Vector3(5.6, 0.0, 0.0))
-	await physics_frames(2)
-	var hp := player.health.hp
-	await _fire(&"arson")
-	# The strip stays where it was laid: the hero walks off it.
-	await game_seconds(0.5)
-	place_player(HERO + Vector3(0.0, 0.0, -4.0))
-	await game_seconds(3.0)
-	var hits := hits_on(inside)
-	check_eq(hits.size(), 12, "§4 arson: 3 s of burning, a tick every 0.25 s: 12 ticks")
-	check_near(damage_on(inside), 36.0, "§4 arson: 3 damage a tick, 36 in all", 0.001)
-	for i in range(1, hits.size()):
-		check_near(hits[i]["t"] - hits[i - 1]["t"], 0.25, "§4 arson: ticks 0.25 s apart", 1.5 * TICK)
-	check(hits_on(aside).is_empty(), "§4 arson: 1.8 m to the side of the strip (3 m wide) does not burn")
-	check(hits_on(past).is_empty(), "§4 arson: 5.6 m ahead (5 m long) does not burn")
-	check_near(player.health.hp, hp, "§4 arson: the hero standing in his fire is not burned")
-	await finish()
-	return true
-
-
 func test_stimulator_heals_30() -> bool:
 	await _setup(1608)
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
-	# His maximum the rules' player/max_hp (120 since task 32 T1): 50 down, then +30.
+	# His maximum the rules' player/max_hp: 50 down, then +30.
 	var top := player.health.max_hp
 	player.health.apply_hit(HitInfo.make(50.0, HitInfo.KIND_AREA))
 	await game_seconds(0.7)
@@ -266,10 +170,9 @@ func test_casing_absorbs_the_next_2_hits_whole_and_a_repeat_tops_it_up_to_2() ->
 	return true
 
 
-## Rules 4 (D-039, b7c0868): a blow the casing absorbs gives 0.6 s of
-## invulnerability (player/casing_invuln): two blows of one instant take one
-## charge; a blow 0.5 s later neither lands nor takes a charge; after 0.6 s the
-## next blow takes the next charge.
+## Rules 4: a blow the casing absorbs gives 0.6 s of invulnerability (player/casing_invuln): two blows of
+## one instant take one charge; a blow 0.5 s later neither lands nor takes a charge; after 0.6 s the next
+## blow takes the next charge.
 func test_an_absorbed_blow_gives_0_6_s_two_blows_of_one_instant_take_one_charge() -> bool:
 	await _setup(1610)
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
@@ -297,8 +200,8 @@ func test_an_absorbed_blow_gives_0_6_s_two_blows_of_one_instant_take_one_charge(
 
 
 func test_casing_two_hits_at_once_spend_one_charge() -> bool:
-	# R-7 (decided): rules 4, a hit the casing absorbs gives the usual 0.6 s of
-	# invulnerability after a hit (rules 1.3): two blows landing together take one charge.
+	# Rules 4: a hit the casing absorbs gives the usual 0.6 s of invulnerability after a hit (rules 1.3):
+	# two blows landing together take one charge.
 	await _setup(1616)
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
 	await _fire(&"casing")
@@ -311,14 +214,15 @@ func test_casing_two_hits_at_once_spend_one_charge() -> bool:
 
 
 func test_modules_reach_through_walls() -> bool:
-	# Rules 4, under the table (question R-8 of the first pass, decided): modules
-	# hit through walls and obstacles, only the fists do not. Every module that
-	# hits an area hits a creep behind the corner of a block (room 1·1: the block
-	# at x 5..7, z -2.5..-0.5; the hero west of it, the creep north of it).
-	for id: StringName in [&"wave", &"heartburst", &"chain", &"uppercut", &"arson"]:
+	# Rules 4, under the table: modules hit through walls and obstacles, only the fists do not. Every module
+	# that hits an area hits a creep behind the corner of a block (the grey room: the block at x 5..7,
+	# z -2.5..-0.5; the hero west of it, the creep north of it).
+	for id: StringName in [&"wave", &"chain", &"uppercut", &"arson"]:
 		await start_main(1617, EXACT.merged({&"creep/hp": 500.0}))
 		no_hit_stop()
 		await stage()
+		# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+		await open_room()
 		place_player(Vector3(4.55, 0.0, -2.0))
 		var hidden := spawn(&"creep", Vector3(5.6, 0.0, -3.0))
 		await physics_frames(2)
@@ -334,7 +238,7 @@ func test_modules_reach_through_walls() -> bool:
 ## The pushes of the modules are real speeds: a creep standing free slides
 ## v² / (2 x 30) (Numbers: enemy/knockback_friction) - the ram's 10 m/s 1.67 m,
 ## the heartburst's 16 m/s 4.27 m.
-func test_the_pushes_of_the_ram_and_the_heartburst_carry_as_far_as_their_speeds() -> bool:
+func test_the_push_of_the_ram_carries_as_far_as_its_speed() -> bool:
 	await _setup(1618, {&"creep/hp": 500.0})
 	var rammed := spawn(&"creep", HERO + Vector3(3.0, 0.0, 0.0))
 	await physics_frames(2)
@@ -344,41 +248,15 @@ func test_the_pushes_of_the_ram_and_the_heartburst_carry_as_far_as_their_speeds(
 	check_eq(hits_on(rammed).size(), 1, "control: the ram hit the creep")
 	check_near(flat_distance(rammed.global_position, from), 10.0 * 10.0 / 60.0, "§4 the ram's 10 m/s carry a creep 1.67 m", 0.25)
 	await finish()
-	await _setup(1619, {&"creep/hp": 500.0})
-	var blasted := spawn(&"creep", HERO + Vector3(-3.0, 0.0, 0.0))
-	await physics_frames(2)
-	from = blasted.global_position
-	drum.install(0, &"heartburst")
-	await _fire(&"heartburst")
-	await game_seconds(1.0)
-	check_eq(hits_on(blasted).size(), 1, "control: the heartburst hit the creep")
-	check_near(flat_distance(blasted.global_position, from), 16.0 * 16.0 / 60.0, "§4 the heartburst's 16 m/s carry a creep 4.27 m", 0.3)
-	check(flat(blasted.global_position - from).normalized().dot(Vector3.LEFT) > 0.95, "§4 away from the hero")
-	await finish()
-	return true
-
-
-func test_heartburst_hits_7_m_for_60_throws_at_16_mps_and_adds_10_psychosis() -> bool:
-	await _setup(1610)
-	var near := spawn(&"brute", _ahead(6.8, 0.0))
-	var far := spawn(&"brute", _ahead(7.4, 180.0))
-	await physics_frames(2)
-	drum.install(0, &"heartburst")
-	var accumulated := drum.psychosis_accumulated()
-	await _fire(&"heartburst")
-	check_near(damage_on(near), 60.0, "§4 heartburst: 60 within 7 m", 0.001)
-	check(hits_on(near).size() == 1 and is_equal_approx(hits_on(near)[0]["knockback"], 16.0), "§4 heartburst: pushes at 16 m/s")
-	check(hits_on(far).is_empty(), "§4 heartburst: 7.4 m away is untouched")
-	check_near(drum.psychosis_accumulated() - accumulated, 10.0, "§4/§5.3 heartburst: +10 accumulated psychosis")
-	await finish()
 	return true
 
 
 func test_rage_doubles_the_fists_for_5_s_and_adds_6_psychosis() -> bool:
-	await _setup(1611, {&"brute/hp": 1000.0})
-	var bag := spawn(&"brute", _ahead(1.5, 0.0))
+	await _setup(1611, {&"creep/hp": 1000.0})
+	# A creep for the bag: the loop's brute wears its armour (§8в.13).
+	var bag := spawn(&"creep", _ahead(1.5, 0.0))
 	await physics_frames(2)
-	drum.install(0, &"rage")
+	_lay(&"rage")
 	var accumulated := drum.psychosis_accumulated()
 	await _fire(&"rage")
 	var cast_at := clock.now - TICK
@@ -398,26 +276,13 @@ func test_rage_doubles_the_fists_for_5_s_and_adds_6_psychosis() -> bool:
 	await physics_frames(6)
 	check_near(damage_on(bag, from), 10.0, "§4 rage: after 5 s the punches are back to 10", 0.001)
 	await finish()
-	# Only the fists: a throw during the rage is the usual 25.
-	await _setup(1612, {&"creep/hp": 200.0})
-	var thrown := spawn(&"creep", _ahead(1.5, 0.0))
-	await physics_frames(2)
-	drum.install(0, &"rage")
-	await _fire(&"rage")
-	await tap(&"grab")
-	await physics_frames(1)
-	await tap(&"grab")
-	while thrown.is_thrown():
-		await physics_frames(1)
-	check_near(damage_on(thrown), 25.0, "§4 rage: a throw is not doubled", 0.001)
-	await finish()
 	return true
 
 
 func test_rewind_returns_to_where_the_hero_was_3_s_ago_with_that_health() -> bool:
 	await _setup(1613)
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
-	drum.install(0, &"rewind")
+	_lay(&"rewind")
 	await game_seconds(3.5)
 	var then_at := player.global_position
 	var then_hp := player.health.hp
@@ -435,11 +300,10 @@ func test_rewind_returns_to_where_the_hero_was_3_s_ago_with_that_health() -> boo
 
 
 func test_rewind_after_healing_keeps_the_higher_health() -> bool:
-	# Rules 4, the rewind (Q-1 of the first pass, decided): the health of that
-	# moment, but never below the health now.
+	# Rules 4, the rewind: the health of that moment, but never below the health now.
 	await _setup(1614)
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
-	drum.install(0, &"rewind")
+	_lay(&"rewind")
 	# 50 health then (his maximum less what it takes), 80 now after a heal of 30.
 	player.health.apply_hit(HitInfo.make(player.health.max_hp - 50.0, HitInfo.KIND_AREA))
 	await game_seconds(3.5)
@@ -467,7 +331,7 @@ func test_rewind_never_leads_out_of_the_room_entered() -> bool:
 	await physics_frames(2)
 	place_player(entrance + Vector3(3.0, 0.0, -3.0))
 	await game_seconds(1.0)
-	drum.install(0, &"rewind")
+	_lay(&"rewind")
 	await _fire(&"rewind")
 	check(flat_distance(player.global_position, entrance) < 0.3, "§4 rewind: history starts over in a new room; younger than 3 s it goes to the earliest point (the entrance)")
 	await finish()

@@ -1,10 +1,9 @@
-## Rules §8у.9-11 (task 21, idea 5), slice E2: the Brigade's assembly hall (22 x
-## 16 m, its middle open, four pilasters - §8у.14 - the north door, three ways in,
-## no hazards, the Brigade's place reaching the hero's), tier 2's boss room with
-## t2boss/brigade 1, the run's record of its fight («boss2»).
+## Rules §8у.9-11, §8у.14: the Brigade's assembly hall (open middle, four pilasters, the north door, three ways in, no hazards),
+## tier 2's boss room with t2boss/brigade 1, the run's record of its fight («boss2»).
 extends TestCase
 
 const SOURCE := &"test_brigade_hall21"
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 
 func test_the_hall_22_by_16_its_middle_open_four_pilasters() -> bool:
@@ -14,7 +13,7 @@ func test_the_hall_22_by_16_its_middle_open_four_pilasters() -> bool:
 	var columns := 0
 	var bounds := layout.bounds()
 	for index in layout.obstacles.size():
-		if layout.obstacle_kinds[index] != RoomTemplates.PILLAR:
+		if layout.obstacle_kinds[index] != PlaceKit.PILLAR:
 			continue
 		columns += 1
 		var rect := layout.obstacles[index]
@@ -48,14 +47,12 @@ func test_the_hall_22_by_16_its_middle_open_four_pilasters() -> bool:
 
 func test_tier_two_s_boss_room_the_hall_with_the_brigade() -> bool:
 	Tuning.add_modifier(SOURCE, &"t2boss/brigade", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 2.0)
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	MetaPerks.open_tier(2)
 	var arena := Arena.new()
 	add_node(arena)
-	var player := CharacterBody3D.new()
+	var player := HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0
@@ -68,18 +65,18 @@ func test_tier_two_s_boss_room_the_hall_with_the_brigade() -> bool:
 	director.setup(arena, player, waves)
 	director.begin(4141)
 	await physics_frames(3)
-	director.call(&"_enter_tier", 2, true)
+	director.services.rooms.enter_tier(2, true)
 	await physics_frames(5)
-	check_eq(director.room_info().get("template"), AssemblyHall.ID, "§8у.9 tier 2's boss room: the assembly hall")
+	check_eq(director.room_info().template, AssemblyHall.ID, "§8у.9 tier 2's boss room: the assembly hall")
 	return true
 
 
 func test_the_run_s_record_of_its_fight() -> bool:
 	var record := RunLog.new()
-	var tier: Dictionary = record.call(&"_new_tier")
+	var tier := record.new_tier()
 	check(tier.has("boss2"), "§8у.11 a record of the Brigade's fight")
 	if tier.has("boss2"):
-		for key in ["fight_sec", "phase_sec", "phase_reached", "plan_peak", "rushes", "hero_damage", "torn", "won"]:
+		for key in ["fight_sec", "phase_sec", "phase_reached", "plan_peak", "rushes", "hero_damage", "won"]:
 			check((tier["boss2"] as Dictionary).has(key), "§8у.11 %s" % key)
 		check((tier["boss2"]["hero_damage"] as Dictionary).has("chain") and (tier["boss2"]["hero_damage"] as Dictionary).has("other"), "the hero's damage by the chain and the rest")
 	record.free()

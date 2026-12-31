@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="PostTray" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.08, 1.04)
+break_class = &"cover"
+
+[node name="ParcelCart1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.3, 0, 0)
+rotation_degrees = Vector3(0, 180, 0)
+prop = "parcel_cart"
+size = Vector3(1.42, 1, 1)
+
+[node name="CardboardStack2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.66, 0, -0.05)
+rotation_degrees = Vector3(0, -9, 0)
+prop = "cardboard_stack"
+size = Vector3(0.72, 0.72, 0.6)

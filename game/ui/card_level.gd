@@ -1,0 +1,80 @@
+## What a card's level says on the screens (the choice, the pause's «Прокачка», the exchange, the drum).
+## The card's dictionary carries "level", "level_from", "level_cap", "level_top",
+## "level_by_place" (a new one for a full drum: the one it goes in place of gives its level); a card with no
+## level shows nothing; an old "rarity" still reads as level. No class_name: preload("res://ui/card_level.gd").
+extends RefCounted
+
+const PIPS := preload("res://ui/level_pips.gd")
+const NEW_KEY := &"LEVEL_NEW"
+const NEW_AT_KEY := &"LEVEL_NEW_AT"
+const UP_KEY := &"LEVEL_UP"
+const LOCKED_KEY := &"LEVEL_LOCKED"
+const SHORT_KEY := &"LEVEL_SHORT"
+
+
+## The level of `card`: {"level", "from", "cap", "top", "by_place"}; {} for a card with none.
+## `times`: the copies a taken card has (its «×2»), 0 unknown.
+static func info(card: Dictionary, times: int = 0) -> Dictionary:
+	var old := not card.has("level")
+	var level := _old_level(card, times) if old else int(card["level"])
+	if level < 1:
+		return {}
+	var top := maxi(int(card.get("level_top", PIPS.TOP)), 1)
+	level = mini(level, top)
+	# A held card (the pause, the exchange's rows) shows its level; a choice's card shows what it held. A card
+	# without the level keys: a taken one held, an offered one new.
+	var from := (level if times > 0 else 0) if old else int(card.get("level_from", level))
+	from = clampi(from, 0, level)
+	var cap := clampi(int(card.get("level_cap", top)), level, top)
+	return {"level": level, "from": from, "cap": cap, "top": top, "by_place": card.get("level_by_place", false) == true}
+
+
+## A card without the level keys: its rarity + 1, or its copies (a taken one), whichever is higher;
+## 0 for none (an augmentation, a teacher's perk, a card with no rarity).
+static func _old_level(card: Dictionary, times: int) -> int:
+	if card.get("kind", CardKind.UPGRADE) != CardKind.UPGRADE or card.get("teacher", false):
+		return 0
+	var rarity := int(card.get("rarity", -1))
+	if rarity < 0:
+		return 0
+	return maxi(rarity + 1, times)
+
+
+## The marks `level_info` draws (LevelPips.Mark each): held, brought, open, locked.
+static func marks(level_info: Dictionary) -> Array[int]:
+	if level_info.is_empty():
+		return []
+	return PIPS.marks_of(int(level_info["from"]), int(level_info["level"]), int(level_info["cap"]), int(level_info["top"]))
+
+
+## The words by the marks: «новая» (a new card at 1), «новая, сразу ур. 2» (a new
+## one higher: the exchange's, «Допуск»'s), «ур. 2 → 3» (a rise); «ур. 2» for a
+## held card (the pause, the exchange's rows).
+static func caption(level_info: Dictionary) -> String:
+	if level_info.is_empty():
+		return ""
+	var level := int(level_info["level"])
+	var from := int(level_info["from"])
+	if from >= level:
+		return Strings.of(SHORT_KEY) % level
+	if from <= 0:
+		return Strings.of(NEW_KEY) if level <= 1 else Strings.of(NEW_AT_KEY) % level
+	return Strings.fill(UP_KEY, {"from": from, "to": level})
+
+
+## «ур. 3 откроется позже» when the card reaches this run's ceiling under its top;
+## "" otherwise, and while its place is to give its level.
+static func locked_caption(level_info: Dictionary) -> String:
+	if level_info.is_empty() or level_info.get("by_place", false) == true:
+		return ""
+	var cap := int(level_info["cap"])
+	if int(level_info["level"]) < cap or cap >= int(level_info["top"]):
+		return ""
+	return Strings.of(LOCKED_KEY) % (cap + 1)
+
+
+## The level of the module in `drum`'s `chamber` (1..3; Drum.OWN: the run's own), 0 for an empty one (Drum.level_at).
+static func chamber_level(drum: Drum, chamber: int) -> int:
+	if drum == null or drum.module_at(chamber) == ModuleDb.NONE:
+		return 0
+	return clampi(drum.level_at(chamber), 0, PIPS.TOP)

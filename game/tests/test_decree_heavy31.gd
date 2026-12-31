@@ -1,13 +1,10 @@
-## Rules §8ям.12а (the author, 9 Dec: «добавить ещё одну комнату — тяжёлое
-## решение, все враги громилы, на оба уровня»): «Тяжёлое решение» (heavy,
-## decree/force 6 - §8яп.1: «Очередь» gone -, tier 1 on). The same room of the same seed plain and with
-## the decree: each wave as max(2, round(N / decree/heavy_weight 3)) heavies of
-## its tier - tier 1's brutes, tier 2's loaders - as many elite as the wave's
-## elite; in the room every enemy that comes is one of them, no fused stands on
-## tier 2; the room clears; its record keeps the heavies.
+## Rules §8ям.12а «Тяжёлое решение» (decree/force 6, tier 1 on): each wave as max(2, round(N / decree/heavy_weight))
+## heavies of its tier (tier 1's brutes, tier 2's loaders), N the wave's ordinary ones, its elite himself; every other
+## enemy that comes is one of them, no fused stands on tier 2; the room clears; its record keeps the heavies.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HEAVY := preload("res://run/decrees/heavy.gd")
 const SOURCE := &"test_decree_heavy31"
 const HARMLESS := {
@@ -57,13 +54,15 @@ func _room(seed: int, tier: int, force: float, last: bool = false) -> Decree:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	var room := 0
-	for index in range(1, _director.run.tier.size()):
-		if (room == 0 or last) and Decree.fits(_director.run.tier.type_of(index + 1)):
+	for index in range(1, _director.plan().size()):
+		if (room == 0 or last) and Decree.fits(_director.plan().type_of(index + 1)):
 			room = index + 1
 	_knob(&"decree/force", force)
 	_director.run.room = room
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	return _director.decree()
 
@@ -71,9 +70,9 @@ func _room(seed: int, tier: int, force: float, last: bool = false) -> Decree:
 ## The room's waves of `seed` on `tier` (lists of {role, elite}), plain or
 ## heavy; a scene of its own, gone after (the same draws each time).
 func _waves_of(seed: int, tier: int, heavy: bool, last: bool) -> Array:
-	var decree := await _room(seed, tier, float(Decree.ORDER.find(Decree.HEAVY) + 1) if heavy else 0.0, last)
-	check((decree != null and decree.id == Decree.HEAVY) == heavy, "control: seed %d tier %d %s" % [seed, tier, "heavy" if heavy else "plain"])
-	var rows: Array = (_director.get(&"_room_waves") as Array).duplicate(true)
+	var decree := await _room(seed, tier, float(Decree.in_order().find(&"heavy") + 1) if heavy else 0.0, last)
+	check((decree != null and decree.id == &"heavy") == heavy, "control: seed %d tier %d %s" % [seed, tier, "heavy" if heavy else "plain"])
+	var rows: Array = (_director.services.rooms.room_waves as Array).duplicate(true)
 	_drop_scene()
 	Tuning.remove_modifiers(SOURCE)
 	Tiers.clear_numbers()
@@ -81,35 +80,39 @@ func _waves_of(seed: int, tier: int, heavy: bool, last: bool) -> Array:
 	return rows
 
 
+static func _is_elite(enemy: Dictionary) -> bool:
+	return bool(enemy.get("elite", false))
+
+
 static func _elites(wave: Array) -> int:
-	return wave.filter(func(enemy: Dictionary) -> bool: return bool(enemy.get("elite", false))).size()
+	return wave.filter(_is_elite).size()
 
 
 func test_the_sixth_heavy_from_tier_1() -> bool:
-	check_eq(Decree.ORDER.find(Decree.HEAVY), 5, "§8ям.12а the last, the sixth (decree/force 6; §8яп.1 no queue)")
-	check(Decree.opens_on(Decree.HEAVY, 1) and Decree.exists(Decree.HEAVY), "§8ям.12а heavy from tier 1, its script there")
+	check_eq(Decree.in_order().find(&"heavy"), 5, "§8ям.12а the last, the sixth (decree/force 6; §8яп.1 no queue)")
+	check(Decree.open_on(1).has(&"heavy") and Decree.exists(&"heavy"), "§8ям.12а heavy from tier 1, its script there")
 	check_near(float(HEAVY.KNOBS[&"decree/heavy_weight"]), 3.0, "§8ям.12а decree/heavy_weight 3 by default")
-	check_eq(HEAVY.heavy_of(1), LevelTable.BRUTE, "§8ям.12а tier 1's heavy the brute")
-	check_eq(HEAVY.heavy_of(2), Tiers.LOADER, "§8ям.12а tier 2's the loader")
+	check_eq(HEAVY.heavy_of(1), Roles.BRUTE, "§8ям.12а tier 1's heavy the brute")
+	check_eq(HEAVY.heavy_of(2), Roles.LOADER, "§8ям.12а tier 2's the loader")
 	for pair: Array in [[1, 2], [4, 2], [6, 2], [7, 2], [8, 3], [12, 4], [20, 7]]:
 		check_eq(HEAVY.heavies_for(pair[0], 3.0), pair[1], "§8ям.12а a wave of %d: %d heavies" % pair)
-	# A wave's elite a heavy elite (the ordinary fighting rooms' tables have
-	# none - TierPlan's elite is the elite rooms', no decree's - so by hand).
-	var decree := Decree.make(Decree.HEAVY)
-	var wave: Array = [{"role": LevelTable.BRUTE, "elite": true}]
+	# An elite stays himself (test_decree_elite_room has the real rooms), the ordinary ones round him are weighed.
+	var decree := Decree.make(&"heavy")
+	var wave: Array = [{"role": Roles.SUPPORT, "elite": true}]
+	var lone := {"role": Roles.CREEP, "elite": true}
 	for n in 8:
-		wave.append({"role": LevelTable.CREEP, "elite": false})
+		wave.append({"role": Roles.CREEP, "elite": false})
 	for tier: int in [1, 2]:
-		var rows: Array = decree.compose([wave, [{"role": LevelTable.CREEP, "elite": true}], []], tier)
+		var rows: Array = decree.compose([wave, [lone], []], tier)
 		check_eq(rows.size(), 3, "§8ям.12а tier %d: the waves kept" % tier)
-		check_eq((rows[0] as Array).size(), 3, "§8ям.12а tier %d: 9 enemies, 3 heavies" % tier)
-		check_eq(_elites(rows[0]), 1, "§8ям.12а tier %d: its elite a heavy elite" % tier)
-		check(bool((rows[1] as Array)[-1]["elite"]) and (rows[1] as Array).size() == 2, "§8ям.12а tier %d: a lone elite - 2 heavies, one elite" % tier)
+		check_eq((rows[0] as Array).filter(_is_elite), [wave[0]], "§8ям.12а tier %d: the elite as the table has him" % tier)
+		check_eq(rows[0].size(), 4, "§8ям.12а tier %d: 8 ordinary ones, 3 heavies, the elite" % tier)
+		check_eq(rows[1], [lone], "§8ям.12а tier %d: a lone elite comes alone" % tier)
 		check((rows[2] as Array).is_empty(), "§8ям.12а tier %d: an empty wave empty" % tier)
 		for heavy: Array in rows:
 			for enemy: Dictionary in heavy:
-				check_eq(enemy["role"], HEAVY.heavy_of(tier), "§8ям.12а tier %d: the tier's heavy" % tier)
-	check_near(float(decree.record().get("heavies", -1.0)), 5.0, "§8ям.12а its record: the heavies of its table")
+				check(_is_elite(enemy) or enemy["role"] == HEAVY.heavy_of(tier), "§8ям.12а tier %d: the tier's heavy, not %s" % [tier, enemy["role"]])
+	check_near(float(decree.record().get("heavies", -1.0)), 3.0, "§8ям.12а its record: the heavies of its table")
 	decree.free()
 	return true
 
@@ -139,20 +142,24 @@ func test_the_room_only_heavies_and_it_clears() -> bool:
 	for tier: int in [1, 2]:
 		var seed := SEEDS[0] + tier * 10
 		if tier >= 2:
-			# Control: the same room plain has its fused standing.
+			# Control: the same room plain has its fused standing. The test walks into tier 2's last ordinary room
+			# with nobody met, where §8т.2's guarantee brings the fused; with §8ш.7's event room it is the horde
+			# (seeds 31740-31759), the guarantee's fused not in its waves - the event room off here.
+			_knob(&"tier/event_rooms", 0.0)
 			await _room(seed, tier, 0.0, true)
-			var fused := (_director.get(&"_arena") as Arena).layout.fused_spots.size()
+			var fused := (_director.ctx.arena as Arena).layout.fused_spots.size()
 			check(fused >= 1, "control: tier 2's plain room has its fused: %d" % fused)
 			_drop_scene()
 			Tuning.remove_modifiers(SOURCE)
 			Tiers.clear_numbers()
 			await physics_frames(2)
-		var decree := await _room(seed, tier, float(Decree.ORDER.find(Decree.HEAVY) + 1), tier >= 2)
-		check(decree != null and decree.id == Decree.HEAVY, "control: tier %d the heavy decree in its room" % tier)
+			_knob(&"tier/event_rooms", 0.0)
+		var decree := await _room(seed, tier, float(Decree.in_order().find(&"heavy") + 1), tier >= 2)
+		check(decree != null and decree.id == &"heavy", "control: tier %d the heavy decree in its room" % tier)
 		if decree == null:
 			_drop_scene()
 			continue
-		var waves := _director.get(&"_waves") as WaveDirector
+		var waves := _director.ctx.waves as WaveDirector
 		# Each enemy's kind as it comes (the dead are freed): those in the room now
 		# (a tier-2 room's fused stand from its start), then the waves'.
 		var came: Array[String] = []
@@ -171,7 +178,7 @@ func test_the_room_only_heavies_and_it_clears() -> bool:
 		waves.enemy_spawned.disconnect(on_spawn)
 		check(_director.state != RunDirector.State.FIGHT, "§8ям.12а tier %d: the room clears" % tier)
 		var table := 0
-		for wave: Array in _director.get(&"_room_waves") as Array:
+		for wave: Array in _director.services.rooms.room_waves as Array:
 			table += wave.size()
 		check(came.size() == table, "§8ям.12а tier %d: the table's %d came: %d" % [tier, table, came.size()])
 		var want := "loader" if tier >= 2 else "brute"
@@ -179,7 +186,7 @@ func test_the_room_only_heavies_and_it_clears() -> bool:
 			check_eq(kind, want, "§8ям.12а tier %d: every enemy in the room a heavy of its tier (no fused)" % tier)
 		check_near(float(decree.record().get("heavies", -1.0)), float(table), "§8ям.12а tier %d: its record the heavies" % tier)
 		if tier >= 2:
-			check(bool(_director.run.met_roles.get(Tiers.LOADER, false)), "§8ям.12а tier 2: the loader met")
+			check(bool(_director.run.met_roles.get(Roles.LOADER, false)), "§8ям.12а tier 2: the loader met")
 		_drop_scene()
 		Tuning.remove_modifiers(SOURCE)
 		Tiers.clear_numbers()

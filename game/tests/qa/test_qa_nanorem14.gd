@@ -1,27 +1,24 @@
-## Acceptance, rules 8ж.5 (task 14, D-050): «Нанорем» remade.
-## - 1 health a second while health is below 30 % of the most; up to it, not past it;
-## - after a blow received, a pause of 3 s;
-## - taken twice: the threshold 50 %;
-## - the old effect (10 for 5 kills in 3 s, §8б) gone;
-## - a safety, not immortality: only to the threshold, stopped under blows.
-## «Раз» 2 and the card's line by the catalog: test_qa_upgrades.
-##
-## The code (game-developer2): run.upgrades[&"nanorem"], the knobs upgrade/nanorem_rate,
-## _below, _below_2, _pause; the pause by Events.player_hit. Until the code holds
-## `upgrade/nanorem_below`, PENDING.
+## Acceptance, rules 8ж.5: «Нанорем» - 1 health a second below 30 % of the most, up to it, not past it; a blow
+## pauses it 3 s; taken twice the threshold is 50 %; the old heal for kills (§8б) gone. «Раз» 2 and the card's
+## line: test_qa_upgrades.
 extends "res://tests/qa/qa_base.gd"
 
 ## No harm but the test's own blows; no psychosis bonus.
 const QUIET := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
-	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 	&"player/max_hp": 100.0,
 }
 const RATE := 1.0
 const BELOW := 0.3
 const BELOW_TWICE := 0.5
 const PAUSE := 3.0
+
+
+## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
+## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
+func pinned() -> Dictionary:
+	return super().merged({&"upgrade/power": 1.0})
 
 
 func _setup(run_seed: int, times: int) -> void:

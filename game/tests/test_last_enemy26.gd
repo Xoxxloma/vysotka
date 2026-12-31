@@ -1,13 +1,6 @@
-## Rules §8яз (the author's plan 26, A3: the night bot's seed 50 - the inspector
-## kept 8-10 m from the hero 60 s): the last live enemy of a room keeps no
-## distance - the healer's rule of §7 for every ranged role (the healer, the
-## inspector, the shooter, the welder, the fixer). Each one alone, the hero well
-## inside its band: it stands where it is facing him and attacks as ever (the
-## healer's beam on a wounded support, the stamp, the shot, the beam, the zone).
-## Support is no company (a healer and an inspector both stand); any other live
-## enemy is (control: with a creep in the room it backs away). Task 42 (the
-## author's run 253900): the last healer comes up to the hero instead - it never
-## attacks, and four of them stood by their way in, the wave unending.
+## Rules §8яз: the last live enemy of a room keeps no distance (the healer's rule of §7 for every ranged
+## role) - it stands facing the hero and attacks; support is no company, any other live enemy is; the
+## last healer comes up to the hero instead.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -96,11 +89,11 @@ func test_the_last_of_each_ranged_role_stands_and_attacks() -> bool:
 		while waited < limit:
 			await physics_frames(1)
 			waited += 1.0 / 60.0
-			most = maxf(most, Enemy.flat(enemy.global_position).distance_to(Enemy.flat(start)))
+			most = maxf(most, Flat.of(enemy.global_position).distance_to(Flat.of(start)))
 			attacked = attacked or _attacked(enemy)
 		if role == &"support":
-			# §8яз (task 42): the last healer comes up to the hero (as an enraged one).
-			var near := Enemy.flat(enemy.global_position).distance_to(Enemy.flat(_player.global_position))
+			# §8яз: the last healer comes up to the hero (as an enraged one).
+			var near := Flat.of(enemy.global_position).distance_to(Flat.of(_player.global_position))
 			check(near <= Support.CLOSE_UP + 0.2, "§8яз (task 42) the last healer comes up to the hero: %.2f m" % near)
 		else:
 			check(most <= STOOD, "§8яз the last %s stands: it went %.2f m from where it began (at most %.1f)" % [role, most, STOOD])
@@ -127,20 +120,20 @@ func test_with_a_creep_in_the_room_each_keeps_its_distance() -> bool:
 		await physics_frames(3)
 		check(not enemy.is_last_in_room(), "§8яз control: a creep is company for the %s" % role)
 		await seconds(1.5)
-		var away := Enemy.flat(enemy.global_position).distance_to(Enemy.flat(_player.global_position))
+		var away := Flat.of(enemy.global_position).distance_to(Flat.of(_player.global_position))
 		check(away > float(ROLES[role][1]) + 1.0, "§8яз control: with company the %s backs away (%.2f m from the hero)" % [role, away])
 		# The creep dies: it is the last now and stands where it is.
 		creep.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_AREA))
 		await physics_frames(3)
-		var at := Enemy.flat(enemy.global_position)
+		var at := Flat.of(enemy.global_position)
 		await seconds(1.0)
 		if role == &"support":
-			# §8яз (task 42): the creep dead, the healer comes up to the hero.
+			# §8яз: the creep dead, the healer comes up to the hero.
 			await seconds(1.5)
-			var near := Enemy.flat(enemy.global_position).distance_to(Enemy.flat(_player.global_position))
+			var near := Flat.of(enemy.global_position).distance_to(Flat.of(_player.global_position))
 			check(near <= Support.CLOSE_UP + 0.2, "§8яз (task 42) the creep dead, the healer comes up to the hero: %.2f m" % near)
 		else:
-			check(Enemy.flat(enemy.global_position).distance_to(at) <= STOOD, "§8яз the creep dead, the %s stands (%.2f m)" % [role, Enemy.flat(enemy.global_position).distance_to(at)])
+			check(Flat.of(enemy.global_position).distance_to(at) <= STOOD, "§8яз the creep dead, the %s stands (%.2f m)" % [role, Flat.of(enemy.global_position).distance_to(at)])
 		_arena.queue_free()
 		_player.queue_free()
 		enemy.queue_free()
@@ -157,9 +150,8 @@ func test_two_supports_are_no_company_for_each_other() -> bool:
 	await physics_frames(3)
 	check(healer.is_last_in_room() and inspector.is_last_in_room(), "§8яз a healer and an inspector: each the last (no company)")
 	check(not (healer as Support).has_company() and not (inspector as Support).has_company(), "has_company says so too")
-	# A phantom (the psychosis's, Phantom.META) is no company either.
-	var phantom := _enemy("res://enemies/creep.tscn", Vector3(-6.0, 0.0, 6.0), null)
-	phantom.set_meta(Phantom.META, true)
+	# A phantom (the psychosis's: its scene, the creep's with the Phantom on it) is no company either.
+	var phantom := _enemy(Phantom.SCENE_CREEP, Vector3(-6.0, 0.0, 6.0), null)
 	await physics_frames(3)
 	check(Phantom.is_phantom(phantom), "control: the creep is a phantom")
 	check(healer.is_last_in_room(), "§8яз a phantom is no company")

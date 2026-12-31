@@ -1,9 +1,6 @@
-## Rules §8л.12 (task 17): a task of the teacher's done in the run - «ЗАДАНИЕ
-## УЧИТЕЛЯ: «Пробей броню громилы выстрелом барабана» — выполнено» for 2 s, a
-## banner at the top of the screen under the room's line, in the ochre of our own
-## (§8и.6). Its own place, not the big caption's (ShotCaption): the caption keeps
-## telling the fight (a module, a misfire, a glitch), and a task's words are too
-## long for its one big line. Counts game time: the pause holds it.
+## A teacher's task done in the run (§8л.12): a banner at the top under the room's line, in our ochre
+## (§8и.6), for 2 s of game time. Apart from ShotCaption: the caption keeps telling the fight and a task's
+## words are too long for its one line.
 class_name TaskBanner
 extends PanelContainer
 
@@ -49,16 +46,6 @@ func _process(delta: float) -> void:
 ## Shows the task `words` done (its words without the kind: «Пробей броню …»).
 func show_done(words: String) -> void:
 	_label.text = tr(TEXT) % words.trim_prefix("«").trim_suffix("»")
-	_left = SHOW_SEC
-	modulate.a = 1.0
-	visible = true
-	_layout()
-
-
-## Rules §8ч.1 (task 21): any line of the same kind for SHOW_SEC - a note
-## picked up: «Записка: <title>».
-func show_text(line: String) -> void:
-	_label.text = line
 	_left = SHOW_SEC
 	modulate.a = 1.0
 	visible = true

@@ -1,16 +1,6 @@
-## Rules §8х.4 with §8х.10 (task 21, idea 7), slice C: the choice on the roof,
-## in the world. After the fourth breakthrough the core's fall holds the run
-## (StoryDirector: hold_roof) and the roof opens its two ways:
-## - north, beyond the fallen core and the spire, the light: the car's
-##   headlights (Headlights' beams, the scenes' shape) a warm column up from
-##   below the parapet's gap (RoofLightGap), a path to it;
-## - south, the hatch the hero came up by: its lid open, the basement's warm
-##   light in it and the three's dark shapes down there, a path to it.
-## Near each its prompt («удерживай E — в свет», «удерживай E — вниз»); the
-## first touch of E lights its path only, held HOLD_SEC (its ring as the
-## cutscene's skip) it decides - `decided(end)`: WAKE (the screen floods white)
-## or STAY (to the hatch, the dark). No fight, no time, no line; the ending is
-## saved (MetaStore.set_ending) before the run is won.
+## Rules §8х.4, §8х.10: the choice on the roof, in the world - north the headlights'
+## light (WAKE), south the open hatch to the basement (STAY); E held HOLD_SEC at one
+## decides, and the ending is saved before the run is won.
 class_name RoofChoice
 extends Node
 
@@ -26,7 +16,6 @@ const HOLD_SEC := 1.5
 ## Its prompt within this of a way's spot (flat, m).
 const NEAR := 1.8
 const PROMPTS: Dictionary[StringName, StringName] = {WAKE: &"CHOICE_LIGHT", STAY: &"CHOICE_DOWN"}
-const PROMPT_TEXTS: Dictionary[StringName, String] = {WAKE: "удерживай {interact} — в свет", STAY: "удерживай {interact} — вниз"}
 const WARM := Headlights.WARM
 ## The column: its beams from this far under the roof, this long, this apart.
 const COLUMN_BELOW := -7.0
@@ -81,7 +70,6 @@ var _layer: CanvasLayer
 var _hint: Label
 var _ring: Control
 var _flood: ColorRect
-var _gamepad: bool = false
 
 
 func _ready() -> void:
@@ -114,13 +102,7 @@ func _ready() -> void:
 	_ring.visible = false
 	_ring.draw.connect(_draw_ring)
 	_layer.add_child(_ring)
-
-
-func _input(event: InputEvent) -> void:
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
-		_show_hint()
+	Settings.device_changed.connect(_show_hint.unbind(1))
 
 
 ## Opens the two ways on the roof of `arena` for `p_hero`: `roof_spots`
@@ -210,10 +192,7 @@ func _show_hint() -> void:
 		_hint.visible = false
 		_ring.visible = false
 		return
-	var text := String(TranslationServer.translate(PROMPTS[at]))
-	if text == String(PROMPTS[at]) or text.is_empty():
-		text = PROMPT_TEXTS[at]
-	_hint.text = Settings.hint(text, _gamepad)
+	_hint.text = Settings.hint(Strings.of(PROMPTS[at]), Settings.is_gamepad())
 	_hint.visible = true
 	_ring.visible = true
 
@@ -226,8 +205,8 @@ func _decide(end: StringName) -> void:
 	_hint.visible = false
 	_ring.visible = false
 	MetaStore.set_ending(MetaStore.ENDING_WAKE if end == WAKE else MetaStore.ENDING_STAY)
-	if hero.get(&"control_enabled") != null:
-		hero.set(&"control_enabled", false)
+	if is_instance_valid(hero) and hero is Hero:
+		(hero as Hero).control_enabled = false
 	_flood.color = Color(1.0, 1.0, 1.0, 0.0) if end == WAKE else Color(0.0, 0.0, 0.0, 0.0)
 	var flood := create_tween()
 	flood.tween_property(_flood, ^"color:a", 1.0, FLOOD_SEC)

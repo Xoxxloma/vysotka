@@ -1,0 +1,16 @@
+{
+  "id": "01a299f0-6a76-743a-869c-8ca10fd0b43c",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged. Change only the legs: spread the steel legs apart in a clear A-pose stance, a wide gap between the two legs and between the blade pointes, standing on the blade tips. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797879000976,
+  "started_at": 1797879000984,
+  "finished_at": 1797879016020,
+  "expires_at": 1798138216020,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299f0-6a76-743a-869c-8ca10fd0b43c_0.png?Expires=1798138216&Signature=ayr2oBusvZzdX8ekHPKK5iUslVZI-glKR4kJ3aUj1wx0eGnsVpte7hjLuT6Q7tKKbF0G300ldZJ7badWjPM-NoKfRqlPBjjUZmXk1nbFoyznZFqtMwvvRZa~fJ7iz4KzcPSRk3cxLgXt5phPjxAaBqOvmaDIbsu3IF1P4oElnKx5EwQNouXCpm~nIpHA0acp7UtAd8av9OQrZArArlXalZZs2wOVU7pPp31qEoqZFN1xNIj~Hd94vRoiNlEzs69KqdQZnIwpUTMb7YeRDseYVVnAVOu~dyblTwNUcRRrrly3xQjOTOutB7pVVhG7-4IVXv~K6w8IeEV44s2Mc2jX7g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

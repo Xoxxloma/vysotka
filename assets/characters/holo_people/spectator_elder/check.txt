@@ -1,0 +1,19 @@
+{
+ "файл": "assets/characters/holo_people/spectator_elder/model.glb",
+ "треугольники": 5258,
+ "отдельных кусков": 2,
+ "размеры куска (треугольники)": [
+  5078,
+  180
+ ],
+ "габариты xyz": [
+  0.728,
+  0.951,
+  0.243
+ ],
+ "текстура": true,
+ "скелет": false,
+ "кости": 0,
+ "анимации": []
+}
+картинка: assets/characters/holo_people/spectator_elder/check.png

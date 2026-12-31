@@ -1,34 +1,27 @@
-## Rules §8яж (A6, the author's plan 26: «игроку — понятно, отчего умер») with the
-## critic's §8яж.6: the run's results under an end's line, from
-## RunDirector.summary()["stats"] (RunLog.end_stats - the log's own sum).
-## FULL (EndScreen): «Добил» of a death, the last 10 s' damage, «Кто бил» (all of
-## it and the WHO_FULL worst, each with its attacks), the time, the rooms, the
-## kills, the chambers' shots, the misfires, the strong strikes broken, the
-## psychosis' peak and floor. SHORT (the shelter's plate, §8н.8): «Добил», the
-## WHO_SHORT worst, the shots with the misfires in one line, the psychosis.
-## The words are keys of the strings table (STATS_*); an attack, a reason with no
-## text there is left out (its who and number stay).
-## Task 48.5: in the pause's inks (the author: «в общем дизайне», «без белого
-## шрифта») - a caption cream dim, a value cream (PauseOverlay.PAPER_DIM, PAPER).
+## The run's results under an end's line (§8яж, §8яж.6), from RunDirector.summary()["stats"]: FULL for the end
+## screen, SHORT for the shelter's plate (§8н.8). Words are STATS_* string keys; an attack or reason without text
+## is left out. In the pause's inks (PAUSE_KIT.PAPER_DIM, PAPER).
 class_name RunStatsView
 extends GridContainer
 
 enum Mode { FULL, SHORT }
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const WHO_FULL := 5
 const WHO_SHORT := 3
 ## A who's attacks shown at most (worst first): the full list's, the plate's.
 const ATTACKS_FULL := 3
 const ATTACKS_SHORT := 2
 ## The values' column wraps at this width (px): wide - few rows wrap (the plate
-## stays over the house's, the end screen on the screen).
+## stays over the house's).
 const VALUE_WIDTH := 700.0
 const SEP := " · "
 const DASH := " — "
 const TIMES := "×%d"
 ## Between a word and its number: a no-break space (a wrap never parts them).
 const NB := " "
-## The keys (the scriptwriter's texts; drafts till then).
+## The keys of the strings table.
 const KILLED_BY := &"STATS_KILLED_BY"
 const LAST := &"STATS_LAST_10S"
 const DAMAGE_TITLE := &"STATS_DAMAGE_TITLE"
@@ -51,8 +44,7 @@ const MISFIRE_PREFIX := "STATS_MISFIRE_"
 const BROKEN_PREFIX := "STATS_BROKEN_"
 
 var mode: Mode = Mode.FULL
-## The values' column's width (px); its holder sets it before show_stats (task
-## 48.5: narrower beside the run's cards).
+## The values' column's width (px); its holder sets it before show_stats (narrower beside the run's cards).
 var value_width: float = VALUE_WIDTH
 
 
@@ -65,18 +57,18 @@ func _init() -> void:
 
 
 ## Fills it from `summary` (RunDirector.summary()); `basics` false leaves the
-## time, the rooms and the kills out, `killed_by` false «Добил» (EndScreen has
-## them in its own rows). Empty with no "stats".
-func show_stats(summary: Dictionary, p_mode: Mode = Mode.FULL, basics: bool = true, killed_by: bool = true) -> void:
+## time, the rooms and the kills out, `killed_by` false «Добил» (a holder with
+## them in its own rows). Empty with no stats.
+func show_stats(summary: RunSummary, p_mode: Mode = Mode.FULL, basics: bool = true, killed_by: bool = true) -> void:
 	mode = p_mode
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
-	var stats: Dictionary = summary.get("stats", {})
+	var stats := summary.stats
 	visible = not stats.is_empty()
 	if stats.is_empty():
 		return
-	var victory := bool(summary.get("victory", false))
+	var victory := summary.victory
 	var last: Dictionary = stats.get("last_blow", {})
 	if killed_by and not victory and not last.is_empty():
 		_row(Strings.of(KILLED_BY), blow_text(last))
@@ -89,9 +81,9 @@ func show_stats(summary: Dictionary, p_mode: Mode = Mode.FULL, basics: bool = tr
 			_row(Strings.of(LAST), SEP.join(parts))
 	_who_rows(stats)
 	if mode == Mode.FULL and basics:
-		_row(Strings.of(TIME), UiStyle.clock_text(float(summary.get("time_sec", 0.0))))
-		_row(Strings.of(ROOMS), str(int(summary.get("rooms_done", 0))))
-		_row(Strings.of(KILLS), str(int(summary.get("kills", 0))))
+		_row(Strings.of(TIME), UiStyle.clock_text(summary.time_sec))
+		_row(Strings.of(ROOMS), str(summary.rooms_done))
+		_row(Strings.of(KILLS), str(summary.kills))
 	var shots := shots_text(stats)
 	if mode == Mode.SHORT and int(stats.get("misfires_total", 0)) > 0:
 		shots += SEP + misfires_inline(int(stats["misfires_total"]))
@@ -169,8 +161,8 @@ static func how_name(how: String) -> String:
 	return word_of(StringName(HIT_PREFIX + how.to_upper()))
 
 
-## The text of `key` with `args` put in its %d; a text with fewer of them (the
-## scriptwriter's may drop one) gets the rest after it - never an error.
+## The text of `key` with `args` put in its %d; a text with fewer of them gets the rest after it - never an
+## error.
 static func fmt(key: StringName, args: Array) -> String:
 	var text := Strings.of(key)
 	var slots := text.count("%") - 2 * text.count("%%")
@@ -225,10 +217,10 @@ static func _reasons(total: int, by: Dictionary, prefix: String) -> String:
 func _row(caption: String, value: String) -> void:
 	# The plate's rows a size smaller: it stays over the house's plate (§8яж.6).
 	var font := UiStyle.FONT_BODY if mode == Mode.FULL else UiStyle.FONT_SMALL
-	var left := PauseOverlay.ink_label(caption, font, PauseOverlay.PAPER_DIM)
+	var left := PAUSE_KIT.ink_label(caption, font, PAUSE_KIT.PAPER_DIM)
 	left.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	add_child(left)
-	var right := PauseOverlay.ink_label(value, font, PauseOverlay.PAPER)
+	var right := PAUSE_KIT.ink_label(value, font, PAUSE_KIT.PAPER)
 	right.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.custom_minimum_size.x = value_width
 	add_child(right)

@@ -1,12 +1,6 @@
-## Rules §8яш.1 (task 64.10, the author: «если столкновение скажем со стеной наносило бы урон
-## это была бы еще одна из стратегий - толкать врагов в стены»; his pick 1+2, the lead's
-## numbers): the wall's blow grows with the speed into the wall - 30 at 6 m/s, +1 a m/s
-## over it, 45 at most - and stuns 1 s, once a push. An enemy flown into another at 6 m/s
-## or faster (against the other's own push) hits both by that speed, each once, stunned;
-## the one hit is not pushed on. A boss is no part of it. Seen and heard: dust, cracks and
-## crumbs on the floor at the wall's foot (task 65.2), the number (smaller, 65.1), a
-## hit-stop of 0.06 s, the body's sound; counted in the record (the profile's slams, a
-## kill «wall»). Numbers are the task's, not the code's.
+## Rules §8яш.1: the wall's blow grows with the speed into the wall (30 at 6 m/s, +1 a m/s, 45 at most) and
+## stuns 1 s, once a push; an enemy flown into another at 6 m/s or faster hits both, each once, no boss; seen
+## (dust, cracks, a smaller number), felt (hit-stop), heard and counted in the record. Numbers from the rules.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -14,6 +8,7 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const FLIGHT := preload("res://enemies/enemy_flight.gd")
 const LOOK := preload("res://art/wall_slam_look.gd")
+const PROFILE := preload("res://run/run_log_profile.gd")
 const SOURCE := &"test_wall_slam64"
 ## A 20 x 20 m room, its walls' inner faces at x = ±10 and z = ±10.
 const CREEP_RADIUS := 0.4
@@ -122,7 +117,7 @@ func test_the_blow_grows_with_the_speed_to_45() -> bool:
 	return true
 
 
-## Stunned 1 s by the wall (was 0.6 s).
+## Stunned 1 s by the wall.
 func test_the_wall_stuns_1_s() -> bool:
 	_begin()
 	var creep := _creep(Vector3(10.0 - CREEP_RADIUS - 0.02, 0.0, 0.0))
@@ -162,7 +157,7 @@ func test_a_body_flown_into_another_hits_both() -> bool:
 	await seconds(0.5)
 	check(hit.knockback_velocity().length() < 0.01, "§8яш.1 the one hit is not pushed on")
 	# The flier's body leans on it as its push fades (no knock of its own): under a metre.
-	check(Enemy.flat_distance(hit.global_position, from) < 1.0, "§8яш.1 nor carried off: %.2f m" % Enemy.flat_distance(hit.global_position, from))
+	check(Flat.distance(hit.global_position, from) < 1.0, "§8яш.1 nor carried off: %.2f m" % Flat.distance(hit.global_position, from))
 	check(hit.is_stunned(), "§8яш.1 stunned at 0.5 s")
 	await seconds(0.7)
 	check(not hit.is_stunned() and not flier.is_stunned(), "§8яш.1 for 1 s")
@@ -170,7 +165,7 @@ func test_a_body_flown_into_another_hits_both() -> bool:
 	return true
 
 
-## Under 6 m/s nothing; two pushed together along the same way (a finisher's arc) do not
+## Under 6 m/s nothing; two pushed together along the same way (one blow's arc) do not
 ## hit each other; flown into one of a wall - the flier is spent on the body.
 func test_too_slow_or_together_no_bump() -> bool:
 	_begin()
@@ -211,11 +206,9 @@ func test_no_bump_with_a_boss() -> bool:
 	return true
 
 
-## Seen (task 65.2: the star on the wall's face was not seen from the fight's camera):
-## at the wall's foot a mark on the floor - dark cracks and pale crumbs, neutral grey
-## (no red, no teal), out into the room past the body; it stays after the stun's 1 s
-## and is gone by 4 s. The dust larger than a common puff, some of it darker. The
-## number white, at most half a crit's (65.1, the author: «цифры слишком большие»).
+## Seen from the fight's camera: at the wall's foot a mark on the floor - dark cracks and pale crumbs, neutral
+## grey (no red, no teal), out into the room past the body; it stays after the stun's 1 s and is gone by 4 s.
+## The dust larger than a common puff, some of it darker. The number white, at most half a crit's.
 func test_seen_dust_cracks_and_the_number() -> bool:
 	_begin()
 	var creep := _creep(Vector3(10.0 - CREEP_RADIUS - 0.02, 0.0, 2.0))
@@ -282,11 +275,11 @@ func test_a_bump_raises_large_dust() -> bool:
 	check_eq(clouds.size(), 1, "§8яш.1 a puff of dust where they met")
 	if clouds.size() == 1:
 		_check_large_dust(clouds[0] as DustCloud)
-	check(get_tree_nodes(LOOK.CRACK_GROUP).all(func(node: Node) -> bool: return Enemy.flat_distance((node as Node3D).global_position, flier.global_position) > 3.0), "no wall, no mark")
+	check(get_tree_nodes(LOOK.CRACK_GROUP).all(func(node: Node) -> bool: return Flat.distance((node as Node3D).global_position, flier.global_position) > 3.0), "no wall, no mark")
 	return true
 
 
-## 65.2: larger than a common puff, and some of its puffs darker than the common grey.
+## Larger than a common puff, and some of its puffs darker than the common grey.
 func _check_large_dust(cloud: DustCloud) -> void:
 	check(cloud.global_transform.basis.get_scale().x >= 1.4, "65.2 larger than a common puff: x%.2f" % cloud.global_transform.basis.get_scale().x)
 	var darker := 0
@@ -331,11 +324,11 @@ func test_counted_in_the_record() -> bool:
 	await physics_frames(2)
 	var host := RunLog.new()
 	add_node(host)
-	var profile: RefCounted = host.get(&"_profile")
+	var profile := host.get(&"_profile") as PROFILE
 	Events.wall_slammed.emit(creep, HitInfo.make(32.0, HitInfo.KIND_MELEE, _player, Vector3.LEFT, 0.0, Enemy.WALL_TAG))
 	Events.wall_slammed.emit(creep, HitInfo.make(36.0, HitInfo.KIND_MELEE, _player, Vector3.LEFT, 0.0, FLIGHT.BUMP_TAG))
 	Events.wall_slammed.emit(creep, HitInfo.make(36.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 0.0, FLIGHT.BUMPED_TAG))
-	var slams: Dictionary = profile.call(&"room_record")["slams"]
+	var slams: Dictionary = profile.room_record()["slams"]
 	check_eq(slams.get("wall"), [1, 32.0], "§8яш.1 the walls: count and damage")
 	check_eq(slams.get("bump"), [1, 36.0], "§8яш.1 the fliers")
 	check_eq(slams.get("bumped"), [1, 36.0], "§8яш.1 the ones flown into")

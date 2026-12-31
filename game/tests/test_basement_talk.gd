@@ -1,22 +1,12 @@
-## A talk in the basement in the game's own scene (rules §8и.3-5, R-83): by the
-## doctor E opens the window at the bottom of the screen - «Врач», her line (§8н.14:
-## the dialogue's lines first, E through them), then «E — купить здоровье +25 · 40
-## лома»; E buys and the window says «куплено»; Esc ends the talk and closes the
-## window without opening the pause.
-## Rules §8к.5, §8к.8 (task 16): in the shelter none of the game's interface -
-## «Убежище» on the room line; in a talk to the engineer or the doctor the drum
-## and the psychosis, at the teacher not; the hero pushing into its door stays,
-## E by it - room 1 and the interface as it was.
+## A talk in the basement in the game's own scene (rules §8и.3-4, §8н.14, §8л.5): E by the doctor opens the
+## window - her lines, then «E — улучшения · лом N», Esc ends it without the pause. Rules §8к.5, §8к.8: in the
+## shelter no game interface but «Подвал» (no drum in a talk either: nothing of it is bought there), the door by E.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const META := "user://test_basement_talk_meta.cfg"
 const SOURCE := &"test_basement_talk"
-
-
-## Rules §8л.4: the one-run purchases of §8и.5 are `meta/perks` 0's.
-func pinned() -> Dictionary:
-	return {&"run/basement": 1.0, &"meta/perks": 0.0}
 
 
 func cleanup() -> void:
@@ -33,9 +23,6 @@ func test_the_panel_of_a_talk() -> bool:
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
 	MetaStore.add_scrap(150)
-	Tuning.add_modifier(SOURCE, &"meta/hp_price", Tuning.Op.SET, 40.0)
-	Tuning.add_modifier(SOURCE, &"meta/hp_bonus", Tuning.Op.SET, 25.0)
-	Tuning.add_modifier(SOURCE, &"meta/purchases", Tuning.Op.SET, 2.0)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 7)
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
@@ -54,7 +41,7 @@ func test_the_panel_of_a_talk() -> bool:
 	check(doctor != null, "control: the doctor")
 	if doctor == null:
 		return true
-	player.call(&"teleport", doctor.talk_from() + Vector3(0.0, 0.0, 0.3))
+	player.teleport(doctor.talk_from() + Vector3(0.0, 0.0, 0.3))
 	await physics_frames(3)
 	check(director.basement_talk().hint_ally() == doctor, "control: her hint")
 	await _tap(&"interact")
@@ -65,14 +52,11 @@ func test_the_panel_of_a_talk() -> bool:
 	check(not panel.line_text().is_empty(), "control: a line")
 	check_eq(panel.offer_text(), "", "§8н.14 no purchase in the lines")
 	await _to_choice(director.basement_talk())
-	check_eq(panel.offer_text(), "E — купить здоровье +25 · 40 лома", "§8и.5 the line of her purchase after the lines")
+	check_eq(panel.offer_text(), "E — улучшения · лом 150", "§8л.5 the line of her screen after the lines")
 	var box := panel.box_rect()
 	var screen := tree.root.get_visible_rect()
 	check(box.end.y <= screen.end.y and box.position.y > screen.size.y * 0.6, "at the bottom of the screen: %s in %s" % [box, screen.size])
 	check(absf(box.get_center().x - screen.get_center().x) < 2.0, "in its middle")
-	await _tap(&"interact")
-	check_eq(MetaStore.scrap(), 110, "E bought it")
-	check(panel.is_shown() and panel.offer_text() == "Здоровье +25 — куплено", "R-83 the talk goes on, the line says so: %s" % panel.offer_text())
 	# A real Esc: the talk takes it before the pause.
 	_key_event(&"pause", true)
 	await physics_frames(2)
@@ -88,6 +72,8 @@ func test_the_panel_of_a_talk() -> bool:
 func test_the_shelter_shows_none_of_the_game_hud() -> bool:
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
+	# §8н.9: the three are in the shelter after the first return - a save with one.
+	MetaStore.add_story_return()
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 7)
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
@@ -98,19 +84,19 @@ func test_the_shelter_shows_none_of_the_game_hud() -> bool:
 	var hud := overlay.hud
 	check(director.in_basement(), "control: the run begins in the basement")
 	check(hud.is_shelter(), "§8к.8 the shelter's HUD")
-	check_eq(hud.get_room_text(), "Убежище", "§8к.8 «Убежище» on the room line")
+	check_eq(hud.get_room_text(), "Подвал", "§8к.8 «Подвал» on the room line")
 	_check_hud(hud, false, false, "in the shelter")
 	for who: StringName in [BasementAlly.TEACHER, BasementAlly.ENGINEER, BasementAlly.DOCTOR]:
 		var ally: BasementAlly = null
 		for each in director.get_allies():
 			if each.who == who:
 				ally = each
-		player.call(&"teleport", ally.talk_from() + Vector3(0.0, 0.0, 0.3))
+		player.teleport(ally.talk_from() + Vector3(0.0, 0.0, 0.3))
 		await physics_frames(3)
 		await _tap(&"interact")
 		check(director.talking_ally() == ally, "control: the talk to %s" % who)
 		await _to_choice(director.basement_talk())
-		_check_hud(hud, false, who != BasementAlly.TEACHER, "in the talk to %s" % who)
+		_check_hud(hud, false, false, "in the talk to %s" % who)
 		_key_event(&"pause", true)
 		await physics_frames(2)
 		_key_event(&"pause", false)
@@ -119,7 +105,7 @@ func test_the_shelter_shows_none_of_the_game_hud() -> bool:
 		_check_hud(hud, false, false, "after the talk to %s" % who)
 	# §8к.5: pushing into the door takes the hero nowhere; E by it leads up.
 	var door := director.basement_exit().door
-	player.call(&"teleport", door.get_entry_point() + door.global_basis.z * 0.5)
+	player.teleport(door.get_entry_point() + door.global_basis.z * 0.5)
 	await physics_frames(2)
 	Input.action_press(&"move_up")
 	await physics_frames(60)
@@ -128,7 +114,7 @@ func test_the_shelter_shows_none_of_the_game_hud() -> bool:
 	check(director.in_basement(), "§8к.5 a walk into the door takes him nowhere")
 	check(director.basement_exit().is_hint_visible(), "«E — выйти» by it")
 	await _tap(&"interact")
-	await physics_frames(5)
+	await RunSteps.room_built(director)
 	check_eq(director.run.room, 1, "E: the tier's first room")
 	check(not hud.is_shelter(), "§8к.8 out of the shelter")
 	check(hud.get_room_text().begins_with("Ярус"), "the room line as it was: %s" % hud.get_room_text())

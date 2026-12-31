@@ -1,12 +1,5 @@
-## Task 31.9b (rules §8ял.9, the last point; the lead by the author's word
-## «больше порядка, меньше разрушений»): tier 2's floor in order. Tier 1's
-## picture left on it goes: no black dirt and no rubble - one or two oil stains
-## by the machines kept, the puddles under the lamps kept (the lead on the
-## author's lathe hall: the wet tiles catching the lamps are its air, not dirt);
-## in the rubble's place boxes of parts and shavings; the
-## L corridor's heap of collapse (a cover of its template) a stack of crates of
-## the same size and body; the holes clean openings (art/pit_edge.gd). The
-## ventilation as it was (its tier 1's ways for the enemies).
+## Tier 2's floor in order (§8ял.9): tier 1's mess goes - no dirt or rubble, a few oil stains by the
+## machines and the lamps' puddles kept, rubble swapped for containers, holes as clean openings.
 ## No class_name: preload("res://rooms/workshop_floor.gd").
 extends RefCounted
 
@@ -27,10 +20,10 @@ const OIL_MOST := 2
 ## True for a room of tier 2 whose floor is kept in order: a workshop's place,
 ## not the ventilation's (its own rules: no railings, RoomLayout.railings false).
 static func on(layout: RoomLayout) -> bool:
-	return layout != null and String(layout.id).begins_with(RoomTemplates.T2_PREFIX) and layout.railings and not Workshops.TUNNEL_FORMS.has(RoomTemplates.form_of(layout.id))
+	return layout != null and String(layout.id).begins_with(PlaceKit.T2_PREFIX) and layout.railings and not Workshops.TUNNEL_FORMS.has(PlaceKit.form_of(layout.id))
 
 
-## `layout` (tier 2's, laid and dressed: Workshops.make) in order: the mess's
+## `layout` (tier 2's, laid and dressed: Workshops.dress) in order: the mess's
 ## decals out, the oil cut to OIL_MOST (the lamps' puddles kept), the rubble
 ## and junk as containers, the collapse a stack of crates.
 static func tidy(layout: RoomLayout) -> void:

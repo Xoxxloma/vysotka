@@ -1,17 +1,12 @@
-## Task 48.6 (the author: «если находишь записку — её можно сразу читать»; changes
-## design.md §8ч.1 «Читать — в убежище»): a note picked up opens at once - «Записка:
-## <title>» (NOTE_PICKED) and its text on the pause's plate (PauseOverlay.panel_box:
-## cream words, our ochre's heading, no white, no signal colour), «{interact} —
-## дальше» under it. The world stands still while it is open (the tree paused, as
-## the pause does; a tree already paused stays so). E, Esc or A close it after
-## LOCK_SEC (the E that picked it up never does); the note is read then
-## (Archive.read_note: in the teacher's notebook, no dot). No key reaches the game
-## or the pause menu while it is open; the world goes on HOLD_FRAMES after it
-## closes, so the E that closed it is no longer «just pressed» for whatever polls it.
-extends CanvasLayer
+## A picked-up note read at once: its title and text on the pause's plate with the world paused; E, Esc or
+## A close it after LOCK_SEC (its offer closed: the run marks it read). No key reaches the game while open, and
+## the world resumes HOLD_FRAMES after, so the closing E is no longer «just pressed» for whoever polls it.
+## The screen of the run's note offer (ui/screens.gd); its plate on its own canvas layer, over the pause's.
+extends OfferScreen
 
-signal closed
-
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
+const NOTE_OFFER := preload("res://run/director/note_offer.gd")
 const LAYER := 85
 const LOCK_SEC := 0.3
 ## Frames the tree stays paused after it closes (the closing key's press is spent).
@@ -22,6 +17,8 @@ const CLOSE_KEY := &"STATS_CLOSE"
 ## Its keys: E, Esc (and the pause's Start), A.
 const CLOSE_ACTIONS: Array[StringName] = [&"interact", &"pause", &"ui_cancel", &"ui_accept", &"confirm"]
 
+## The plate's own canvas layer (LAYER) and its dim.
+var _layer: CanvasLayer
 var _dim: ColorRect
 var _panel: PanelContainer
 var _title: Label
@@ -31,28 +28,27 @@ var _note: int = -1
 var _age: float = 0.0
 var _frozen_before: bool = false
 ## Frames left before the tree goes on after closing (-1: not closing).
-var _hold: int = -1
+var _resume_in: int = -1
+## The note's offer shown (null while shut).
+var _offer: NOTE_OFFER
 
 
 func _ready() -> void:
-	layer = LAYER
 	name = "NoteReader"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_dim = ColorRect.new()
-	_dim.name = "Dim"
-	_dim.color = Color(0.0, 0.0, 0.02, 0.6)
-	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visible = false
+	_layer = CanvasLayer.new()
+	_layer.name = "Layer"
+	_layer.layer = LAYER
+	add_child(_layer)
+	_dim = UiStyle.screen_dim(_layer)
 	_dim.visible = false
-	add_child(_dim)
-	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dim.add_child(centre)
+	var centre := UiStyle.screen_centre(_dim)
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := PauseOverlay.panel_box()
+	var box := PAUSE_KIT.panel_box()
 	box.content_margin_left = 34.0
 	box.content_margin_right = 34.0
 	box.content_margin_top = 24.0
@@ -63,45 +59,61 @@ func _ready() -> void:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override(&"separation", 14)
 	_panel.add_child(column)
-	_title = PauseOverlay.ink_label("", UiStyle.FONT_HEADING, PauseOverlay.INK_HEAD, true)
+	_title = PAUSE_KIT.ink_label("", UiStyle.FONT_HEADING, PAUSE_KIT.INK_HEAD, true)
 	_title.name = "Title"
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title.custom_minimum_size.x = WIDTH
 	column.add_child(_title)
 	var rule := ColorRect.new()
-	rule.color = Color(PauseOverlay.INK_HEAD, 0.35)
+	rule.color = Color(PAUSE_KIT.INK_HEAD, 0.35)
 	rule.custom_minimum_size.y = 2.0
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(rule)
-	_text = PauseOverlay.ink_label("", UiStyle.FONT_BODY + 2, PauseOverlay.PAPER)
+	_text = PAUSE_KIT.ink_label("", UiStyle.FONT_BODY + 2, PAUSE_KIT.PAPER)
 	_text.name = "Text"
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size.x = WIDTH
 	column.add_child(_text)
-	_hint = PauseOverlay.ink_label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
+	_hint = PAUSE_KIT.ink_label("", UiStyle.FONT_SMALL, PAUSE_KIT.PAPER_DIM)
 	_hint.name = "Close"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_hint)
+	Settings.device_changed.connect(_write_close.unbind(1))
 
 
-## Note `note` open: its title and text, the world paused.
-func open(note: int) -> void:
-	if not is_inside_tree():
-		return
+## How to shut it, by the device touched last (§8э.3).
+func _write_close() -> void:
+	_hint.text = Settings.hint(Strings.of(CLOSE_KEY), Settings.is_gamepad())
+
+
+## The note offer's note open: its title and text, the world paused; another kind is not this screen's.
+func show_offer(offer: Offer) -> bool:
+	var picked := offer as NOTE_OFFER
+	if picked == null or not is_inside_tree():
+		return false
+	_offer = picked
+	var note := picked.note
 	_note = note
 	_title.text = Strings.of(TITLE_KEY) % Archive.note_title(note)
 	_text.text = Archive.note_text(note)
-	_hint.text = Strings.hint(CLOSE_KEY, Settings.is_gamepad())
+	_write_close()
 	_age = 0.0
-	if _hold < 0:
+	if _resume_in < 0:
 		_frozen_before = get_tree().paused
-	_hold = -1
+	_resume_in = -1
 	_dim.visible = true
+	visible = true
 	get_tree().paused = true
+	return true
 
 
 func is_open() -> bool:
 	return _dim.visible
+
+
+## The HUD under it stays as it is: the plate's own dim is over it (RunOverlay's cover counts it not).
+func covers() -> bool:
+	return false
 
 
 ## The note shown (-1 none).
@@ -114,24 +126,34 @@ func get_text() -> String:
 	return "%s\n%s" % [_title.text, _text.text] if is_open() else ""
 
 
-## Shut: the note read; the world goes on HOLD_FRAMES later.
+## Rules §8ч.1: any of its closing keys (Esc among them) shuts it once its LOCK_SEC are up.
+func back() -> void:
+	if is_open() and _age >= LOCK_SEC:
+		close()
+
+
+## Shut: its offer closed (the note read); the world goes on HOLD_FRAMES later.
 func close() -> void:
 	if not is_open():
 		return
 	_dim.visible = false
-	Archive.read_note(_note)
-	_hold = HOLD_FRAMES
-	closed.emit()
+	visible = false
+	_resume_in = HOLD_FRAMES
+	_shut_hold()
+	var offer := _offer
+	_offer = null
+	if offer != null:
+		offer.close()
 
 
 func _process(delta: float) -> void:
 	if is_open():
 		_age += delta
 		return
-	if _hold < 0:
+	if _resume_in < 0:
 		return
-	_hold -= 1
-	if _hold < 0:
+	_resume_in -= 1
+	if _resume_in < 0:
 		get_tree().paused = _frozen_before
 
 
@@ -146,11 +168,11 @@ func _input(event: InputEvent) -> void:
 		return
 	for action in CLOSE_ACTIONS:
 		if event.is_action_pressed(action):
-			close()
+			back()
 			return
 
 
 func _exit_tree() -> void:
 	# Freed while open or holding (a scene change): the next scene is not left frozen.
-	if is_open() or _hold >= 0:
+	if is_open() or _resume_in >= 0:
 		get_tree().paused = _frozen_before

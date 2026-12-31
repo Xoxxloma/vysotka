@@ -138,6 +138,39 @@
 				]
 			},
 			{
+				"id": "alarm_call",
+				"cond": "alarm",
+				"when": {
+					"alarm": "call"
+				},
+				"lines": [
+					"TALK_TEACHER_IN_ALARM_CALL_1",
+					"TALK_TEACHER_IN_ALARM_CALL_2"
+				]
+			},
+			{
+				"id": "alarm_full",
+				"cond": "alarm",
+				"when": {
+					"alarm": "full"
+				},
+				"lines": [
+					"TALK_TEACHER_IN_ALARM_FULL_1",
+					"TALK_TEACHER_IN_ALARM_FULL_2"
+				]
+			},
+			{
+				"id": "alarm_fell",
+				"cond": "alarm",
+				"when": {
+					"alarm": "fell"
+				},
+				"lines": [
+					"TALK_TEACHER_IN_ALARM_FELL_1",
+					"TALK_TEACHER_IN_ALARM_FELL_2"
+				]
+			},
+			{
 				"id": "record_1",
 				"cond": "record",
 				"lines": [
@@ -210,6 +243,70 @@
 					"TALK_TEACHER_IN_DEATH_BRIGADE_1",
 					"TALK_TEACHER_IN_DEATH_BRIGADE_2"
 				]
+			},
+			{
+				"id": "death_kadrovik_1",
+				"cond": "death_kadrovik",
+				"lines": [
+					"TALK_TEACHER_IN_DEATH_KADROVIK_1",
+					"TALK_TEACHER_IN_DEATH_KADROVIK_2"
+				]
+			},
+			{
+				"id": "death_conductor_1",
+				"cond": "death_conductor",
+				"lines": [
+					"TALK_TEACHER_IN_DEATH_CONDUCTOR_1A",
+					"TALK_TEACHER_IN_DEATH_CONDUCTOR_1B"
+				]
+			},
+			{
+				"id": "reach_t3_1",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_TEACHER_IN_REACH_T3_1A",
+					"TALK_TEACHER_IN_REACH_T3_1B"
+				]
+			},
+			{
+				"id": "reach_t3_2",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_TEACHER_IN_REACH_T3_2A",
+					"TALK_TEACHER_IN_REACH_T3_2B"
+				]
+			},
+			{
+				"id": "reach_t3_3",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_TEACHER_IN_REACH_T3_3A",
+					"TALK_TEACHER_IN_REACH_T3_3B"
+				]
+			},
+			{
+				"id": "reach_t4_1",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_TEACHER_IN_REACH_T4_1A",
+					"TALK_TEACHER_IN_REACH_T4_1B"
+				]
+			},
+			{
+				"id": "reach_t4_2",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_TEACHER_IN_REACH_T4_2A",
+					"TALK_TEACHER_IN_REACH_T4_2B"
+				]
+			},
+			{
+				"id": "reach_t4_3",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_TEACHER_IN_REACH_T4_3A",
+					"TALK_TEACHER_IN_REACH_T4_3B"
+				]
 			}
 		],
 		"conv": [
@@ -237,6 +334,35 @@
 					},
 					{
 						"text": "TALK_TEACHER_CONV_1_4"
+					}
+				]
+			},
+			{
+				"id": "how_alarm",
+				"open": {
+					"alarm_level": [
+						1,
+						-1
+					]
+				},
+				"once": true,
+				"lines": [
+					{
+						"text": "TALK_TEACHER_HOW_5_1",
+						"answers": [
+							{
+								"text": "TALK_HERO_TEACHER_HOW_5_1_1"
+							},
+							{
+								"text": "TALK_HERO_TEACHER_HOW_5_1_2"
+							}
+						]
+					},
+					{
+						"text": "TALK_TEACHER_HOW_5_2"
+					},
+					{
+						"text": "TALK_TEACHER_HOW_5_3"
 					}
 				]
 			},
@@ -291,17 +417,7 @@
 						"text": "TALK_TEACHER_HOW_2_2"
 					},
 					{
-						"text": "TALK_TEACHER_HOW_2_3",
-						"answers": [
-							{
-								"text": "TALK_HERO_TEACHER_HOW_2_3_1",
-								"reply": "TALK_TEACHER_HOW_2_3B",
-								"insert": true
-							},
-							{
-								"text": "TALK_HERO_TEACHER_HOW_2_3_2"
-							}
-						]
+						"text": "TALK_TEACHER_HOW_2_3"
 					}
 				]
 			},
@@ -651,6 +767,10 @@
 				{
 					"text": "TALK_HERO_TEACHER_REMIND_LADDER",
 					"conv": "how_ladder"
+				},
+				{
+					"text": "TALK_HERO_TEACHER_REMIND_ALARM",
+					"conv": "how_alarm"
 				}
 			],
 			"leave": "TALK_HERO_REMIND_NONE"
@@ -784,6 +904,17 @@
 				]
 			},
 			{
+				"id": "alarm_1",
+				"cond": "alarm",
+				"when": {
+					"alarm": "rose"
+				},
+				"lines": [
+					"TALK_ENGINEER_IN_ALARM_1",
+					"TALK_ENGINEER_IN_ALARM_2"
+				]
+			},
+			{
 				"id": "record_1",
 				"cond": "record",
 				"lines": [
@@ -882,11 +1013,75 @@
 				]
 			},
 			{
+				"id": "death_kadrovik_1",
+				"cond": "death_kadrovik",
+				"lines": [
+					"TALK_ENGINEER_IN_DEATH_KADROVIK_1",
+					"TALK_ENGINEER_IN_DEATH_KADROVIK_2"
+				]
+			},
+			{
 				"id": "first_1",
 				"cond": "first",
 				"lines": [
 					"TALK_ENGINEER_IN_FIRST_1",
 					"TALK_ENGINEER_IN_FIRST_2"
+				]
+			},
+			{
+				"id": "death_conductor_1",
+				"cond": "death_conductor",
+				"lines": [
+					"TALK_ENGINEER_IN_DEATH_CONDUCTOR_1A",
+					"TALK_ENGINEER_IN_DEATH_CONDUCTOR_1B"
+				]
+			},
+			{
+				"id": "reach_t3_1",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_ENGINEER_IN_REACH_T3_1A",
+					"TALK_ENGINEER_IN_REACH_T3_1B"
+				]
+			},
+			{
+				"id": "reach_t3_2",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_ENGINEER_IN_REACH_T3_2A",
+					"TALK_ENGINEER_IN_REACH_T3_2B"
+				]
+			},
+			{
+				"id": "reach_t3_3",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_ENGINEER_IN_REACH_T3_3A",
+					"TALK_ENGINEER_IN_REACH_T3_3B"
+				]
+			},
+			{
+				"id": "reach_t4_1",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_ENGINEER_IN_REACH_T4_1A",
+					"TALK_ENGINEER_IN_REACH_T4_1B"
+				]
+			},
+			{
+				"id": "reach_t4_2",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_ENGINEER_IN_REACH_T4_2A",
+					"TALK_ENGINEER_IN_REACH_T4_2B"
+				]
+			},
+			{
+				"id": "reach_t4_3",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_ENGINEER_IN_REACH_T4_3A",
+					"TALK_ENGINEER_IN_REACH_T4_3B"
 				]
 			}
 		],
@@ -1426,6 +1621,17 @@
 				]
 			},
 			{
+				"id": "alarm_1",
+				"cond": "alarm",
+				"when": {
+					"alarm": "rose"
+				},
+				"lines": [
+					"TALK_DOCTOR_IN_ALARM_1",
+					"TALK_DOCTOR_IN_ALARM_2"
+				]
+			},
+			{
 				"id": "streak_1",
 				"cond": "streak",
 				"lines": [
@@ -1502,6 +1708,14 @@
 				]
 			},
 			{
+				"id": "death_kadrovik_1",
+				"cond": "death_kadrovik",
+				"lines": [
+					"TALK_DOCTOR_IN_DEATH_KADROVIK_1",
+					"TALK_DOCTOR_IN_DEATH_KADROVIK_2"
+				]
+			},
+			{
 				"id": "psy_break_1",
 				"cond": "psy_break",
 				"lines": [
@@ -1515,6 +1729,78 @@
 				"lines": [
 					"TALK_DOCTOR_IN_PSY_HIGH_1",
 					"TALK_DOCTOR_IN_PSY_HIGH_2"
+				]
+			},
+			{
+				"id": "death_conductor_1",
+				"cond": "death_conductor",
+				"lines": [
+					"TALK_DOCTOR_IN_DEATH_CONDUCTOR_1A",
+					"TALK_DOCTOR_IN_DEATH_CONDUCTOR_1B"
+				]
+			},
+			{
+				"id": "death_conductor_2",
+				"cond": "death_conductor",
+				"lines": [
+					"TALK_DOCTOR_IN_DEATH_CONDUCTOR_2A",
+					"TALK_DOCTOR_IN_DEATH_CONDUCTOR_2B"
+				]
+			},
+			{
+				"id": "death_conductor_3",
+				"cond": "death_conductor",
+				"lines": [
+					"TALK_DOCTOR_IN_DEATH_CONDUCTOR_3A",
+					"TALK_DOCTOR_IN_DEATH_CONDUCTOR_3B"
+				]
+			},
+			{
+				"id": "reach_t3_1",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_DOCTOR_IN_REACH_T3_1A",
+					"TALK_DOCTOR_IN_REACH_T3_1B"
+				]
+			},
+			{
+				"id": "reach_t3_2",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_DOCTOR_IN_REACH_T3_2A",
+					"TALK_DOCTOR_IN_REACH_T3_2B"
+				]
+			},
+			{
+				"id": "reach_t3_3",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_DOCTOR_IN_REACH_T3_3A",
+					"TALK_DOCTOR_IN_REACH_T3_3B"
+				]
+			},
+			{
+				"id": "reach_t4_1",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_DOCTOR_IN_REACH_T4_1A",
+					"TALK_DOCTOR_IN_REACH_T4_1B"
+				]
+			},
+			{
+				"id": "reach_t4_2",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_DOCTOR_IN_REACH_T4_2A",
+					"TALK_DOCTOR_IN_REACH_T4_2B"
+				]
+			},
+			{
+				"id": "reach_t4_3",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_DOCTOR_IN_REACH_T4_3A",
+					"TALK_DOCTOR_IN_REACH_T4_3B"
 				]
 			}
 		],
@@ -1616,6 +1902,10 @@
 				"open": {
 					"returns": [
 						3,
+						-1
+					],
+					"ampoules": [
+						1,
 						-1
 					]
 				},

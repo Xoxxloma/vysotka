@@ -1,15 +1,6 @@
-## Acceptance, rules 8yam.6 with 093642f (task 31, «Капремонт», from tier 1; game-developer2's fc4157c):
-##   - the floor a grid of sections decree/capital_cell 4 m - a size not a multiple of it gives its rest to the
-##     edge sections, no strip under 1.6 m; a section by a door (2 m of its opening) or under a column never falls;
-##   - the next falls 10-12 s after the last, or sooner as another 1/N of the room's enemies is down (N: the falls
-##     that leave ~40 % of the floor by the last wave), never within 4 s of the last; 3 s of warning before;
-##     from the edges in, by the room's seed; a fall that would cut a piece of the floor off the doors never;
-##   - a cracked section a telegraph for the enemies: they walk off it; one that cannot (stunned) falls;
-##   - the hero never falls: the edge is a wall to him;
-##   - the record: the sections fallen, the enemies down, the hero's damage at the edge.
-## By F1 (decree/force 1) in tier 1's first fighting room (the tier's plan), kept in its fight by a creep standing
-## in a corner, the waves stopped (the falls on their timer alone). Read by game-developer2's names: the decree's
-## sections (room rects), can_fall, fallen, warned, falls_due; its counters sections, fell, edge_damage.
+## Acceptance, rules 8yam.6 «Капремонт»: the floor's sections (decree/capital_cell) fall on a timer or by kills, warned,
+## from the edges in, never by a door, under a column or cutting floor off the doors; enemies walk off a crack;
+## the hero never falls; the record. By F1 (decree/force 1) in tier 1's first fighting room, the waves stopped.
 extends "res://tests/qa/qa_base.gd"
 
 const CELL := 4.0
@@ -19,15 +10,15 @@ const PERIOD := Vector2(10.0, 12.0)
 const WARN := 3.0
 const KEEP := 0.4
 ## decree/capital_group 1 and decree/capital_start 0: one section a fall, none down on entry - the timing,
-## the warning and the walking off checked fall by fall (31.11d's pairs and its pits on entry: their own test).
+## the warning and the walking off checked fall by fall (the pairs and the pits on entry: their own test).
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
-	&"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"decree/force": 1.0, &"run/structure": 1.0,
+	&"wave/spawn_telegraph": 0.0, &"decree/force": 1.0,
 	&"decree/capital_group": 1.0, &"decree/capital_start": 0.0, &"decree/capital_first": -1.0,
 }
-## Rules 8yam.6 with 31.11d (197daa4, a3e06f3): a fall a line of decree/capital_group 2 sections, 3 if the floor
-## left at the last wave stays over its aim; decree/capital_start 2 down on entry, 3 if tier 1 stays over 60 %
-## (game-developer2's measure sets which). The shapes below by the knob the game has.
+## Rules 8yam.6: a fall a line of decree/capital_group 2 sections, 3 if the floor left at the last wave stays
+## over its aim; decree/capital_start 2 down on entry, 3 if tier 1 stays over 60 %. The shapes below by the
+## knob the game has.
 const GROUP_RULE: Array[int] = [2, 3]
 const START_RULE: Array[int] = [2, 3]
 
@@ -39,10 +30,10 @@ const FAST := {
 const WAYS_SEEDS := 12
 ## Walks of each place (each its own order of falls, by the room's seed).
 const WAYS_EACH := 2
-## The hero's body (0.45, the nav's own): always asked; with it the widest of the room's waves (the lead after
-## the step-1 red: the brute's or the loader's 0.65 when its waves have one, an elite brute's x1.2 when they may).
+## The hero's body (0.45, the nav's own): always asked; with it the widest of the room's waves (the brute's or
+## the loader's 0.65 when its waves have one, an elite brute's x1.2 when they may).
 const HERO_BODY := 0.45
-## The critic's runs of 31f (.logs/critic/t31f/out/1_capital.log) whose room 2·1 got stuck.
+## Seeds whose room 2·1 (t2_capital_shop) once had a corner shut off by a fall.
 const CRITIC_SEEDS: Array[int] = [920475, 1, 3]
 
 var _keeper: Enemy
@@ -50,26 +41,25 @@ var _keeper: Enemy
 var _room_widest := 0.0
 
 
-## The lead after the critic's play of t2_capital_shop (a fall shut a corner behind a lathe off, the last wave
-## stuck there, 4 runs of 4 at 300 s): no fall shuts any standing floor off the doors by the room's own ways -
-## its nav, the machines, the props and the pits in it - not only by the sections' sides. Each place of the
-## decree on tiers 1 and 2 (CapitalRooms), its falls hastened (a period of 1 s, 0.5 s of warning: the order
-## and the choice as ever) till all are down; after each fall, every standing section with floor free for a
-## body reached by the nav from the room's doors.
+## No fall shuts any standing floor off the doors by the room's own ways - its nav, the machines, the props and
+## the pits in it - not only by the sections' sides (a corner shut off behind a lathe left the last wave stuck).
+## Each place of the decree on tiers 1 and 2 (CapitalRooms), its falls hastened (a period of 1 s, 0.5 s of
+## warning: the order and the choice as ever) till all are down; after each fall, every standing section with
+## floor free for a body reached by the nav from the room's doors.
 func test_no_fall_shuts_floor_off_by_the_room_s_ways() -> bool:
 	var walked: Dictionary = {}
 	for tier in [1, 2]:
 		var places: Array[StringName] = CapitalRooms.TIER_1 if tier == 1 else CapitalRooms.TIER_2
 		var knobs := KNOBS.duplicate()
 		knobs.merge(FAST, true)
-		# The game's own groups and pits on entry (31.11d): the floor kept joined by them too.
+		# The game's own groups and pits on entry: the floor kept joined by them too.
 		knobs.erase(&"decree/capital_group")
 		knobs.erase(&"decree/capital_start")
 		knobs.erase(&"decree/capital_first")
 		if tier >= 2:
 			MetaStore.reach_tier(2)
 			knobs.merge({&"run/tiers": 2.0, &"run/start_tier": 2.0}, true)
-		# Tier 2: the critic's runs first (their room 2·1 t2_capital_shop shut a corner off, 4 of 4 at 300 s).
+		# Tier 2: the known seeds first (their room 2·1 t2_capital_shop once shut a corner off).
 		var seeds: Array[int] = []
 		if tier >= 2:
 			seeds.assign(CRITIC_SEEDS)
@@ -238,7 +228,8 @@ func _nearest_open(open: Dictionary, cell: Vector2i) -> Vector2i:
 
 ## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	RunSteps.answer_finds(director)
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -254,16 +245,15 @@ func _up_the_stairs() -> bool:
 	var until := clock.now + 3.0
 	while int(director.run.room) == 0 and clock.now < until and not tree.paused:
 		await physics_frames(1)
-	await physics_frames(3)
+	await room_built()
 	return int(director.run.room) == 1
 
 
-## Rules 8yam.6 with 31.11d (197daa4; the lead: two on entry): the room meets the hero with decree/capital_start
-## 2 sections down from its first frame - by the same rules as a fall (never by a door, under a column; the
-## ways in still reached), never on an enemy's spawn mark, not in the record (sections, fell); each fall a line
-## of decree/capital_group 2 sections joined by whole sides, in a row or a column, under one crack - warned
-## together, down in one frame; fewer only for the last ones due. Tiers 1 and 2. PENDING till the game has
-## the knob (no reading of its code: docs/engineering.md §4.1).
+## Rules 8yam.6: the room meets the hero with decree/capital_start 2 sections down from its first frame - by the
+## same rules as a fall (never by a door, under a column; the ways in still reached), never on an enemy's spawn
+## mark, not in the record (sections, fell); each fall a line of decree/capital_group 2 sections joined by whole
+## sides, in a row or a column, under one crack - warned together, down in one frame; fewer only for the last
+## ones due. Tiers 1 and 2. PENDING till the game has the knob (no reading of its code, engineering §8.1).
 func test_the_room_meets_its_pits_and_falls_by_pairs() -> bool:
 	for tier in [1, 2]:
 		var knobs := KNOBS.duplicate()
@@ -439,8 +429,8 @@ func _full_lines(sections: Array, can_fall: Array, fallen: Array, cracking: Arra
 	return out
 
 
-## Rules 8yam.6 with 31.11d (183d633): the first crack decree/capital_first 1 s after the room's first wave is
-## in (its enemies there), not on the clock; tier 1, the game's defaults.
+## Rules 8yam.6: the first crack decree/capital_first 1 s after the room's first wave is in (its enemies there),
+## not on the clock; tier 1, the game's defaults.
 func test_the_first_crack_comes_1_s_after_the_first_wave() -> bool:
 	var knobs := KNOBS.duplicate()
 	for key: StringName in [&"decree/capital_group", &"decree/capital_start", &"decree/capital_first"]:
@@ -449,18 +439,19 @@ func test_the_first_crack_comes_1_s_after_the_first_wave() -> bool:
 	no_hit_stop()
 	await physics_frames(3)
 	for step in 5:
-		if StringName(director.call(&"decree_id")) == &"capital" or tree.paused:
+		if director.decree_id() == &"capital" or tree.paused:
 			break
 		await clear_room()
 		await physics_frames(8)
 		var kind := &""
+		RunSteps.answer_finds(director)
 		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS]:
 			if kind == &"" and door_of(k) != null:
 				kind = k
 		if kind == &"" or not await walk_through(kind):
 			break
-	var capital: Object = director.call(&"decree")
-	check(capital != null and StringName(director.call(&"decree_id")) == &"capital", "control: the capital in a fighting room (room %d)" % int(director.run.room))
+	var capital: Object = director.decree()
+	check(capital != null and director.decree_id() == &"capital", "control: the capital in a fighting room (room %d)" % int(director.run.room))
 	if capital == null:
 		await finish()
 		return true
@@ -685,19 +676,20 @@ func _to_the_decree(id: StringName, run_seed: int, knobs: Dictionary = KNOBS) ->
 	if not Events.player_fell.is_connected(_on_hero_fell):
 		Events.player_fell.connect(_on_hero_fell)
 	for step in 5:
-		if StringName(director.call(&"decree_id")) == id:
+		if director.decree_id() == id:
 			break
 		await clear_room()
 		await physics_frames(8)
 		var kind := &""
+		RunSteps.answer_finds(director)
 		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS]:
 			if kind == &"" and door_of(k) != null:
 				kind = k
 		if kind == &"" or not await walk_through(kind):
 			break
 		await physics_frames(3)
-	check_eq(StringName(director.call(&"decree_id")), id, "control: %s in a fighting room (room %d)" % [id, int(director.run.room)])
-	var decree: Object = director.call(&"decree")
+	check_eq(director.decree_id(), id, "control: %s in a fighting room (room %d)" % [id, int(director.run.room)])
+	var decree: Object = director.decree()
 	if decree == null:
 		return null
 	# The keeper on a section that never falls (by a door): a corner's falls first, and its death would clear
@@ -726,7 +718,7 @@ func _to_the_decree(id: StringName, run_seed: int, knobs: Dictionary = KNOBS) ->
 
 
 ## The widest body among the room's waves (WaveDef.expand / expand_elites), measured as the waves measure a way's
-## width (WaveDirector._body_width: body_radius by the growth, an elite's x1.2).
+## width (WaveDirector.body_width: body_radius by the growth, an elite's x1.2).
 func _widest_of_waves() -> float:
 	var widest := 0.0
 	for index in int(waves.wave_count):
@@ -737,7 +729,7 @@ func _widest_of_waves() -> float:
 		var elites := wave.expand_elites()
 		for n in scenes.size():
 			var elite := n < elites.size() and elites[n]
-			widest = maxf(widest, float(waves.call(&"_body_width", scenes[n], elite)))
+			widest = maxf(widest, waves.body_width(scenes[n], elite))
 	return widest
 
 

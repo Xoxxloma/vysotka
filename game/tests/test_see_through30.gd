@@ -1,15 +1,6 @@
-## Task 30.2 (the author, 8 Dec: «красного у врагов слишком много — когда они
-## наслаиваются друг на друга, появляется вторая подсветка, будто они за
-## препятствием»). The red seen through a column (§8як.11) is drawn by an
-## enemy's see-through copies (SeeThrough.add_body_copies: its meshes again on
-## the same skeleton, drawn only on a column's mark). A shock worker's growing
-## red (Shock._show_growth: an overlay on every mesh of it) went on the copies
-## too: an overlay is a pass of its own, no mark asked - the body drawn red a
-## second time over itself, the crowd of grown shock workers in the red of the
-## see-through (the frames of 6c73c37, the foundry: 11 955 red pixels round the
-## crowd from the copies alone, none with them hidden). A phantom's rim
-## (SkinShell.over) was built over the copies the same way. Now neither touches
-## a copy (SeeThrough.is_copy); the copies' own red only behind a column.
+## §8як.11: the red seen through a column is drawn by an enemy's see-through copies (SeeThrough.add_body_copies)
+## only on a column's mark. A shock worker's growing red overlay and a phantom's rim (SkinShell.over) never touch
+## a copy (SeeThrough.is_copy): an overlay on a copy drew the body red a second time, as if behind a column.
 extends TestCase
 
 const SOURCE := &"test_see_through30"

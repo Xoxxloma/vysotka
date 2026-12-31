@@ -2,7 +2,9 @@
 #   godot --headless --path game --fixed-fps 60 --script res://tests/test_runner.gd
 # Optional filter: append `-- <substring>` to run only matching files; several,
 # comma-separated (`-- test_islands,test_vent_`), run the files matching any.
-# Exit code: 0 all passed, 1 anything failed or no tests found.
+# Exit code: 0 all passed, 1 anything failed or no tests found, 2 user:// is not under a .logs folder.
+# The tests write into user:// (logs, presets, saves): Godot puts it under %APPDATA%, the played game's own folder
+# unless APPDATA is set - set it to an absolute folder under the root .logs\<role>\ (tools\check.ps1 does).
 extends SceneTree
 
 const TEST_DIR := "res://tests"
@@ -12,35 +14,31 @@ const SLOWEST := 15
 
 var _passed: int = 0
 var _failed: int = 0
+var _skipped: int = 0
 ## Wall seconds of each test (label -> s), for the slowest list at the end.
 var _seconds: Dictionary[String, float] = {}
-## Task 32, T5: the game's static caches of assets (models, clips, pictures,
-## materials made once and kept for a run's life) - kept for the process's life
-## they made one test process hold every asset it ever touched (the full check's
-## chunk 1 of 3: 196 -> 2951 MB, six files 2.55 GB of it). Emptied after each
-## file, as a fresh run finds them: [script, its static vars]. Only a script
-## already loaded (loading one here would load all it preloads); the posters'
-## while none of their worker tasks is under way (they write there).
-## Emptied only once Godot's memory is past RELEASE_ABOVE_MB after a file: the
-## next files find them warm while there is room (emptied after every file, chunk 1
-## ran 1477 s against 1113 - its models read again and again). Not BossKnife's
-## (its meshes cut once, under a flag of their own). TEST_KEEP_CACHES=1 in the
-## environment: kept, as before (a measure's control); TEST_RELEASE_ABOVE=<MB>.
+## The game's static caches of assets (models, clips, pictures, materials made once a run) - kept for the
+## process's life they made one test process hold every asset it ever touched. Emptied after a file, as a fresh
+## run finds them: [script, its static vars]. Only a script already loaded (loading one here would load all it
+## preloads); the posters' while none of their worker tasks is under way (they write there). Emptied only once
+## Godot's memory is past RELEASE_ABOVE_MB after a file, so the next files find them warm while there is room.
+## Not BossKnife's (its meshes cut once, under a flag of their own). TEST_KEEP_CACHES=1 in the environment:
+## kept (a measure's control); TEST_RELEASE_ABOVE=<MB>.
 const RELEASE_ABOVE_MB := 1024.0
 const CACHES: Array = [
 	["res://art/art_model.gd", ["_scenes"]], ["res://art/boss_look.gd", ["_clips"]],
 	["res://art/character_visual.gd", ["_lifts", "_foot_cache"]], ["res://art/classic_hall.gd", ["_turned_made"]],
 	["res://art/creep_look.gd", ["_runs"]], ["res://art/enemy_line.gd", ["_lined"]],
-	# Polish backlog 29 (task 46): the clips made once a model.
+	# The clips made once a model.
 	["res://art/brigade_look.gd", ["_kept_clips", "_kept_paces"]], ["res://art/fused_look.gd", ["_kept_clips", "_kept_blows"]],
 	["res://art/kamikaze_look.gd", ["_kept_clips"]], ["res://art/ally_look.gd", ["_kept_clips"]], ["res://enemies/host.gd", ["_kept_clips"]],
-	# Task 59.8: the shooter's throw on the Brigade's workers.
+	# The shooter's throw on the Brigade's workers.
 	["res://enemies/brigade_worker.gd", ["_kept_throws"]],
 	["res://art/enemy_portraits.gd", ["_cache", "_distances"]], ["res://art/fixer_look.gd", ["_made"]],
 	["res://art/hero_look.gd", ["_retargeted"]], ["res://art/hologram.gd", ["_projector_picture", "_gestures", "_meshes"]],
 	["res://art/inspector_look.gd", ["_built"]], ["res://art/loader_look.gd", ["_made"]], ["res://art/neon_look.gd", ["_words"]],
 	["res://art/obstacle_look.gd", ["_plinths", "_scenes", "_bounds"]], ["res://art/overlays.gd", ["_shapes"]],
-	["res://art/plan_screen.gd", ["_pictures"]], ["res://art/poster_look.gd", ["_pictures", "_baked"]],
+	["res://art/plan_screen.gd", ["_pictures"]], ["res://art/poster_look.gd", ["_pictures", "_baked", "_baking"]],
 	["res://art/prop_light.gd", ["_lifted", "_dimmed"]], ["res://art/roof_look.gd", ["_windows"]],
 	["res://art/room_look.gd", ["_tints"]], ["res://art/see_through.gd", ["_shaders"]],
 	["res://art/shock_look.gd", ["_made"]], ["res://art/t2_materials.gd", ["_letters", "_paints"]],
@@ -50,16 +48,6 @@ const CACHES: Array = [
 	["res://run/prop_preload.gd", ["_asked", "_held"]], ["res://text/dialogues.gd", ["_portraits"]],
 	["res://ui/chamber_icon.gd", ["_textures"]], ["res://ui/hud_dial.gd", ["_fonts"]],
 ]
-## The script whose NUMBERS the game writes on Tuning's bases (_game_writes).
-const GAME_WRITES_FROM := "res://drum/drum_presets.gd"
-## The drum's note of whose NUMBERS sit on Tuning (DrumController.numbers_of: a
-## drum's setup writes its preset's only when the note names another one) - put
-## back with Tuning, or a file's drum at the preset of the file before it found
-## drum/cooldown 10 where its 6 were (test_qa_loop10, 11 Dec 2026).
-const DRUM_NOTE_FROM := "res://drum/drum_controller.gd"
-const DRUM_NOTE := &"numbers_of"
-## No preset is it: the next drum's setup writes its numbers again.
-const DRUM_NOTE_NONE := -99
 ## MB each cache let go over the run ("file:var" -> MB), for the list at the end.
 var _freed: Dictionary[String, float] = {}
 var _keep_caches: bool = false
@@ -68,6 +56,8 @@ var _release_above: float = RELEASE_ABOVE_MB
 
 func _initialize() -> void:
 	await process_frame
+	if refuses_user_dir(self):
+		return
 	var filter := ""
 	var user_args := OS.get_cmdline_user_args()
 	if not user_args.is_empty():
@@ -104,16 +94,36 @@ func _initialize() -> void:
 	# a sound still playing at quit is reported as leaked objects and would hide a real leak.
 	for i in 4:
 		await process_frame
-	print("Results: %d passed, %d failed" % [_passed, _failed])
+	print("Results: %d passed, %d failed, %d skipped" % [_passed, _failed, _skipped])
 	_print_slowest()
 	_print_freed()
+	# A scene's clock still in the slot (a test's scene never freed) held past quit is reported as leaked.
+	if WorldClock.current() != null:
+		WorldClock.current().leave()
 	quit(1 if _failed > 0 else 0)
 
 
-## Task 32, T5 (the full check in one process): one line a file - Godot's own
-## memory, its objects, resources, nodes and orphan nodes, the file's seconds -
-## after two frames (its queued frees gone). check.ps1 reads the `mem ` lines
-## (QA): key=value, no spaces in a value.
+## engineering §9.4, §8.5: a run that would write into the played game's user:// (its saves, run logs and settings
+## beside the run's files) ends at once - «FAIL user:// is ...», exit 2; true when it did (the caller returns). The
+## tests and the tools/*.gd that run the game (the bot, the smoke run, the bench, the sheets) call it first.
+static func refuses_user_dir(tree: SceneTree) -> bool:
+	var dir := OS.get_user_data_dir()
+	if private_user_dir(dir):
+		return false
+	printerr("FAIL user:// is %s, not under a .logs folder: the run would write into the played game's own folder" % dir
+			+ " - set APPDATA to an absolute folder under .logs\\<role>\\ (tools\\check.ps1 does)")
+	tree.quit(2)
+	return true
+
+
+## True when `path` (user://, OS.get_user_data_dir()) is a folder under a .logs folder - a run's own, not the
+## played game's (%APPDATA%\Godot\app_userdata\<project>, ~/Library/Application Support/... on a Mac).
+static func private_user_dir(path: String) -> bool:
+	return ("/" + path.replace("\\", "/") + "/").contains("/.logs/")
+
+
+## One line a file - Godot's own memory, its objects, resources, nodes and orphan nodes, the file's seconds -
+## after two frames (its queued frees gone). check.ps1 reads the `mem ` lines: key=value, no spaces in a value.
 func _report_memory(path: String, seconds: float, freed: float = 0.0, before: float = -1.0) -> void:
 	for i in 2:
 		await process_frame
@@ -130,7 +140,7 @@ static func _static_mb() -> float:
 	return Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 
 
-## T5: CACHES emptied (its file's nodes gone first): the MB let go in all.
+## CACHES emptied (its file's nodes gone first): the MB let go in all.
 func _release_caches() -> float:
 	for i in 2:
 		await process_frame
@@ -160,7 +170,7 @@ func _release_caches() -> float:
 	return total
 
 
-## T5: the caches by the MB they let go over the run, the most first.
+## The caches by the MB they let go over the run, the most first.
 func _print_freed() -> void:
 	if _keep_caches:
 		return
@@ -210,12 +220,10 @@ func _run_file(path: String) -> void:
 	_tuning_restore(tuning_was, path)
 
 
-## The lead's order (QA's find, 11 Dec 2026): a file that leaves Tuning's knobs
-## moved (a set_value with no way back, a modifier never taken off, the drum's
-## preset numbers) changed every file after it - test_more_sfx47 left drum/enabled
-## 0 and test_neighbour_tour37 got no psychosis. Tuning as a file found it: the
-## bases of the keys read, the values waiting for their key, the modifiers' sources.
-## The runner names no autoload (it compiles before them): by the tree.
+## A file that leaves Tuning's knobs moved (a set_value with no way back, a modifier never taken off, the
+## drum's preset numbers) changes every file after it. Tuning as a file found it: the bases of the keys read,
+## the values waiting for their key, the modifiers' sources. The runner names no autoload (it compiles before
+## them): by the tree.
 func _tuning_state() -> Dictionary:
 	var tuning := root.get_node_or_null(^"Tuning")
 	if tuning == null:
@@ -224,7 +232,6 @@ func _tuning_state() -> Dictionary:
 		"values": (tuning.get(&"_values") as Dictionary).duplicate(),
 		"pending": (tuning.get(&"_pending") as Dictionary).duplicate(),
 		"sources": _modifier_sources(tuning),
-		"drum_note": (load(DRUM_NOTE_FROM) as GDScript).get(DRUM_NOTE) if ResourceLoader.has_cached(DRUM_NOTE_FROM) else null,
 	}
 
 
@@ -243,12 +250,10 @@ func _tuning_restore(was: Dictionary, path: String) -> void:
 	var was_values: Dictionary = was["values"]
 	var was_pending: Dictionary = was["pending"]
 	var left := PackedStringArray()
-	var game_writes := _game_writes()
 	for key: StringName in values.keys():
 		var back := float(was_values.get(key, was_pending.get(key, defaults.get(key, values[key]))))
 		if not is_equal_approx(float(values[key]), back):
-			if not game_writes.has(key):
-				left.append("%s %s (was %s)" % [key, values[key], back])
+			left.append("%s %s (was %s)" % [key, values[key], back])
 			tuning.call(&"set_value", key, back)
 	for key: StringName in pending.keys():
 		if not was_pending.has(key):
@@ -267,28 +272,6 @@ func _tuning_restore(was: Dictionary, path: String) -> void:
 			tuning.call(&"remove_modifiers", source)
 	for line in left:
 		print("tuning: %s left %s" % [path.get_file(), line])
-	_drum_note_restore(was["drum_note"])
-
-
-## DrumController.numbers_of back as the file found it (`note_was`; null - its script
-## not loaded yet: no preset's numbers), with no line, as the numbers themselves.
-func _drum_note_restore(note_was: Variant) -> void:
-	if not ResourceLoader.has_cached(DRUM_NOTE_FROM):
-		return
-	var script := load(DRUM_NOTE_FROM) as GDScript
-	var back: int = DRUM_NOTE_NONE if note_was == null else int(note_was)
-	if int(script.get(DRUM_NOTE)) != back:
-		script.set(DRUM_NOTE, back)
-
-
-## The knobs the game itself writes as a drum is set up (DrumPresets.apply_numbers:
-## its NUMBERS, drum/cooldown 6 and the like) - put back with no line, no test's to
-## fix. Read only once its script is loaded (a drum was built), as CACHES.
-func _game_writes() -> Dictionary:
-	if not ResourceLoader.has_cached(GAME_WRITES_FROM):
-		return {}
-	var numbers: Variant = (load(GAME_WRITES_FROM) as GDScript).get_script_constant_map().get("NUMBERS")
-	return numbers if numbers is Dictionary else {}
 
 
 ## The sources of Tuning's modifiers now (source -> true).
@@ -330,21 +313,22 @@ func _run_tests_of(path: String) -> void:
 			test_case.failures.append("returned false (a test must end with `return true`)")
 		elif result is not bool:
 			test_case.failures.append("did not finish (runtime error or missing `return true`)")
-		elif test_case.checks == 0:
+		elif test_case.checks == 0 and test_case.pendings.is_empty():
 			test_case.failures.append("made no checks")
-		if test_case.failures.is_empty():
+		if test_case.failures.is_empty() and not test_case.pendings.is_empty():
+			# docs/engineering.md §8.6: a pending test is no green one.
+			_skipped += 1
+			print("skip %s: %s" % [label, "; ".join(test_case.pendings)])
+		elif test_case.failures.is_empty():
 			_passed += 1
 			print("ok   %s" % label)
 		else:
 			_failed += 1
 			for failure in test_case.failures:
 				printerr("FAIL %s: %s" % [label, failure])
-		# Task 38 (the lead after dev2's find): a test that ends with the tree paused
-		# inside a physics tick has its cleanup at the idle frame. Its unpause there
-		# let the tick's step run with the tick's flush skipped (the physics server
-		# stopped while paused): Godot Physics put each awake RigidBody3D in its state
-		# query list a second time - «p_elem->_root» once a body. The game unpauses
-		# from its UI, between the ticks.
+		# A test that ends with the tree paused inside a physics tick has its cleanup at the idle frame;
+		# unpausing there let the tick's step run with its flush skipped, and Godot Physics put each awake
+		# RigidBody3D in its state query list twice («p_elem->_root»). The game unpauses between ticks.
 		if paused and Engine.is_in_physics_frame():
 			await process_frame
 		test_case.cleanup()

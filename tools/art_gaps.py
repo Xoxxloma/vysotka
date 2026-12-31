@@ -33,6 +33,9 @@ KNOWN = {("kit prop", "camera_eye"), ("kit prop", "drapery")}
 # «jog»: the decree «Бег трусцой»'s id and its hits' tag (run/decree.gd JOG,
 # run/decrees/jog.gd TAG) - not the hero's Mixamo «Jogging» (assets/.../jog.fbx).
 NOT_CLIPS = {"jog"}
+# «piano»: the role id (run/roles.gd PIANO, enemies/piano.gd ROLE) - assets/characters/piano is the pianist's source
+# folder, the game's model is art/characters/pianist (its piano: pianist/piano.glb).
+NOT_CHARACTERS = {"piano"}
 CODE = (".gd", ".tscn", ".tres", ".gdshader", ".cfg")
 
 
@@ -40,7 +43,7 @@ def without_comments(path, text):
     """`text` with its comments cut: GDScript's `#` (not in a string), a scene's or a config's `;` lines,
     a shader's `//` and `/* */`."""
     if path.endswith(".gd"):
-        return "\n".join(line for line, _in_string in code_lines(text))
+        return "\n".join(code for code, _in_string, _comment in code_lines(text))
     if path.endswith(".gdshader"):
         text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
         return "\n".join(line.split("//")[0] for line in text.split("\n"))
@@ -83,7 +86,10 @@ def main(argv):
                 gaps.append(("res", res, path))
         models = set(re.findall(r'model_name\s*:?=\s*&?"([a-z0-9_]+)"', body)) | set(re.findall(r'const MODEL\s*:?=\s*&?"([a-z0-9_]+)"', body))
         for name in models:
-            if "game/art/characters/%s/fixed.glb" % name not in game and "game/art/props/%s/model.glb" % name not in game:
+            # A family keeps its models a folder deeper: HoloPeople.DIR, art/characters/holo_people/<n>/fixed.glb.
+            in_family = any(t.startswith("game/art/characters/") and t.endswith("/%s/fixed.glb" % name) for t in game)
+            if "game/art/characters/%s/fixed.glb" % name not in game and "game/art/props/%s/model.glb" % name not in game \
+                    and not in_family:
                 gaps.append(("model", name, path))
         if path.startswith("game/rooms/kits/"):
             for name in set(re.findall(r'(?:prop|alt|swap) = "([a-z0-9_]+)"', body)):
@@ -97,7 +103,8 @@ def main(argv):
                 gaps.append(("clip", asset, "named in code"))
             continue
         m = re.match(r"assets/characters/([^/]+)/fixed[^/]*\.glb$", asset)
-        if m and m.group(1) in literals and "game/art/characters/%s/fixed.glb" % m.group(1) not in game:
+        if m and m.group(1) in literals and m.group(1) not in NOT_CHARACTERS \
+                and "game/art/characters/%s/fixed.glb" % m.group(1) not in game:
             gaps.append(("character", asset, "named in code"))
     shown = set()
     for kind, what, where in sorted(gaps):

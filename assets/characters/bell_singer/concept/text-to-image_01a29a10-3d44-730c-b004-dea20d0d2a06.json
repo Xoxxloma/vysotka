@@ -1,0 +1,16 @@
+{
+  "id": "01a29a10-3d44-730c-b004-dea20d0d2a06",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A choir singer of the palace orchestra, a support enemy, one of a trio that stands back to back, a resident of a Soviet megablock in the year 2091, a performer of the endless gala evening in the palace on the top level. A long heavy concert robe falling to the floor in a wide bell shape, no legs visible, graphite and black. A wide round collar-resonator around the neck with a steel speaker grille, the open singing mouth and the throat glowing red. Push the stylisation further: the bell robe stiff like cast metal, arms thin, more machine than person. Elite augmentations: neat, expensive, heavy Soviet engineering of the AI era, dark steel and graphite with muted antique gilt trim, never bright gold, never brass yellow. Clothes black, graphite and cold grey; no burgundy, no purple, no blue. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no logos, no state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797881085482,
+  "started_at": 1797881085498,
+  "finished_at": 1797881116100,
+  "expires_at": 1798140316100,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a29a10-3d44-730c-b004-dea20d0d2a06_0.png?Expires=1798140316&Signature=BzyBpMNtqYmdxEcZbymSLfjqLjhS4GNTm~u~T84lwP0N6l-pmEqglwR1dqeE3ecvPvmjuGLqbGvZDMyUt5L-eAawE43eDOhZMBubMSk0Xdx24JSOidIM07QIvlcsLDo7B89~fSuhS5X2TxYpvOgDF-6ULcTK2V2sLqILyzBZrV8BsWbeUE9-U1trFLnOeHYwSvd9gTHa5ZTbiAX6yvQEtAGZ26CVq89mWW2RnDAMogZevK7KHjZR9uFEOJuhPen0X9aeJh7JX7HWYsVr3DSgQwqp-LB7HzgDt3SKL35KnuFG3pTa1RpHnkEDldKHExmXRF2BLi5ndSHGFDcgmOEhOQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

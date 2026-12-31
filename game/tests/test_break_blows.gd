@@ -1,12 +1,6 @@
-## Task 5 §3 (rules §2а), the things that break, slice (б): what else breaks
-## them. An enemy thrown into a cover breaks it and its flight ends there, 1.5
-## times the throw's damage and 0.5 s more on the ground; a small thing on the
-## way breaks and the flight goes on. An enemy knocked into a cover breaks it
-## instead of the wall's blow (§2.15 is a bearing thing's only). The brute's
-## charge breaks through covers, small things and hazards unstunned, its path
-## and its piston's strip a full zone with a white front to their timer (Q-18),
-## a hazard on its path lit with a ring. A hazard takes 3 heavy blows and goes
-## off with its own blow. A module of the drum breaks the small things.
+## Rules §2а, §2.15: what else breaks things - an enemy knocked into a cover instead of the wall's blow; the brute's charge through covers,
+## small things and hazards (its strip a full zone with a white front, a hazard on its path ringed); a hazard takes 3 heavy blows
+## and goes off; a drum module breaks small things.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -81,56 +75,6 @@ func _ready_creep(at: Vector3) -> Enemy:
 	return creep
 
 
-func test_thrown_through_a_table_its_flight_ends_there_with_the_bonus() -> bool:
-	_begin()
-	await physics_frames(2)
-	var creep: Enemy = await _ready_creep(Vector3(0.0, 0.0, 6.6))
-	var hp := creep.health.hp
-	creep.throw_along(Vector3.FORWARD)
-	for i in 60:
-		await physics_frames(1)
-		if not creep.is_thrown():
-			break
-	check(_thing(0).is_broken(), "§2а.3 the table breaks")
-	check(not _broken.is_empty() and _broken[0][2] == Breakable.CAUSE_THROW, "by the throw")
-	check_near(hp - creep.health.hp, 25.0 * 1.5, "§2а.3 the throw's damage 1.5 times", 0.01)
-	check(creep.global_position.z > TABLE.position.y - 0.2, "§2а.3 its flight ends at the table: z %.2f" % creep.global_position.z)
-	await seconds(1.2)
-	check(creep.is_stunned(), "§2а.3 down 1 + 0.5 s: still at 1.2 s")
-	await seconds(0.45)
-	check(not creep.is_stunned(), "up after 1.5 s")
-	return true
-
-
-func test_thrown_into_a_column_it_is_the_throw_as_it_was() -> bool:
-	_begin()
-	await physics_frames(2)
-	var creep: Enemy = await _ready_creep(Vector3(COLUMN.get_center().x, 0.0, 6.6))
-	var hp := creep.health.hp
-	creep.throw_along(Vector3.FORWARD)
-	for i in 60:
-		await physics_frames(1)
-		if not creep.is_thrown():
-			break
-	check_near(hp - creep.health.hp, 25.0, "a bearing thing: the throw's 25", 0.01)
-	check(_broken.is_empty(), "nothing breaks")
-	return true
-
-
-func test_a_small_thing_on_the_way_breaks_and_the_flight_goes_on() -> bool:
-	_begin()
-	await physics_frames(2)
-	var creep: Enemy = await _ready_creep(Vector3(STOOL.get_center().x, 0.0, 6.6))
-	creep.throw_along(Vector3.FORWARD)
-	for i in 60:
-		await physics_frames(1)
-		if not creep.is_thrown():
-			break
-	check(_thing(1).is_broken(), "§2а.3 the stool breaks")
-	check(creep.global_position.z < STOOL.position.y - 0.3, "§2а.3 and the flight goes on past it: z %.2f" % creep.global_position.z)
-	return true
-
-
 func test_knocked_into_a_cover_it_breaks_instead_of_the_wall_s_blow() -> bool:
 	_begin()
 	await physics_frames(2)
@@ -154,7 +98,7 @@ func test_the_brute_charges_through_a_table_and_a_barrel_unstunned() -> bool:
 	_begin(PackedVector2Array([Vector2(0.3, 1.0)]))
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
-	# Task 60.1: within brute/charge_max 11 m of it.
+	# Within brute/charge_max of it.
 	player.teleport(Vector3(0.0, 0.0, -2.0))
 	await physics_frames(3)
 	var brute := BRUTE_SCENE.instantiate() as Brute
@@ -175,11 +119,11 @@ func test_the_brute_charges_through_a_table_and_a_barrel_unstunned() -> bool:
 	check(outline[0].distance_to(outline[3]) > 8.5 - TABLE.end.y + 1.0, "§2а.4 its path runs on past the table")
 	var barrel: EnvTarget = null
 	for target in EnvTargets.targets(_arena):
-		if target.kind == EnvTarget.KIND_BARREL:
+		if target.kind == RoomLayout.HAZARD_BARREL:
 			barrel = target
 	check(barrel != null and brute.hazards_on_path().has(barrel), "§2а.8 the barrel on its path")
 	await physics_frames(2)
-	# Q-18 and §2а.8: a full zone, the white front of its timer, the ring round the barrel.
+	# §2а.8: a full zone, the white front of its timer, the ring round the barrel.
 	var colours := _colours(brute.telegraph)
 	check(colours.any(func(c: Color) -> bool: return c.r > 0.95 and c.g > 0.95 and c.b > 0.95), "Q-18 the white front of its timer")
 	check(colours.any(func(c: Color) -> bool: return absf(c.a - Telegraph.fill_alpha()) < 0.006 and c.g < 0.5), "Q-18 the path a full zone: its fill 0.3")
@@ -240,13 +184,13 @@ func test_a_hazard_takes_three_heavy_blows_and_goes_off() -> bool:
 	var by_kind := {}
 	for target in EnvTargets.targets(_arena):
 		by_kind[target.kind] = target
-	var barrel: EnvTarget = by_kind.get(EnvTarget.KIND_BARREL)
-	var pipe: EnvTarget = by_kind.get(EnvTarget.KIND_PIPE)
-	var panel: EnvTarget = by_kind.get(EnvTarget.KIND_PANEL)
+	var barrel: EnvTarget = by_kind.get(RoomLayout.HAZARD_BARREL)
+	var pipe: EnvTarget = by_kind.get(RoomLayout.HAZARD_PIPE)
+	var panel: EnvTarget = by_kind.get(RoomLayout.HAZARD_PANEL)
 	check(barrel != null and pipe != null and panel != null, "control: a barrel, a pipe, a panel")
 	if barrel == null or pipe == null or panel == null:
 		return true
-	check_eq(barrel.hits_left(), 3, "§2а a hazard takes 3 heavy blows, as a cover")
+	check_eq(barrel.hits_left(Breakables.cover_hits()), 3, "§2а a hazard takes 3 heavy blows, as a cover")
 	var near_panel := _creep(panel.global_position + panel.global_basis.z * 1.5)
 	for i in 120:
 		await physics_frames(1)
@@ -258,13 +202,13 @@ func test_a_hazard_takes_three_heavy_blows_and_goes_off() -> bool:
 		var origin := target.global_position + target.global_basis.z * 1.0 + Vector3.UP
 		if target == barrel:
 			origin = target.global_position + Vector3(0.0, 1.0, 1.0)
-		var aim := Enemy.flat(target.global_position - origin).normalized()
+		var aim := Flat.of(target.global_position - origin).normalized()
 		Breakables.strike_arc(_arena, origin, aim, 1.5, deg_to_rad(60.0), false)
-		check(not target.strike(false), "%s: a light blow" % target.kind)
-		check_eq(target.hits_left(), 3, "%s: a light blow does not count" % target.kind)
+		check(not target.strike(false, Breakable.CAUSE_HIT, Breakables.cover_hits()), "%s: a light blow" % target.kind)
+		check_eq(target.hits_left(Breakables.cover_hits()), 3, "%s: a light blow does not count" % target.kind)
 		Breakables.strike_arc(_arena, origin, aim, 1.5, deg_to_rad(60.0), true)
 		Breakables.strike_arc(_arena, origin, aim, 1.5, deg_to_rad(60.0), true)
-		check_eq(target.hits_left(), 1, "%s: two heavy ones, one left" % target.kind)
+		check_eq(target.hits_left(Breakables.cover_hits()), 1, "%s: two heavy ones, one left" % target.kind)
 		Breakables.strike_arc(_arena, origin, aim, 1.5, deg_to_rad(60.0), true)
 	await physics_frames(2)
 	check(not barrel.is_breakable(), "§2а the barrel blew up (§2.18)")
@@ -301,7 +245,7 @@ func test_the_brute_that_breaks_a_panel_takes_its_shock() -> bool:
 	await physics_frames(3)
 	var panel: EnvTarget = null
 	for target in EnvTargets.targets(_arena):
-		if target.kind == EnvTarget.KIND_PANEL:
+		if target.kind == RoomLayout.HAZARD_PANEL:
 			panel = target
 	check(panel != null, "control: a panel")
 	if panel == null:

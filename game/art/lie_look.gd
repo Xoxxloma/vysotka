@@ -1,23 +1,10 @@
-## Task 58 (rules §8яу.40, «Ложь» at psychosis 80+): a false zone - a red zone of
-## a blow that never comes (the game's node in GROUP, drawn red as any zone) - is
-## told by its contour: round its red rim a band of the glitch's look (task 57:
-## running black-and-white static between two thin steady white lines), a dark
-## backing under it so it reads on the kitchen's light tiles. With the screen's
-## glitches off (`psychosis/screen_glitch` 0, §8н.15б) the contour stands still:
-## white dashes on the dark backing, nothing runs.
-##
-## A watcher: each frame it gives every node of GROUP that has none its contour (a
-## child of the zone: it goes with it). The zone's shape - its `outline` (world
-## points on the floor, a polygon) when it has one, else a circle of its `radius`
-## round it; its `life` (seconds left) fades the contour over its last FADE_SEC.
-## One shared material for every contour (warm(): drawn once before a fight needs
-## it, engineering §7); the grain's power the static's (StaticLook.set_power).
-## No class_name: preload("res://art/lie_look.gd").
+## The false zone's contour (rules §8яу.40, «Ложь»): round a false red zone's rim a band of the glitch's
+## running static between two thin white lines on a dark backing; still white dashes with the screen's glitches
+## off (§8н.15б). A watcher giving every node of Groups.LIE_ZONES its contour; no class_name: preload("res://art/lie_look.gd").
 extends Node
 
 const STATIC := preload("res://art/static_look.gd")
-## The game's false zones (psychosis_ladder.gd, game-developer).
-const GROUP := &"lie_zones"
+const FALSE_ZONE := preload("res://core/false_zone.gd")
 const CONTOUR_NAME := "LieContour"
 ## The band round the zone's edge, m out from it: the dark backing from BACK_IN
 ## to BACK_OUT; the static from STRIPE_IN to STRIPE_OUT (outside the red rim,
@@ -34,7 +21,6 @@ const SEGMENTS := 64
 const DASH := 0.32
 const BACKING := 0.72
 const FADE_SEC := 0.25
-const GLITCH_KEY := &"psychosis/screen_glitch"
 
 const CODE := """
 shader_type spatial;
@@ -77,8 +63,12 @@ void fragment() {
 static var _material: ShaderMaterial
 static var _warmed: bool = false
 
+## The zones (Groups.LIE_ZONES, kept: engineering §11.2) and the contour each was given (its instance id -> contour).
+var _zones: GroupList
+var _contours: Dictionary[int, MeshInstance3D] = {}
 
-## Every contour's material (made once, kept).
+
+## Every contour's material (made once, kept: no shader compiled in a fight, engineering §11).
 static func material() -> ShaderMaterial:
 	if _material == null:
 		var shader := Shader.new()
@@ -99,11 +89,12 @@ static func material() -> ShaderMaterial:
 
 ## True when the screen's glitches are off (the contour still).
 static func still() -> bool:
-	return Tuning.f(GLITCH_KEY, PsychosisLoop.TUNING[GLITCH_KEY]) <= 0.0
+	return Psychosis.screen_glitch() <= 0.0
 
 
 func _ready() -> void:
 	name = "LieLook"
+	_zones = GroupList.new(get_tree(), Groups.LIE_ZONES)
 
 
 func _process(_delta: float) -> void:
@@ -111,23 +102,37 @@ func _process(_delta: float) -> void:
 		return
 	if not _warmed:
 		_warm_by_camera()
-	var zones := get_tree().get_nodes_in_group(GROUP)
+	var zones := _zones.nodes()
+	if _contours.size() > zones.size():
+		_forget_gone(zones)
 	if zones.is_empty():
 		return
 	var shared := material()
 	shared.set_shader_parameter(&"power", STATIC.power())
 	shared.set_shader_parameter(&"still", 1.0 if still() else 0.0)
-	for zone in zones:
+	for zone: Node in zones:
 		var node := zone as Node3D
 		if node == null:
 			continue
-		var contour := node.get_node_or_null(CONTOUR_NAME) as MeshInstance3D
+		var kept: Variant = _contours.get(node.get_instance_id())
+		var contour := kept as MeshInstance3D if is_instance_valid(kept) else null
 		if contour == null:
 			contour = contour_of(node)
 			if contour == null:
 				continue
 			node.add_child(contour)
+			_contours[node.get_instance_id()] = contour
 		_fade(node, contour)
+
+
+## The contours of zones gone from the group dropped.
+func _forget_gone(zones: Array[Node]) -> void:
+	var kept: Dictionary[int, MeshInstance3D] = {}
+	for zone: Node in zones:
+		var id := zone.get_instance_id()
+		if _contours.has(id):
+			kept[id] = _contours[id]
+	_contours = kept
 
 
 ## `zone`'s contour, built (null: it has no shape yet).
@@ -149,15 +154,15 @@ static func contour_of(zone: Node3D) -> MeshInstance3D:
 ## `zone`'s edge on the floor, world points round it: its `outline` when it has
 ## one (3 points or more), else a circle of its `radius`.
 static func shape_of(zone: Node3D) -> PackedVector3Array:
-	var outline: Variant = zone.get(&"outline")
-	if outline is PackedVector3Array and (outline as PackedVector3Array).size() >= 3:
-		return outline
-	var radius := float(zone.get(&"radius")) if zone.get(&"radius") != null else 0.0
+	var false_zone := zone as FALSE_ZONE
+	if false_zone != null and false_zone.outline.size() >= 3:
+		return false_zone.outline
+	var radius := false_zone.radius if false_zone != null else 0.0
 	var out := PackedVector3Array()
 	if radius <= 0.0 or not zone.is_inside_tree():
 		return out
 	var centre := zone.global_position
-	for i in SEGMENTS:
+	for i: int in SEGMENTS:
 		var angle := TAU * float(i) / SEGMENTS
 		out.append(Vector3(centre.x + cos(angle) * radius, 0.0, centre.z + sin(angle) * radius))
 	return out
@@ -217,21 +222,20 @@ static func _out_of(a: Vector3, b: Vector3, turn: float) -> Vector3:
 
 
 ## The contour fades over the zone's last FADE_SEC: its `life` less its `age`
-## (seconds it has stood; none - `life` is what is left).
+## (seconds it has stood); not a false zone - no fade.
 static func _fade(zone: Node3D, contour: MeshInstance3D) -> void:
-	var life: Variant = zone.get(&"life")
-	var age: Variant = zone.get(&"age")
+	var false_zone := zone as FALSE_ZONE
 	var fade := 1.0
-	if life is float or life is int:
-		var left := float(life) - (float(age) if age is float or age is int else 0.0)
-		fade = clampf(left / FADE_SEC, 0.0, 1.0)
+	if false_zone != null:
+		fade = clampf((false_zone.life - false_zone.age) / FADE_SEC, 0.0, 1.0)
 	contour.set_instance_shader_parameter(&"fade", fade)
 
 
-## Once a ladder stands (a run's start), the material warmed before the camera.
+## Once a ladder stands (a run's start), the material warmed before the camera. Each frame till then: the group's
+## count, not a search (engineering §11.2).
 func _warm_by_camera() -> void:
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
-	if camera == null or PsychosisBar.ladder_of(get_tree()) == null:
+	if camera == null or get_tree().get_node_count_in_group(Groups.PSYCHOSIS_LADDER) == 0:
 		return
 	warm(self, camera.global_position - camera.global_basis.z * 4.0)
 
@@ -243,7 +247,7 @@ static func warm(parent: Node, at: Vector3) -> void:
 		return
 	_warmed = true
 	var ring := PackedVector3Array()
-	for i in 6:
+	for i: int in 6:
 		var angle := TAU * float(i) / 6.0
 		ring.append(at + Vector3(cos(angle), 0.0, sin(angle)) * 0.01)
 	var dot := MeshInstance3D.new()
@@ -257,7 +261,7 @@ static func warm(parent: Node, at: Vector3) -> void:
 	dot.global_position = Vector3(0.0, at.y - FLOOR_Y, 0.0)
 	dot.set_instance_shader_parameter(&"fade", 0.01)
 	var tree := parent.get_tree()
-	for i in 2:
+	for i: int in 2:
 		await tree.process_frame
 	if is_instance_valid(dot):
 		dot.queue_free()

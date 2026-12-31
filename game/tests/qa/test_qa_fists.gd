@@ -1,7 +1,7 @@
 ## Acceptance, rules section 2.1-2.4: the series of punches.
 extends "res://tests/qa/qa_base.gd"
 
-## The hero stands here and aims along +X; the floor ahead is open in room 1·1.
+## The hero stands here and aims along +X; the floor ahead is open in the grey room (open_room).
 const HERO := Vector3(-3.0, 0.0, 2.0)
 ## Section 5.2: the starting drum gives psychosis 9.
 const START_PSYCHOSIS := 9.0
@@ -11,6 +11,8 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, knobs)
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -29,9 +31,9 @@ func _punch() -> void:
 
 func test_series_deals_10_10_15_with_the_psychosis_bonus() -> bool:
 	await _setup(1201)
-	var bag := spawn(&"brute", _ahead(1.5, 0.0))
+	var bag := without_armour(spawn(&"brute", _ahead(1.5, 0.0)))
 	await physics_frames(2)
-	var scale := 1.0 + rules_bonus(START_PSYCHOSIS)
+	var scale := 1.0  # §8в.12: no bonus of psychosis.
 	var wanted: Array[float] = [10.0 * scale, 10.0 * scale, 15.0 * scale, 10.0 * scale]
 	var tags: Array[StringName] = [&"", &"", Fists.FINISHER_TAG, &""]
 	for i in 3:
@@ -46,7 +48,7 @@ func test_series_deals_10_10_15_with_the_psychosis_bonus() -> bool:
 		check_near(hits[i]["amount"], wanted[i], "§2.1/§1.5 punch %d deals %s x (1 + bonus of psychosis 9)" % [i + 1, [10, 10, 15, 10][i]], 0.01)
 		check_eq(hits[i]["kind"], HitInfo.KIND_MELEE, "§2.1 punch %d is a melee hit" % (i + 1))
 		check_eq(hits[i]["tag"], tags[i], "§2.1 punch %d: only the third is the finisher" % (i + 1))
-		check_near(hits[i]["knockback"], [3.0, 3.0, 12.0, 3.0][i], "§2.2 punch %d pushes at %s m/s" % [i + 1, [3, 3, 12, 3][i]])
+		check_near(hits[i]["knockback"], 3.0, "§2.2 punch %d pushes at 3 m/s" % (i + 1))
 	await finish()
 	return true
 
@@ -54,7 +56,7 @@ func test_series_deals_10_10_15_with_the_psychosis_bonus() -> bool:
 func test_series_without_the_drum_is_exactly_10_10_15() -> bool:
 	# Section 3.8: no drum, no psychosis, no bonus.
 	await _setup(1202, {&"drum/enabled": 0.0})
-	var bag := spawn(&"brute", _ahead(1.5, 0.0))
+	var bag := without_armour(spawn(&"brute", _ahead(1.5, 0.0)))
 	await physics_frames(2)
 	for i in 3:
 		await _punch()
@@ -68,7 +70,7 @@ func test_series_without_the_drum_is_exactly_10_10_15() -> bool:
 	return true
 
 
-func test_first_punches_push_3_mps_the_third_sends_a_creep_2_4_m() -> bool:
+func test_every_punch_of_the_series_pushes_3_mps() -> bool:
 	# The creep must live through the series: its health is raised for this test only.
 	await _setup(1203, {&"creep/hp": 500.0})
 	var creep := spawn(&"creep", _ahead(1.5, 0.0))
@@ -77,16 +79,15 @@ func test_first_punches_push_3_mps_the_third_sends_a_creep_2_4_m() -> bool:
 	for i in 3:
 		var before := creep.global_position
 		await _punch()
-		# The next punch must come within 0.6 s; a 3 m/s push is over in 0.1 s,
-		# a 12 m/s one in 0.4 s.
+		# The next punch must come within 0.6 s; a 3 m/s push is over in 0.1 s.
 		await game_seconds(0.25 if i < 2 else 0.6)
 		slides.append(flat_distance(creep.global_position, before))
 	check_eq(hits_on(creep).size(), 3, "§2.1 the series lands three times")
 	check_eq(hits_on(creep)[2]["tag"] if hits_on(creep).size() == 3 else &"", Fists.FINISHER_TAG, "control: the third punch is the finisher")
-	# v^2 / (2 * friction): 3 m/s slides 0.15 m, 12 m/s about 2.4 m.
+	# v^2 / (2 * friction): 3 m/s slides 0.15 m.
 	check_near(slides[0], 0.15, "§2.2 the first punch pushes slightly (3 m/s, 0.15 m)", 0.06)
 	check_near(slides[1], 0.15, "§2.2 the second punch pushes slightly (3 m/s, 0.15 m)", 0.06)
-	check_near(slides[2], 2.4, "§2.2 the third punch throws a creep back about 2.4 m", 0.2)
+	check_near(slides[2], 0.15, "§2.2 the third punch pushes as slightly: the creep stays before the hero", 0.06)
 	await finish()
 	return true
 
@@ -101,8 +102,8 @@ func test_brute_is_pushed_four_times_weaker() -> bool:
 	var before := brute.global_position
 	await _punch()
 	await game_seconds(0.5)
-	# 12 m/s / 4 = 3 m/s: 3^2 / 60 = 0.15 m.
-	check_near(flat_distance(brute.global_position, before), 0.15, "§7/§2.14 a finisher pushes the brute 3 m/s (0.15 m)", 0.06)
+	# 3 m/s / 4 = 0.75 m/s: 0.75^2 / 60 = 0.01 m.
+	check_near(flat_distance(brute.global_position, before), 0.01, "§7/§2.14 a finisher pushes the brute 0.75 m/s (0.01 m)", 0.03)
 	await finish()
 	return true
 
@@ -110,7 +111,7 @@ func test_brute_is_pushed_four_times_weaker() -> bool:
 func test_series_keeps_0_28_s_between_punches_0_6_s_window_0_45_s_pause() -> bool:
 	# The bag must outlive some twenty punches: its health is raised for this test only.
 	await _setup(1205, {&"brute/hp": 5000.0})
-	var bag := spawn(&"brute", _ahead(1.5, 0.0))
+	var bag := without_armour(spawn(&"brute", _ahead(1.5, 0.0)))
 	await physics_frames(2)
 	# The key hammered every other tick for 3 s.
 	var start_hits := enemy_hits.size()
@@ -178,7 +179,7 @@ func _check_gaps(from: int, gap: float) -> void:
 
 func test_arc_is_110_deg_and_reach_2_2_m() -> bool:
 	await _setup(1206)
-	var probe := spawn(&"brute", _ahead(1.5, 0.0))
+	var probe := without_armour(spawn(&"brute", _ahead(1.5, 0.0)))
 	await physics_frames(2)
 	# Distance to the centre of the target, degrees off the aim, expected hit.
 	var cases: Array[Array] = [
@@ -199,9 +200,8 @@ func test_arc_is_110_deg_and_reach_2_2_m() -> bool:
 
 
 func test_reach_is_measured_to_the_body_not_the_centre() -> bool:
-	# Rules 2.1 (question R-1 of the first pass, decided): the punch reaches a
-	# target whose body is within 2.2 m, not its centre. A creep (radius 0.4) is
-	# hit with its centre 2.5 m away, missed at 2.7 m; the grab measures to the centre.
+	# Rules 2.1: the punch reaches a target whose body is within 2.2 m, not its centre. A creep
+	# (radius 0.4) is hit with its centre 2.5 m away, missed at 2.7 m; the grab measures to the centre.
 	await _setup(1207)
 	var creep := spawn(&"creep", _ahead(2.5, 0.0))
 	await physics_frames(2)
@@ -254,11 +254,12 @@ func test_punch_breaks_a_creep_windup_and_stuns_it_0_3_s() -> bool:
 
 
 func test_punch_does_not_reach_through_a_wall() -> bool:
-	# Room 1·1 has a block at x 5..7, z -2.5..-0.5: the hero west of it, the creep
+	# The grey room (open_room) has a block at x 5..7, z -2.5..-0.5: the hero west of it, the creep
 	# north of it, 1.45 m apart, the corner of the block between them.
 	await start_main(1209)
 	no_hit_stop()
 	await stage()
+	await open_room()
 	place_player(Vector3(4.55, 0.0, -2.0))
 	var creep := spawn(&"creep", Vector3(5.6, 0.0, -3.0))
 	await physics_frames(2)

@@ -36,7 +36,13 @@
 # autoloads exist (tools/soak.gd). The bot and the run's nodes are reached by name.
 extends SceneTree
 
+## Its user:// only under .logs (engineering §9.4): the runner's check.
+const RUNNER := preload("res://tests/test_runner.gd")
+
 const EXIT_STUCK := 3
+## The run's states (RunDirector extends it): their names for the log, loaded where they are read: a preload
+## would compile the game's scripts before its autoloads (the header's rule).
+const RUN_LIVE := "res://run/run_live.gd"
 ## QA's audit of each room as built (task 26, A3-A4): its doors, spawns, routes.
 const AUDIT := "res://tests/qa/qa_room_audit.gd"
 ## The rooms with a fight (TierPlan's and the boss's): their enemies' spawns and ways in checked.
@@ -139,7 +145,7 @@ class Watcher:
 		if events == null:
 			push_warning("soak_many: no Events autoload - progress only by rooms and states")
 			return
-		for name: StringName in [&"enemy_died", &"enemy_hit", &"wave_started", &"door_taken", &"module_resolved", &"boss_fell"]:
+		for name: StringName in [&"enemy_died", &"enemy_hit", &"wave_started", &"door_taken", &"boss_fell"]:
 			_listen(events, name)
 		# 0890207 (game-developer2): an enemy put back out of a wall or a pit's edge - a line each.
 		if events.has_signal(&"enemy_unstuck"):
@@ -280,10 +286,10 @@ class Watcher:
 		_record(why)
 
 	func _state_name() -> String:
-		var states: Variant = _director.get_script().get_script_constant_map().get("State", {})
 		var state: Variant = _director.get(&"state")
-		if states is Dictionary and state != null:
-			var key: Variant = (states as Dictionary).find_key(int(state))
+		if state != null:
+			var states: Dictionary = (load(RUN_LIVE) as GDScript).get_script_constant_map()["State"]
+			var key: Variant = states.find_key(int(state))
 			if key != null:
 				return String(key)
 		return str(state)
@@ -520,15 +526,6 @@ class Watcher:
 		var rooted: Variant = body.get(&"rooted")
 		return rooted is bool and rooted
 
-	func _check_rewards() -> void:
-		if _scene == null or not is_instance_valid(_scene) or _director == null:
-			return
-		var arena: Variant = _scene.get(&"arena")
-		if arena == null:
-			return
-		for problem: Dictionary in audit.call(&"points", arena, audit.call(&"rewards_of", _director), "reward_blocked"):
-			_say("ROOMCHECK", _place, problem["what"], problem["at"], problem["by"])
-
 	func _trace(arena: Variant, waves: Variant) -> void:
 		_trace_frame += 1
 		if _trace_frame % 2 != 0 or not (waves is Object and (waves as Object).has_method(&"get_enemies")):
@@ -569,7 +566,7 @@ class Watcher:
 				own.append("chunks=[%s]" % "; ".join(near_chunks))
 			print("TRACE f=%d t=%.2f id=%d pos=(%.2f,%.2f) vel=(%.2f,%.2f) move=%s kb=%s state=%s stun=%s thrown=%s held=%s active=%s path=%d@%d next=%s slides=[%s] belt=[%s] events=[%s] own=[%s]" % [
 				_trace_frame, _time, body.get_instance_id(), body.global_position.x, body.global_position.z, body.velocity.x, body.velocity.z,
-				str(body.get(&"move_velocity")), str(body.get(&"_knockback")), str(body.get(&"state")), str(body.get(&"_stun_left")),
+				str(body.get(&"move_velocity")), str(body.get(&"_knockback")), str(body.get(&"state")), str(body.get(&"stun_left")),
 				str(body.get(&"_thrown")), str(body.get(&"_holder") != null), str(body.call(&"is_active")), count, index, str(next), "; ".join(normals),
 				", ".join(belts), "; ".join(events), " ".join(own),
 			])
@@ -599,11 +596,11 @@ class Watcher:
 		var role: Variant = node.get(&"role")
 		return "%s[%s%s in %s]" % [said, shown, (" " + str(role)) if role != null else "", where]
 
-	## The Trio's chunks of plaster (group boss_chunks) within `reach` of `at`: their spot, lying or
+	## The Trio's chunks of plaster (group falling_chunks) within `reach` of `at`: their spot, lying or
 	## not, radius, instance id (to follow one chunk from line to line).
 	func _chunks_near(at: Vector3, reach: float) -> PackedStringArray:
 		var out := PackedStringArray()
-		for chunk: Node in get_tree().get_nodes_in_group(&"boss_chunks"):
+		for chunk: Node in get_tree().get_nodes_in_group(&"falling_chunks"):
 			if chunk is Node3D and is_instance_valid(chunk):
 				var spot: Variant = chunk.get(&"at")
 				var at3: Vector3 = spot if spot is Vector3 else (chunk as Node3D).global_position
@@ -669,9 +666,6 @@ class Watcher:
 			if _director != null:
 				_listen(_director, &"state_changed")
 				_listen(_director, &"room_started")
-				# The things of a choice: where they lie (a frame later - in the tree by then).
-				if audit != null and _director.has_signal(&"rewards_offered"):
-					_director.connect(&"rewards_offered", func(_kinds: Array, _amounts: Array) -> void: _check_rewards.call_deferred())
 		var run: Variant = _director.get(&"run") if _director != null and is_instance_valid(_director) else null
 		if run == null:
 			# No run (the bot failed to start one, a script error): stuck too, not a hang.
@@ -753,6 +747,8 @@ class Watcher:
 
 
 func _initialize() -> void:
+	if RUNNER.refuses_user_dir(self):
+		return
 	var run_seed := 1
 	var raw := false
 	var stuck_sec := 60.0

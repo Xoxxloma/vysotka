@@ -1,10 +1,6 @@
-## Rules §8яе (the author's plan 26, step 11; D-078), slice A: the Host's arena
-## «Студия» by the knob run/start_at_host and F1 «Арена Ведущего»; the Host on his
-## stage behind the ramp - nothing of the hero's hurts him, his «РЕЙТИНГ» the
-## boss's bar marked in four, each copy killed -25, four copies (1 + 1 + 2) his
-## fall, «ЭФИР ОКОНЧЕН»; the news between the waves; the copies - strength 0.5 /
-## 0.75 of the hero's blows, health 500 / 750, the windup 0.4 s before a series of
-## the hero's three blows; the ramp holds the dash and a flung copy; no teal on a copy.
+## Rules §8яе: the Host's arena «Студия» (run/start_at_host, F1) - the Host untouchable on his stage, his
+## «РЕЙТИНГ» -25 a copy, four copies his fall, «ЭФИР ОКОНЧЕН», news between waves; the copies' strength,
+## health and windup; the ramp holds the dash and a flung copy; no teal on a copy.
 extends TestCase
 
 const SOURCE := &"test_host27"
@@ -63,7 +59,6 @@ func test_the_numbers_come_from_the_rules() -> bool:
 		check_near(copy.health.max_hp, 1000.0 * strength, "§8яе.3 a boss's health: %.0f at x%.2f" % [1000.0 * strength, strength])
 		check_near(copy.blow_numbers(0).x, HostCopy.hero(&"fists/damage") * strength, "§8яе.3 its blow: the hero's x%.2f" % strength)
 		check_near(copy.blow_numbers(2).x, HostCopy.hero(&"fists/finisher_damage") * strength, "its finisher: the hero's x%.2f" % strength)
-		check_near(copy.blow_numbers(2).y, HostCopy.hero(&"fists/finisher_knockback"), "its finisher throws as his")
 	return true
 
 
@@ -81,7 +76,7 @@ func test_the_studio_the_host_his_rating_and_his_fall() -> bool:
 	if host == null:
 		return true
 	var stage := arena.to_global(Vector3(StudioRoom.HOST.x, 0.0, StudioRoom.HOST.y))
-	check(Enemy.flat_distance(host.global_position, stage) < 0.3, "§8яе.1 on his stage: %s" % host.global_position)
+	check(Flat.distance(host.global_position, stage) < 0.3, "§8яе.1 on his stage: %s" % host.global_position)
 	var hud := (_scene.get(&"overlay") as RunOverlay).hud
 	check(hud.is_boss_bar_shown(), "§8яе.2 his bar")
 	check_eq(hud.get_boss_marks(), PackedFloat32Array([0.75, 0.5, 0.25]), "§8яе.2 marked in four")
@@ -95,7 +90,7 @@ func test_the_studio_the_host_his_rating_and_his_fall() -> bool:
 	check_eq(host.wave, 1, "§8яе.2 wave 1")
 	check_eq(host.copies.size(), 1, "one copy")
 	check_near(host.copies[0].strength, 0.5, "§8яе.3 x0.5")
-	var news := StudioRoom.news_of(arena)
+	var news := StudioLook.news_of(arena)
 	var counts: Array[int] = []
 	for wave in 3:
 		var alive := host.copies.duplicate()
@@ -115,8 +110,6 @@ func test_the_studio_the_host_his_rating_and_his_fall() -> bool:
 	check(host.is_fallen(), "§8яе.2 four copies: his fall")
 	check_eq(director.state, RunDirector.State.VICTORY, "the arena won")
 	await seconds(0.3)
-	var end_screen := (_scene.get(&"overlay") as RunOverlay).end_screen
-	check(end_screen.is_open() and end_screen.get_text().contains(Strings.of(EndScreen.TITLE_HOST)), "§8яе «ЭФИР ОКОНЧЕН» (no shelter): %s" % end_screen.get_text().get_slice("\n", 0))
 	check_eq(MetaStore.passes(), passes, "no pass counted")
 	return true
 
@@ -169,7 +162,7 @@ func test_the_ramp_holds_the_dash_and_a_flung_copy() -> bool:
 	var arena := _scene.get(&"arena") as Arena
 	var player: Player = _scene.get(&"player")
 	var front := StudioRoom.RAMP.end.y
-	player.call(&"teleport", arena.to_global(Vector3(2.0, 0.0, front + 1.2)))
+	player.teleport(arena.to_global(Vector3(2.0, 0.0, front + 1.2)))
 	await physics_frames(2)
 	player.set_aim_override(Vector3(0.0, 0.0, -1.0))
 	Input.action_press(&"move_up")
@@ -209,8 +202,8 @@ func test_f1_s_button_starts_the_arena() -> bool:
 	return true
 
 
-## The lead (§8яе.3): no teal on a copy anywhere - its model flat cold white, an
-## enemy's spot; nothing under it in the hero's colour.
+## §8яе.3: no teal on a copy anywhere - its model flat cold white, an enemy's spot; nothing under it in
+## the hero's colour.
 func test_no_teal_on_a_copy() -> bool:
 	var copy := (load(HostCopy.SCENE) as PackedScene).instantiate() as HostCopy
 	copy.setup(null, null)

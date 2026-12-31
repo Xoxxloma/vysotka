@@ -1,11 +1,6 @@
-## Tier 2, No. 51 (tier2.md §6, the lead): the shift's big plan board in the
-## Brigade's arena - the plan board's model x2.5 of its file, hung by cables
-## beside the north door over the north-west lathe, its case's bottom 3.4 m;
-## «ПЛАН N %» (HUD_PLAN) still in its panel even at 100 %; from the game's camera
-## it covers no floor and stands clear of the wall's board over the door. The
-## Brigade tells it the plan, «досрочно» and the plan failed; the wall's board
-## the events and, between them, its own slogans; no shift board - the wall's
-## the plan as ever (dev3's tests).
+## The shift's big plan board in the Brigade's arena (tier2.md §6): the plan board's model x2.5, hung by cables
+## by the north door, «ПЛАН N %» (HUD_PLAN) in its panel even at 100 %, covering no floor from the camera; the
+## Brigade tells it the plan, «досрочно» and a failed plan; the wall's board the events and slogans.
 extends TestCase
 
 var _hero: Node3D
@@ -81,7 +76,7 @@ func test_the_plan_on_it_the_events_on_the_wall() -> bool:
 	shift.position = Vector3(-3.0, 0.0, -6.0)
 	var brigade := _brigade()
 	await physics_frames(4)
-	check(brigade.call(&"_board") == wall, "control: the wall's board the events'")
+	check(brigade.wall_board() == wall, "control: the wall's board the events'")
 	check(shift.still and shift.shown == Strings.of(Brigade.SHIFT_PLAN) % roundi(brigade.plan), "No. 51 «ПЛАН N %%» on the shift's board: %s" % shift.shown)
 	check(not wall.still, "the wall's board its own slogans meanwhile")
 	# An event on the wall, then its slogans again.

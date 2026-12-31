@@ -1,10 +1,5 @@
-## Rules §8г.17 (task 12): the Triple-Faced's change of persona is a glitch, not
-## the library's whole-body clips (Head_Hold_in_Pain, Electrocution_Reaction,
-## Angry_Ground_Stomp; the finale's Zombie_Scream): the pose she was caught in
-## sticks and jumps back and forth by chunks of 2-3 frames as a video that
-## hangs, violet noise on her body alone, the tool goes and comes in the noise,
-## at anim_eyes_end the reboot into the new persona's stance. The mechanics and
-## the times are as they were (§7а.5, §7а.7): QA's tests and test_boss keep them.
+## Rules §8г.17 (times §7а.5, §7а.7): the Triple-Faced's change of persona is a glitch - the caught pose jumps by chunks of 2-3 frames
+## like a hanging video, noise on her body alone, the tool goes and comes in the noise, the reboot into the new stance at anim_eyes_end.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -84,8 +79,7 @@ func test_her_pose_sticks_and_stutters_through_the_change() -> bool:
 	var seen: Array[float] = []
 	var runs: Array[int] = []
 	var last := -1.0
-	# QA (the eye pass's hold_pose): the drawn skeleton jumps with the clip's
-	# second - a frozen self-blend kept the drawn pose still while it jumped.
+	# The drawn skeleton must jump with the clip's second - a frozen self-blend would keep the drawn pose still.
 	var thigh := look.skeleton.find_bone("mixamorig_LeftUpLeg")
 	var drawn: Array[Quaternion] = []
 	for i in 30:
@@ -121,7 +115,7 @@ func test_her_pose_sticks_and_stutters_through_the_change() -> bool:
 	return true
 
 
-## Rules §8г.17 (4557348): caught standing still in her stance (the concierge's
+## Rules §8г.17: caught standing still in her stance (the concierge's
 ## idle), the hanging video takes her persona's walk - chunk after chunk of 2-3
 ## frames, the drawn thigh jumping with them.
 func test_caught_standing_the_video_hangs_in_her_walk() -> bool:
@@ -162,7 +156,7 @@ func test_caught_standing_the_video_hangs_in_her_walk() -> bool:
 	return true
 
 
-## QA Q-27: caught at the very start of her clip, the steps back stay inside it -
+## Caught at the very start of her clip, the steps back stay inside it -
 ## chunk after chunk of 2-3 frames, no pose standing still for 18.
 func test_caught_at_her_clip_s_start_she_still_stutters() -> bool:
 	var boss := _begin()
@@ -192,8 +186,7 @@ func test_caught_at_her_clip_s_start_she_still_stutters() -> bool:
 	return true
 
 
-## The lead (task 12's eye pass): her hit flashes as a white rim round her
-## outline, not her whole body white - under a series her colours stay seen.
+## Her hit flashes as a white rim round her outline, not her whole body white - under a series her colours stay seen.
 func test_her_hit_flashes_a_rim_not_her_whole_body() -> bool:
 	var boss := _begin()
 	await _run(0.6)

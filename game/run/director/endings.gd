@@ -1,58 +1,63 @@
-## The run director's endings (task 46 T4 - out of run_director.gd): a run left mid-way
-## for the menu (§8н.3), the mark of a run under way and its recovery after a crash
-## (the save), the run closed - its summary, the meta's numbers, the end state - and
-## the hero's death with who killed him. RunDirector holds it (RunDirector._endings_part);
-## the state is the director's. No class_name: preload("res://run/director/endings.gd").
+## The run's endings (docs/engineering.md §14 П1, П6): the mark of a run under way and its recovery after a crash
+## (§8ы.5), the run's end noted in the meta (§8н.8-9, §8о.2) and who killed the hero. A service of the run: it sees
+## its port (EndingsPort), names no director and no neighbour; the director ends the run and orders the steps.
+## No class_name: preload("res://run/director/endings.gd").
 extends RefCounted
 
-var d: RunDirector
+const DEEDS := preload("res://run/deeds.gd")
+const EndingsPort := preload("res://run/director/endings_port.gd")
+
+var port: EndingsPort
+## The run's end for its summary and the three's lines (ShelterTalks): who killed the hero - his name
+## and his kind; the rooms done and the psychosis as it ended (§8н.8); its highest (0..100) and its
+## highest over the floor of the moment.
+var killer: String = ""
+var killer_kind: String = ""
+var rooms_done: int = 0
+var psychosis_at_end: float = 0.0
+var psychosis_peak: float = 0.0
+var psychosis_over_peak: float = 0.0
 
 
-func _init(host: RunDirector) -> void:
-	d = host
+func _init(p_port: EndingsPort) -> void:
+	port = p_port
 
 
-## Rules §8н.3: a run goes on - out of the shelter, not ended (a death, a
-## victory, quit_run()). The pause asks before leaving it for the menu; from the
-## shelter it leaves at once.
-func is_mid_run() -> bool:
-	if d.run == null or d.in_basement():
-		return false
-	return not [RunDirector.State.IDLE, RunDirector.State.DEAD, RunDirector.State.VICTORY, RunDirector.State.BASEMENT].has(d.state)
+## A new run: nothing of the last one's end.
+func new_run() -> void:
+	killer = ""
+	killer_kind = ""
+	rooms_done = 0
+	psychosis_at_end = 0.0
+	psychosis_peak = 0.0
+	psychosis_over_peak = 0.0
 
 
-## Rules §8н.3: the pause's «Выйти в меню» mid-run - the run counts as a death:
-## its modules, upgrades and psychosis go with it (the lasting rewards and the
-## purchases' knobs off now; the next run begins clean), its scrap stays (banked
-## as it came, MetaStore); no noise of death, no summary, no end screen; the
-## playtest record's outcome "quit". The caller changes the scene right after.
-## False when no run goes on (is_mid_run()).
-func quit_run() -> bool:
-	if not is_mid_run():
-		return false
-	d._killer = ""
-	if d._waves != null:
-		d._waves.stop()
-	_close_run(false)
-	d._set_state(RunDirector.State.DEAD)
-	d.run_quit.emit(d.summary())
-	d._rewards_part._clear_reward_modifiers()
-	Upgrades.clear()
-	MetaPerks.clear()
-	return true
+## The run's psychosis now (`total`, `over` its floor), the highest of both kept.
+func track_psychosis(total: float, over: float) -> void:
+	psychosis_peak = maxf(psychosis_peak, total)
+	psychosis_over_peak = maxf(psychosis_over_peak, over)
 
 
-## The run ends (a death, a victory, the menu): the rooms done (R-85: a death in
-## room 3 - 2), the psychosis now, and a return to the shelter counted (§8н.9).
+## Rules §8н.3: the run left for the menu - nobody killed the hero.
+func blame_nobody() -> void:
+	killer = ""
+
+
 ## Rules §8ы.5: the run's mark kept - `rooms` cleared, its scrap, the house's count.
-func _mark_run(rooms: int) -> void:
-	if d.run == null:
+func mark_run(rooms: int) -> void:
+	if port.live.run == null:
 		return
 	MetaStore.set_run_in_progress({
 		"rooms": rooms,
-		"scrap": d.run.scrap,
-		"house": d._house.counting.duplicate(true) if d._house != null else {},
+		"scrap": port.live.run.scrap,
+		"house": port.house().counting.duplicate(true) if port.house() != null else {},
 	})
+
+
+## Rules §8ы.5: the run ends - its mark gone.
+func unmark() -> void:
+	MetaStore.clear_run_in_progress()
 
 
 ## Rules §8ы.5: the game started with a run's mark (it crashed or was shut mid-
@@ -74,69 +79,70 @@ static func recover_crashed_run() -> bool:
 	return true
 
 
-func _close_run(victory: bool) -> void:
-	# Rules §8ям: the room's decree ends with the run.
-	d._end_decree()
-	# Rules §8ы.5: the run ends - its mark gone.
-	MetaStore.clear_run_in_progress()
-	# Rules §8ц.1: the run's counters kept in the house's window; the Brigade's
-	# formation if the run ends in its fight.
-	if d._house != null:
-		d._house.end_run()
-	for brigade in d.get_tree().get_nodes_in_group(Brigade.GROUP):
-		if is_instance_valid(brigade) and (brigade as Brigade).is_active():
-			d._keep_brigade(brigade)
-	d._rooms_done = d._rooms_before_tier + maxi(d.run.room - (0 if victory or d.state != RunDirector.State.FIGHT else 1), 0)
-	d._psychosis_at_end = d._drum.psychosis_total() if d._drum != null else 0.0
-	d._psychosis_peak = maxf(d._psychosis_peak, d._psychosis_at_end)
+## The run's end noted (a death, a victory, the menu; the director closes the rest first): the rooms done - the
+## tiers' before this one and this tier's, the room of a death in a fight not counted (`fighting`); the psychosis
+## as it ended (`psychosis_now`) and its highest; a return to the shelter counted (§8н.9).
+func close_run(victory: bool, fighting: bool, rooms_before: int, psychosis_now: float) -> void:
+	var run := port.live.run
+	rooms_done = rooms_before + maxi(run.room - (0 if victory or not fighting else 1), 0)
+	psychosis_at_end = psychosis_now
+	psychosis_peak = maxf(psychosis_peak, psychosis_at_end)
 	MetaStore.add_story_return()
-	# Rules §8о.2 (the critic's review): what the run was, for the lines that must
-	# be true; task 27 §3: how it ended, for the three's lines (ShelterTalks).
-	MetaStore.note_run_end("victory" if victory else "death", d._rooms_done, d.run.scrap, {
-		"killer": "" if victory else d._killer_kind, "reach": _reach(), "psy": ShelterTalks.psy_of(d._psychosis_peak),
-		"place": "%d:%d" % [d.tier_number(), d.run.room],
+	# §8л.3: what the run reached opens its rows of the shelter's shop.
+	DEEDS.reach(run, DEEDS.PSYCHOSIS_OVER, psychosis_over_peak)
+	# Rules §8о.2: what the run was, for the lines that must be true, and how it ended, for the three's lines
+	# (ShelterTalks).
+	MetaStore.note_run_end("victory" if victory else "death", rooms_done, run.scrap, {
+		"killer": "" if victory else killer_kind, "reach": _reach(), "psy": Psychosis.peak_word(psychosis_peak),
+		"place": "%d:%d" % [port.tier(), run.room],
 	})
 
 
-## Task 27 §3: how far the run went - tier 2 and on "t2", the Trio's room "trio",
-## the rest of tier 1 "t1"; "" outside the tiers.
+## How far the run went (TierDef.reach) - tier 2 "t2" (§8яэ.1: tier 3 "t3", tier 4 and on "t4"), the Trio's
+## room "trio", the rest of tier 1 "t1"; "" outside the tiers.
 func _reach() -> String:
-	var tier := d.tier_number()
-	if tier >= 2:
-		return "t2"
-	if tier == 1:
-		return "trio" if d.room_type() == TierPlan.BOSS else "t1"
-	return ""
+	if port.tier() == 0:
+		return ""
+	var def := Tiers.def(port.tier())
+	return "trio" if def.base and port.room_type() == Tiers.BOSS else def.reach
 
 
-func _on_player_died(hit: HitInfo) -> void:
-	if d.state == RunDirector.State.DEAD or d.state == RunDirector.State.VICTORY or d.run == null:
-		return
-	d._killer = _killer_name(hit)
-	d._killer_kind = _kind_of_killer(hit)
-	d._waves.stop()
-	_close_run(false)
-	d._set_state(RunDirector.State.DEAD)
-	d.run_ended.emit(d.summary())
+## The hero killed by `hit`: who did it, for the summary and the three's lines.
+func blame(hit: HitInfo) -> void:
+	killer = _killer_name(hit)
+	killer_kind = kind_of_killer(hit)
 
 
-## Task 27 §3 (ShelterTalks): what killed the hero - "fall" (a pit), "breakdown"
-## (the drum's glitch), "brigade" (tier 2's boss: its chain or one of its men;
-## the author through the lead), "works" (any other enemy of tier 2 and on, the
-## lead: one condition till the author asks for each), "trio" (the boss of tier
-## 1), else the enemy's role (creep, brute, shooter...); "" with nobody to blame.
-func _kind_of_killer(hit: HitInfo) -> String:
+## What killed the hero (ShelterTalks) - "fall" (a pit), "breakdown" (the drum's glitch), a boss's id when its
+## room says the blow is its boss's (BossRoom.killer_kind, asked of every level's boss: the Brigade's chain or men
+## anywhere, the Kadrovik's own attacks anywhere and every enemy's in his hall, the Trio's blow), "works" (any other
+## enemy of tier 2 only: «цеха» are its), else the enemy's role on tier 1 (creep, brute, shooter...); "" with nobody
+## to blame, and for another enemy of tier 3 and on (no set: the entry goes on down the order).
+func kind_of_killer(hit: HitInfo) -> String:
 	if hit.tag == Player.FALL_TAG:
 		return "fall"
-	if is_instance_valid(hit.source) and (hit.source is Brigade or hit.source is BrigadeWorker or hit.source is BrigadeChain):
-		return "brigade"
+	var boss := _boss_of(hit)
+	if boss != "":
+		return boss
 	if not is_instance_valid(hit.source) or hit.source is not Enemy:
 		return ""
-	if d.tier_number() >= 2:
-		return "works"
-	if hit.source is Boss:
-		return "trio"
+	var def := Tiers.def(port.tier())
+	if not def.base:
+		return def.killer
 	return String((hit.source as Enemy).role)
+
+
+## The boss whose blow `hit` is, by its room: each level's boss in turn, tier 1's first, told whether the run is on
+## its tier and in its room. "" none.
+func _boss_of(hit: HitInfo) -> String:
+	var tier_boss := Tiers.def(port.tier()).boss.id if port.tier() != 0 else &""
+	var in_boss_room := port.room_type() == Tiers.BOSS
+	for boss: BossDef in TierDef.bosses():
+		var its_tier := boss.id == tier_boss
+		var kind := BossRoom.make(boss, null).killer_kind(hit, its_tier, its_tier and in_boss_room)
+		if kind != "":
+			return kind
+	return ""
 
 
 ## The name of whoever landed the hit; the kind of the hit when nobody is to blame.

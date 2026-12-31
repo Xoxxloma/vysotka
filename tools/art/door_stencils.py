@@ -13,10 +13,11 @@ clear: the game tints them its worn ochre paint (DoorStencil.PAINT).
     fight     a fist
     boss      three heads
     cross     a cross over a sign: the way shut for maintenance (§8ц.7)
+    nut       a hex nut: an easter room's door (task 83, §8яяа.1 - the Zone's nuts)
 
-Writes game/art/ui/door_stencils/<sign>.png (256 px).
+Writes game/art/ui/door_stencils/<sign>.png (256 px); --only <sign> that one alone.
 
-    python tools/art/door_stencils.py [--out folder] [--sheet out.png]
+    python tools/art/door_stencils.py [--out folder] [--sheet out.png] [--only sign]
 """
 import math
 import os
@@ -110,9 +111,17 @@ def cross(d):
     return []
 
 
+def nut(d):
+    cx, cy = 512, 512
+    outer = [(cx + math.cos(math.radians(30 + k * 60)) * 330, cy + math.sin(math.radians(30 + k * 60)) * 330) for k in range(6)]
+    d.polygon(outer, fill=255)
+    d.ellipse([cx - 150, cy - 150, cx + 150, cy + 150], fill=0)
+    return [((cx, cy - 240), 1), ((cx, cy + 240), 1)]
+
+
 SIGNS = {
     "stairs": stairs, "vent": vent, "flats": flats, "workshop": workshop, "store": store,
-    "next": next_sign, "rest": rest, "fight": fight, "boss": boss, "cross": cross,
+    "next": next_sign, "rest": rest, "fight": fight, "boss": boss, "cross": cross, "nut": nut,
 }
 
 
@@ -146,7 +155,10 @@ def main():
     out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else OUT
     os.makedirs(out, exist_ok=True)
     made = []
+    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else ""
     for seed, name in enumerate(SIGNS):
+        if only and name != only:
+            continue
         image = make(name, 47 + seed)
         image.save(os.path.join(out, name + ".png"))
         made.append(image)

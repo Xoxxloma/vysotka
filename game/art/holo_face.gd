@@ -1,9 +1,6 @@
-## The hologram over the lens of the holo TV (task 5, the landmark of a family's
-## corner): a picture of a face on black, added to what is behind it, always
-## facing the camera; it flickers, runs with scanlines, sways a little and now
-## and then breaks up (a band of it slips aside). Its light is cold white with
-## no blue in it (art bible 2.7: the light of the world's things is amber or cold
-## white; blue light is the hero's).
+## The hologram over the lens of the holo TV (a family corner's landmark): a face on black, additive, facing
+## the camera; it flickers, runs with scanlines and breaks up now and then. Its light is cold white with no
+## blue (art bible 2.7: blue light is the hero's).
 class_name HoloFace
 extends MeshInstance3D
 

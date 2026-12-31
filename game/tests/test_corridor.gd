@@ -1,8 +1,9 @@
-## The long corridor with doors (rules §8 «Комнаты», task 3): narrow and long,
+## The long corridor with doors (rules §8 «Комнаты»): narrow and long,
 ## doors of the flats on both sides of it, a hall at its end with the shaft and
 ## the way out; 2-4 hazards, 3-6 covers, a narrow way, 3 or more ways in, and
 ## enemies let in by no more than 2 ways at once, so it is no mincer.
 extends TestCase
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 
 const ID := CorridorTemplate.ID
 ## The corridor's run: from the near wall to the hall.
@@ -22,7 +23,7 @@ func _in_corridor(point: Vector2) -> bool:
 
 
 func test_it_is_a_fight_room_narrow_long_with_a_hall_at_its_end() -> bool:
-	check(RoomTemplates.FIGHT_IDS.has(ID) and RoomTemplates.IDS.has(ID), "a fight room of the pool")
+	check(RoomForms.FIGHT_IDS.has(ID) and RoomTemplates.IDS.has(ID), "a fight room of the pool")
 	for mirrored: bool in [false, true]:
 		var label := "mirrored" if mirrored else "as drawn"
 		var layout := RoomTemplates.make(ID, mirrored)
@@ -99,7 +100,7 @@ func test_the_doors_of_the_flats_on_both_sides_are_its_ways_in() -> bool:
 			var at := layout.entry_points[index]
 			var inward := layout.inward_normal(at)
 			check(inward != Vector2.ZERO, "%s: the way in at %s is in a wall" % [label, at])
-			var floor_at := at + inward * EntryPoint.DEPTH
+			var floor_at := at + inward * EntryPoints.DEPTH
 			check(nav.is_walkable_line(Vector3(floor_at.x, 0.0, floor_at.y), Vector3(floor_at.x, 0.0, floor_at.y)), "%s: an enemy steps out onto the floor at %s" % [label, floor_at])
 			check(not nav.find_path(Vector3(floor_at.x, 0.0, floor_at.y), Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)).is_empty(), "%s: and gets to the hero from %s" % [label, at])
 			if _in_corridor(floor_at):
@@ -195,15 +196,6 @@ func _most_ways_at_once(id: StringName, hero_at: Vector3) -> int:
 	return most
 
 
+## The spawner's contract is an Actor's (WaveDirector._spawn_enemy): the tests' stand-in enemy.
 static func _stub_scene() -> PackedScene:
-	var root := Node3D.new()
-	root.name = "Stub"
-	var health := Health.new()
-	health.name = "Health"
-	health.max_hp = 1.0
-	root.add_child(health)
-	health.owner = root
-	var scene := PackedScene.new()
-	scene.pack(root)
-	root.free()
-	return scene
+	return StubEnemy.make_scene()

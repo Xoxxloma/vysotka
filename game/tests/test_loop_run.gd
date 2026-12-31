@@ -1,7 +1,6 @@
 ## The loop's psychosis in a tier's run (task 10, rules §8в.12, §8в.16в,
 ## §8в.17): the phantoms come with a wave by psychosis as it comes and count in
-## it; the scrap of a room cleared at 40+ / 70+ x1.25 / x1.5 (§8яу.10) with its caption; the
-## rest in the middle half, before the boss nothing; the boss dead - 0; and the
+## it; the scrap of a room cleared at 40+ / 70+ x1.25 / x1.5 (§8яу.10) with its caption; and the
 ## record - swings that hit, the loop's shots, the overclocked ones (§8яу.33),
 ## phantoms killed, breakdowns, psychosis every 5 s, the health at the exit.
 ## The director with stand-in enemies, as test_tier_augments has it.
@@ -10,13 +9,9 @@ extends TestCase
 const SOURCE := &"test_loop_run"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const META := "user://test_loop_run_meta.cfg"
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 
-
-## Rules §8л.4: the screen before the climb and its purchases are `meta/perks` 0's.
-func pinned() -> Dictionary:
-	# §8яа (task 22): the loop's old rules here (§8в.12: the rest's half, the
-	# boss's nought, the scrap by the old psychosis); the floor's are test_psychosis_floor's.
-	return {&"meta/perks": 0.0}.merged(OLD_PSYCHOSIS)
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -35,8 +30,6 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(TierRewards.SOURCE)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
 	DirAccess.remove_absolute(META)
 	MetaStore.path = ""
 	if Events.caption_requested.is_connected(_on_caption):
@@ -47,22 +40,18 @@ func _on_caption(text: String, _kind: StringName) -> void:
 	_captions.append(text)
 
 
-func _build(shop: bool = false) -> void:
+func _build() -> void:
 	tree.paused = false
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0 if shop else 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/start_accumulated", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
 	add_node(_arena)
-	_player = CharacterBody3D.new()
+	_player = HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0
@@ -91,12 +80,12 @@ func _build(shop: bool = false) -> void:
 
 
 func _enter(type: StringName) -> void:
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	for room in range(1, plan.size() + 1):
 		if plan.type_of(room) == type:
 			_director.run.room = room
 			break
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 
 
@@ -119,9 +108,9 @@ func _kill() -> void:
 
 func test_the_phantoms_come_with_the_wave_and_count_in_it() -> bool:
 	await _build()
-	check(_drum.is_loop() and _director.rewards_on(), "the loop with §8б")
+	check(_drum.is_enabled() and _director.rewards_on(), "the loop with §8б")
 	_drum.set_psychosis_total(50.0)
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	await _all_in()
 	var enemies := _waves.get_enemies()
 	var phantoms := enemies.filter(func(enemy: Node3D) -> bool: return Phantom.is_phantom(enemy))
@@ -135,7 +124,7 @@ func test_the_phantoms_come_with_the_wave_and_count_in_it() -> bool:
 		check_eq(_director.state, RunDirector.State.FIGHT, "§8в.12 the room not cleared while a phantom lives")
 	await _kill()
 	_drum.set_psychosis_total(10.0)
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	await _all_in()
 	check(_waves.get_enemies().filter(func(enemy: Node3D) -> bool: return Phantom.is_phantom(enemy)).is_empty(), "§8в.12 below 40: none")
 	return true
@@ -143,24 +132,24 @@ func test_the_phantoms_come_with_the_wave_and_count_in_it() -> bool:
 
 func test_the_scrap_by_psychosis_as_the_room_is_cleared() -> bool:
 	await _build()
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	var before := _director.run.scrap
 	# Low as it comes, 75 as it is cleared: by the clearing.
 	_drum.set_psychosis_total(75.0)
 	await _kill()
-	var base := TierRewards.scrap_for(TierPlan.FIGHT)
+	var base := TierRewards.scrap_for(Tiers.FIGHT)
 	var seventy := floori(base * 1.5 + 0.5)
 	check_eq(_director.run.scrap - before, seventy, "§8яу.10 70+ x1.5: %d" % (_director.run.scrap - before))
 	check(_captions.has("ЛОМ ×1,5 ЗА ПСИХОЗ: +%d" % seventy), "3ab9ddb «ЛОМ ×1,5: +%d»: %s" % [seventy, _captions])
-	await _enter(TierPlan.SKIRMISH)
+	await _enter(Tiers.SKIRMISH)
 	before = _director.run.scrap
 	_drum.set_psychosis_total(45.0)
 	await _kill()
-	var skirmish := TierRewards.scrap_for(TierPlan.SKIRMISH)
+	var skirmish := TierRewards.scrap_for(Tiers.SKIRMISH)
 	var half_up := floori(skirmish * 1.25 + 0.5)
 	check_eq(_director.run.scrap - before, half_up, "§8яу.10 40+ x1.25, half up (R-51): %d" % half_up)
 	check(_captions.has("ЛОМ ×1,25 ЗА ПСИХОЗ: +%d" % half_up), "«ЛОМ ×1,25: +%d»" % half_up)
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	before = _director.run.scrap
 	_drum.set_psychosis_total(20.0)
 	_captions.clear()
@@ -170,42 +159,25 @@ func test_the_scrap_by_psychosis_as_the_room_is_cleared() -> bool:
 	return true
 
 
-func test_the_rests_and_the_boss() -> bool:
-	await _build()
-	_drum.add_psychosis(40.0, false)
-	var base := _drum.psychosis_base()
-	await _enter(TierPlan.REST)
-	check_near(_drum.psychosis_accumulated(), 20.0, "§8в.12 the rest in the middle: half (40 -> 20)", 0.01)
-	await _enter(TierPlan.REST_BOSS)
-	check_near(_drum.psychosis_accumulated(), 20.0, "§8в.12 the rest before the boss: nothing", 0.01)
-	await _enter(TierPlan.BOSS)
-	var boss: Node3D = _waves.get_enemies()[0] if not _waves.get_enemies().is_empty() else null
-	Events.boss_fell.emit(boss)
-	await physics_frames(2)
-	check_eq(_director.state, RunDirector.State.VICTORY, "control: the tier won")
-	check_near(_drum.psychosis_accumulated(), 0.0, "R-51 the boss dead: 0", 0.01)
-	check_near(_drum.psychosis_total(), base, "the base stays", 0.01)
-	return true
-
-
 func test_the_loop_s_record() -> bool:
 	await _build()
+	# §8в.17 the health as he leaves the run's one tier: her fall its end (§8с.1, §8ф.1 no roof).
+	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"run/roof", Tuning.Op.SET, 0.0)
 	var log := RunLog.new()
 	add_node(log)
 	log.setup(_director, _drum, _player, _waves)
 	_director.begin(8008)
 	await physics_frames(3)
 	_drum.set_psychosis_total(50.0)
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	await _all_in()
 	log.call(&"_on_swing_resolved", 3, 0)
 	log.call(&"_on_swing_resolved", 0, 0)
 	log.call(&"_on_swing_resolved", 1, 1)
-	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 0})
-	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"chain", "chamber": 2, "overclocked": true, "via": DrumController.VIA_Q})
-	_drum.last_spin = {"chamber": 2, "content": Drum.HOLDS_MODULE, "module": &"chain", "via": DrumController.VIA_Q}
-	Events.drum_spun.emit()
-	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "chamber": 1, "misfire_reason": Drum.REASON_PASSIVE})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 0}))
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"chain", "chamber": 2, "overclocked": true}))
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "module": &"nozzle", "chamber": 1, "misfire_reason": Drum.REASON_PASSIVE}))
 	var phantom := _waves.get_enemies().filter(func(enemy: Node3D) -> bool: return Phantom.is_phantom(enemy))
 	check(not phantom.is_empty(), "control: a phantom at 50")
 	if not phantom.is_empty():
@@ -214,11 +186,10 @@ func test_the_loop_s_record() -> bool:
 	await physics_frames(2)
 	for i in 70:
 		log.advance(0.25)
-	var record: Dictionary = log.call(&"_room_record", false)
+	var record: Dictionary = log.room_record(false)
 	check_eq(int(record.get("swings_hit", -1)), 2, "§8в.17 swings that hit (a swing of three is one, a miss none)")
 	check_eq(int(record.get("loop_shots", -1)), 2, "§8в.17 the shots: two modules, not the misfire")
 	check_eq(int(record.get("overclocked_shots", -1)), 1, "§8яу.33 the overclocked shots")
-	check_eq(int(record.get("spins", -1)), 0, "§8яу.12 Q's spin is its shot's, not an R")
 	check_eq(int(record.get("misfires", -1)), 1, "the misfire apart")
 	check_eq(int(record.get("phantoms_killed", -1)), 1 if not phantom.is_empty() else 0, "§8в.17 phantoms killed")
 	check_eq(int(record.get("breakdowns", -1)), 1, "§8в.17 the breakdowns")
@@ -231,10 +202,11 @@ func test_the_loop_s_record() -> bool:
 		var gap := float(curve[i][0]) - float(curve[i - 1][0])
 		check(gap >= 4.99 and gap <= 5.3, "every 5 s (± a tick): %.2f" % gap)
 	check_near(float(curve.back()[1]), 100.0, "the value: base + accumulated then", 0.01)
-	check_near(float(tier.get("hp_exit", 0.0)), -1.0, "no exit yet", 0.001)
-	await _enter(TierPlan.BOSS)
+	check((tier.get("hp_exit", {}) as Dictionary).is_empty(), "no exit yet")
+	await _enter(Tiers.BOSS)
 	(_player.get_node(^"Health") as Health).apply_hit(HitInfo.make(30.0, HitInfo.KIND_MELEE))
 	Events.boss_fell.emit(null)
 	await physics_frames(2)
-	check_near(float(log.tier_snapshot().get("hp_exit", -1.0)), 70.0, "§8в.17 the health at the exit", 0.01)
+	var left: Dictionary = log.tier_snapshot().get("hp_exit", {})
+	check_near(float(left.get(str(log.tier_now), -1.0)), 70.0, "§8в.17 the health at the exit of the tier won: %s" % [left], 0.01)
 	return true

@@ -1,20 +1,6 @@
-## Task 58 (task 56's tail; the author after build task-55: «цепи которая связывает
-## врагов не видно вообще», of the rule «по механике ок»): how the trophies are seen.
-## - «Сцепка» (§8яф.14: links of steel with a cold white sheen between the coupled, a
-##   flare on each a share landed on): a link between each two coupled ones, a cuff of
-##   links on the floor round every coupled one - one alone too - showing its time
-##   left; a share flares the ones that took it, not the one struck; steel, white and
-##   a dark ink only (no red, teal or violet); the materials kept for the game.
-## - «Горячий цех» (§8яф.18: the hero's billet, no red circle): white-hot, not the
-##   Brigade's orange, nowhere red; a thin cold white ring of its blow's 2 m where it
-##   lands; sparks trailing it in flight, none once it lies.
-## - «Перекур» (§8яф.14: the owed share a pale stretch on the health bar): the stretch
-##   past his health as long as what is owed, gone when paid or lost; given back,
-##   the stretch it filled flares.
-## - The sounds from those there are (no new files): the billet's throw, the glitch
-##   of «Рассинхрон».
-## - Engineering §7: the chain's and the billet's materials drawn once under the
-##   floor by the room's build (warm()), the same ones the fight then wears.
+## How the trophies are seen (§8яф.13, §8яф.14, §8яф.18): «Сцепка»'s steel chain and cuffs with their time left,
+## «Горячий цех»'s white-hot billet and its cold ring, «Перекур»'s owed stretch on the health bar; no signal
+## colours; sounds from the existing files; materials warmed once by the room's build (engineering §11).
 extends TestCase
 
 const SOURCE := &"test_trophy_look58"
@@ -22,6 +8,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const CHAIN := preload("res://drum/coupling_look.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -33,7 +20,6 @@ var _sounds: Array[StringName] = []
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 	Upgrades.clear()
 	if Events.sfx.is_connected(_on_sfx):
 		Events.sfx.disconnect(_on_sfx)
@@ -53,11 +39,6 @@ func _knob(key: StringName, value: float) -> void:
 ## `ids` in their slots; in a fight.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
-	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
-	_knob(&"psychosis/bonus_max", 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)
@@ -94,8 +75,8 @@ func _dash() -> void:
 	await seconds(0.3)
 
 
-func _chain() -> Node:
-	return _trophies.find_child("ChainLook", false, false)
+func _chain() -> CHAIN:
+	return _trophies.find_child("ChainLook", false, false) as CHAIN
 
 
 func _links() -> Array[Node]:
@@ -103,7 +84,7 @@ func _links() -> Array[Node]:
 
 
 ## No signal colour in `color`: not red (the enemies'), not teal (the hero's), not
-## violet (the glitch's) - grey, white, the dark, or a hue far from them.
+## violet - grey, white, the dark, or a hue far from them.
 func _no_signal(color: Color, what: String) -> void:
 	var grey := color.s < 0.2 or color.v < 0.15
 	var red := color.h < 0.06 or color.h > 0.94
@@ -124,12 +105,12 @@ func test_coupling_one_alone_wears_a_cuff_two_a_link_between_them() -> bool:
 	if chain == null:
 		return true
 	check(_links().is_empty(), "§8яф.14 one alone: no link")
-	var cuff := chain.call(&"cuff_of", first) as MeshInstance3D
+	var cuff := chain.cuff_of(first)
 	check(cuff != null and cuff.is_inside_tree(), "task 58: one alone is seen coupled all the same - a cuff of links round it")
-	check(chain.call(&"cuff_of", far) == null, "the one not coupled: none")
+	check(chain.cuff_of(far) == null, "the one not coupled: none")
 	if cuff != null:
 		await physics_frames(2)
-		check(Enemy.flat_distance(cuff.global_position, first.global_position) < 0.05 and cuff.global_position.y < 0.2, "the cuff on the floor under it: %s" % cuff.global_position)
+		check(Flat.distance(cuff.global_position, first.global_position) < 0.05 and cuff.global_position.y < 0.2, "the cuff on the floor under it: %s" % cuff.global_position)
 		var left := float(cuff.get_instance_shader_parameter(&"left"))
 		check(left > 0.6 and left <= 1.0, "its ring drawn over its time left - most of the 4 s: %.2f" % left)
 		_trophies.advance(2.0)
@@ -145,12 +126,12 @@ func test_coupling_one_alone_wears_a_cuff_two_a_link_between_them() -> bool:
 	await physics_frames(2)
 	var links := _links()
 	check_eq(links.size(), 1, "§8яф.14 a link between the two")
-	check(chain.call(&"cuff_of", second) != null, "a cuff on the second too")
+	check(chain.cuff_of(second) != null, "a cuff on the second too")
 	if links.size() == 1:
 		var link := links[0] as MeshInstance3D
-		var middle := (Enemy.flat(first.global_position) + Enemy.flat(second.global_position)) * 0.5
-		check(Enemy.flat_distance(link.global_position, middle) < 0.05, "the link between them: %s, their middle %s" % [link.global_position, middle])
-		# The author on the sheet: «цепь очень большая - ее уменьшить бы процентов на 25-30» (0.9 m, 0.42 m before).
+		var middle := (Flat.of(first.global_position) + Flat.of(second.global_position)) * 0.5
+		check(Flat.distance(link.global_position, middle) < 0.05, "the link between them: %s, their middle %s" % [link.global_position, middle])
+		# The chain sits low and small: about 0.65 m over the floor.
 		check(link.global_position.y > 0.55 and link.global_position.y < 0.75, "low, about 0.65 m: %.2f m" % link.global_position.y)
 		var wide := float((link.material_override as ShaderMaterial).get_shader_parameter(&"width"))
 		check(wide > 0.26 and wide < 0.34, "about 0.3 m across, a quarter and more under the 0.42 the author found too big: %.2f" % wide)
@@ -158,7 +139,7 @@ func test_coupling_one_alone_wears_a_cuff_two_a_link_between_them() -> bool:
 	# The trophy gone: all gone.
 	Events.door_taken.emit(Door.KIND_NEXT)
 	await physics_frames(2)
-	check(_links().is_empty() and chain.call(&"cuff_of", first) == null and chain.call(&"cuff_of", second) == null, "a door: no link, no cuff")
+	check(_links().is_empty() and chain.cuff_of(first) == null and chain.cuff_of(second) == null, "a door: no link, no cuff")
 	return true
 
 
@@ -174,15 +155,15 @@ func test_coupling_a_share_flares_those_that_took_it_not_the_one_struck() -> boo
 	if chain == null:
 		check(false, "«Сцепка»'s look under the trophies")
 		return true
-	check_near(float(chain.call(&"surge_of", second)), 0.0, "control: no flare before a blow")
+	check_near(chain.surge_of(second), 0.0, "control: no flare before a blow")
 	first.hurtbox.take_hit(PlayerDamage.hit(100.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 0.0, &""))
-	check(float(chain.call(&"surge_of", second)) > 0.9 and float(chain.call(&"surge_of", third)) > 0.9, "§8яф.14 a flare on each a share landed on")
-	check_near(float(chain.call(&"surge_of", first)), 0.0, "not on the one struck: it took the blow itself")
+	check(chain.surge_of(second) > 0.9 and chain.surge_of(third) > 0.9, "§8яф.14 a flare on each a share landed on")
+	check_near(chain.surge_of(first), 0.0, "not on the one struck: it took the blow itself")
 	await physics_frames(2)
-	var cuff := chain.call(&"cuff_of", second) as MeshInstance3D
+	var cuff := chain.cuff_of(second)
 	check(cuff != null and float(cuff.get_instance_shader_parameter(&"surge")) > 0.3, "its cuff flares white")
 	await seconds(0.5)
-	check_near(float(chain.call(&"surge_of", second)), 0.0, "the flare is short", 0.01)
+	check_near(chain.surge_of(second), 0.0, "the flare is short", 0.01)
 	return true
 
 
@@ -220,7 +201,7 @@ func test_hot_shop_the_billet_reads_as_his_white_hot_a_white_ring_sparks_trailin
 	var ring := billet.find_child("Ring", true, false) as Node3D
 	check(ring != null, "task 58: a ring on the floor where it lands")
 	if ring != null:
-		check(Enemy.flat_distance(ring.global_position, target.global_position) < 0.05 and ring.global_position.y < 0.2, "at its spot, on the floor: %s" % ring.global_position)
+		check(Flat.distance(ring.global_position, target.global_position) < 0.05 and ring.global_position.y < 0.2, "at its spot, on the floor: %s" % ring.global_position)
 		for part in ring.get_children():
 			var mesh := part as MeshInstance3D
 			var torus := mesh.mesh as TorusMesh if mesh != null else null
@@ -251,14 +232,15 @@ func test_sounds_of_the_throw_and_the_glitch_from_files_there_are() -> bool:
 		check(there >= 2, "task 58: %s sounds by files there are (%d of %s)" % [id, there, paths])
 		check(SfxPlayer.LEVEL_TABLE.LEVELS.has(id), "%s has its level (tools/audio/levels.py)" % id)
 		check(SfxPlayer.entry(id)[2] == AudioBuses.WORLD, "%s the hero's thing in the world: the world's bus" % id)
-	# The throw sounds as a phantom's billet goes.
+	# The throw sounds as the billet goes.
 	_stage([&"hot_shop"])
-	var phantom := _creep(Vector3(6.0, 0.0, 0.0), 20.0, Phantom.scene(false))
+	_knob(&"trophy/hot_shop/every", 1.0)
+	_controller.set_psychosis_total(30.0)
+	var killed := _creep(Vector3(6.0, 0.0, 0.0), 20.0)
 	_creep(Vector3(6.0, 0.0, -4.0))
 	await physics_frames(3)
-	check(Phantom.is_phantom(phantom), "control: a phantom")
-	phantom.hurtbox.take_hit(PlayerDamage.hit(100000.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 0.0, &""))
-	check(phantom.health.is_dead(), "control: the hero killed it")
+	killed.hurtbox.take_hit(PlayerDamage.hit(100000.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 0.0, &""))
+	check(killed.health.is_dead(), "control: the hero killed it")
 	check_eq(_sounds.count(&"hot_shop_throw"), 1, "§8яф.18 the billet thrown: its sound")
 	return true
 
@@ -306,8 +288,8 @@ func test_warm_draws_the_chain_and_the_billet_once_under_the_floor() -> bool:
 	var holder := Node3D.new()
 	add_node(holder)
 	# The once-a-game flag reset for the test (a run before may have warmed them).
-	(CHAIN as GDScript).set(&"_warmed", false)
-	(load("res://drum/hot_billet.gd") as GDScript).set(&"_warmed", false)
+	CHAIN.reset_warm()
+	HotBillet.reset_warm()
 	CHAIN.warm(holder, Vector3.ZERO)
 	HotBillet.warm(holder, Vector3.ZERO)
 	var chain_warm := holder.find_child("ChainWarmup", false, false) as Node3D
@@ -330,8 +312,7 @@ func test_warm_draws_the_chain_and_the_billet_once_under_the_floor() -> bool:
 
 ## «Таран-привод» (§8яф.13: the sweep's floor wet 5 s): a strong strike as often as it
 ## goes lays its sweeps one over another - the water must not darken to black where
-## they lie over each other (task 58, frames in a window: six at once read as a black
-## fan). A newer one round about the same spot takes over the look; the older still
+## they overlap. A newer one round about the same spot takes over the look; the older still
 ## wets its floor. One elsewhere keeps its own.
 func test_ram_drive_wet_floors_one_over_another_do_not_darken() -> bool:
 	var holder := Node3D.new()
@@ -348,7 +329,7 @@ func test_ram_drive_wet_floors_one_over_another_do_not_darken() -> bool:
 	check(not first.is_look_shown() and first.seen() < 0.01, "the older one under the newer: unseen (%.2f)" % first.seen())
 	check(second.is_look_shown() and second.seen() > 0.99, "the newer one seen whole")
 	check(aside.is_look_shown() and aside.seen() > 0.99, "one elsewhere keeps its own")
-	check(first.covers(Vector3(0.0, 0.0, -2.0)) and WetFloor.friction_scale(tree, Vector3(0.0, 0.0, -2.0)) < 0.99, "§8яф.13 the older still wets its floor")
+	check(first.covers(Vector3(0.0, 0.0, -2.0)) and FloorPatch.friction_at(tree, Vector3(0.0, 0.0, -2.0)) < 0.99, "§8яф.13 the older still wets its floor")
 	var water := first.get_node(^"Water") as MeshInstance3D
 	var water_2 := second.get_node(^"Water") as MeshInstance3D
 	check(water.material_override == water_2.material_override and water.material_override == WetFloor.water_material(), "engineering §7: one water material for all of them")

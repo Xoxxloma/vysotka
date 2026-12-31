@@ -1,34 +1,34 @@
-## Rules §8яс.11-12 (task 44.5, step 2; docs/catalog.md, the lead's answers): the
-## shooter's cards and chambers by their lines - «Накал Корчатова» the modules' blows +15 %,
-## «Дальнобой» their metres +15 %, «Барабанная дробь» −5 % a shot up to 3, reset after
-## 8 s, «Отдача» a push of 8 m/s within 2 m, «Периметр» −40 % while the nearest enemy
-## is past 4 m, «Конденсатор» a second charge filling by its own recharge, «Пулемётная
-## лента» the roulette with no Q, the recharge ×0.8 and a shot's psychosis ×0.4,
-## «Дублёр» every 4th module again at half 0.5 s on, «Рикошет» a module's kill on
-## the nearest within 5 m at half, once; their cards as the catalog at power 1.5 and 1.
+## §8яс.11-12: the shooter's cards by their lines - «Накал Корчатова», «Дальнобой», «Барабанная
+## дробь», «Отдача», «Периметр», «Конденсатор», «Пулемётная лента», «Дублёр», «Рикошет» - and their cards as the
+## catalog at power 1.5 and 1.
 extends TestCase
 
 const SOURCE := &"test_shooter44"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const ROULETTE := preload("res://run/decrees/roulette.gd")
-const SHOOTER_CARDS := preload("res://run/cards/shooter.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+## docs/catalog.md's «Улучшения» and «Ступени стилей».
+const CATALOG := preload("res://tests/qa/catalog_table.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const TOUGH := 1000.0
 const KNOBS: Dictionary[StringName, float] = {
-	&"drum/cooldown": 10.0, &"drum/mode": 0.0, &"drum/peek": 0.0, &"drum/enabled": 1.0,
-	&"drum/start_modules": 3.0, &"drum/misfire_per_strong": 0.0, &"psychosis/start_accumulated": 0.0,
+	&"drum/cooldown": 10.0, &"drum/enabled": 1.0,
+	&"drum/misfire_per_strong": 0.0, &"psychosis/start_accumulated": 0.0,
 }
 
 var _player: Player
 var _controller: DrumController
 var _effects: ModuleEffects
 var _shooter: ShooterEffects
+## The run whose cards the shooter's effects ask about (RunState.has_card).
+var _run := RunState.new()
 var _bases: Dictionary = {}
 
 
 func pinned() -> Dictionary:
-	return OLD_PRESETS.merged(OLD_PSYCHOSIS).merged(OLD_HERO)
+	return OLD_HERO
 
 
 func cleanup() -> void:
@@ -37,7 +37,6 @@ func cleanup() -> void:
 	for key: StringName in _bases:
 		Tuning.set_value(key, float(_bases[key]))
 	_bases.clear()
-	DrumController.numbers_of = -99
 	super()
 
 
@@ -47,14 +46,11 @@ func _set_base(key: StringName, value: float) -> void:
 	Tuning.set_value(key, value)
 
 
-## The old drum (as test_module_effects'): the hero at the origin aiming -Z, the
-## controller started in a fight, its effects, the shooter's; their clocks by hand.
+## The game's drum (the loop's rewards' drum, started as a run's): the hero at the origin
+## aiming -Z, the controller started in a fight, its effects, the shooter's; their clocks by
+## hand; KNOBS over the loop's numbers.
 func _stage() -> void:
-	_set_base(&"drum/preset", -1.0)
-	DrumPresets.apply_numbers(DrumPresets.LEGACY)
-	DrumController.numbers_of = DrumPresets.LEGACY
-	for key: StringName in KNOBS:
-		_set_base(key, KNOBS[key])
+	_run = RunState.new()
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)
@@ -66,27 +62,23 @@ func _stage() -> void:
 	_shooter = ShooterEffects.new()
 	add_node(_shooter)
 	_shooter.set_physics_process(false)
-	_shooter.setup(_controller, _effects, _player)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1
-	_controller.setup(rng)
-	_controller.combat_active = true
+	_shooter.setup(_controller, _effects, _player, func() -> RunState: return _run)
+	LoopDrum.start(_controller, 1)
+	for key: StringName in KNOBS:
+		_set_base(key, KNOBS[key])
 
 
-## The rewards' drum of the loop (Stage.add_drum, as a run's): `chamber` holding `id`.
-func _loop_stage(id: StringName) -> void:
+## The rewards' drum of the loop (Stage.add_drum, as a run's), `ids` in chambers 2, 3 ...
+func _loop_stage(ids: Array[StringName] = []) -> void:
+	_run = RunState.new()
 	_set_base(&"drum/enabled", 1.0)
-	_set_base(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)  # «Дублёр», «Рикошет»: step 2's chambers.
+	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)
 	var holder := Node.new()
 	add_node(holder)
-	var rig := Stage.add_drum(holder, _player)
+	var rig := Stage.add_drum(holder, _player, func() -> RunState: return _run)
 	_controller = rig.drum
 	_effects = rig.effects
 	_shooter = rig.shooter
@@ -95,14 +87,13 @@ func _loop_stage(id: StringName) -> void:
 	rng.seed = 7
 	_controller.setup(rng)
 	_controller.combat_active = true
-	var empty := -1
-	for chamber in _controller.drum.chamber_count():
-		if _controller.can_install(chamber, id):
-			empty = chamber
-			break
-	check(empty >= 0, "control: a chamber for %s" % id)
-	if empty >= 0:
-		_controller.install(empty, id)
+	for index in ids.size():
+		_controller.install(index + 1, ids[index])
+
+
+## The recharge of the drum's own knobs and the cards' (DrumController._tune without the loop's scale), s.
+func _recharge() -> float:
+	return Tuning.f(&"drum/cooldown", 10.0) * Tuning.f(DrumController.CARDS_SHARE, 1.0)
 
 
 func _dummy(at: Vector3, hp: float = TOUGH) -> Dummy:
@@ -126,11 +117,12 @@ func _dead(enemy: Variant) -> bool:
 
 func _cards(taken: Dictionary) -> void:
 	Tuning.add_modifier(SOURCE, &"upgrade/power", Tuning.Op.SET, 1.5)
+	_run.upgrades.assign(taken)
 	Upgrades.apply(taken)
 
 
 func _shot(outcome: StringName = Drum.OUT_MODULE) -> void:
-	Events.drum_fired.emit({"outcome": outcome, "module": &"wave"})
+	Events.drum_fired.emit(Contracts.shot({"outcome": outcome, "module": &"wave"}))
 
 
 func test_the_rig_has_it() -> bool:
@@ -168,42 +160,49 @@ func test_caliber_strengthens_the_modules() -> bool:
 	return true
 
 
-## «Дальнобой»: the modules' metres +15 % - the wave's 4.5 m 5.175 m.
+## «Дальнобой»: the modules' metres +15 % - the game's wave's 5 m (module/wave/radius) 5.75 m.
 func test_long_range_lengthens_the_modules() -> bool:
 	_stage()
-	var past := _dummy(Vector3(0.0, 0.0, -4.9))
-	var further := _dummy(Vector3(5.4, 0.0, 0.0))
+	var past := _dummy(Vector3(0.0, 0.0, -5.4))
+	var further := _dummy(Vector3(6.0, 0.0, 0.0))
 	var near := _dummy(Vector3(0.0, 0.0, 3.0))
 	_effects.cast(&"wave")
-	check_near(_lost(past), 0.0, "control: 4.9 m past the wave's 4.5")
+	check_near(_lost(past), 0.0, "control: 5.4 m past the wave's 5")
 	var wave := _lost(near)
 	_cards({&"long_range": 1})
 	_effects.cast(&"wave")
-	check_near(_lost(past), wave, "§8яс.11 «Дальнобой»: 4.9 m within 4.5 × 1.15, the wave's whole blow")
-	check_near(_lost(further), 0.0, "5.4 m still past 5.175")
-	check_near(ShooterEffects.reach_of(&"mod/chain_jump_range"), 1.15, "the chain's jump too")
-	check_near(ShooterEffects.reach_of(&"mod/cursed_radius"), 1.0, "not the cursed one's")
-	check_near(ShooterEffects.reach_of(&"module/stun/cone_deg"), 1.0, "no angle")
+	check_near(_lost(past), wave, "§8яс.11 «Дальнобой»: 5.4 m within 5 × 1.15, the wave's whole blow")
+	check_near(_lost(further), 0.0, "6 m still past 5.75")
+	check_near(_grown(&"chain", &"module/chain/jump_range"), 1.15, "the chain's jump too")
+	check_near(_grown(&"chain", &"module/chain/limit"), 1.0, "§8яяг.21 not how far from him its current goes")
+	check_near(_grown(&"lunge", &"module/lunge/width"), 1.15, "«Стриж»'s lane as wide")
+	check_near(_grown(&"lunge", &"module/lunge/lane"), 1.15, "§8яяг.21 and his flight as long")
+	check_near(_grown(&"stun", &"module/stun/cone_deg"), 1.0, "no angle")
 	return true
+
+
+## How many times its own the preset knob `key` is for a shot of `id` now.
+func _grown(id: StringName, key: StringName) -> float:
+	var own: float = ModuleDb.PRESET_TUNING[key]
+	return _effects.shot_of(id).tune(key, own) / own
 
 
 ## «Барабанная дробь»: each shot the next recharge ×0.95, up to 3; 8 s with none - as before.
 func test_bolt_speeds_the_recharge() -> bool:
 	_stage()
 	_cards({&"bolt": 1})
-	var base := Tuning.f(&"drum/cooldown", 10.0)
-	_shot(Drum.OUT_STEP)
-	check_near(Tuning.f(&"drum/cooldown", 10.0), base, "a Q's step no shot")
+	var base := _recharge()
 	for shots in [1, 2, 3, 4]:
 		_shot()
-		check_near(Tuning.f(&"drum/cooldown", 10.0), base * pow(0.95, mini(shots, 3)), "§8яс.11 %d shots: ×0.95^%d" % [shots, mini(shots, 3)])
+		check_near(_recharge(), base * pow(0.95, mini(shots, 3)), "§8яс.11 %d shots: ×0.95^%d" % [shots, mini(shots, 3)])
 	_shot(Drum.OUT_GLITCH)
 	check_eq(_shooter.bolt_stacks(), 3, "the cursed one a shot too: held at 3")
 	_shooter.advance(7.9)
 	check_eq(_shooter.bolt_stacks(), 3, "7.9 s with none: held")
 	_shooter.advance(0.2)
 	check_eq(_shooter.bolt_stacks(), 0, "8 s with none: reset")
-	check_near(Tuning.f(&"drum/cooldown", 10.0), base, "the recharge as before")
+	check_near(_recharge(), base, "the recharge as before")
+	_run.upgrades.clear()
 	Upgrades.clear()
 	_shooter.advance(1.0)
 	_shot()
@@ -211,7 +210,7 @@ func test_bolt_speeds_the_recharge() -> bool:
 	return true
 
 
-## «Отдача»: a shot pushes all within 2 m of the hero away at 8 m/s; a misfire none.
+## «Отдача»: a shot pushes all within its radius of the hero away at its speed; a misfire none.
 func test_recoil_pushes_the_near_ones() -> bool:
 	_stage()
 	var near := _dummy(Vector3(0.0, 0.0, -1.5))
@@ -222,7 +221,7 @@ func test_recoil_pushes_the_near_ones() -> bool:
 	_shot(Drum.OUT_MISFIRE)
 	check(near.knockback_velocity().is_zero_approx(), "a misfire pushes none")
 	_shot()
-	check(near.knockback_velocity().is_equal_approx(Vector3(0.0, 0.0, -8.0) * near.call(&"_knockback_scale")), "§8яс.11 1.5 m: pushed away at 8 m/s: %s" % near.knockback_velocity())
+	check(near.knockback_velocity().is_equal_approx(Vector3.FORWARD * ShooterEffects.tuned(&"recoil/speed") * near.push_scale()), "§8яс.11 1.5 m: pushed away: %s" % near.knockback_velocity())
 	check(far.knockback_velocity().is_zero_approx(), "2.5 m: past 2 m, not pushed")
 	check_near(_lost(near), 0.0, "a push, no blow")
 	return true
@@ -241,6 +240,7 @@ func test_cover_while_they_are_far() -> bool:
 	_shooter.advance(0.3)
 	check(not _shooter.is_covered(), "3.5 m: not")
 	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), taken, "incoming as ever")
+	_run.upgrades.clear()
 	Upgrades.clear()
 	enemy.position = Vector3(0.0, 0.0, -6.0)
 	_shooter.advance(0.6)
@@ -248,91 +248,101 @@ func test_cover_while_they_are_far() -> bool:
 	return true
 
 
-## «Конденсатор»: two shots in a row; the spare fills by the shot's recharge while the
-## drum is ready - «больше залп, темп тот же».
+## «Конденсатор»: two shots in a row, `drum/shot_gap` apart (§8в.5); the spare fills by the shot's recharge while the drum is ready -
+## «больше залп, темп тот же»; so from its level 2 (at 1 it fills twice as long - test_card_levels67).
 func test_clip_a_second_charge() -> bool:
 	_stage()
 	_dummy(Vector3(0.0, 0.0, -3.0))
-	_cards({&"clip": 1})
+	_cards({&"clip": 2})
 	_shooter.advance(0.3)
 	check_eq(_shooter.spare(), 1, "§8яс.11 one charge more, full at the start")
 	check(_controller.fire(), "the first shot")
-	check(_controller.is_ready(), "§8яс.11 ready again at once: the spare spent")
+	var gap := Tuning.f(&"drum/shot_gap", 0.0)
+	check_near(_controller.cooldown_left(), gap, "§8яс.11, §8в.5 ready again after the gap between two shots alone: the spare spent")
 	check_eq(_shooter.spare(), 0, "the spare gone")
+	_controller.advance(gap)
 	check(_controller.fire(), "the second in a row")
 	check(not _controller.is_ready(), "then the recharge")
 	_shooter.advance(5.0)
 	check_eq(_shooter.spare(), 0, "the spare stands while the drum recharges")
-	_controller.advance(10.0)
-	check(_controller.is_ready(), "control: the drum ready after its 10 s")
-	_shooter.advance(9.9)
-	check_eq(_shooter.spare(), 0, "the spare after the drum, its own 10 s")
+	# The shot's recharge: the file's 10 s x the loop's `drum/cooldown_scale` (§8ян.7).
+	var shot := 10.0 * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"])
+	_controller.advance(shot)
+	check(_controller.is_ready(), "control: the drum ready after its recharge")
+	_shooter.advance(shot - 0.1)
+	check_eq(_shooter.spare(), 0, "the spare after the drum, its own recharge")
 	_shooter.advance(0.2)
 	check_eq(_shooter.spare(), 1, "full again: the tempo one shot a recharge")
 	return true
 
 
-## «Конденсатор»'s mark (the lead): «×2» in the drum widget's corner while the spare is
-## ready, the widget's words' colour; none once it is spent.
-func test_clip_mark_on_the_widget() -> bool:
+## The stock the screens draw (DrumLive.stock) is the real one: a shot more a spare, each filling in its own time; the
+## fists' cut hurries the drum's own alone.
+func test_the_stock_says_the_real_shots() -> bool:
 	_stage()
 	_dummy(Vector3(0.0, 0.0, -3.0))
-	var widget := DrumWidget.new()
-	add_node(widget)
-	widget.bind(_controller)
-	var mark := widget.find_child("SpareMark", false, false) as Label
-	check(mark != null, "control: the widget's spare mark")
-	if mark == null:
-		return true
-	mark.refresh()
-	check(not mark.visible, "no card: none")
-	_cards({&"clip": 1})
+	var stock := _controller.stock()
+	check_eq([stock.most, stock.ready], [1, 1], "no card: one shot, ready")
+	_cards({&"clip": 3})
 	_shooter.advance(0.3)
-	mark.refresh()
-	check(mark.visible and mark.text == "×2", "§8яс.11 the spare ready: «%s»" % mark.text)
-	check_eq(mark.get_theme_color(&"font_color"), UiStyle.COLOR_TEXT, "a neutral colour, no signal one")
+	stock = _controller.stock()
+	check_eq([stock.most, stock.ready], [3, 3], "§8яс.11 two spare charges: three shots, all ready")
+	var gap := Tuning.f(&"drum/shot_gap", 0.0)
+	for shot in 3:
+		check(_controller.fire(), "control: shot %d" % (shot + 1))
+		if shot < 2:
+			_controller.advance(gap)
+	stock = _controller.stock()
+	check_eq([stock.most, stock.ready], [3, 0], "three shots in a row: none left of three")
+	var whole := _controller.cooldown_total()
+	_controller.advance(whole * 0.25)
+	check_near(_controller.stock().fill, 0.25, "a quarter of the recharge")
+	_controller.cut_cooldown(whole * 0.5)
+	stock = _controller.stock()
+	check_near(stock.fill, 0.75, "the fists' cut fills it further")
+	check_near(stock.held, 0.0, "and none of the spare ones")
+	_controller.advance(whole)
+	check_eq(_controller.stock().ready, 1, "the drum's own ready")
+	var spent := 0.0
+	while _shooter.spare() == 0 and spent < whole * 4.0:
+		_shooter.advance(whole * 0.1)
+		spent += whole * 0.1
+		if _shooter.spare() == 0:
+			check_near(_controller.stock().fill, spent / whole, "the first spare fills in the shot's recharge", 0.001)
+	check_near(spent, whole, "ready as the row said", whole * 0.1 + 0.001)
+	check_eq(_controller.stock().ready, _shooter.spare() + 1, "the ready ones are the drum's own and its spares")
+	_shooter.advance(whole * 0.5)
+	check_near(_controller.stock().fill, 0.5, "the second after the first, half charged", 0.001)
 	_controller.fire()
-	mark.refresh()
-	check(not mark.visible, "spent: none")
+	_controller.advance(gap)
+	_controller.fire()
+	stock = _controller.stock()
+	check_eq(stock.ready, 0, "both fired")
+	check_near(stock.held, 0.5, "the half of the spare one stands while the drum's own recharges", 0.001)
 	return true
 
 
-## «Пулемётная лента» (§8яу.15, task 50): the drum a roulette (its «?») for the
-## strike and Q alike - the firing chambers, the overclocked ones in it, never a
-## passive one; the recharge ×0.9 (with «Рулетка» the two multiply).
-func test_belt_the_roulette() -> bool:
-	_loop_stage(&"kinetic")
-	var cooldown := Tuning.f(&"drum/cooldown", 10.0)
+## «Пулемётная лента» (§8яяг.12): the recharge ×0.8 (with «Рулетка» they multiply); the one chamber that fires is known,
+## no «?» (§8яяг.15) - a second one, and the drum is a roulette.
+func test_belt_the_recharge() -> bool:
+	_loop_stage([&"nozzle"])
+	var cooldown := _recharge()
 	_cards({&"belt": 1})
 	_shooter.advance(0.3)
-	check(_controller.is_drawn(), "§8яу.15 the drum a roulette")
-	check_near(Tuning.f(&"drum/cooldown", 10.0), cooldown * 0.9, "§8яу.15 the recharge ×0.9")
-	check(not Upgrades.TUNING.has(&"belt/psychosis") and not SHOOTER_CARDS.TUNING.has(&"belt/psychosis"), "§8яу.15 its psychosis ×0.4 gone")
-	_controller.install(2, &"chain")
-	var seen := {}
-	for i in 60:
-		_controller.advance(_controller.cooldown_left() + 0.01)
-		var heard: Array[Dictionary] = []
-		var listen := func(result: Dictionary) -> void: heard.append(result)
-		Events.drum_fired.connect(listen)
-		check(_controller.dry_click(), "§8яу.15 Q acts with «Лента»")
-		Events.drum_fired.disconnect(listen)
-		if not heard.is_empty():
-			seen[int(heard[0]["chamber"])] = true
-	check(not seen.keys().any(func(chamber: int) -> bool: return _controller.drum.is_passive_chamber(chamber)), "§8яу.15 Q never draws the passive one: %s" % [seen])
-	check(seen.has(0) and seen.has(2), "§8яу.15 Q draws the firing ones: %s" % [seen])
+	check(not _controller.is_drawn(), "§8яяг.15 one chamber fires: it is known")
+	check_eq(ChamberMark.next_of(_controller).get("module"), _controller.drum.own_chamber(), "§8яяг.15 over him the chamber itself")
+	check_near(_recharge(), cooldown * 0.8, "§8яяг.12 the recharge ×0.8")
+	check(not StyleCards.has_knob(&"belt/psychosis"), "§8яу.15 its psychosis ×0.4 gone")
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.MUL, ROULETTE.own_tuned(&"decree/roulette_reload"))
-	check_near(Tuning.f(&"drum/cooldown", 10.0), cooldown * 0.9 * 0.5, "the lead: with «Рулетка» the recharges multiply")
-	_controller.draw = Callable()
-	_shooter.advance(0.3)
-	check(_controller.is_drawn(), "the decree's end took its draw: the belt's back")
+	check_near(_recharge(), cooldown * 0.8 * 0.5, "the lead: with «Рулетка» the recharges multiply")
 	return true
 
 
-## «Дублёр»: every 4th module fired cast again at half, 0.5 s on; misfires, the
-## cursed one and a trophy not counted (the lead).
+## «Дублёр»: every 4th module fired cast again at half, 0.5 s on; misfires, the cursed one and a trophy
+## not counted.
 func test_doubler_every_fourth() -> bool:
-	_loop_stage(ShooterEffects.DOUBLER)
+	_loop_stage()
+	_cards({ShooterEffects.DOUBLER: 1})
 	_dummy(Vector3(0.0, 0.0, -3.0))
 	for index in 3:
 		_controller.module_cast.emit(&"wave")
@@ -353,18 +363,21 @@ func test_doubler_every_fourth() -> bool:
 	return true
 
 
-## «Рикошет»: a module's kill - the nearest within 5 m struck for half of that blow,
+## «Рикошет»: the chamber's kill - the nearest within 5 m struck for half of the chamber's own blow,
 ## once; its own kill no more; a fist's kill none.
 func test_ricochet_once() -> bool:
-	_loop_stage(ShooterEffects.RICOCHET)
+	_loop_stage()
+	_cards({ShooterEffects.RICOCHET: 1})
 	var first := _dummy(Vector3(0.0, 0.0, -3.0), 50.0)
-	var next := _dummy(Vector3(3.0, 0.0, -3.0), 30.0)
+	var share := _effects.chamber_blow() * 0.5
+	check(share > 0.0, "control: the wave has a blow of its own")
+	var next := _dummy(Vector3(3.0, 0.0, -3.0), share)
 	var third := _dummy(Vector3(6.0, 0.0, -3.0))
 	var beyond := _dummy(Vector3(-6.0, 0.0, -3.0))
 	_effects.strike(first, 60.0, AHEAD, 0.0, &"wave")
 	check(_dead(first), "control: the module's blow killed")
 	await frames(2)
-	check(_dead(next), "§8яс.11 the nearest struck for half of 60: 30, dead")
+	check(_dead(next), "§8яяд.3 the nearest struck for half of the wave's, dead")
 	check_near(_lost(third), 0.0, "its kill no ricochet: the repeat no more")
 	check_near(_lost(beyond), 0.0, "control: past the nearest")
 	var near := _dummy(Vector3(0.0, 0.0, 2.0))
@@ -377,13 +390,13 @@ func test_ricochet_once() -> bool:
 
 ## The cards' lines as docs/catalog.md's, word for word: «в игре» at 1.5, «сила 1» at 1.
 func test_the_cards_as_the_catalog() -> bool:
-	var upgrades := _table("Улучшения")
-	var rungs := _table("Ступени стилей")
+	var upgrades := CATALOG.UPGRADES
+	var rungs := CATALOG.RUNGS
 	for power: float in [1.5, 1.0]:
 		Tuning.add_modifier(SOURCE, &"upgrade/power", Tuning.Op.SET, power)
 		for id: StringName in [&"caliber", &"clip", &"long_range", &"bolt", &"recoil", &"cover"]:
 			var row: Array = upgrades.get(Upgrades.title_of(id), ["?", "0", "?"])
-			check_eq(Upgrades.line(id), row[2] if power > 1.0 else row[0], "«%s» at power %.1f" % [Upgrades.title_of(id), power])
+			check_eq(Upgrades.line(id, 1), row[1] if power > 1.0 else row[0], "«%s» ур. 1 at power %.1f" % [Upgrades.title_of(id), power])
 		check_eq(Upgrades.line(&"belt"), (rungs.get("Пулемётная лента", ["", "?"]) as Array)[1], "the rung at power %.1f (the power never grows it)" % power)
 		Tuning.remove_modifiers(SOURCE)
 	return true
@@ -394,12 +407,12 @@ func test_the_cards_as_the_catalog() -> bool:
 ## no sooner than 0.9 s; his own defence («Периметр», two «Демпфер») no less than −66 %.
 func test_the_most_of_the_style() -> bool:
 	_stage()
-	var base := Tuning.f(&"drum/cooldown", 10.0)
+	var base := _recharge()
 	var plain := Tuning.f(&"player/damage_taken_scale", 1.0)
-	_cards({Upgrades.TSIATIM: 2, &"belt": 1, &"bolt": 1, &"cover": 1, Upgrades.DAMPER: 2})
+	_cards({&"tsiatim": 2, &"belt": 1, &"bolt": 1, &"cover": 1, &"damper": 2})
 	for index in 3:
 		_shot()
-	var loop := 3.6 * Tuning.f(&"drum/cooldown", 10.0) / base
+	var loop := 3.6 * _recharge() / base
 	check(loop >= 0.9, "§8яс.15 the loop's 3.6 s at the most: %.2f s" % loop)
 	_dummy(Vector3(0.0, 0.0, -9.0))
 	_shooter.advance(0.3)
@@ -408,30 +421,14 @@ func test_the_most_of_the_style() -> bool:
 	return true
 
 
-static func _table(section: String) -> Dictionary:
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
-	var out := {}
-	var inside := false
-	for line in text.split("\n"):
-		if line.begins_with("## "):
-			inside = line.strip_edges() == "## " + section
-		elif inside and line.begins_with("| «"):
-			var cells := line.split("|")
-			var rest: Array[String] = []
-			for index in range(2, cells.size() - 1):
-				rest.append(cells[index].strip_edges())
-			out[cells[1].strip_edges().trim_prefix("«").trim_suffix("»")] = rest
-	return out
-
-
-## Engineering §7.3: the new tick's cost - with no card next to nothing, with every
-## card and chamber and twelve enemies well under a frame's share (600 ticks).
+## Engineering §11.4: the new tick's cost - with no card next to nothing, with every card and chamber and
+## twelve enemies well under a frame's share (600 ticks).
 func test_its_tick_is_cheap() -> bool:
-	_loop_stage(ShooterEffects.DOUBLER)
+	_loop_stage()
 	for index in 12:
 		_dummy(Vector3(float(index % 4) * 2.0 - 3.0, 0.0, -3.0 - float(index / 4) * 2.0))
 	var idle_ms := _ticks(600)
-	_cards({&"caliber": 2, &"long_range": 1, &"bolt": 1, &"recoil": 1, &"cover": 1, &"clip": 1, &"belt": 1})
+	_cards({&"caliber": 2, &"long_range": 1, &"bolt": 1, &"recoil": 1, &"cover": 1, &"clip": 1, &"belt": 1, &"doubler": 1, &"ricochet": 1})
 	for index in 3:
 		_shot()
 	var busy_ms := _ticks(600)

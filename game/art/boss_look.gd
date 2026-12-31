@@ -1,14 +1,6 @@
-## The look of the Triple-Faced (rules §7а.6, the model of the author's design,
-## assets/characters/boss_triple, notes.md «Правки по замечаниям автора»): the
-## model on her capsule, its clips (fixed.glb and the libraries of EXTRAS), her
-## head-drum turned about its own axis over the animation (drum_angle), her
-## upper arms spread off her body (arm_spread), the black-and-white static of the glitch (task 57; was violet)
-## over her (glitch_alpha) and her pose stuck in it (stutter(), §8г.17), the
-## places on her body her tools and eyes hang from
-## (attachment()), and where a tool sits in her fist or in its place
-## (tool_transform()), her fingers closed into fists (the rig has finger bones,
-## notes.md «Кулаки и оружие»). The lead's viewer game/art_test/boss_view.gd is
-## the model.
+## The look of the Triple-Faced (rules §7а.6): her model and clips, the head-drum's turn (drum_angle), arms off her
+## body (arm_spread), the glitch's static over her with her pose stuck in it (glitch_alpha, stutter(), §8г.17), the
+## places her tools and eyes hang from (attachment(), tool_transform()) and her fingers closed into fists.
 class_name BossLook
 extends CharacterVisual
 
@@ -34,7 +26,7 @@ const EYES_AT := 0.2
 const EYE_APART := 0.032
 ## The upper arms off the body: the clips are made for a slim body (degrees).
 const ARM_SPREAD_DEG := 16.0
-## The tools (the lead's viewer, notes.md): the models of the props measured
+## The tools: the models of the props measured
 ## on their meshes, in the space of each file - the tip of the handle (the top
 ## of the keys' ring), the middle of the far end, the length along that line;
 ## the length in the world, m; how far the tip sits behind the middle of the fist.
@@ -43,42 +35,26 @@ const HELD: Dictionary[StringName, Dictionary] = {
 	&"keys": {"prop": "boss_keys", "tip": Vector3(0.02, 0.466, -0.1), "far": Vector3(0.005, -0.295, 0.048), "file_length": 0.963, "length": 0.45, "behind": 0.03},
 	&"mop": {"prop": "mop", "tip": Vector3(0.008, 0.474, 0.0), "far": Vector3(0.001, -0.409, 0.002), "file_length": 0.95, "length": 1.6, "behind": 0.12},
 }
-## The author: what is not in her hand lies across her back, side by side and
-## parallel, from the left shoulder down to the right hip (on the belt they
-## floated off her hips). Three places, in the model's own space (the file's
-## units, +Z ahead, her right is -X): the middle of each, side by side across
-## the line, clear of her back (it stands out more at the hip); the line.
-## (The author: a little too far off her back at z -0.33; at -0.29 no tool goes
-## into her body in any of the three places.)
+## What is not in her hand lies across her back, side by side and parallel, from the left shoulder down to the
+## right hip (on the belt they floated off her hips). Three places, in the model's own space (the file's units,
+## +Z ahead, her right is -X): the middle of each, clear of her back (it stands out more at the hip) - no tool
+## goes into her body in any of them; the line.
 const BACK_PLACES: Array[Vector3] = [Vector3(0.072, 1.246, -0.29), Vector3(0.0, 1.3, -0.29), Vector3(-0.072, 1.354, -0.29)]
 const BACK_LINE := Vector3(-0.6, -0.8, -0.105)
 ## From the grip to the far end, m (how low a hanging tool reaches).
 const TOOL_LENGTH: Dictionary[StringName, float] = {&"keys": 0.45, &"ladle": 0.6, &"mop": 1.6}
-## The fists: the turns of the finger bones in this clip at this second (both
-## hands hold the hammer's handle the whole move), set over every clip (a bend
-## of our own broke the fingers, notes.md «Кулаки из хвата анимации»).
+## The fists: the turns of the finger bones in this clip at this second (both hands hold the hammer's handle
+## the whole move), set over every clip (a bend of our own broke the fingers).
 const FIST_FROM := "Heavy_Hammer_Swing"
 const FIST_AT := 0.0
-## Task 57: the glitch's white - her noise black-and-white static (was violet).
+## The glitch's white - her noise black-and-white static.
 const COLOR_GLITCH := Palette.GLITCH
 const COLOR_GLITCH_DARK := Palette.GLITCH_DEEP
-## Rules §8г.22 (task 12, the author: «кухарке / вахтёрше / уборщице под каждый
-## стиль свой»): each persona her own walk - the cook heavy and rough, the
-## cleaner quick short steps, the concierge shuffling (and standing as an old
-## woman) - the author's Mixamo clips (In Place), put on her skeleton by
-## MixamoClip into the library MIXAMO_LIBRARY as "walk_<persona>",
-## "idle_<persona>". The walk changes with the persona (set_persona(): at the
-## reboot of the change). The clip's pace follows her speed: its natural speed
-## is its planted foot's (MixamoClip.planted_pace, §8яд.6's measure).
-##
-## The plan 26 A1 sheet (the author: «наверное клипы бега»): each persona moves
-## at a share of the hero's 7 m/s - the cook 7.0, the cleaner 4.2, the
-## concierge 5.6 - and her walk played x2.5 (its cap) and slid. Each her own
-## run (the lead's pick of nine Mixamo runs by their planted foot on her
-## skeleton): the cook Fast Run 4.87 m/s (x1.44 - 3 % past the window, the lead
-## takes it), the cleaner Slow Run 3.09 (x1.36), the concierge Female Run
-## Forward 4.76 (x1.18). The walk under run_from, the run over it: where the
-## two clips' windows meet (_handover).
+## Rules §8г.22: each persona her own walk and stance - the cook heavy and rough, the cleaner quick short steps,
+## the concierge shuffling - Mixamo clips put on her skeleton by MixamoClip into MIXAMO_LIBRARY as
+## "walk_<persona>", "idle_<persona>" (set_persona(): at the reboot of the change). A clip's natural speed is its
+## planted foot's (MixamoClip.planted_pace, §8яд.6). Each persona also has her own run, since a walk played at
+## its cap slid: the walk under run_from, the run over it, where the two clips' windows meet (_handover).
 const MIXAMO_DIR := "res://art/characters/boss_triple/anims/mixamo"
 const MIXAMO_LIBRARY := &"mixamo"
 const WALK_FILES: Dictionary[StringName, String] = {
@@ -91,18 +67,11 @@ const RUN_FILES: Dictionary[StringName, String] = {
 const PACE_LO := 0.8
 const PACE_HI := 1.4
 const IDLE_FILES: Dictionary[StringName, String] = {&"concierge": "idle_warden.fbx"}
-## Task 54 (the author, 14 Dec: «она просто умирает на месте, добавим ей анимацию
-## смерти»): her death - dying_backwards of Meshy's library (No. 189, bought for
-## the healer, the shooter and the jumper; nothing bought for her), put on her
-## skeleton by MixamoClip with its hips' way (HIPS_ALL) as "mixamo/death". Of the
-## six free clips tried on her figure (.logs/game-developer-3/t54/d54) the one she
-## ends flat on her back in, her three faces up. Measured on her: she stands and
-## sways to DEATH_WINDOW.x; her soles stay where she stood, her hips are down at
-## 1.2 s (1.2 m behind her spot), her head and hands at 1.4, her legs settle
-## till DEATH_WINDOW.y. The file is read anew, past the cache (_death_clip): a
-## healer's look made before her pins the hips of the cached clip over their
-## spot (ArtModel.pin_hips changes the shared Animation) - her soles slid 0.5 m
-## and her lying body was dragged 0.5 m back, in a run but not in her room alone.
+## Her death: Meshy's dying_backwards (bought for the healer) put on her skeleton by MixamoClip with its hips'
+## way (HIPS_ALL) as "mixamo/death" - she ends flat on her back, her three faces up; she sways to DEATH_WINDOW.x,
+## her soles stay, her legs settle till DEATH_WINDOW.y. The file is read anew, past the cache (death_clip):
+## a healer's look pins the hips of the cached clip (ArtModel.pin_hips changes the shared Animation), which
+## slid her soles and dragged her lying body.
 const DEATH_FILE := "res://art/characters/healer/fixed.glb"
 const DEATH_SOURCE := "dying_backwards"
 const DEATH_CLIP := "mixamo/death"
@@ -110,16 +79,11 @@ const DEATH_WINDOW := Vector2(0.3, 1.75)
 ## Her arms' spread off her body goes in this long as she falls: about her own
 ## front it would lift both arms off the floor she lies on.
 const DEATH_ARMS_SEC := 0.4
-## Task 59 (rules §8яц.6, the author: «не хватает … наскока на гг»): the cook's
-## «Выпад» her own clip, no more the cleaner's run - LUNGE_SOURCE of LUNGE_FILE put
-## on her skeleton by MixamoClip (its hips' rise kept, the game carries her), read
-## past the cache as the death's; a blow of the left mirrored onto her right, the
-## ladle's. Its draw (LUNGE_DRAW of the way to its blow: the hand furthest back)
-## over her windup, held; the rest to the blow over her flight; the blow held
-## LUNGE_HOLD into her window. Of five clips tried on her figure in her room
-## (.logs/game-developer-3/t59-polish) the shock worker's long jab: the ladle drawn
-## up by her head, thrust at him as she lands (the others: a thrust low at her
-## feet, a slash that spins her, a blow from above as her other one, an elbow).
+## Rules §8яц.6: the cook's «Выпад», her own clip - LUNGE_SOURCE of LUNGE_FILE (the shock worker's long jab) put on
+## her skeleton by MixamoClip (its hips' rise kept, the game carries her), read past the cache as the death's; a
+## blow of the left mirrored onto her right, the ladle's. Its draw (LUNGE_DRAW of the way to its blow) over her
+## windup, held; the rest to the blow over her flight; the blow held LUNGE_HOLD into her window - the ladle drawn
+## up by her head and thrust at him as she lands.
 const LUNGE_FILE := "res://art/characters/shock/anims/mixamo/lead_jab_long.fbx"
 const LUNGE_SOURCE := ""
 const LUNGE_CLIP := "mixamo/lunge"
@@ -128,20 +92,15 @@ const LUNGE_HOLD := 0.45
 ## The clips put on her skeleton once a process: "walk_<persona>" -> [Animation,
 ## its natural speed in the model's units a second]; "lunge" -> [Animation, its blow].
 static var _clips: Dictionary = {}
-## Rules §8г.17 (task 12): her change of persona is a glitch, no clip of the
-## library - the pose she was caught in sticks and jumps back and forth by
-## chunks of STUTTER_FRAMES_MIN..MAX frames, as a video that hangs (the clip's
-## seconds off where she stuck: STUTTER_STEPS); static on her body alone
-## (NOISE_SHADER over her while glitch_alpha is on: blocks of pixels, scan bands,
-## the bands torn sideways). The lead: it pulses - NOISE_BURST of her body in a
-## burst (the start, each click of the drum, the reboot: noise_burst()),
-## NOISE_CALM between, her shape and colours seen; over the head-drum and its
-## faces half as dense, so its turn and the new face read. A tool going or
-## coming wrapped in it whole for TOOL_NOISE_SEC (noise_tool).
+## Rules §8г.17: her change of persona is a glitch, no clip - the pose she was caught in sticks and jumps back and
+## forth by chunks of STUTTER_FRAMES_MIN..MAX frames, as a hanging video (STUTTER_STEPS off where she stuck);
+## static on her body alone (NOISE_SHADER while glitch_alpha is on). It pulses: NOISE_BURST in a burst (the
+## start, each click of the drum, the reboot: noise_burst()), NOISE_CALM between so her shape and colours read;
+## half as dense over the head-drum so its turn and the new face read. A tool going or coming wrapped in it
+## whole for TOOL_NOISE_SEC (noise_tool).
 const STUTTER_STEPS: Array[float] = [0.0, -0.09, -0.04, -0.13, 0.03, -0.07, -0.02, -0.11]
-## QA Q-27: the second she sticks at keeps this much of her clip behind it and
-## ahead (the steps' furthest back, furthest ahead) - caught at its start, every
-## step back hit second 0 and she stood 18 frames still, no video hanging.
+## The second she sticks at keeps this much of her clip behind it and ahead (the steps' furthest back, furthest
+## ahead): caught at its start, every step back hit second 0 and she stood still, no video hanging.
 const STUTTER_ROOM := Vector2(0.13, 0.03)
 ## Caught standing still: the second of her walk the video hangs round (a share of
 ## its length - a stride, the legs apart).
@@ -297,8 +256,8 @@ func _ready() -> void:
 	_tool_noise.set_shader_parameter(&"strength", 1.0)
 
 
-## The lead (§8г.17): a burst of the noise for `seconds` (the start of the
-## change, a click of the drum, the reboot): NOISE_BURST of her body.
+## §8г.17: a burst of the noise for `seconds` (the start of the change, a click of the drum, the reboot):
+## NOISE_BURST of her body.
 func noise_burst(seconds: float = BURST_SEC) -> void:
 	_burst_left = maxf(_burst_left, seconds)
 	_since_burst = 0.0
@@ -341,7 +300,7 @@ func _load_walks() -> void:
 				_clips[key] = [clip, MixamoClip.planted_pace(clip, skeleton, to_model)]
 			library.add_animation(key, _clips[key][0])
 	if not _clips.has("death"):
-		var death := _death_clip(to_model, to_skeleton)
+		var death := death_clip(to_model, to_skeleton)
 		if death != null:
 			_clips["death"] = [death, 0.0]
 	if _clips.has("death"):
@@ -356,11 +315,10 @@ func _load_walks() -> void:
 		animation_player.add_animation_library(MIXAMO_LIBRARY, library)
 
 
-## Task 54: her death's clip on her skeleton (see DEATH_FILE): the file's own
-## clip, never the cached one a look may have pinned; her hips at DEATH_WINDOW.x
-## over their rest spot (the library's clip stands 0.16 m beside it: a hop
-## sideways as it began). Null without the file.
-func _death_clip(to_model: Transform3D, to_skeleton: NodePath) -> Animation:
+## Her death's clip on her skeleton (see DEATH_FILE): the file's own clip, never the cached one a look may have
+## pinned; her hips at DEATH_WINDOW.x over their rest spot (the library's clip stands beside it: a hop sideways
+## as it began). Null without the file.
+func death_clip(to_model: Transform3D, to_skeleton: NodePath) -> Animation:
 	if not ResourceLoader.exists(DEATH_FILE):
 		return null
 	var scene := ResourceLoader.load(DEATH_FILE, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
@@ -385,7 +343,7 @@ func _death_clip(to_model: Transform3D, to_skeleton: NodePath) -> Animation:
 	return clip
 
 
-## Task 59: «Выпад»'s clip on her skeleton and its blow (the second her right hand
+## «Выпад»'s clip on her skeleton and its blow (the second her right hand
 ## is furthest out before her); empty without the file.
 func _lunge_clip(to_model: Transform3D, to_skeleton: NodePath) -> Array:
 	if not ResourceLoader.exists(LUNGE_FILE):
@@ -414,7 +372,7 @@ func _reach_at(clip: Animation, second: float, hand: String) -> float:
 	return ((pose[bone] as Transform3D).origin - (pose[chest] as Transform3D).origin).dot(front)
 
 
-## Task 59: «Выпад»'s blow (seconds of its clip; 0 without it).
+## «Выпад»'s blow (seconds of its clip; 0 without it).
 func lunge_blow() -> float:
 	return float(_clips["lunge"][1]) if _clips.has("lunge") else 0.0
 
@@ -434,7 +392,7 @@ func play_lunge(seconds: float) -> bool:
 	return play_action(LUNGE_CLIP, seconds, lunge_blow() * LUNGE_DRAW, lunge_blow(), LUNGE_HOLD)
 
 
-## Task 54: her death - DEATH_WINDOW of its clip in `seconds`, its last pose
+## Her death - DEATH_WINDOW of its clip in `seconds`, its last pose
 ## held from then on; no glitch on her. False without the clip.
 func play_death(seconds: float) -> bool:
 	if not has_model() or not animation_player.has_animation(DEATH_CLIP):
@@ -446,7 +404,7 @@ func play_death(seconds: float) -> bool:
 	return play_action(DEATH_CLIP, seconds, DEATH_WINDOW.x, DEATH_WINDOW.y, INF)
 
 
-## Task 54: the model lies as her body from now on - her death's last pose kept;
+## The model lies as her body from now on - her death's last pose kept;
 ## no overlay, no enemy's red line nor red silhouette behind a column (§8як.11,
 ## §8як.13: the dead are no danger), no spot; nothing driven: its host goes.
 func lie_still() -> void:
@@ -518,8 +476,8 @@ func stutter(on: bool) -> void:
 		_stuck_clip = walk_animation
 	_stuck_at = animation_player.current_animation_position if animation_player.assigned_animation == StringName(_stuck_clip) else 0.0
 	if not idle_animation.is_empty() and _stuck_clip == idle_animation and animation_player.has_animation(walk_animation):
-		# §8г.17 (4557348): caught standing still, the hanging video takes her
-		# persona's walk - in her stance nothing moved in a jump of the steps.
+		# §8г.17: caught standing still, the hanging video takes her persona's walk - in her stance nothing
+		# moved in a jump of the steps.
 		_stuck_clip = walk_animation
 		_stuck_at = animation_player.get_animation(walk_animation).length * STUTTER_WALK_AT
 	var length := animation_player.get_animation(_stuck_clip).length
@@ -654,19 +612,17 @@ func tool_transform(tool: StringName, place: StringName, scale: float = 1.0) -> 
 	return Transform3D(basis.scaled(Vector3.ONE * unscale), at)
 
 
-## Task 33.10b (the lead): her blow from above - her clip from the ladle past her
-## shoulder to its touch of the floor (SLAM_CLIP, s) in her windup, held there
-## through the stuck window: the hit lands with the ladle (0.36 s before it,
-## before). The clip brings the ladle down at her right (105 degrees off her
-## aim): her model turns SLAM_TURN_DEG in SLAM_TURN_SEC as the windup begins and
-## back as the window ends, so it lands before her in the blow's circle; her
-## aim, the circle and §7а as they were. Any other action of hers turns it back.
+## Her blow from above: her clip from the ladle past her shoulder to its touch of the floor (SLAM_CLIP, s) in
+## her windup, held through the stuck window, so the hit lands with the ladle. The clip brings the ladle down
+## at her right: her model turns SLAM_TURN_DEG in SLAM_TURN_SEC as the windup begins and back as the window
+## ends, so it lands before her in the blow's circle; her aim and the circle (§7а) unchanged. Any other action
+## of hers turns it back.
 const SLAM_CLIP := Vector2(0.95, 1.75)
 const SLAM_TURN_DEG := 105.0
 const SLAM_TURN_SEC := 0.1
 var _slam_hold: float = 0.0
 var _slam_turn: float = 0.0
-## Task 54: her death's clip plays or has played (play_death).
+## Her death's clip plays or has played (play_death).
 var _dying: bool = false
 
 
@@ -708,7 +664,7 @@ static func held_model(tool: StringName, size: float = 1.0) -> Node3D:
 	if not HELD.has(tool):
 		return null
 	var held: Dictionary = HELD[tool]
-	var scene := ObstacleLook.scene_of(String(held["prop"]))
+	var scene := PropModels.scene_of(String(held["prop"]))
 	if scene == null:
 		return null
 	var model_node := scene.instantiate() as Node3D
@@ -787,9 +743,8 @@ func _build_fists() -> void:
 	skeleton.add_child(fists)
 
 
-## The lead (task 12's eye pass): under a series of blows the white flash over
-## her whole body washed her persona's colours and tool out most of the fight;
-## her hit flashes as a white rim round her outline (RIM_SHADER), her colours on.
+## Under a series of blows a white flash over her whole body washed her persona's colours and tool out: her hit
+## flashes as a white rim round her outline (RIM_SHADER), her colours on.
 func flash() -> void:
 	if not has_model():
 		return
@@ -827,9 +782,8 @@ func _add_extra_clips() -> void:
 			continue
 		var player := ArtModel.animation_player_of(extra)
 		if player != null and animation_player != null:
-			# A file whose armature stands otherwise than the model's (fixed_extra3:
-			# no turn, the model's -90 degrees about X): its root bone's keys are in
-			# another space - she lay down and ran off in the charge (the author).
+			# A file whose armature stands otherwise than the model's (no turn, the model's -90 degrees about X):
+			# its root bone's keys are in another space - she lay down and ran off in the charge.
 			var extra_skeleton := ArtModel.skeleton_of(extra)
 			var to_model := Transform3D.IDENTITY
 			if extra_skeleton != null:

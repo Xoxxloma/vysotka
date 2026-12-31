@@ -1,89 +1,92 @@
-## Rules §8яс.11 (task 44.5, step 2; matrix v3 docs/tasks/44_matrix.html, the
-## author's answers 8842f021; docs/catalog.md): the crossings' cards - dev2 (game-developer2)'s.
-## The contract: StyleCards. A row's text the catalog's line in the game, word for
-## word, till line() builds it from the knobs.
-## A crossing comes into a choice of upgrades when the hero holds two cards of
-## each of its pair (Styles.open_crossings), once on a place of its own; it counts
-## to no style; the power never grows it (the catalog).
-extends RefCounted
+## The crossings' cards (rules §8яс.11, docs/catalog.md); a CardTable.
+## A crossing comes into a choice of upgrades when the hero holds two cards of each of its pair
+## (Styles.open_crossings), once, on a place of its own; it counts to no style, the power never grows it.
+extends CardTable
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"dash_ram", "title": "Наскок", "style": &"", "times": 1, "pair": [&"heavy", &"agile"],
-		"text": "удар из рывка отбрасывает, как сильный удар: 16 м/с, во врагов и в опасности"},
-	{"id": &"armored", "title": "Вездеход", "style": &"", "times": 1, "pair": [&"heavy", &"agile"],
-		"text": "+1 заряд рывка и +25 к максимуму здоровья"},
-	{"id": &"spark", "title": "Искра", "style": &"", "times": 1, "pair": [&"agile", &"shooter"],
-		"text": "крит снимает 0,4 с перезарядки барабана"},
-	{"id": &"execute", "title": "Добивание", "style": &"", "times": 1, "pair": [&"agile", &"shooter"],
-		"text": "удар по оглушённому — всегда крит"},
-	{"id": &"buckshot", "title": "Картечь", "style": &"", "times": 1, "pair": [&"heavy", &"shooter"],
-		"text": "выстрел в упор, до 2 м, ещё и бьёт по кругу 3 м вокруг героя: урон и отброс заряженного сильного удара"},
-	{"id": &"breach", "title": "Пробой", "style": &"", "times": 1, "pair": [&"heavy", &"shooter"],
-		"text": "2 с после выстрела удар кулаком бьёт броню и щит, как выстрел"},
-	# Rules §8яу.20 (task 50): the fourth style's six (the author's names; PsychEffects acts).
-	{"id": &"berserk", "title": "Инерция", "style": &"", "times": 1, "pair": [&"heavy", &"psych"],
-		"text": "на психозе 60 и выше удар по герою не срывает замах сильного удара"},
-	{"id": &"straitjacket", "title": "Центрифуга", "style": &"", "times": 1, "pair": [&"heavy", &"psych"],
-		"text": "срыв отбрасывает всех в 5 м на 16 м/с — во врагов и в опасности"},
-	{"id": &"tremor", "title": "Тремор", "style": &"", "times": 1, "pair": [&"agile", &"psych"],
-		"text": "шанс крита кулаком +1% за каждые 4 единицы психоза выше кобальта"},
-	{"id": &"mania", "title": "Вечный двигатель", "style": &"", "times": 1, "pair": [&"agile", &"psych"],
-		"text": "на психозе 60 и выше рывок ранит всех на пути на 15 и перезаряжается вдвое быстрее"},
-	{"id": &"overheat", "title": "Шунт", "style": &"", "times": 1, "pair": [&"shooter", &"psych"],
-		"text": "в срыве барабан стреляет, но заряжается вдвое медленнее"},
-	{"id": &"double_count", "title": "Больше хрома", "style": &"", "times": 1, "pair": [&"shooter", &"psych"],
-		"text": "на «Пулемётной ленте» перепрошитые каморы выпадают вдвое чаще"},
+	{"id": &"dash_ram", "gives": [BuildWords.WALL], "takes": [BuildWords.DASH], "style": &"", "pair": [&"heavy", &"agile"]},
+	{"id": &"armored", "says": [&"max_hp", &"dash_charges"], "gives": [BuildWords.DASH], "style": &"", "pair": [&"heavy", &"agile"], "cap": &"dash"},
+	{"id": &"spark", "takes": [BuildWords.CRIT], "style": &"", "pair": [&"agile", &"shooter"]},
+	{"id": &"execute", "says": [&"crit_weakened"], "gives": [BuildWords.CRIT], "takes": [BuildWords.WEAK], "style": &"", "pair": [&"agile", &"shooter"]},
+	{"id": &"buckshot", "gives": [BuildWords.WALL], "style": &"", "pair": [&"heavy", &"shooter"]},
+	{"id": &"breach", "style": &"", "pair": [&"heavy", &"shooter"], "shelved": true},
+	# Rules §8яу.20: the fourth style's six (PsychEffects acts).
+	{"id": &"berserk", "style": &"", "pair": [&"heavy", &"psych"], "shelved": true},
+	{"id": &"straitjacket", "gives": [BuildWords.WALL], "style": &"", "pair": [&"heavy", &"psych"]},
+	{"id": &"tremor", "says": [&"psychosis_crit"], "gives": [BuildWords.CRIT], "style": &"", "pair": [&"agile", &"psych"]},
+	{"id": &"mania", "gives": [BuildWords.DASH], "takes": [BuildWords.DASH], "style": &"", "pair": [&"agile", &"psych"]},
+	{"id": &"overheat", "style": &"", "pair": [&"shooter", &"psych"]},
+	# Rules §8яяг: the wheel stands on the one chamber that fires anyway.
+	{"id": &"double_count", "style": &"", "pair": [&"shooter", &"psych"], "shelved": true},
 ]
-## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
-## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).
+## Its knobs (the power never grows a crossing's: no KNOB_TRAITS).
 ## «Вездеход»: its dash charge and health; «Искра»: the drum's seconds a crit cuts.
 const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/armored_dash": 1.0,
 	&"upgrade/armored_hp": 25.0,
 	&"upgrade/spark": 0.4,
+	## «Добивание»: the crit chance more on a weakened one (+30 %).
+	&"upgrade/execute": 0.3,
 	## «Тремор» (§8яу.20): the crit chance a unit over the floor (+1 % for 4).
 	&"upgrade/tremor": 0.0025,
-	## «Больше хрома» (task 53: «Эксцентрик» renamed, the author's word): the
-	## overclocked chambers' weight in the belt's draw × this.
+	## «Больше хрома»: the overclocked chambers' weight in the belt's draw × this.
 	&"upgrade/double_count": 2.0,
 }
-const POWERED: Dictionary[StringName, int] = {}
+const STYLE_EFFECTS := preload("res://run/style_effects.gd")
 
 
-## The card's line by its knobs ("": the row's text - StyleCards.line).
-static func line(_id: StringName) -> String:
-	return ""
+func _init() -> void:
+	super(ROWS, TUNING)
+
+
+## The numbers in the card's line (UPGRADE_<ID>_LINE), by its knobs; a crossing has no levels.
+func _numbers(id: StringName, _at: Dictionary) -> Dictionary:
+	match id:
+		&"dash_ram":
+			# The strong strike's push as it is (Strike.push).
+			return {"push": roundi(Strike.push())}
+		&"spark":
+			return {"sec": snappedf(Upgrades.tuned(&"upgrade/spark"), 0.01)}
+		&"execute":
+			return {"more": Strings.percent(Upgrades.tuned(&"upgrade/execute"))}
+		&"double_count":
+			# Its deed is the wheel's: an overclocked chamber stands longer.
+			return {"times": snappedf(Upgrades.tuned(&"upgrade/double_count"), 0.1)}
+		&"buckshot":
+			# The strong strike's blow as it is (the loop's solo one, the fists' scale in it).
+			return {"radius": STYLE_EFFECTS.tuned(&"style/buckshot_radius"), "damage": roundi(STYLE_EFFECTS.buckshot_damage()),
+				"push": roundi(Strike.push()), "near": STYLE_EFFECTS.tuned(&"style/buckshot_near")}
+	return {}
 
 
 ## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value): the
 ## switches of StyleEffects («Наскок», «Искра», «Картечь», «Пробой») and the
 ## crit's («Добивание»); «Вездеход»'s charge and health.
-static func apply(taken: Dictionary, add: Callable) -> void:
-	var has := func(id: StringName) -> bool: return int(taken.get(id, 0)) > 0
-	if has.call(&"dash_ram"):
+func apply(taken: Dictionary, add: Callable) -> void:
+	if holds(taken, &"dash_ram"):
 		add.call(&"style/dash_ram", Tuning.Op.SET, 1.0)
-	if has.call(&"armored"):
+	if holds(taken, &"armored"):
 		add.call(&"player/dash_charges", Tuning.Op.ADD, Upgrades.tuned(&"upgrade/armored_dash"))
 		add.call(&"player/max_hp", Tuning.Op.ADD, Upgrades.tuned(&"upgrade/armored_hp"))
-	if has.call(&"spark"):
+	if holds(taken, &"spark"):
 		add.call(&"style/spark", Tuning.Op.SET, Upgrades.tuned(&"upgrade/spark"))
-	if has.call(&"execute"):
+	if holds(taken, &"execute"):
 		add.call(&"crit/stunned", Tuning.Op.SET, 1.0)
-	if has.call(&"buckshot"):
+		add.call(&"crit/weakened", Tuning.Op.SET, Upgrades.tuned(&"upgrade/execute"))
+	if holds(taken, &"buckshot"):
 		add.call(&"style/buckshot", Tuning.Op.SET, 1.0)
-	if has.call(&"breach"):
+	if holds(taken, &"breach"):
 		add.call(&"style/breach", Tuning.Op.SET, 1.0)
 	# §8яу.20: the fourth style's - switches (PsychEffects', Strike's, the drum's); «Больше хрома» the draw's weight.
 	var switches := {&"berserk": &"strike/berserk", &"straitjacket": &"psy/straitjacket", &"mania": &"psy/mania", &"overheat": &"drum/overheat"}
 	for id: StringName in switches:
-		if has.call(id):
+		if holds(taken, id):
 			add.call(switches[id], Tuning.Op.SET, 1.0)
-	if has.call(&"tremor"):
+	if holds(taken, &"tremor"):
 		add.call(&"psy/crit_per", Tuning.Op.ADD, Upgrades.tuned(&"upgrade/tremor"))
-	if has.call(&"double_count"):
+	if holds(taken, &"double_count"):
 		add.call(&"decree/roulette_overclock_weight", Tuning.Op.MUL, Upgrades.tuned(&"upgrade/double_count"))
-
-
-## What a card does to the run as it is taken (Styles.take, step 2).
-static func on_take(_run: RunState, _id: StringName) -> void:
-	pass
+		# The wheel (no roulette on F) stands on an overclocked chamber this many times as long
+		# with the belt.
+		if holds(taken, &"belt"):
+			add.call(&"drum/wheel_overclock_hold", Tuning.Op.MUL, Upgrades.tuned(&"upgrade/double_count"))

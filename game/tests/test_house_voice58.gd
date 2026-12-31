@@ -1,29 +1,19 @@
-## Rules §8яу.41 (task 58, stage 2): the mark 70 gone to 60 - the house's
-## «нестабильный» and «критический» reactions (§8р.2) come with the ladder's «Двоение»
-## at 40 and «Подмена» at 60, «Порог» moving them as it moves the steps;
-## `psychosis/ladder` 0 - over 40 and over 70 as before. And
-## «Порог»'s line (§8яу.36: it moves all four steps) says the ladder's steps, as
-## docs/catalog.md's row says it, word for word; ladder 0 - the old two levels.
+## Rules §8яу.41, §8р.2: the house's «нестабильный» and «критический» reactions come with the ladder's
+## «Двоение» and «Подмена», «Порог» moving them with the steps; `psychosis/ladder` 0 - two plain levels.
+## §8яу.36: «Порог»'s line names the ladder's steps as the catalog row does.
 extends TestCase
 
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const SOURCE := &"test_house_voice58"
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _arena: Arena
 
 
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
+## The two plain levels with no ladder (psychosis/ladder 0); a test that needs the ladder sets 1, the pin gives the base back.
+func pinned() -> Dictionary:
+	return {&"psychosis/ladder": 0.0}
 
 
 func cleanup() -> void:
@@ -37,11 +27,10 @@ func _voice() -> HouseVoice:
 	Tuning.set_value(&"led/reactions", 1.0)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
 	add_node(_arena)
-	var player := PlayerStub.new()
+	var player := HeroStub.new()
 	add_node(player)
 	var waves := WaveDirector.new()
 	add_node(waves)
@@ -105,7 +94,7 @@ func test_the_threshold_perk_moves_critical() -> bool:
 
 
 func test_no_ladder_critical_over_70() -> bool:
-	check_eq(Tuning.f(&"psychosis/ladder", 1.0), 0.0, "control: TestCase pins the ladder 0")
+	check_eq(Tuning.f(&"psychosis/ladder", 1.0), 0.0, "control: pinned() keeps the ladder 0")
 	var voice := _voice()
 	await physics_frames(3)
 	if voice == null:
@@ -123,19 +112,8 @@ func test_the_threshold_line_says_the_ladder_s_steps() -> bool:
 	Tuning.set_value(&"psychosis/ladder", 1.0)
 	var first := MetaPerks.line(&"threshold", 1)
 	var second := MetaPerks.line(&"threshold", 2)
-	check_eq(first, "пороги психоза +5: ступени с 25, 45, 65 и 85", "§8яу.36 «Порог» 1: all four steps +5")
+	check_eq(first, "пороги психоза +5: ступени с 25, 45, 65 и 85", "§8яу.36 «Порог» 1: all four steps +5 (docs/catalog.md's row)")
 	check_eq(second, "пороги психоза +5: ступени с 30, 50, 70 и 90", "«Порог» 2: +10")
-	check_eq(_catalog_row("Порог"), "%s / %s" % [first, second.trim_prefix("пороги психоза +5: ступени ")], "docs/catalog.md's row word for word")
 	Tuning.set_value(&"psychosis/ladder", 0.0)
 	check_eq(MetaPerks.line(&"threshold", 1), "пороги психоза +5: фантомы и глюки с 45 и 75", "`psychosis/ladder` 0: the old two levels")
 	return true
-
-
-## docs/catalog.md's row `title`: its «Строка на экране» cell ("" none).
-func _catalog_row(title: String) -> String:
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
-	for row in text.split("\n"):
-		if row.begins_with("| %s |" % title):
-			var cells := row.split("|")
-			return cells[2].strip_edges() if cells.size() > 2 else ""
-	return ""

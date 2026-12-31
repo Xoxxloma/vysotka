@@ -1,15 +1,6 @@
-## Rules §8яс.11 (task 44.5, step 2; matrix v3, the lead's answers): the agile's
-## cards, the crit and the crossings of game-developer2 - by their lines. The crit:
-## on each hit of the fists, the strike out of a dash or the strong strike on each
-## target, × crit/mult, its white number «×2»/«×3» over it, Events.player_crit; by
-## chance («Глазомер» ×2: 45 %) or for sure («Выпад»: the first blow after a dash, once
-## in 2 s; «Добивание»: the target stunned); «Болевая точка» ×3; no crit on an added
-## blow («Туполин» strikes those on its dash's way with 60 % of a fist - both steps).
-## «Уклон» (`dodge`, «Увёртка» till task 53) 1 s after a dash ×0.4 incoming (the lead: was 0.8); «Наскок» the strike out of a dash
-## pushes as the strong strike; «Вездеход» +1 dash charge, +25 health; «Искра» a crit
-## cuts the drum 0.4 s; «Картечь» a shot with an enemy within 2 m - the charged strong
-## strike's blow round the hero 3 m; «Пробой» 2 s after a shot the fist breaks
-## armour and a shield as a shot. Lines at power 1.5 and 1 (the catalog's two columns).
+## Rules §8яс.11: the agile's cards at power 1.5 and 1 - the crit (by chance, «Выпад», «Добивание»,
+## «Болевая точка»), no crit on an added blow («Туполин»), «Наскок», «Вездеход», «Искра», «Картечь»
+## and «Пробой».
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -18,6 +9,9 @@ const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const SOURCE := &"test_agile_crits44"
 const HP := 1000.0
 const PUNCH_FRAMES := 8
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
+const SAID := preload("res://tests/stubs/said.gd")
 
 var _player: Player
 var _rig: Stage.DrumRig
@@ -30,16 +24,17 @@ func cleanup() -> void:
 	super.cleanup()
 	Upgrades.clear()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 	_crits.clear()
 
 
 ## Step 2 at power 1.5, a floor, the hero at the origin aiming -Z, the drum's rig
 ## (Stage.add_drum: its StyleEffects too), the crit's draw pinned to `chance`.
 func _stage(chance: float = 0.0) -> void:
-	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
-	Tuning.set_value(Upgrades.POWER, 1.5)
+	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
+	Tuning.set_value(CardMarks.POWER, 1.5)
 	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, chance)
+	# A sure crit past the cap of all sources (crit/chance_max).
+	Tuning.add_modifier(SOURCE, &"crit/chance_max", Tuning.Op.SET, maxf(chance, Crit.TUNING[&"crit/chance_max"]))
 	var body := StaticBody3D.new()
 	body.collision_layer = Layers.WORLD
 	var shape := CollisionShape3D.new()
@@ -50,8 +45,6 @@ func _stage(chance: float = 0.0) -> void:
 	add_node(body)
 	body.global_position = Vector3(0.0, -0.5, 0.0)
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 3.0)
-	DrumController.numbers_of = -99
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.global_position = Vector3.ZERO
@@ -59,10 +52,7 @@ func _stage(chance: float = 0.0) -> void:
 	var holder := Node.new()
 	add_node(holder)
 	_rig = Stage.add_drum(holder, _player)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 44
-	_rig.drum.setup(rng)
-	_rig.drum.combat_active = true
+	LoopDrum.start(_rig.drum, 44)
 	Events.player_crit.connect(_on_crit)
 
 
@@ -125,14 +115,14 @@ func test_keen_eye_twice_45_percent_its_lines() -> bool:
 	_stage()
 	Upgrades.apply({&"keen_eye": 2})
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
-	check_near(Crit.tuned(&"crit/chance"), 0.45, "§8яс.11 «Глазомер» twice: 22.5 % each, they add", 0.0001)
-	check_eq(StyleCards.line(&"keen_eye"), "шанс крита кулаком 23%, крит — двойной урон", "the catalog's line at power 1.5")
-	check_eq(StyleCards.line(&"opening"), "первый удар после рывка — крит, не чаще раза в 2 с", "«Выпад»'s line")
-	check_eq(StyleCards.line(&"dodge"), "1 с после рывка входящий урон −60%", "«Уклон»'s line at 1.5")
-	Tuning.set_value(Upgrades.POWER, 1.0)
-	check_eq(StyleCards.line(&"keen_eye"), "шанс крита кулаком 15%, крит — двойной урон", "the catalog's line at power 1")
-	check_eq(StyleCards.line(&"dodge"), "1 с после рывка входящий урон −40%", "«Уклон»'s line at 1")
+	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
+	check_near(Crit.tuned(&"crit/chance"), 0.3, "task 67 «Глазомер» ур. 2: 30 % (its two copies gone)", 0.0001)
+	check_eq(SAID.numbers(Upgrades.line(&"keen_eye", 2)), ["30"], "its line at power 1.5, ур. 2")
+	check_eq(SAID.numbers(Upgrades.line(&"opening")), ["2"], "«Выпад»'s: once in 2 s")
+	var dodge := Upgrades.line(&"dodge", 2)
+	Tuning.set_value(CardMarks.POWER, 1.0)
+	check_eq(SAID.numbers(Upgrades.line(&"keen_eye", 2)), ["20"], "its line at power 1, ур. 2")
+	check_eq(Upgrades.line(&"dodge", 2), dodge, "81.3 «Уклон»'s: blows, no power")
 	return true
 
 
@@ -165,47 +155,43 @@ func _dash_back(creep: Enemy) -> void:
 	await physics_frames(2)
 
 
+## «Уклон» cuts no damage taken after a dash (its dodge is in test_shared_mechanics81).
 func test_dodge_after_a_dash_and_the_second_wind() -> bool:
 	_stage(1.0)
 	Upgrades.apply({&"dodge": 1, &"second_wind": 1})
 	await physics_frames(2)
 	await _dash()
 	await physics_frames(2)
-	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 0.4, "§8яс.11 «Уклон»: after the dash ×0.4 (−60 %)", 0.001)
-	await seconds(0.9)
-	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 0.4, "§8яс.11 0.9 s on: still (1 s, the lead)", 0.001)
-	await seconds(0.2)
-	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 1.0, "§8яс.11 1 s on: as before", 0.001)
+	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 1.0, "67.2 «Уклон»: no cut of the damage taken after a dash", 0.001)
+	await seconds(1.1)
 	var creep := _creep(_player.global_position + Vector3(0.0, 0.0, -1.5))
 	await physics_frames(3)
-	check_near(await _punch(creep), 30.0, "§8яс.11 «Болевая точка»: a crit ×3", 0.01)
+	check_near(await _punch(creep), 25.0, "§8яс.16 «Болевая точка»: a crit ×2.5", 0.01)
 	var numbers := _player.get_tree().get_nodes_in_group(Crit.NUMBER_GROUP)
-	check(not numbers.is_empty() and (numbers[0] as Label3D).text == "×3", "§8яс.11 its number «×3»")
+	check(not numbers.is_empty() and (numbers[0] as Label3D).text == "×2,5", "§8яс.16 its number is the blow's: «×2,5»")
 	return true
 
 
-func test_tupolin_strikes_those_on_its_way_60_percent_no_crit() -> bool:
+func test_tupolin_strikes_those_on_its_way_35_percent_no_crit() -> bool:
 	_stage(1.0)
-	Upgrades.apply({Upgrades.TUPOLIN: 1})
+	Upgrades.apply({&"tupolin": 3})  # level 3: 35 %, the dash +75 %.
 	var on_way := _creep(Vector3(1.6, 0.0, 0.3))
 	var beside := _creep(Vector3(1.6, 0.0, 3.5))
 	await physics_frames(3)
 	await _dash()
 	await physics_frames(3)
-	check_near(HP - on_way.health.hp, 6.0, "§8яс.11 «Туполин»: one on its way takes 60 % of a fist's 10, once, no crit", 0.01)
+	check_near(HP - on_way.health.hp, 3.5, "65.10 «Туполин»: one on its way takes 35 % of a fist's 10, once, no crit", 0.01)
 	check_near(beside.health.hp, HP, "§8яс.11 one beside it nothing")
 	check(_crits.is_empty(), "§8яс.11 an added blow: no crit")
-	check_eq(Upgrades.line(Upgrades.TUPOLIN), "рывок на 75% длиннее и бьёт всех на пути: 60% удара кулаком", "its line at 1.5")
+	check_eq(SAID.numbers(Upgrades.line(&"tupolin", 3)), ["75", "35"], "65.10 its line at 1.5")
 	return true
 
 
-## The lead after e3752f4a: «Туполин»'s blow a fist's - a brute's armour takes it as a
-## punch (×0.25, counted), no breach as a shot's.
+## «Туполин»'s blow is a fist's: a brute's armour takes it as a punch (×0.25, counted), no
+## breach as a shot's.
 func test_tupolin_is_a_fist_s_blow_to_armour() -> bool:
-	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET))
-	Guards.new_run()
 	_stage()
-	Upgrades.apply({Upgrades.TUPOLIN: 1})
+	Upgrades.apply({&"tupolin": 3})  # level 3: 35 %, the dash +75 %.
 	var brute := BRUTE_SCENE.instantiate() as Enemy
 	brute.setup(null, null)
 	brute.position = Vector3(2.0, 0.0, 1.3)
@@ -217,17 +203,17 @@ func test_tupolin_is_a_fist_s_blow_to_armour() -> bool:
 	await _dash()
 	await physics_frames(3)
 	check(armor != null and armor.is_intact() and armor.hits() == 1, "§8яс.11 «Туполин» to armour: a punch counted, not broken as by a shot")
-	check_near(hp - brute.health.hp, 6.0 * Guards.tuned(&"brute/armor_fist_scale"), "§8яс.11 and taken as a punch: 6 × 0.25", 0.01)
+	check_near(hp - brute.health.hp, 3.5 * Guards.tuned(&"brute/armor_fist_scale"), "§8яс.11 and taken as a punch: 3.5 × 0.25", 0.01)
 	return true
 
 
 func test_dash_ram_and_armored() -> bool:
 	_stage()
 	var charges := Tuning.f(&"player/dash_charges", 1.0)
-	var most := Tuning.f(&"player/max_hp", 100.0)
+	var most := Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"])
 	Upgrades.apply({&"dash_ram": 1, &"armored": 1})
 	check_near(Tuning.f(&"player/dash_charges", 1.0), charges + 1.0, "§8яс.11 «Вездеход»: +1 dash charge")
-	check_near(Tuning.f(&"player/max_hp", 100.0), most + 25.0, "§8яс.11 «Вездеход»: +25 health")
+	check_near(Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"]), most + 25.0, "§8яс.11 «Вездеход»: +25 health")
 	_player.global_position = Vector3(-3.0, 0.0, 0.0)
 	await physics_frames(2)
 	await _dash()
@@ -245,7 +231,7 @@ func test_dash_ram_and_armored() -> bool:
 func test_spark_and_execute() -> bool:
 	_stage()
 	Upgrades.apply({&"spark": 1, &"execute": 1})
-	_rig.drum.call(&"_start_cooldown", 6.0)
+	_rig.drum.start_cooldown(6.0)
 	var creep := _creep(Vector3(0.0, 0.0, -1.5))
 	creep.stun(2.0)
 	await physics_frames(3)
@@ -253,7 +239,8 @@ func test_spark_and_execute() -> bool:
 	var took := await _punch(creep)
 	check_near(took, 20.0, "§8яс.11 «Добивание»: on the stunned always a crit", 0.01)
 	var gone := before - _rig.drum.cooldown_left()
-	check_near(gone, 0.4 + PUNCH_FRAMES / 60.0, "§8яс.11 «Искра»: the crit cut the drum 0.4 s", 0.03)
+	# §8в.5: the loop's punch that hit charges the drum too, drum/charge_per_hit 0.4 s.
+	check_near(gone, 0.4 + 0.4 + PUNCH_FRAMES / 60.0, "§8яс.11 «Искра»: the crit cut the drum 0.4 s (and the punch's charge 0.4, §8в.5)", 0.03)
 	return true
 
 
@@ -265,9 +252,9 @@ func test_buckshot_and_breach_on_a_shot() -> bool:
 	var far := _creep(Vector3(5.0, 0.0, 0.0))
 	await physics_frames(3)
 	var shots := ModuleDb.ids().filter(func(id: StringName) -> bool: return not ModuleDb.is_passive(id))
-	Events.drum_fired.emit({"outcome": &"module", "module": shots[0], "chamber": 0})
+	Events.drum_fired.emit(Contracts.shot({"outcome": &"module", "module": shots[0], "chamber": 0}))
 	await physics_frames(2)
-	check_near(HP - round_him.health.hp, 20.0, "§8яс.11 «Картечь»: an enemy within 2 m - the charged strong strike's 20 round him 3 m", 0.01)
+	check_near(HP - round_him.health.hp, 30.0, "catalog «Картечь»: an enemy within 2 m - 30 round him 3 m (the loop's strong strike, §8ящ.5)", 0.01)
 	check_near(far.health.hp, HP, "§8яс.11 beyond 3 m nothing")
 	var seen: Array[HitInfo] = []
 	var hear := func(_enemy: Node3D, hit: HitInfo) -> void: seen.append(hit)

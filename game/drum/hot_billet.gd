@@ -1,23 +1,27 @@
-## Rules §8яф.18 (task 56): «Горячий цех»'s billet - the hero's. A phantom he killed
-## throws it at the nearest real enemy: a hot bar of steel on an arc, `flight` s;
-## landed, every enemy within `radius` of its spot takes `damage` × the fists'
-## damage scale as it lands (§8яф.8) and a push of `push` out of its middle - the
-## hero's blow (PlayerDamage), tagged TAG; then it lies cooling and goes.
-## The Brigade's billet's bar, arc and spin (BrigadeBillet) with no red circle on the
-## floor: red is the enemies' and the danger's to the hero - this one is his, it must
-## not read as theirs (task 58): white-hot (HOT, not the Brigade's orange), a trail
-## of white sparks behind it, a thin cold white ring of its blow's `radius` on the
-## floor where it lands (the hero's chambers' aim is cold white), white sparks as it
-## lands; cooling to grey. Its materials kept for the game (warm()). Never the hero.
+## Rules §8яф.18: «Горячий цех»'s billet, the hero's blow - a white-hot bar out of the enemy he killed at the
+## one nearest to it; landed, every enemy within `radius` takes `damage` as it is - no scale of his blows on it -
+## and a push. White-hot and a cold white ring, no red: it is his and must not read as the enemies' danger.
 class_name HotBillet
 extends Node3D
 
 signal landed(hits: int)
 
 const GROUP := &"hot_billets"
+const LOOK := preload("res://drum/hot_billet_look.gd")
 const TAG := &"hot_shop"
-## It leaves the phantom at its hands' height.
+## It leaves the dead one at its chest's height.
 const FROM_HEIGHT := 1.2
+## It winds up this long of its `flight` - drawn back and up this far (m) - then goes.
+const HOLD_SEC := 0.12
+const WIND_BACK := 0.3
+const WIND_UP := 0.35
+## Its arc's top over the line from its wind-up to the floor (m); its turns end over end
+## in its flight, a whole number of halves (it lands flat).
+const ARC_HEIGHT := 1.6
+const TUMBLE := 1.0
+## Lying, it cools to grey in this long.
+const COOL_SEC := 2.0
+const COLD := Color(0.24, 0.23, 0.22)
 ## White-hot steel (no red, not the Brigade's orange); its glow lit (emission energy).
 const HOT := Color(1.0, 0.92, 0.72)
 const GLOW_HOT := 3.2
@@ -38,7 +42,7 @@ var from: Vector3 = Vector3.ZERO
 var at: Vector3 = Vector3.ZERO
 var flight: float = 0.6
 var radius: float = 2.0
-var damage: float = 70.0
+var damage: float = 0.0
 var push: float = 8.0
 
 var _time: float = 0.0
@@ -49,9 +53,12 @@ var _glow: StandardMaterial3D
 var _trail: CPUParticles3D
 var _ring: Node3D
 var _spin_axis: Vector3 = Vector3.RIGHT
-## Its materials kept for the game: each kind's shader stays compiled between the
-## billets (engineering §7.1: no compile in the middle of a fight) - the hot steel,
-## the trail's sparks, the ring and its ink.
+## Along its way on the floor (its bar's length lies so), and where its wind-up let it go.
+var _way: Vector3 = Vector3.RIGHT
+var _launch: Vector3 = Vector3.ZERO
+var _released: bool = false
+## Its materials kept for the game: each kind's shader stays compiled between the billets (engineering
+## §11.1: no compile in the middle of a fight) - the hot steel, the trail's sparks, the ring and its ink.
 static var _kept: StandardMaterial3D
 static var _trail_look: StandardMaterial3D
 static var _ring_look: StandardMaterial3D
@@ -59,7 +66,7 @@ static var _ink_look: StandardMaterial3D
 static var _warmed: bool = false
 
 
-## Call before add_child(): from `p_from` (where the phantom fell) to the floor at
+## Call before add_child(): from `p_from` (where the killed one fell) to the floor at
 ## `p_at` in `p_flight` s; `p_damage` and `p_push` to all within `p_radius` of it.
 func setup(p_hero: Node, p_from: Vector3, p_at: Vector3, p_flight: float, p_radius: float, p_damage: float, p_push: float) -> HotBillet:
 	hero = p_hero
@@ -69,6 +76,7 @@ func setup(p_hero: Node, p_from: Vector3, p_at: Vector3, p_flight: float, p_radi
 	radius = p_radius
 	damage = p_damage
 	push = p_push
+	_launch = from
 	return self
 
 
@@ -88,7 +96,9 @@ func _ready() -> void:
 	_set_ring(RING_ALPHA * 0.4)
 	var way := Vector3(at.x - from.x, 0.0, at.z - from.z)
 	if way.length_squared() > 0.0001:
-		_spin_axis = way.normalized().cross(Vector3.UP).normalized()
+		_way = way.normalized()
+	# End over end, its top going forward.
+	_spin_axis = Vector3.UP.cross(_way).normalized()
 	_place_bar()
 
 
@@ -102,9 +112,9 @@ func _physics_process(delta: float) -> void:
 		if _time >= flight:
 			_land()
 		return
-	var cooled := clampf((_time - flight) / BrigadeBillet.COOL_SEC, 0.0, 1.0)
-	_glow.albedo_color = HOT.lerp(BrigadeBillet.COLD, cooled)
-	_glow.emission = HOT.lerp(BrigadeBillet.COLD, cooled)
+	var cooled := clampf((_time - flight) / COOL_SEC, 0.0, 1.0)
+	_glow.albedo_color = HOT.lerp(COLD, cooled)
+	_glow.emission = HOT.lerp(COLD, cooled)
 	_glow.emission_energy_multiplier = lerpf(GLOW_HOT, 0.0, cooled)
 	# The ring goes in its first half second.
 	_set_ring(RING_ALPHA * (1.0 - clampf((_time - flight) / 0.5, 0.0, 1.0)))
@@ -112,11 +122,30 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
-## Where it is on its arc now (a parabola from the phantom to the floor).
+## Where it is on its arc at `share` of its time in the air (a parabola from where it was let go to the floor).
 func point_at(share: float) -> Vector3:
 	var t := clampf(share, 0.0, 1.0)
-	var line := from.lerp(at + Vector3(0.0, BrigadeBillet.SIZE.y * 0.5, 0.0), t)
-	return line + Vector3(0.0, BrigadeBillet.ARC_HEIGHT * 4.0 * t * (1.0 - t), 0.0)
+	var line := _launch.lerp(_lying_point(), t)
+	return line + Vector3(0.0, ARC_HEIGHT * 4.0 * t * (1.0 - t), 0.0)
+
+
+## Its wind-up's time (of its `flight`).
+func _hold() -> float:
+	return minf(HOLD_SEC, flight * 0.5)
+
+
+func _lying_point() -> Vector3:
+	return at + Vector3(0.0, LOOK.SIDE * 0.5, 0.0)
+
+
+## At `share` of its wind-up: drawn back off its way and up.
+func _held_point(share: float) -> Vector3:
+	return from - _way * (WIND_BACK * sin(PI * share)) + Vector3(0.0, WIND_UP * share, 0.0)
+
+
+## Its turn: its length along its way, turned `angle` end over end.
+func _turned(angle: float) -> Basis:
+	return Basis(_spin_axis, angle) * Basis(Vector3.UP, atan2(-_way.z, _way.x))
 
 
 ## True once it has landed (lying, cooling, harmless).
@@ -130,17 +159,30 @@ func hits() -> int:
 
 
 func _place_bar() -> void:
-	_bar.global_position = point_at(_time / flight)
-	if not _landed:
-		_bar.global_basis = Basis(_spin_axis, BrigadeBillet.SPIN * _time)
+	if _landed:
+		return
+	var hold := _hold()
+	if _time < hold:
+		var share := _time / hold
+		_bar.global_position = _held_point(share)
+		# Upright behind, brought level as it goes.
+		_bar.global_basis = _turned(-0.5 * PI * (1.0 - share))
+		return
+	if not _released:
+		_released = true
+		_launch = _held_point(1.0)
+	var air := clampf((_time - hold) / maxf(flight - hold, 0.01), 0.0, 1.0)
+	_bar.global_position = point_at(air)
+	_bar.global_basis = _turned(TAU * TUMBLE * air)
 
 
 func _land() -> void:
 	Events.sfx.emit(&"hot_bar_land", at)
+	_released = true
 	_landed = true
-	_bar.global_position = at + Vector3(0.0, BrigadeBillet.SIZE.y * 0.5, 0.0)
+	_bar.global_position = _lying_point()
 	# Lying flat, along the way it flew.
-	_bar.global_basis = Basis(Vector3.UP, atan2(_spin_axis.x, _spin_axis.z))
+	_bar.global_basis = _turned(0.0)
 	_trail.emitting = false
 	if is_inside_tree():
 		ChamberFx.sparks_burst(get_parent(), at + Vector3(0.0, 0.3, 0.0), LAND_SPARKS, 4.0, 0.45)
@@ -148,8 +190,8 @@ func _land() -> void:
 	landed.emit(_hits)
 
 
-## Every enemy within `radius` of its spot: `damage` × the fists' damage scale now
-## and a push out of its middle, as the hero's blow. How many it struck.
+## Every enemy within `radius` of its spot: `damage`, not scaled, and a push out of its middle, as the hero's blow.
+## How many it struck.
 func _strike() -> int:
 	if not is_inside_tree():
 		return 0
@@ -170,7 +212,8 @@ func _strike() -> int:
 	var count := 0
 	for hurtbox in struck:
 		var away := Vector3(hurtbox.global_position.x - at.x, 0.0, hurtbox.global_position.z - at.z)
-		var hit := PlayerDamage.hit(damage * Trophies.fist_scale(), HitInfo.KIND_DRUM, hero if is_instance_valid(hero) else null, away.normalized() if away.length() > 0.01 else Vector3.BACK, push, TAG)
+		var way := away.normalized() if away.length() > 0.01 else Vector3.BACK
+		var hit := HitInfo.make(damage, HitInfo.KIND_DRUM, hero if is_instance_valid(hero) else null, way, push * PlayerDamage.knockback_scale(), TAG)
 		if hurtbox.take_hit(hit):
 			count += 1
 	return count
@@ -181,18 +224,20 @@ static func hot_material() -> StandardMaterial3D:
 	if _kept == null:
 		_kept = StandardMaterial3D.new()
 		_kept.albedo_color = HOT
+		# Its faces white-hot, its chamfers duller - its shape reads in its glow.
+		_kept.albedo_texture = LOOK.ramp()
 		_kept.emission_enabled = true
 		_kept.emission = HOT
+		_kept.emission_texture = LOOK.ramp()
+		_kept.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 		_kept.emission_energy_multiplier = GLOW_HOT
 	return _kept
 
 
 static func _bar_mesh(material: StandardMaterial3D) -> MeshInstance3D:
-	var box := BoxMesh.new()
-	box.size = BrigadeBillet.SIZE
 	var bar := MeshInstance3D.new()
 	bar.name = "Bar"
-	bar.mesh = box
+	bar.mesh = LOOK.bar_mesh()
 	bar.material_override = material
 	bar.top_level = true
 	return bar
@@ -253,10 +298,15 @@ func _set_ring(alpha: float) -> void:
 		(part as GeometryInstance3D).transparency = 1.0 - clampf(alpha, 0.0, 1.0)
 
 
-## Engineering §7 (task 58): the billet's materials - its hot steel, its trail, its
-## ring and the ring's ink, half seen as they are in flight - drawn once a game under
-## the floor at `at` under `parent` (a fighting room's build: RunDirector's warm-up),
-## the first billet no long frame.
+## The once-a-game draw (warm) forgotten: the next warm draws again (a test of the warm-up, sharing
+## one process with the tests before it).
+static func reset_warm() -> void:
+	_warmed = false
+
+
+## Engineering §11.1: the billet's materials - its hot steel, its trail, its ring and the ring's ink, half
+## seen as they are in flight - drawn once a game under the floor at `at` under `parent` (a fighting room's
+## build: Trophies.warm), so the first billet makes no long frame.
 static func warm(parent: Node, at: Vector3) -> void:
 	if _warmed or parent == null or not parent.is_inside_tree():
 		return

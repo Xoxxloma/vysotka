@@ -1,9 +1,6 @@
-## Task 62.3 (the author, 15 Dec 2026: «кажется всю эту механику должны рассказывать в
-## убежище и где то в настройках еще раз объясняться»): «Как это работает» - a button
-## of the pause (after «Управление») and a tab of the settings; the mechanics in the
-## order the player meets them, a list of titles and the text of the one picked (the
-## focus picks; the game's keys in it by the device). Esc or B back to the pause; both
-## within 1600 x 900 for every section; cream and ochre. Its numbers are the knobs'.
+## «Как это работает» - a pause button and a settings tab: the mechanics in the order the player meets
+## them, titles and the picked one's text, keys by device; Esc or B back; within 1600 x 900; cream and
+## ochre. Its numbers are the knobs'.
 extends TestCase
 
 const SCREEN := Vector2i(1600, 900)
@@ -63,15 +60,18 @@ func test_every_section_has_its_words() -> bool:
 	return true
 
 
-## The numbers the page says are the knobs' (an author's change of one shows up red here).
+## The numbers the page says are the knobs' (a change of one shows up red here).
 func test_its_numbers_are_the_knobs() -> bool:
 	var floor_text := Strings.of(&"HELP_FLOOR_TEXT")
-	for row: Array in [[&"psychosis/floor_t2", "ярус 2 — не меньше %d"], [&"psychosis/floor_roof", "крыша — %d"],
-			[&"psychosis/breakdown_floor", "срыв +%d"], [&"psychosis/ampoule_floor", "ампула +%d"]]:
-		var said: String = row[1] % roundi(PsychosisLoop.TUNING[row[0]])
-		check(floor_text.contains(said), "«%s» (%s)" % [said, row[0]])
+	check(floor_text.contains("от срыва, +%d;" % roundi(PsychosisLoop.TUNING[&"psychosis/breakdown_floor"])), "the breakdown's cobalt")
+	for gone: String in ["ярус", "крыша", "ампул", "укол", "босс"]:
+		check(not floor_text.contains(gone), "neither a tier, nor the ampoule, nor a boss moves it: «%s»" % gone)
+	var relief := roundi(PsychosisLoop.TUNING[&"psychosis/rest_relief"])
+	check(Strings.of(&"HELP_ROOMS_TEXT").contains("снимает %d психоза" % relief), "the rest's relief")
+	check(Strings.of(&"FIRST_REST_ROOM").contains("снизится на %d." % relief), "the rest room's first card")
 	check(Strings.of(&"HELP_BREAK_TEXT").contains("%d с" % roundi(PsychosisLoop.TUNING[&"psychosis/breakdown_sec"])), "the breakdown's seconds")
-	check(Strings.of(&"HELP_OVERCLOCK_TEXT").contains("+%d психоза" % roundi(PsychosisLoop.TUNING[&"psychosis/overclock_shot"])), "the overclocked shot's psychosis")
+	var flash_shot := Strings.decimal(PsychosisLoop.TUNING[&"psychosis/flash_shot"])
+	check(Strings.of(&"HELP_OVERCLOCK_TEXT").contains("добавляет %s психоза за выстрел" % flash_shot), "a flashed card's psychosis a shot")
 	check(Strings.of(&"HELP_AMPOULE_TEXT").contains("Полсекунды") and is_equal_approx(PsychosisLoop.TUNING[&"psychosis/ampoule_sec"], 0.5), "half a second after the prick")
 	return true
 
@@ -91,11 +91,12 @@ func test_the_pause_s_help() -> bool:
 	check_eq(view.picked(), 0, "on the first section")
 	check(view.button(0).has_focus(), "the focus on its title")
 	check_eq(view.text(), Settings.hint(Strings.of(&"HELP_FIGHT_TEXT"), false), "its text")
-	view.button(8).grab_focus()
+	var floor_at := HelpView.SECTIONS.find(&"FLOOR")
+	view.button(floor_at).grab_focus()
 	await frames(1)
-	check_eq(view.picked(), 8, "the focus picks")
-	check_eq(view.text(), Settings.hint(Strings.of(HelpView.text_key(HelpView.SECTIONS[8])), false), "its text follows")
-	check(HelpView.SECTIONS[8] == &"FLOOR" and view.text().contains("кобальт"), "the cobalt's section")
+	check_eq(view.picked(), floor_at, "the focus picks")
+	check_eq(view.text(), Settings.hint(Strings.of(HelpView.text_key(HelpView.SECTIONS[floor_at])), false), "its text follows")
+	check(view.text().contains("кобальт"), "the cobalt's section")
 	await _fits(view, "pause")
 	var panel := pause.help_screen().find_child("Panel", true, false) as Control
 	check(Rect2(Vector2.ZERO, Vector2(SCREEN)).encloses(panel.get_global_rect()), "the panel within 1600 x 900: %s" % panel.get_global_rect())

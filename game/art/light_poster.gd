@@ -1,16 +1,6 @@
-## Rules §8е.6в (R-77, the author's choice): a lit poster - an early poster of
-## the tier (props/posters/) as it is, in a light box: a steel frame, lit from
-## behind; the red of the print kept muted under the light, as on paper. Round
-## its edge a neon tube of cold white, alive: it flickers in bursts, now and then
-## goes out for a second, one stretch of it dead. The box on brackets off the
-## wall, tilted back to the camera. Its light a pool on the floor, blinking with
-## the tube. At psychosis 40+ (and at the hero's glitch) a ripple of static runs
-## over it, as over the screens (task 57; was violet). Built facing +Z, its back to the wall at z 0,
-## its middle at its origin's height.
-##
-## Rules §8н.4 (task 19): the neon's flicker off (`light/flicker` 0, the
-## settings' modifier) - its whole tube lit steady: no bursts, never out for a
-## second, no dead stretch.
+## Rules §8е.6в: a lit poster - a tier's poster with its slogan in a steel light box flat on the wall, a live neon
+## tube of cold white round it (bursts, outages, a dead stretch), a pool of light on the floor; at
+## psychosis 40+ a ripple of static. §8н.4: with `light/flicker` 0 the tube is lit steady. Faces +Z.
 class_name LightPoster
 extends Node3D
 
@@ -19,11 +9,10 @@ const POSTERS_DIR := "res://art/props/posters"
 const HEIGHT := 1.5
 const DEPTH := 0.12
 const FRAME := 0.06
-## Off the wall on its brackets, leaned back to the camera: far enough out for
-## its top, leaned back, to clear the wall (half its height x sin of the lean,
-## its depth and a margin).
-const OUT := 0.5
-const TILT_DEG := 22.0
+## Its box's back this far off the wall's face: flat on it, parallel to it.
+const WALL_GAP := 0.01
+## Its pool's lamp this far out of the wall (under the box's lower edge).
+const POOL_OUT := 1.1
 ## Its tube round the edge: its radius, how far outside the picture, its
 ## stretches (one of them dead).
 const TUBE_RADIUS := 0.02
@@ -42,6 +31,7 @@ const STEEL := Color(0.14, 0.15, 0.15)
 const DARK_GLASS := Color(0.05, 0.055, 0.065)
 
 const STATIC := preload("res://art/static_look.gd")
+const SLOGAN := preload("res://art/poster_slogan.gd")
 const PICTURE_CODE := """
 shader_type spatial;
 render_mode cull_back, specular_schlick_ggx;
@@ -111,6 +101,9 @@ var picture: ShaderMaterial
 var stretches: Array[Dictionary] = []
 var pool: SpotLight3D
 var dead_stretch: int = -1
+## The picture's quad, its slogan's strip on it.
+var _face: MeshInstance3D
+var _torn: bool = false
 var _rng := RandomNumberGenerator.new()
 var _on: bool = true
 var _wait: float = 0.0
@@ -140,14 +133,24 @@ func _build() -> void:
 	var size := Vector2(HEIGHT * aspect, HEIGHT)
 	var box := Node3D.new()
 	box.name = "Box"
-	box.position.z = OUT
-	box.rotation.x = -deg_to_rad(TILT_DEG)
+	box.position.z = DEPTH + WALL_GAP
 	add_child(box)
-	# The steel box behind the picture, its frame round it.
+	_steel_box(box, size)
+	_picture_face(box, size, texture)
+	_neon(box, size)
+	_pool_light(size)
+
+
+## The steel box behind the picture of `size`, its frame round it.
+func _steel_box(box: Node3D, size: Vector2) -> void:
 	box.add_child(_part("Back", Vector3(0.0, 0.0, -DEPTH * 0.5), Vector3(size.x + FRAME * 2.0, size.y + FRAME * 2.0, DEPTH), STEEL))
 	for side: float in [-1.0, 1.0]:
 		box.add_child(_part("FrameSide", Vector3(side * (size.x * 0.5 + FRAME * 0.5), 0.0, 0.01), Vector3(FRAME, size.y + FRAME * 2.0, 0.04), STEEL))
 		box.add_child(_part("FrameEdge", Vector3(0.0, side * (size.y * 0.5 + FRAME * 0.5), 0.01), Vector3(size.x, FRAME, 0.04), STEEL))
+
+
+## The picture of `texture` lit from behind (its material kept in `picture`), a slogan of its set by the seed on it.
+func _picture_face(box: Node3D, size: Vector2, texture: Texture2D) -> void:
 	var face := MeshInstance3D.new()
 	face.name = "Picture"
 	var quad := QuadMesh.new()
@@ -157,13 +160,19 @@ func _build() -> void:
 	picture.shader = _picture_shader
 	picture.set_shader_parameter(&"picture", texture)
 	picture.set_shader_parameter(&"backlight", BACKLIGHT)
+	picture.set_shader_parameter(&"glitch", 0.0)
 	picture.set_shader_parameter(&"glitch_tint", Palette.GLITCH)
 	picture.set_shader_parameter(&"seed", float(seed % 89))
 	face.material_override = picture
 	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	face.position.z = 0.005
+	SLOGAN.paste(face, poster, seed)
 	box.add_child(face)
-	# Its tube round the edge in STRETCHES pieces, one of them dead.
+	_face = face
+
+
+## Its tube round the edge of the picture of `size` in STRETCHES pieces, one of them dead (`dead_stretch`).
+func _neon(box: Node3D, size: Vector2) -> void:
 	var half := size * 0.5 + Vector2(FRAME + TUBE_GAP, FRAME + TUBE_GAP)
 	var corners: Array[Vector2] = [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x, half.y)]
 	var ring := PackedVector2Array()
@@ -180,28 +189,31 @@ func _build() -> void:
 	tube_at.position.z = 0.04
 	box.add_child(tube_at)
 	for s in STRETCHES:
-		var line := PackedVector2Array([ring[s], ring[s].lerp(ring[s + 1], 0.94)])
-		var strokes: Array[PackedVector2Array] = [line]
-		var tube := ShaderMaterial.new()
-		tube.shader = _tube_shader
-		tube.set_shader_parameter(&"colour", colour)
-		tube.set_shader_parameter(&"glass", DARK_GLASS)
-		var halo := ShaderMaterial.new()
-		halo.shader = _halo_shader
-		halo.set_shader_parameter(&"colour", colour)
-		var holder := Node3D.new()
-		holder.name = "Stretch%d" % s
-		tube_at.add_child(holder)
-		holder.add_child(_mesh("Glass", NeonTubeMesh.tubes(strokes, TUBE_RADIUS, 8), tube))
-		holder.add_child(_mesh("Halo", NeonTubeMesh.tubes(strokes, TUBE_RADIUS * 3.0, 8), halo))
-		for end: Vector2 in [line[0], line[1]]:
-			holder.add_child(_part("Electrode", Vector3(end.x, end.y, -0.02), Vector3(TUBE_RADIUS * 2.2, TUBE_RADIUS * 2.2, 0.04), STEEL))
-		stretches.append({"tube": tube, "halo": halo, "dead": s == dead_stretch})
-	# Its brackets back to the wall.
-	for side: float in [-1.0, 1.0]:
-		var arm := _part("Bracket", Vector3(side * size.x * 0.35, 0.0, OUT * 0.5), Vector3(0.05, 0.05, OUT + 0.05), STEEL)
-		add_child(arm)
-		add_child(_part("Plate", Vector3(side * size.x * 0.35, 0.0, 0.01), Vector3(0.16, 0.22, 0.02), STEEL))
+		_stretch(tube_at, s, PackedVector2Array([ring[s], ring[s].lerp(ring[s + 1], 0.94)]))
+
+
+## Stretch `s` of the tube along `line`: its glass, its halo, an electrode at each end.
+func _stretch(tube_at: Node3D, s: int, line: PackedVector2Array) -> void:
+	var strokes: Array[PackedVector2Array] = [line]
+	var tube := ShaderMaterial.new()
+	tube.shader = _tube_shader
+	tube.set_shader_parameter(&"colour", colour)
+	tube.set_shader_parameter(&"glass", DARK_GLASS)
+	var halo := ShaderMaterial.new()
+	halo.shader = _halo_shader
+	halo.set_shader_parameter(&"colour", colour)
+	var holder := Node3D.new()
+	holder.name = "Stretch%d" % s
+	tube_at.add_child(holder)
+	holder.add_child(_mesh("Glass", NeonTubeMesh.tubes(strokes, TUBE_RADIUS, 8), tube))
+	holder.add_child(_mesh("Halo", NeonTubeMesh.tubes(strokes, TUBE_RADIUS * 3.0, 8), halo))
+	for end: Vector2 in [line[0], line[1]]:
+		holder.add_child(_part("Electrode", Vector3(end.x, end.y, -0.02), Vector3(TUBE_RADIUS * 2.2, TUBE_RADIUS * 2.2, 0.04), STEEL))
+	stretches.append({"tube": tube, "halo": halo, "dead": s == dead_stretch})
+
+
+## Its pool of light on the floor under the picture of `size`, not on the figures (RoomLook's plain lamps).
+func _pool_light(size: Vector2) -> void:
 	pool = SpotLight3D.new()
 	pool.name = "Pool"
 	pool.light_color = colour
@@ -210,10 +222,9 @@ func _build() -> void:
 	pool.spot_angle = POOL_ANGLE
 	pool.spot_attenuation = 0.6
 	pool.shadow_enabled = false
-	# Q-34: its pool on the floor, not on the figures (RoomLook's plain lamps).
-	pool.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
+	pool.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
 	pool.light_volumetric_fog_energy = 1.5
-	pool.position = Vector3(0.0, -size.y * 0.5, OUT + 0.6)
+	pool.position = Vector3(0.0, -size.y * 0.5, POOL_OUT)
 	pool.rotation.x = -deg_to_rad(80.0)
 	add_child(pool)
 
@@ -252,7 +263,10 @@ func _process(delta: float) -> void:
 		lit += int(value > 0.5)
 	if pool != null:
 		pool.light_energy = POOL_ENERGY * float(lit) / float(maxi(stretches.size(), 1))
-	picture.set_shader_parameter(&"glitch", 1.0 if _ripple_left > 0.0 else 0.0)
+	if is_glitched() != _torn:
+		_torn = is_glitched()
+		picture.set_shader_parameter(&"glitch", 1.0 if _torn else 0.0)
+		SLOGAN.relight(_face)
 
 
 ## True while it shows a ripple of static.
@@ -303,8 +317,8 @@ func _tick_ripple(delta: float, level: int) -> void:
 		_ripple_left = RIPPLE_SEC
 
 
-func _on_drum_fired(result: Dictionary) -> void:
-	if result.get("outcome", &"") == Drum.OUT_GLITCH:
+func _on_drum_fired(result: ShotResult) -> void:
+	if result.outcome == Drum.OUT_GLITCH:
 		_ripple_left = maxf(_ripple_left, HERO_GLITCH_SEC)
 
 
@@ -313,5 +327,4 @@ func _level() -> int:
 		return mini(level_override, 2)
 	if not is_inside_tree():
 		return 0
-	var loop := PsychosisLoop.of(get_tree())
-	return mini(loop.glitch_level(), 2) if loop != null else 0
+	return mini(PsychosisLive.glitch_level_in(get_tree()), 2)

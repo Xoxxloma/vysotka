@@ -1,11 +1,9 @@
-## Rules §8ц.3 with the critic's §8ц.7 (task 21, idea 8, slice B): the house's
-## guards, one test each - «Помеха»: never stunned; «Разрядник»: the discharge
-## never jumps to them nor hurts; «Керогаз»: never burn; «Стриж»: the lunge's
-## blow x0.5, never knocked; «Синтез Корчатова»: the blast x0.5; «Панцирь»:
-## their blow goes through the casing. On house/guard_share of the creeps,
-## shooters and shock-workers that come, a mark on the body and a grey ring.
+## Rules §8ц.3, §8ц.7: the house's guards (house/guard_share of the creeps, shooters and shock-workers,
+## a mark on the body, a grey ring) and the chambers they resist - «Помеха», «Разрядник», «Керогаз»,
+## «Стриж», «Синтез Корчатова», «Панцирь» - one test each.
 extends TestCase
 
+const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
@@ -15,12 +13,16 @@ const AHEAD := Vector3(0.0, 0.0, -1.0)
 const TOUGH := 1000.0
 const KNOBS: Dictionary[StringName, float] = {
 	&"drum/cooldown": 10.0,
-	&"drum/mode": 0.0,
-	&"drum/peek": 0.0,
 	&"drum/enabled": 1.0,
-	&"drum/start_modules": 3.0,
 	&"psychosis/start_accumulated": 0.0,
 }
+
+
+## KNOBS pinned: put back after each test (drum/cooldown is no default of theirs).
+func pinned() -> Dictionary:
+	return KNOBS
+
+
 
 var _player: Player
 var _controller: DrumController
@@ -33,10 +35,6 @@ func cleanup() -> void:
 
 
 func _stage() -> void:
-	# The game's own numbers: the loop's preset (its stun and lunge are the presets').
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumPresets.apply_numbers(DrumPresets.LOOP)
-	DrumController.numbers_of = DrumPresets.LOOP
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -79,7 +77,7 @@ func test_chain_grounded_never_jumped_to_nor_hurt() -> bool:
 	_stage()
 	var line: Array[Dummy] = []
 	for i in 4:
-		line.append(_dummy(Vector3(0.0, 0.0, -5.0 - 3.0 * i), &"chain" if i == 1 else &""))
+		line.append(_dummy(Vector3(0.0, 0.0, -4.0 - 2.5 * i), &"chain" if i == 1 else &""))
 	_effects.cast(&"chain")
 	check(_lost(line[0]) > 0.0, "control: the first struck")
 	check_near(_lost(line[1]), 0.0, "§8ц.3 grounded: no harm")
@@ -90,14 +88,20 @@ func test_chain_grounded_never_jumped_to_nor_hurt() -> bool:
 
 func test_arson_fireproof_never_burn() -> bool:
 	_stage()
-	# Rules §8яб.4 (task 23): the canister's pool at the aim, 5 m ahead, 4 m across.
+	# Rules §8яб.4: the canister's pool at the aim, 5 m ahead, 3.2 m across.
 	var plain := _dummy(Vector3(-0.4, 0.0, -5.0))
 	var fireproof := _dummy(Vector3(0.4, 0.0, -5.0), &"arson")
 	_effects.cast(&"arson")
 	await seconds(2.0)
 	check(_lost(plain) > 0.0, "control: the plain one burns")
 	check_near(_lost(fireproof), 0.0, "§8ц.3 fireproof: never burn")
-	check(not _effects.is_afterburning(fireproof), "nor burn on")
+	# Both off the fire: the plain one burns on, the fireproof one never.
+	plain.global_position = Vector3(-6.0, 0.0, -5.0)
+	fireproof.global_position = Vector3(6.0, 0.0, -5.0)
+	var plain_lost := _lost(plain)
+	await seconds(1.0)
+	check(_lost(plain) > plain_lost, "control: the plain one burns on off the fire")
+	check_near(_lost(fireproof), 0.0, "nor burn on")
 	return true
 
 
@@ -116,13 +120,13 @@ func test_lunge_steady_half_and_never_knocked() -> bool:
 	_effects.cast(&"lunge")
 	await seconds(1.0)
 	check_near(_lost(steady), full * 0.5, "§8ц.3 steady: x0.5", 0.5)
-	check(Enemy.flat_distance(steady.global_position, at) < 0.3, "never knocked")
+	check(Flat.distance(steady.global_position, at) < 0.3, "never knocked")
 	return true
 
 
 func test_heartburst_helmets_half_the_blast() -> bool:
 	_stage()
-	# Rules §8яб.2 (task 23): the core at the aim, 5 m ahead; its blast 1.5 s after
+	# Rules §8яб.2: the core at the aim, 5 m ahead; its blast 1.5 s after
 	# it lands, within 5 m of it.
 	var plain := _dummy(Vector3(-1.0, 0.0, -5.0))
 	var helmet := _dummy(Vector3(1.0, 0.0, -5.0), &"heartburst")
@@ -187,35 +191,8 @@ func test_the_guard_on_a_share_of_the_creeps_with_its_mark_and_ring() -> bool:
 	return true
 
 
-class GuardDirector:
-	extends Node
-
-	var guard: StringName = &""
-
-	func house_guard() -> StringName:
-		return guard
-
-
-func test_the_guarded_module_s_card_a_grey_line() -> bool:
-	var director := GuardDirector.new()
-	add_node(director)
-	director.guard = &"chain"
-	var screen := InstallScreen.new()
-	add_node(screen)
-	screen.bind(director)
-	screen.open(&"chain")
-	var line := Strings.of(&"HOUSE_GUARD_CARD_CHAIN") % roundi(HouseMemory.tuned(&"house/guard_share") * 100.0)
-	check(screen.get_text().contains(line), "§8ц.8 on the guarded module's card: «%s»" % line)
-	check(line.contains("30"), "control: its share, 30 %%: %s" % line)
-	screen.open(&"stun")
-	check(not screen.get_text().contains(Strings.of(&"HOUSE_GUARD_CARD_CHAIN").get_slice("%", 0)), "not on another module's")
-	director.guard = &""
-	screen.open(&"chain")
-	check(not screen.get_text().contains(line), "none with no guard")
-	return true
-
-
-func test_the_guarded_module_s_augment_card_a_grey_line_too() -> bool:
+## Rules §8яяг.7: the run has one chamber, the house keeps no guard against it, however many of its shots it remembers.
+func test_the_house_keeps_no_guard_against_the_run_s_chamber() -> bool:
 	Tuning.add_modifier(SOURCE, &"house/enabled", Tuning.Op.SET, 1.0)
 	HouseMemory.wipe()
 	HouseMemory.keep_run({"paths": {}, "shots": {"chain": 20}})
@@ -224,12 +201,15 @@ func test_the_guarded_module_s_augment_card_a_grey_line_too() -> bool:
 	add_node(scene)
 	await physics_frames(4)
 	var director: RunDirector = scene.get(&"director")
-	check_eq(director.house_guard(), &"chain", "control: the run guards against the chain")
+	check_eq(HouseMemory.module_answer(), &"chain", "control: the house remembers the chain's shots")
+	check_eq(director.house_guard(), ModuleDb.NONE, "§8яяг.7 and guards against nothing")
 	var overlay: RunOverlay = scene.get(&"overlay")
-	overlay.call(&"_on_augment_offered", [&"chain", &"stun"] as Array[StringName])
-	var line := Strings.of(&"HOUSE_GUARD_CARD_CHAIN") % roundi(HouseMemory.tuned(&"house/guard_share") * 100.0)
-	check(overlay.cards.get_text().contains(line), "§8ц.8 on the augment card of the guarded module: «%s»" % line)
-	check_eq(overlay.cards.get_text().count(Strings.of(&"HOUSE_GUARD_CARD_CHAIN").get_slice("%", 0)), 1, "only on its card")
+	check_eq((scene.get(&"waves") as WaveDirector).house_guard, ModuleDb.NONE, "no enemy of its rooms is guarded")
+	# The choice's cards as the run builds them, on the overlay's screen of cards.
+	var drum: DrumController = scene.get(&"drum")
+	overlay.screen(&"cards").show_offer(REWARD_CARDS.augments(director.run, drum.drum, [&"chain", &"stun"] as Array[StringName], director.house_guard(), false))
+	var text := (overlay.screen(&"cards") as CardChoiceScreen).get_text()
+	check(text.contains(ModuleDb.get_def(&"chain").title), "control: the chain's card on the screen")
+	check(not text.contains(Strings.of(&"HOUSE_GUARD_CARD_CHAIN").get_slice("%", 0)), "and no card tells of a guard: %s" % text)
 	HouseMemory.wipe()
 	return true
-

@@ -1,14 +1,26 @@
-## Task 47.7b (QA's list docs/tasks/47_sounds_rest.md; the lead's names): the hero's,
-## the drum's, the world's and the interface's sounds ready for their files - the
-## steps by the floor of the place, the ambience by the place with the house's hum
-## over tiers 1-2 (crossfaded, under a fight), the chambers' own casts once there,
-## the psychosis' thresholds, «Панцирь»'s blow, a broken thing by what it is made
-## of. Files not there yet stand in by the fist's in these books.
+## Sounds ready for their files: steps by the floor, the ambience by the place with the house's hum,
+## the chambers' casts, the psychosis' thresholds, «Панцирь»'s blow, a broken thing by its material.
+## Files not there yet stand in by the fist's.
 extends TestCase
 
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const MORE := preload("res://audio/more_sfx.gd")
 const HERO_WORLD := preload("res://audio/hero_world_sounds.gd")
 const SOURCE := &"test_more_sfx47"
+const HEARTBURST := preload("res://drum/effects/heartburst.gd")
+
+
+## A decree with its water everywhere (as «Потоп» over its floor).
+class WetDecree:
+	extends Decree
+
+	func in_water(_at: Vector3) -> bool:
+		return true
+
+
+## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
+func pinned() -> Dictionary:
+	return {&"psychosis/ladder": 0.0}
 
 
 func cleanup() -> void:
@@ -36,32 +48,32 @@ func _layout(id: StringName, surface: StringName = RoomLayout.SURFACE_TILES, pat
 	return layout
 
 
+## The step's sound at `here` on `layout`, the scene's decrees and puddles as the hero's sounds keep them.
+func _step_on(layout: RoomLayout, here: Vector3) -> StringName:
+	return HERO_WORLD.step_of(layout, here, tree.get_nodes_in_group(Decree.GROUP), tree.get_nodes_in_group(WaterPuddle.GROUP))
+
+
 func test_the_steps_by_the_floor_of_the_place() -> bool:
 	var here := Vector3(0.0, 0.0, 0.0)
-	check_eq(HERO_WORLD.step_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, TierPlan.FLATS), here, tree.root), &"step_wood", "47.7b No. 3: the flats' parquet")
-	check_eq(HERO_WORLD.step_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, TierPlan.STAIRS), here, tree.root), &"step_concrete", "No. 1: the stairs' concrete")
-	check_eq(HERO_WORLD.step_of(_layout(&"vent_ducts", RoomLayout.SURFACE_DUCT, TierPlan.VENT), here, tree.root), &"step_metal", "No. 2: a duct's tin")
-	check_eq(HERO_WORLD.step_of(_layout(&"t2_lathe_hall", RoomLayout.SURFACE_FACTORY), here, tree.root), &"step_grate", "No. 4: the workshops' grating")
-	check_eq(HERO_WORLD.step_of(_layout(RoofRoom.ID), here, tree.root), &"step_grate", "and the roof's")
-	check_eq(HERO_WORLD.step_of(_layout(Basement.ID, RoomLayout.SURFACE_CONCRETE), here, tree.root), &"step_concrete", "the basement's concrete")
+	check_eq(_step_on(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, Tiers.FLATS), here), &"step_wood", "47.7b No. 3: the flats' parquet")
+	check_eq(_step_on(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, Tiers.STAIRS), here), &"step_concrete", "No. 1: the stairs' concrete")
+	check_eq(_step_on(_layout(&"vent_ducts", RoomLayout.SURFACE_DUCT, Tiers.VENT), here), &"step_metal", "No. 2: a duct's tin")
+	check_eq(_step_on(_layout(&"t2_lathe_hall", RoomLayout.SURFACE_FACTORY), here), &"step_grate", "No. 4: the workshops' grating")
+	check_eq(_step_on(_layout(RoofRoom.ID), here), &"step_grate", "and the roof's")
+	check_eq(_step_on(_layout(Basement.ID, RoomLayout.SURFACE_CONCRETE), here), &"step_concrete", "the basement's concrete")
 	# A flood's water under him (any decree that says so).
-	var wet := GDScript.new()
-	wet.source_code = "extends Node\nfunc in_water(_at: Vector3) -> bool:\n\treturn true\n"
-	wet.reload()
-	var water := Node.new()
-	water.set_script(wet)
+	var water := WetDecree.new()
 	water.add_to_group(Decree.GROUP)
 	add_node(water)
-	check_eq(HERO_WORLD.step_of(_layout(&"kitchen_v2"), here, tree.root), &"step_water", "No. 5: in the water")
+	check_eq(_step_on(_layout(&"kitchen_v2"), here), &"step_water", "No. 5: in the water")
 	return true
 
 
-## Task 48.2 (the author: «бег ГГ ... то ли щелчками»; it was a step every 0.75 m, 9 a
-## second at a run): a step a stride - 1.6 m at a run, 0.9 m at the shelter's walk.
+## A step a stride - 1.6 m at a run, 0.9 m at the shelter's walk.
 func test_a_step_a_stride_by_the_hero_s_pace() -> bool:
 	var audio := _director()
-	var hero := CharacterBody3D.new()
-	hero.add_to_group(&"player")
+	var hero := HeroStub.new()
+	hero.add_to_group(Groups.PLAYER)
 	add_node(hero)
 	await frames(2)
 	var files := audio.files
@@ -97,18 +109,16 @@ func test_a_step_a_stride_by_the_hero_s_pace() -> bool:
 	return true
 
 
-## Task 51.5 (the author on build task-50: «звук бега ... по движущимся лентам на
-## заводе»; the lead: a belt sounds as the workshop's floor): on a belt a stride is
-## his own walk alone - carried standing he makes no step (red before: a step each
-## 1.6 m the belt took him), walking along it his steps as on the floor.
+## On a belt a stride is his own walk alone (a belt sounds as the workshop's floor): carried
+## standing he makes no step, walking along it his steps as on the floor.
 func test_a_belt_s_carry_is_no_step() -> bool:
 	var audio := _director()
 	var room := Node3D.new()
 	add_node(room)
 	var belt := Conveyor.new().setup(Rect2(-20.0, -1.0, 40.0, 2.0), Vector2.RIGHT)
 	room.add_child(belt)
-	var hero := CharacterBody3D.new()
-	hero.add_to_group(&"player")
+	var hero := HeroStub.new()
+	hero.add_to_group(Groups.PLAYER)
 	add_node(hero)
 	hero.global_position = Vector3(-15.0, 0.0, 0.0)
 	await frames(2)
@@ -120,8 +130,8 @@ func test_a_belt_s_carry_is_no_step() -> bool:
 		for id in ids:
 			all += files.play_count(id)
 		return all
-	check(HERO_WORLD.on_belt(audio, hero.global_position), "control: he stands on the belt")
-	check(not HERO_WORLD.on_belt(audio, Vector3(0.0, 0.0, 5.0)), "control: the floor beside it is no belt")
+	check(HERO_WORLD.on_belt(tree.get_nodes_in_group(Conveyor.GROUP), hero.global_position), "control: he stands on the belt")
+	check(not HERO_WORLD.on_belt(tree.get_nodes_in_group(Conveyor.GROUP), Vector3(0.0, 0.0, 5.0)), "control: the floor beside it is no belt")
 	var before: int = count.call()
 	# Standing, carried 4 m/s for 5 m: no stride of his.
 	hero.velocity = Vector3.ZERO
@@ -143,13 +153,34 @@ func test_the_ambience_by_the_place() -> bool:
 	var hum := &"amb_house_hum_loop"
 	check_eq(HERO_WORLD.ambience_of(_layout(Basement.ID)), [&"amb_shelter_loop"] as Array[StringName], "47.7b the basement its own, no house")
 	check_eq(HERO_WORLD.ambience_of(_layout(RoofRoom.ID)), [&"amb_roof_loop"] as Array[StringName], "the roof")
-	check_eq(HERO_WORLD.ambience_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, TierPlan.FLATS)), [&"amb_flats_loop", hum] as Array[StringName], "the flats, the hum over")
-	check_eq(HERO_WORLD.ambience_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, TierPlan.STAIRS)), [&"amb_stairwell_loop", hum] as Array[StringName], "the stairs")
+	check_eq(HERO_WORLD.ambience_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, Tiers.FLATS)), [&"amb_flats_loop", hum] as Array[StringName], "the flats, the hum over")
+	check_eq(HERO_WORLD.ambience_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, Tiers.STAIRS)), [&"amb_stairwell_loop", hum] as Array[StringName], "the stairs")
 	check_eq(HERO_WORLD.ambience_of(_layout(Stairway.ID)), [&"amb_stairwell_loop", hum] as Array[StringName], "the stairway between the tiers")
-	check_eq(HERO_WORLD.ambience_of(_layout(&"vent_ducts", RoomLayout.SURFACE_DUCT, TierPlan.VENT)), [&"amb_vent_loop", hum] as Array[StringName], "the vent")
+	check_eq(HERO_WORLD.ambience_of(_layout(&"vent_ducts", RoomLayout.SURFACE_DUCT, Tiers.VENT)), [&"amb_vent_loop", hum] as Array[StringName], "the vent")
 	check_eq(HERO_WORLD.ambience_of(_layout(&"t2_lathe_hall", RoomLayout.SURFACE_FACTORY)), [&"amb_workshops_loop", hum] as Array[StringName], "tier 2's workshops")
 	check_eq(HERO_WORLD.ambience_of(_layout(&"open")), [hum] as Array[StringName], "a room of no place: the hum alone")
 	check(HERO_WORLD.ambience_of(_layout(StudioRoom.ID)).is_empty(), "the studio none")
+	return true
+
+
+## Tiers 3-4 sound as themselves: a place's loop is its look's, with files; the ways behind the walls neither the
+## halls' nor the house's vent's.
+func test_the_upper_tiers_have_their_own_ambience() -> bool:
+	var files := SfxPlayer.new()
+	add_node(files)
+	await frames(1)
+	var behind: Array[StringName] = []
+	for tier: int in [3, 4]:
+		var loops: Dictionary[StringName, StringName] = {}
+		for path: StringName in Tiers.PATHS:
+			for place: StringName in RoomTemplates.tier_pool(path, tier):
+				var layout := _layout(place, RoomLayout.SURFACE_TILES, path)
+				layout.dress = TierDef.dress_of_place(place)
+				loops[path] = HERO_WORLD.ambience_of(layout)[0]
+				check(not files.streams_of(loops[path]).is_empty(), "%s: its loop has files (%s)" % [place, loops[path]])
+		check(loops[Tiers.VENT] != loops[Tiers.STAIRS], "tier %d: another air behind the walls" % tier)
+		behind.append(loops[Tiers.VENT])
+	check(behind[0] != behind[1] and not behind.has(&"amb_vent_loop"), "each tier its own (%s)" % [behind])
 	return true
 
 
@@ -233,8 +264,8 @@ func test_a_broken_thing_by_what_it_is_made_of() -> bool:
 	return true
 
 
-## Task 47.7 (the author's pick): «Синтез»'s pull sounds as its core lands, 1.5 s long,
-## and its blast comes as it ends (mod/synth_pull_sec).
+## «Синтез»'s pull sounds as its core lands, for mod/synth_pull_sec, and its blast comes as it
+## ends.
 func test_the_synthesis_core_pulls_from_its_landing_into_its_blast() -> bool:
 	# The drum on whatever a test before left (a modifier: cleanup() takes it off).
 	Tuning.add_modifier(SOURCE, &"drum/enabled", Tuning.Op.SET, 1.0)
@@ -247,7 +278,7 @@ func test_the_synthesis_core_pulls_from_its_landing_into_its_blast() -> bool:
 	await frames(3)
 	var files := audio.files
 	check(not files.streams_of(&"synth_shot").is_empty() and not files.streams_of(&"synth_blast").is_empty(), "control: both files there")
-	check_eq(audio.shot_sound(&"heartburst"), &"shot_wave", "its shot the wave's")
+	check_eq(audio.shot_sound(&"heartburst"), &"synth_throw", "its shot the throw's")
 	var pulls := files.play_count(&"synth_shot")
 	var blasts := files.play_count(&"synth_blast")
 	rig.effects.cast(&"heartburst")
@@ -260,13 +291,12 @@ func test_the_synthesis_core_pulls_from_its_landing_into_its_blast() -> bool:
 	var landed := files.clock()
 	while files.play_count(&"synth_blast") == blasts and files.clock() - landed < 3.0:
 		await physics_frames(1)
-	check_near(files.clock() - landed, ModuleEffects.TUNING[&"mod/synth_pull_sec"], "the blast %.1f s after the landing: the pull's length" % ModuleEffects.TUNING[&"mod/synth_pull_sec"], 0.15)
-	check_near(ModuleEffects.TUNING[&"mod/synth_pull_sec"], 1.5, "§8яб.8 1.5 s, the file's length", 0.001)
+	check_near(files.clock() - landed, HEARTBURST.TUNING[&"mod/synth_pull_sec"], "the blast %.1f s after the landing: the pull's length" % HEARTBURST.TUNING[&"mod/synth_pull_sec"], 0.15)
+	check_near(HEARTBURST.TUNING[&"mod/synth_pull_sec"], 1.5, "§8яб.8 1.5 s, the file's length", 0.001)
 	return true
 
 
-## Task 47.7b (Nos. 36, 41): «Утилизатор»'s heal and a module repeated by «Дублёр» or
-## «Рикошет» heard.
+## «Утилизатор»'s heal and a module repeated by «Дублёр» or «Рикошет» heard.
 func test_the_utilizer_heals_aloud_and_an_echo_shoots_again() -> bool:
 	var audio := _director()
 	await frames(1)

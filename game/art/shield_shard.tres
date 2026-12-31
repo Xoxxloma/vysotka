@@ -1,0 +1,13 @@
+[gd_resource type="PrismMesh" load_steps=2 format=3]
+
+[sub_resource type="StandardMaterial3D" id="glass"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+
+[resource]
+material = SubResource("glass")
+left_to_right = 0.3
+size = Vector3(1, 1, 0.04)

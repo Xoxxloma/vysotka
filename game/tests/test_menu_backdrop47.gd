@@ -1,12 +1,10 @@
-## Task 47.8 (design.md «Запуск, меню, пауза» p. 2): the main menu over its key
-## art, alive (MenuBackdrop, ui/menu_backdrop.gd). Boot loads the art as the 3D's
-## background (BG_CANVAS, the board before it) and the settings over it with a
-## lighter dim; «мерцание неона» off - no flicker; «сбои экрана» off - no ripple,
-## weak - a weak one; on - one in 20-40 s; the art wears no teal, red, violet or
-## the allies' gold (art bible §2); the menu in the pause's inks, no white; the
-## art fills 1600x900 and 1920x1080 and the menu fits both.
+## The main menu over its live key art (MenuBackdrop): the art behind the 3D, the settings over it
+## lighter; «мерцание неона» and «сбои экрана» off, weak, on; no signal colour in the art (art bible
+## §2); the menu in the pause's inks; it fits 1600x900 and 1920x1080.
 extends TestCase
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const Backdrop := preload("res://ui/menu_backdrop.gd")
 const SCREENS: Array[Vector2i] = [Vector2i(1600, 900), Vector2i(1920, 1080)]
 
@@ -37,7 +35,7 @@ func _boot() -> Boot:
 	Boot.menu_in_headless = true
 	Boot.leaves = false
 	Settings.set_flash_seen(true)
-	var boot := add_node((load(Boot.SCENE) as PackedScene).instantiate()) as Boot
+	var boot := add_node((load(Scenes.MENU) as PackedScene).instantiate()) as Boot
 	await frames(2)
 	return boot
 
@@ -100,9 +98,8 @@ func test_the_ripple_only_with_the_screen_glitches() -> bool:
 	return true
 
 
-## Art bible §2: the art (as the game loads it, the file the import takes) and the
-## shader's own tints wear no signal: no teal, red or violet (task 57: violet nobody's,
-## the ripple static), no allies' gold.
+## Art bible §2: the art (as the game loads it) and the shader's own tints wear no signal:
+## no teal, red or violet (violet is nobody's), no allies' gold.
 func test_the_art_wears_no_signal() -> bool:
 	var image := Image.new()
 	check_eq(image.load_png_from_buffer(FileAccess.get_file_as_bytes(Backdrop.ART)), OK, "control: the art read")
@@ -160,12 +157,12 @@ func test_the_art_fills_and_the_menu_fits_both_screens() -> bool:
 	return true
 
 
-## The menu in the pause's inks (§8н.3, the author: «без белого шрифта»).
+## The menu in the pause's inks (§8н.3: no white font).
 func test_the_menu_wears_the_pause_s_inks() -> bool:
 	var boot := await _boot()
 	for button in boot.menu.buttons():
-		check_eq(button.get_theme_color(&"font_color"), PauseOverlay.PAPER, "«%s» in cream" % button.text)
-		check_eq((button.get_theme_stylebox(&"focus") as StyleBoxFlat).border_color, PauseOverlay.INK_HEAD, "its focus the muted ochre")
+		check_eq(button.get_theme_color(&"font_color"), PAUSE_KIT.PAPER, "«%s» in cream" % button.text)
+		check_eq((button.get_theme_stylebox(&"focus") as StyleBoxFlat).border_color, PAUSE_KIT.INK_HEAD, "its focus the muted ochre")
 	for node in boot.menu.find_children("*", "Label", true, false):
 		check((node as Label).get_theme_color(&"font_color") != UiStyle.COLOR_TEXT, "«%s» not white" % (node as Label).text.left(24))
 	check(boot.menu.get_node_or_null(^"Root/Shade") != null, "a shade under the buttons")

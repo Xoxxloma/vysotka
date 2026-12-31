@@ -1,25 +1,21 @@
-## Acceptance, rules 7 (D-039, 0dd96d1): the shooter. Health 40, 4.5 m/s. Keeps
-## 7-11 m from the hero; nearer than 5 m it backs off to 7. It aims only with a
-## clear line - it steps aside until it sees the hero. Its shot: a red aim line
-## for 0.8 s, then a burst of 6 rivets 0.15 s apart, 14 m/s, 5 each. The line
-## follows the hero through the aim and the burst no faster than 35° a second. A
-## rivet stops at the first body or wall: an enemy on the line takes it; an
-## enemy the hero holds covers him (the living shield). The dash goes through
-## rivets. After the burst a reload of 1.5 s, behind a creep. The first burst
-## 2 s after its spawn mark (R-23). It can be grabbed; a stun drops its attack.
+## Acceptance, rules 7: the shooter. Health 40, 4.5 m/s, keeps 7-11 m (backs off to 7 under 5 m), aims only with a
+## clear line; a 0.8 s red aim line, then 6 rivets 0.15 s apart, 14 m/s, 5 each, the line turning <= 35°/s; rivets
+## stop at walls, the dash goes through; reload 1.5 s behind a creep; first burst 2 s after spawn; a stun drops it.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-6.0, 0.0, 2.0)
-## psychosis/bonus_max 0: the hero takes the numbers of the rules exactly.
-const EXACT := {&"psychosis/bonus_max": 0.0, &"creep/hp": 500.0, &"creep/damage": 0.0}
+## No bonus of psychosis (§8д.21): the hero takes the numbers of the rules exactly.
+const EXACT := {&"creep/hp": 500.0, &"creep/damage": 0.0}
 ## No shot: for the walk alone.
 const NO_SHOT := {&"shooter/first_shot": 1000.0}
 
 
+## The scenes of the grey room (open_room): its block (x -7..-5, z -2.5..-0.5), its open floor.
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, EXACT.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -51,9 +47,9 @@ func _rivet_times(seconds: float) -> Array[float]:
 	return out
 
 
-## §8яз (b53f838): the last live enemy of a room never keeps its distance - a lone shooter stands.
-## Where the walk, the back-off or the aim round a block is what a test checks, a creep stands
-## far behind the hero as its company (not support, not a phantom), off every line it uses.
+## §8яз: the last live enemy of a room never keeps its distance - a lone shooter stands. Where the walk, the
+## back-off or the aim round a block is what a test checks, a creep stands far behind the hero as its company (not
+## support, not a phantom), off every line it uses.
 func _company() -> Enemy:
 	return spawn(&"creep", HERO + Vector3(-3.0, 0.0, 4.0))
 
@@ -115,7 +111,7 @@ func test_aim_0_8_s_then_6_rivets_0_15_s_apart_14_mps_5_each_then_reload_1_5_s()
 		check_near(times[0] - aimed, 0.8, "§7 after 0.8 s of the aim line", 2.0 * TICK)
 	check_eq(times.size(), 6, "§7 a burst of 6 rivets")
 	if times.size() == 6:
-		# R-23 (answered): the first rivet at once, the whole burst 0.75 s.
+		# The first rivet at once, the whole burst 0.75 s.
 		check_near(times[5] - times[0], 0.75, "§7 the burst from the first rivet to the sixth lasts 0.75 s", 2.0 * TICK)
 		for i in 5:
 			check_near(times[i + 1] - times[i], 0.15, "§7 rivets 0.15 s apart", TICK + 0.001)
@@ -154,7 +150,7 @@ func test_a_rivet_flies_14_mps() -> bool:
 
 ## The line follows the hero through the aim and the burst, turning no faster
 ## than 35° a second: standing he is hit; running on across it from about 9 m he
-## gets away. The lane: along z 0.75, 20 m of free floor in room 1·1.
+## gets away. The lane: along z 0.75, 20 m of free floor in the grey room.
 func test_the_line_follows_at_35_deg_per_s_a_runner_gets_away() -> bool:
 	await _setup(3405)
 	place_player(Vector3(-10.0, 0.0, 0.75))
@@ -183,8 +179,7 @@ func test_the_line_follows_at_35_deg_per_s_a_runner_gets_away() -> bool:
 	return true
 
 
-## Rules 7 (644a2e3, fae662d): a rivet flies through enemies and hurts none; the
-## hero behind a creep on the line is hit all the same.
+## Rules 7: a rivet flies through enemies and hurts none; the hero behind a creep on the line is hit all the same.
 func test_rivets_fly_through_enemies_and_hurt_none() -> bool:
 	await _setup(3406)
 	var shooter := spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true) as Shooter
@@ -199,8 +194,8 @@ func test_rivets_fly_through_enemies_and_hurt_none() -> bool:
 	return true
 
 
-## Rules 7 (ee36ee9): walls and obstacles stop a rivet - behind a column the hero
-## is safe. A rivet sent at the block of room 1·1 (x -7..-5, z -2.5..-0.5) stops
+## Rules 7: walls and obstacles stop a rivet - behind a column the hero
+## is safe. A rivet sent at the block of the grey room (x -7..-5, z -2.5..-0.5) stops
 ## at its face; the hero behind it is untouched.
 func test_an_obstacle_stops_a_rivet() -> bool:
 	await _setup(3412)
@@ -217,48 +212,6 @@ func test_an_obstacle_stops_a_rivet() -> bool:
 	check(not is_instance_valid(rivet), "§7 the rivet is stopped")
 	check(farthest > -5.0 - 0.3, "§7 at the face of the block (x -5): it got to %.2f" % farthest)
 	check_near(player.health.hp, hp, "§7 the hero behind the block is untouched")
-	await finish()
-	return true
-
-
-## The living shield: an enemy the hero holds covers him.
-func test_a_held_enemy_is_a_living_shield() -> bool:
-	await _setup(3407)
-	var shooter := spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true) as Shooter
-	var shield := spawn(&"creep", HERO + Vector3(1.3, 0.0, 0.0))
-	await physics_frames(2)
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	check(await _until(shooter, Shooter.State.AIM, 5.0), "control: the shooter aims (the held creep is no obstacle)")
-	aim(Vector3.RIGHT)
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == shield, "control: the hero holds the creep")
-	var hp := player.health.hp
-	# The hero turns the held creep to the shooter, wherever it stepped to aim.
-	var until := clock.now + 3.0
-	while clock.now < until:
-		aim(flat(shooter.muzzle() - player.global_position).normalized())
-		await physics_frames(1)
-	var hits := hits_on(shield).filter(func(h: Dictionary) -> bool: return h["tag"] == Rivet.SHIELD_TAG)
-	check(hits.size() >= 5, "§7 the held creep takes the rivets: %d" % hits.size())
-	check_near(player.health.hp, hp, "§7 the living shield covers the hero", 0.001)
-	await finish()
-	# A creep of the rules' 30 health takes one full burst (6 x 5) and dies in the hands.
-	await _setup(3413, {&"creep/hp": 30.0})
-	var shooter2 := spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true) as Shooter
-	var shield2 := spawn(&"creep", HERO + Vector3(1.3, 0.0, 0.0))
-	await physics_frames(2)
-	check(await _until(shooter2, Shooter.State.AIM, 5.0), "control: the shooter aims")
-	aim(Vector3.RIGHT)
-	await tap(&"grab")
-	await physics_frames(1)
-	var hp2 := player.health.hp
-	var watch := clock.now + 2.2
-	while clock.now < watch and is_instance_valid(shield2) and not shield2.health.is_dead():
-		aim(flat(shooter2.muzzle() - player.global_position).normalized())
-		await physics_frames(1)
-	check(not is_instance_valid(shield2) or shield2.health.is_dead(), "§7 a creep of 30 dies in the hands after a full burst")
-	check_near(player.health.hp, hp2, "§7 and the hero took none of it", 0.001)
 	await finish()
 	return true
 
@@ -318,8 +271,8 @@ func test_in_the_reload_it_hides_behind_a_creep() -> bool:
 	return true
 
 
-## §8яз (the night bot's seed 50; b53f838): the last live enemy of a room never keeps its distance -
-## a lone shooter 4 m from the hero stands (it would back off to 7 with company) and shoots as ever.
+## §8яз: the last live enemy of a room never keeps its distance - a lone shooter 4 m from the hero stands (it would
+## back off to 7 with company) and shoots as ever.
 func test_the_last_enemy_stands_and_shoots() -> bool:
 	await _setup(3415)
 	var shooter := spawn(&"shooter", HERO + Vector3(4.0, 0.0, 0.0), true) as Shooter
@@ -331,8 +284,8 @@ func test_the_last_enemy_stands_and_shoots() -> bool:
 	return true
 
 
-## It aims only along a line no wall or obstacle cuts (644a2e3: only walls block
-## its aim); a creep in the way does not hold it back.
+## It aims only along a line no wall or obstacle cuts (only walls block its aim); a creep in the way does not hold
+## it back.
 func test_it_aims_only_with_a_line_clear_of_walls() -> bool:
 	await _setup(3410)
 	var shooter := spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true) as Shooter
@@ -341,7 +294,7 @@ func test_it_aims_only_with_a_line_clear_of_walls() -> bool:
 	check(await _until(shooter, Shooter.State.AIM, 6.0), "control: the shooter comes to aim")
 	check(flat_distance(shooter.global_position, from) < 0.5, "§7 a creep in the way does not make it step aside")
 	await finish()
-	# The block of room 1·1 (x -7..-5, z -2.5..-0.5) between: it steps aside first.
+	# The grey room's block (x -7..-5, z -2.5..-0.5) between: it steps aside first.
 	await _setup(3414)
 	place_player(Vector3(-9.5, 0.0, -1.5))
 	_company()
@@ -360,8 +313,8 @@ func test_it_aims_only_with_a_line_clear_of_walls() -> bool:
 	return true
 
 
-## A stun in the aim drops the attack; the shooter can be grabbed.
-func test_a_stun_drops_the_shot_and_it_can_be_grabbed() -> bool:
+## A stun in the aim drops the attack.
+func test_a_stun_drops_the_shot() -> bool:
 	await _setup(3411)
 	var shooter := spawn(&"shooter", HERO + Vector3(6.0, 0.0, 0.0), true) as Shooter
 	check(await _until(shooter, Shooter.State.AIM, 5.0), "control: the shooter aims")
@@ -374,12 +327,5 @@ func test_a_stun_drops_the_shot_and_it_can_be_grabbed() -> bool:
 	var free_at := clock.now
 	var times := await _rivet_times(1.5)
 	check(times.is_empty() or times[0] - free_at >= 0.8 - TICK, "§7 the dropped shot is gone: the next rivet needs a whole new aim (%s s after the stun)" % [times.map(func(t: float) -> float: return snappedf(t - free_at, 0.01))])
-	await finish()
-	await _setup(3412, NO_SHOT)
-	var held := spawn(&"shooter", HERO + Vector3(1.3, 0.0, 0.0), true) as Shooter
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == held, "§7 the shooter can be grabbed")
 	await finish()
 	return true

@@ -1,23 +1,13 @@
-## Acceptance, task 51 point 6 (docs/tasks/51_playtest_task50.md; rules §10's line of the beacons: «маячок
-## баллона пропадает вместе со взорванным баллоном»), the author on build task-50: «баллон (проп)
-## взрывается тоже крайне плохо + баг после взрыва красная точка над ним остается».
-## In the real game (main.tscn, the kitchen's room with its gas cylinders): a creep sent into a cylinder
-## by the hero's strong strike (RMB) blows it up; then
-## - no red beacon over the place where it stood (the other cylinder keeps its own);
-## - its blast is seen as it blows (something of it in the air at once) and is over: 4 s later nothing
-##   hangs in the air where it stood - no prop, no lamp, no glow, no smoke;
-## - what is left of it lies on the floor.
-## How the blast looks (the fireball, the smoke, the mark) is the author's to see; its reach and damage
-## are test_qa_env's and test_qa_hazards10's.
-## Read by the code's names: EnvTargets.targets(arena) (kind barrel, model_override gas_cylinder), the
-## room's look's lamps «Beacon…», EnvTarget.is_ready().
+## Acceptance, rules §10 (beacons: «маячок баллона пропадает вместе со взорванным баллоном»): in the kitchen a creep
+## sent by the strong strike blows up a gas cylinder - no red beacon left over its place, the blast seen and over in
+## 4 s (nothing in the air), its remains on the floor. EnvTargets.targets(arena), the look's «Beacon…» lamps.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const TOUGH := {
-	&"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"psychosis/bonus_max": 0.0,
-	&"env/pipe_period": 1000.0, &"env/count_min": 4.0, &"env/count_max": 4.0, &"drum/preset": 1.0,
-	&"grab/enabled": 0.0, &"player/max_hp": 100000.0,
+	&"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
+	&"env/pipe_period": 1000.0, &"env/count_min": 4.0, &"env/count_max": 4.0,
+	&"player/max_hp": 100000.0,
 }
 const GAS_MODEL := "gas_cylinder"
 ## Higher than this over the floor a thing is «in the air» (what is left of a cylinder lies lower).
@@ -31,7 +21,7 @@ const BLAST_OVER := 4.0
 func _cylinders() -> Array[EnvTarget]:
 	var out: Array[EnvTarget] = []
 	for target in EnvTargets.targets(arena):
-		if target.kind == EnvTarget.KIND_BARREL and String(target.get(&"model_override")) == GAS_MODEL:
+		if target.kind == RoomLayout.HAZARD_BARREL and String(target.get(&"model_override")) == GAS_MODEL:
 			out.append(target)
 	return out
 

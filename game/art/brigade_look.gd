@@ -1,41 +1,23 @@
-## Task 28, §5: the Brigade's workers on their own models (assets/characters/
-## brigade_worker, brigadier: fixed_t28.glb by game-developer-3; their red visors
-## a map of their own, the foreman's board a mesh of its own on Spine2 with its
-## dark panel in front for the House's text, BoardFace). The look picks its model
-## by its worker (BrigadeWorker.foreman, set before it enters the tree): the
-## worker 2.4 m (the model whole), the foreman 2.6 m to its body's top with the
-## board over it (task 28, §3). Its clips Mixamo ones on its skeleton (MixamoClip),
-## each from its folder (CLIPS): it runs on the Trio cleaner's run (dev1's runs'
-## table: x0.93 the worker, x0.98 the foreman at the formation's 3.5 m/s - one
-## clip, the chain in step; from RUN_FROM), walks slow on the warden's walk, stands
-## on her idle; a stun is the hero's hurt_small, its fall his
-## death_knee (BrigadeWorker.fall_down). Their paces measured on the clips as
-## they play here (MixamoClip.planted_pace, the foot flat on the floor - dev1's
-## a56d360: within 1 % of his frames on these clips; a borrowed clip has no travel
-## of its own for ArtModel.natural_speed, dd56d71). The visor's place on each
-## model (VISOR) for the worker's visor quad (§8яд.7: dark while it can't be stunned).
-## Rules §8яц.1 (task 59): its heat (set_heat, the Brigade's overheat) - white
-## steam off its back, more with each formation done; in the overheat dense, and it
-## sags (SAG_NAME: sunk on its knees, its arms hanging) till the wake.
+## The Brigade's workers' look: the worker's or the foreman's model (BrigadeWorker.foreman, the board on its
+## Spine2 for the House's text), Mixamo clips on its skeleton paced by their planted foot, the visor quad
+## (the enemy's red); its heat's steam and the overheat's sag (§8яц.1).
 class_name BrigadeLook
 extends CharacterVisual
 
-enum Mode { MOVE, STUN, SAG }
+enum Mode { MOVE, SAG }
 
 const LIBRARY := &"brigade"
 const CLIP_DIR := "res://art/characters/%s/anims/mixamo/%s.fbx"
 const WALK_CLIP := "walk_warden"
 const RUN_CLIP := "run_cleaner"
 const IDLE_CLIP := "idle_warden"
-const HURT_CLIP := "hurt_small"
 const DEATH_CLIP := "death_knee"
-## Task 59: the overheat's sag (SAG_NAME, made once a model, _sag_clip): its body -
-## hips, spine, legs, head - death_knee's at SAG_BODY_AT of it (sunk 0.45 m on its
-## bent knees, upright), its arms the loader's dizzy idle's at SAG_ARMS_AT (hanging
-## by its sides); sunk into from its stance in SAG_SEC, held till the wake.
-## death_knee's frame alone (its 30 %, before) had its arms up at its head - the
-## blow's flinch: from the top camera the five stood with their arms out; the
-## loader's «stunned» bent over put its arms out before it.
+## The overheat's sag (SAG_NAME, made once a model, _sag_clip): its body - hips,
+## spine, legs, head - death_knee's at SAG_BODY_AT of it (sunk 0.45 m on its bent
+## knees, upright), its arms the loader's dizzy idle's at SAG_ARMS_AT (hanging by its
+## sides); sunk into from its stance in SAG_SEC, held till the wake. Not death_knee's
+## frame alone: its arms are up at its head there (the blow's flinch), and from the
+## top camera the five would stand with their arms out.
 const SAG_ARMS := "dizzy_idle"
 const SAG_NAME := "sag"
 const SAG_BODY_AT := 0.4
@@ -47,14 +29,13 @@ const CLIPS: Dictionary[String, String] = {
 	WALK_CLIP: "boss_triple",
 	RUN_CLIP: "boss_triple",
 	IDLE_CLIP: "boss_triple",
-	HURT_CLIP: "hero",
 	DEATH_CLIP: "hero",
 	SAG_ARMS: "loader",
 }
 ## The models: the worker's and the foreman's (BrigadeWorker.foreman).
 const WORKER_MODEL := &"brigade_worker"
 const FOREMAN_MODEL := &"brigadier"
-## Their heights (task 28, §3): the worker's model whole 2.4 m; the foreman's body
+## Their heights: the worker's model whole 2.4 m; the foreman's body
 ## 2.6 m to its top, its board over it (the look's height counts the board: the
 ## file's 2.4 over its body's 2.129).
 const WORKER_HEIGHT := 2.4
@@ -69,15 +50,12 @@ const VISOR: Dictionary[StringName, Array] = {
 const RUN_FROM := 1.5
 ## The run's pace (its file's metres a second) when its clip shows none.
 const RUN_FALLBACK := 3.0
-const STUN_SEC := 0.45
-const HURT_BY := 0.6
 ## §8яц.1: the steam - white (no signal colour), off its back this high (share of
-## its height) and this far behind (m). Task 59 (the lead on the first frames: the
-## steam «жидковатый», the sag's arms not down on all): a puff white in its middle
-## with a grey edge (STEAM_EDGE - the edge reads on the shop's light floor, the
-## white on its dark one), growing as it rises; neutral - no teal, no grain (it is
-## no glitch). A wisp off its back with each formation done (Steam: bigger and
-## faster with the heat), in the overheat a dense jet as well (Jet).
+## its height) and this far behind (m). A puff white in its middle with a grey edge
+## (STEAM_EDGE - the edge reads on the shop's light floor, the white on its dark one),
+## growing as it rises; neutral - no teal, no grain (it is no glitch). A wisp off its
+## back with each formation done (Steam: bigger and faster with the heat), in the
+## overheat a dense jet as well (Jet).
 const STEAM := Color(1.0, 1.0, 1.0, 1.0)
 const STEAM_EDGE := Color(0.4, 0.4, 0.41)
 const STEAM_AT := Vector2(0.72, 0.28)
@@ -99,7 +77,7 @@ func _ready() -> void:
 	var walker := get_parent()
 	while walker != null and not walker is CharacterBody3D:
 		walker = walker.get_parent()
-	if walker != null and bool(walker.get(&"foreman")):
+	if walker is BrigadeWorker and (walker as BrigadeWorker).foreman:
 		model_name = FOREMAN_MODEL
 		height = FOREMAN_HEIGHT
 	else:
@@ -109,8 +87,8 @@ func _ready() -> void:
 	super._ready()
 
 
-## Polish backlog 29 (task 46; as InspectorLook's 53bb7acd): Its clips (model's scene|clip -> Animation) and their paces (clip -> m/s at scale 1) made once a model
-## a process - every spawn retargeted them from the FBX again (its frame's cost).
+## Its clips (model's scene|clip -> Animation) and their paces (clip -> m/s at scale 1)
+## made once a model a process: retargeting them from the FBX on every spawn cost a frame.
 static var _kept_clips: Dictionary = {}
 static var _kept_paces: Dictionary = {}
 
@@ -149,6 +127,7 @@ func _take_model(scene: Node3D) -> void:
 		idle_animation = _named(IDLE_CLIP)
 	if library.has_animation(DEATH_CLIP):
 		death_animation = _named(DEATH_CLIP)
+		fit_death(DEATH_CLIP)
 	if library.has_animation(DEATH_CLIP) and library.has_animation(SAG_ARMS) and library.has_animation(IDLE_CLIP):
 		var key := "%s|%s" % [scene.scene_file_path, SAG_NAME]
 		if not _kept_clips.has(key):
@@ -215,14 +194,10 @@ func visor_size() -> Vector3:
 func _drive(delta: float) -> void:
 	var worker := host as Enemy
 	if worker != null and has_model():
-		var next := Mode.STUN if worker.is_stunned() else (Mode.SAG if _sag else Mode.MOVE)
+		var next := Mode.SAG if _sag else Mode.MOVE
 		if next != mode:
 			mode = next
-			if mode == Mode.STUN:
-				var hurt := _named(HURT_CLIP)
-				if animation_player.has_animation(hurt):
-					play_action(hurt, STUN_SEC, 0.0, animation_player.get_animation(hurt).length * HURT_BY, INF)
-			elif mode == Mode.SAG and animation_player.has_animation(_named(SAG_NAME)):
+			if mode == Mode.SAG and animation_player.has_animation(_named(SAG_NAME)):
 				play_action(_named(SAG_NAME), SAG_SEC, 0.0, SAG_SEC, INF)
 			else:
 				end_action()
@@ -288,7 +263,7 @@ func _make_steam(steam_name: StringName, amount: int, life: float) -> CPUParticl
 	grow.add_point(Vector2(0.0, 0.5))
 	grow.add_point(Vector2(1.0, 1.9))
 	steam.scale_amount_curve = grow
-	steam.mesh = ChamberFx._soft_puff(1.0)
+	steam.mesh = ChamberFx.soft_puff(1.0)
 	steam.material_override = _steam_paint()
 	steam.color = STEAM
 	steam.color_ramp = _steam_fade()
@@ -301,7 +276,7 @@ func _make_steam(steam_name: StringName, amount: int, life: float) -> CPUParticl
 ## not as the first formation ends in the fight).
 static func _steam_paint() -> StandardMaterial3D:
 	if _steam_material == null:
-		_steam_material = ChamberFx._soft_smoke()
+		_steam_material = ChamberFx.soft_smoke()
 		_steam_material.albedo_texture = _steam_puff()
 	return _steam_material
 

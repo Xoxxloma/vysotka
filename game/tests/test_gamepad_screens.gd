@@ -1,15 +1,10 @@
-## Rules §8э (task 21, idea 13; D-070): every screen by the gamepad alone - the
-## pad's events only (InputEventJoypadButton): the focus on the first element as
-## it opens, its frame seen, the D-pad reaches each, A presses, B goes back, LB/RB
-## the tabs; the mouse over a button never steals the focus from the stick; the
-## keys' lines by the device of the last input ({accept} {back} {choose}
-## {tab_left} {tab_right} {scrap} and the actions'). Slice A: the screens out of
-## a run - the flash warning, the menu, the settings (the tabs, a slider, a
-## rebinding), the end screen's keys, the credits' skip. Slice B: the run's - the
-## cards (A, X the extra answer), the install screen (B leaves, X scraps), the
-## carried modules' tabs (LB/RB), the shop before the climb (A), the chamber's
-## choice (B back), their keys' lines by the device.
+## Rules §8э: every screen by the gamepad alone - focus on the first element, its frame seen, the D-pad
+## reaches each, A presses, B goes back, LB/RB the tabs, the mouse never steals focus, key lines by the
+## last device; the screens out of a run and the run's own (cards, install, modules, shop, chambers).
 extends TestCase
+
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
+const INSTALL_OFFER := preload("res://run/director/install_offer.gd")
 
 var _signals: Array[StringName] = []
 
@@ -189,21 +184,6 @@ func test_the_warning_by_the_gamepad() -> bool:
 	return true
 
 
-func test_the_end_screen_s_keys_by_the_device() -> bool:
-	var screen := EndScreen.new()
-	add_node(screen)
-	await frames(1)
-	await _pad(JOY_BUTTON_DPAD_DOWN)
-	await frames(2)
-	var text := screen.get_text()
-	check(text.contains(Settings.key_name(&"confirm", true)), "§8э.3 the gamepad's button for a new run: %s" % text)
-	await _key(KEY_DOWN)
-	await frames(2)
-	text = screen.get_text()
-	check(text.contains(Settings.key_name(&"confirm", false)) and text.contains(Settings.key_name(&"drum_spin", false)), "and the keyboard's again: %s" % text)
-	return true
-
-
 func test_the_credits_skip_by_the_device() -> bool:
 	var roll := CreditsRoll.new()
 	add_node(roll)
@@ -216,43 +196,10 @@ func test_the_credits_skip_by_the_device() -> bool:
 	return true
 
 
-class Answers:
-	extends Node
-
-	signal install_offered(module_id: StringName)
-
-	var asked: Array[StringName] = []
-
-	func install(_chamber: int) -> bool:
-		asked.append(&"install")
-		return true
-
-	func scrap() -> void:
-		asked.append(&"scrap")
-
-	func leave() -> void:
-		asked.append(&"leave")
-
-	func is_install_used() -> bool:
-		return false
-
-	func buy_module() -> bool:
-		asked.append(&"buy_module")
-		return true
-
-	func buy_hp() -> bool:
-		asked.append(&"buy_hp")
-		return true
-
-	func skip_shop() -> bool:
-		asked.append(&"skip_shop")
-		return true
-
-
 func _cards_of(count: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for i in count:
-		out.append({"id": StringName("card_%d" % i), "kind": CardFrame.UPGRADE, "title": "card %d" % i, "line": "line"})
+		out.append({"id": StringName("card_%d" % i), "kind": CardKind.UPGRADE, "title": "card %d" % i, "line": "line"})
 	return out
 
 
@@ -261,10 +208,15 @@ func test_the_cards_by_the_gamepad() -> bool:
 	add_node(screen)
 	await frames(1)
 	var chosen: Array = []
-	screen.chosen.connect(func(index: int, _id: StringName) -> void: chosen.append(index))
-	screen.extra_chosen.connect(func() -> void: chosen.append(&"extra"))
+	var heard := func(id: StringName) -> void:
+		if id == CARD_OFFER.SCRAP:
+			chosen.append(&"extra")
+		else:
+			chosen.append(String(id).get_slice("_", 1).to_int())
 	await _pad(JOY_BUTTON_DPAD_DOWN)
-	screen.open("T", _cards_of(3), "В ЛОМ")
+	var offer := CARD_OFFER.new("T", _cards_of(3), CARD_OFFER.SCRAP, "В ЛОМ")
+	offer.chosen.connect(heard)
+	screen.show_offer(offer)
 	await frames(1)
 	check_eq(_focus(screen), screen.card_button(0), "§8э.2 the first card focused")
 	check(_framed(screen.card_button(0)), "its focus frame")
@@ -273,7 +225,9 @@ func test_the_cards_by_the_gamepad() -> bool:
 	check(screen.get_text().contains(UiFocus.with_count(UiFocus.keys_for(CardChoiceScreen.KEYS_TEXT, true), 3)), "§8э.3 the keys' line the pad's: %s" % screen.get_text())
 	await _pad(JOY_BUTTON_X)
 	check_eq(chosen, [&"extra"], "§8э.1 the pad's X: the extra answer")
-	screen.open("T", _cards_of(3), "")
+	offer = CARD_OFFER.new("T", _cards_of(3))
+	offer.chosen.connect(heard)
+	screen.show_offer(offer)
 	await frames(1)
 	await _pad(JOY_BUTTON_DPAD_RIGHT)
 	await _pad(JOY_BUTTON_A)
@@ -281,36 +235,12 @@ func test_the_cards_by_the_gamepad() -> bool:
 	return true
 
 
-func test_the_install_screen_b_leaves_x_scraps() -> bool:
-	var answers := Answers.new()
-	add_node(answers)
-	var screen := InstallScreen.new()
-	add_node(screen)
-	screen.bind(answers)
-	await frames(1)
-	screen.open(&"chain")
-	await frames(1)
-	check(screen.is_open(), "control: open")
-	check(_framed(_focus(screen)), "§8э.2 a focused chamber framed")
-	await _pad(JOY_BUTTON_X)
-	check_eq(answers.asked, [&"scrap"] as Array[StringName], "§8э.1 the pad's X: to scrap")
-	screen.open(&"chain")
-	await frames(1)
-	await _pad(JOY_BUTTON_B)
-	check(answers.asked.has(&"leave") and not screen.is_open(), "§8э.2 B: left")
-	await _key(KEY_DOWN)
-	screen.open(&"chain")
-	await frames(1)
-	check(screen.get_text().contains(UiFocus.keys_for(InstallScreen.KEYS_TEXT, false)), "§8э.3 the keyboard's keys' line")
-	screen.leave()
-	return true
-
-
 func test_the_carried_modules_tabs_by_lb_rb() -> bool:
 	var screen := ModuleChoiceScreen.new()
 	add_node(screen)
 	await frames(1)
-	screen.open_choice([&"chain", &"stun", &"arson"] as Array[StringName])
+	var none := func(_module: StringName, _chamber: int) -> bool: return false
+	screen.show_offer(INSTALL_OFFER.new([&"chain", &"stun", &"arson"] as Array[StringName], Drum.new(), none, func() -> void: pass))
 	await frames(1)
 	check_eq(screen.selected(), &"chain", "control: the first carried")
 	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
@@ -318,24 +248,3 @@ func test_the_carried_modules_tabs_by_lb_rb() -> bool:
 	await _pad(JOY_BUTTON_LEFT_SHOULDER)
 	check_eq(screen.selected(), &"chain", "LB: back")
 	return true
-
-
-func test_the_shop_before_the_climb_by_the_gamepad() -> bool:
-	var answers := Answers.new()
-	add_node(answers)
-	var screen := BeforeClimbScreen.new()
-	add_node(screen)
-	screen.bind(answers)
-	await frames(1)
-	screen.open(1000, 100, 100)
-	await frames(1)
-	var first := _focus(screen)
-	check(first != null and screen.is_ancestor_of(first), "§8э.2 the first element focused")
-	check(_framed(first), "its focus frame")
-	var walked := await _walk_down(screen)
-	check(walked.size() >= 3, "§8э.1 the D-pad reaches its three: %d" % walked.size())
-	screen.module_button().grab_focus()
-	await _pad(JOY_BUTTON_A)
-	check(answers.asked.has(&"buy_module"), "§8э.1 A buys: %s" % [answers.asked])
-	return true
-

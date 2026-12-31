@@ -1,21 +1,34 @@
-## Task 53 (docs/tasks/53_posters.md; the author: «остальное пофиг - оставить так и
-## вносить в игру»): the 43 cards that wore a frame for a picture - the four styles'
-## with their rungs, the neutral three, the twelve crossings, the teacher's five -
-## each its poster (tools/art/upgrade_posters.py: 2:3, a plain cream band at the
-## bottom), on a choice card of every kind with its marks beside the poster (the
-## rarity's stamps, the style's path, «перк учителя»); the band reads with no slogan
-## (the scriptwriter's); four cards renamed (the author's words) - «Больше хрома»,
-## «Разминка», «Техника безопасности», «Уклон» - the long one whole on its card, in
-## the teacher's notebook, on the run's end, on «Прокачка» and in «Перемена»'s list,
-## at 1600 x 900.
+## Upgrade posters: every card's poster (2:3, a plain cream band) on a choice card of every kind with its marks
+## beside it; the band reads with no slogan; four renamed cards («Больше хрома», «Разминка», «Техника безопасности»,
+## «Уклон»), the long one whole on its card, in the notebook, on the run's end, «Прокачка», «Перемена» at 1600 x 900.
 extends TestCase
 
-const TASK := "../docs/tasks/53_posters.md"
+const CARD_POSTER := preload("res://ui/card_poster.gd")
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
+const KIT := preload("res://ui/perk_shop_kit.gd")
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
+## The posters' table: the card's id -> its name.
+const TABLE: Dictionary[StringName, String] = {
+	&"hammer": "Молот", &"payback": "Ответка", &"tumbler": "Неваляшка", &"heavy_hand": "Тяжёлая рука",
+	&"torsion": "Торсион", &"keen_eye": "Глазомер", &"opening": "Выпад", &"dodge": "Уклон",
+	&"second_wind": "Болевая точка", &"caliber": "Накал Корчатова", &"clip": "Конденсатор", &"long_range": "Дальнобой",
+	&"bolt": "Барабанная дробь", &"recoil": "Отдача", &"cover": "Периметр", &"belt": "Пулемётная лента",
+	&"overload": "Перепрошивка", &"sweep": "Амплитуда", &"comedown": "Аварийный режим", &"haze": "Под напряжением",
+	&"numb": "Нейроблок", &"on_demand": "Замыкание", &"resonance": "Резонанс", &"scavenger": "Старьёвщик",
+	&"request": "Заявка", &"refine": "Модернизация", &"dash_ram": "Наскок", &"armored": "Вездеход", &"spark": "Искра",
+	&"execute": "Добивание", &"buckshot": "Картечь", &"breach": "Пробой", &"berserk": "Инерция",
+	&"straitjacket": "Центрифуга", &"tremor": "Тремор", &"mania": "Вечный двигатель", &"overheat": "Шунт",
+	&"double_count": "Больше хрома", &"otlichnik": "Отличник", &"konspekt": "Конспект",
+	&"shpargalka": "Техника безопасности", &"dezhurny": "Разминка", &"peremena": "Перемена",
+}
 const SCREEN := Vector2i(1600, 900)
+## The pause's director: its run and what it has taken.
+const DirectorStub := preload("res://tests/stubs/director_stub.gd")
 ## Where the HUD's hints' line starts, a share of the height (test_upgrade_posters30).
 const HINTS_FROM := 0.915
-## The author's names (the task's «Три переименования»; «Уклон» his word after it:
-## «Увертка - переименовать в уклон»).
+## The renamed cards.
 const RENAMED: Dictionary[StringName, String] = {
 	&"double_count": "Больше хрома",
 	&"dezhurny": "Разминка",
@@ -24,26 +37,22 @@ const RENAMED: Dictionary[StringName, String] = {
 }
 const LONG := &"shpargalka"
 ## A card of every kind of the set: a style's, a rung, a crossing, a teacher's perk,
-## a neutral one («Модернизация»).
+## a neutral one («Старьёвщик»).
+## The table's cards gone from the game («Заявка», «Модернизация»).
+const GONE: Array[StringName] = [&"request", &"refine"]
 const KINDS: Dictionary[String, StringName] = {
 	"a style's card": &"keen_eye",
 	"a rung": &"second_wind",
 	"a crossing": &"double_count",
 	"a teacher's perk": &"shpargalka",
-	"a neutral card": &"refine",
+	"a neutral card": &"scavenger",
 }
 
 var _size_was := Vector2i.ZERO
 
 
-## The pause's director: its run and what it has taken (test_pause_screens47's).
-class DirectorStub extends Node:
-	var run := RunState.new()
-
-	func taken_upgrades() -> Dictionary[StringName, int]:
-		var out: Dictionary[StringName, int] = {}
-		out.merge(run.upgrades)
-		return out
+## Cards whose picture is not ordered yet: the upgrade's frame with the name in it stands for it.
+const UNDRAWN: Array[StringName] = [&"kinetic", &"chapaev", &"utilizer", &"five_year", &"doubler", &"ricochet", &"zeroing"]
 
 
 func pin() -> void:
@@ -59,21 +68,9 @@ func cleanup() -> void:
 	super.cleanup()
 
 
-## The task's table «Плакаты»: the card's id -> its name.
-static func _table() -> Dictionary:
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join(TASK).simplify_path())
-	var row := RegEx.create_from_string("^\\| `(\\w+)` \\| «(.+?)» \\|")
-	var out := {}
-	for line in text.split("\n"):
-		var found := row.search(line)
-		if found != null:
-			out[StringName(found.get_string(1))] = found.get_string(2)
-	return out
-
-
 ## Every card a run's choice may show: the old upgrades, the styles' tables, the teacher's perks.
 static func _catalog() -> Array[StringName]:
-	var out: Array[StringName] = Upgrades.ALL.duplicate()
+	var out: Array[StringName] = StyleCards.offered_ids(1).duplicate()
 	out.append_array(StyleCards.all_ids())
 	for id: StringName in TeacherTasks.PERKS:
 		out.append(id)
@@ -83,10 +80,10 @@ static func _catalog() -> Array[StringName]:
 func _open(ids: Array[StringName]) -> CardChoiceScreen:
 	var cards: Array[Dictionary] = []
 	for id in ids:
-		cards.append(Upgrades.card(id))
+		cards.append(Upgrades.card(null, id))
 	var screen := CardChoiceScreen.new()
 	add_node(screen)
-	screen.open("УЛУЧШЕНИЕ", cards)
+	screen.show_offer(CARD_OFFER.new("УЛУЧШЕНИЕ", cards))
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return screen
 
@@ -108,17 +105,24 @@ static func _line_width(label: Label) -> float:
 ## The table's 43 are the game's cards under the table's names - the four new
 ## names among them, their ids as they were.
 func test_the_tables_43_cards_are_the_games_under_its_names() -> bool:
-	var table := _table()
+	var table := TABLE
 	check_eq(table.size(), 43, "task 53: the table's cards")
 	for id: StringName in table:
+		# «Перемена» no card - a rest's action (run/rest_swaps.gd).
+		if id == &"peremena":
+			check(not TeacherTasks.is_perk(id) and not StyleCards.has(id), "67.2 «Перемена» no card any more")
+			continue
+		if GONE.has(id):
+			check(not StyleCards.has(id), "task 67: %s gone from the game" % id)
+			continue
 		check(StyleCards.has(id) or TeacherTasks.is_perk(id), "%s: a card of the game (a style's table or the teacher's)" % id)
-		# The table's name; a card renamed after the table was written - the author's later word.
+		# The table's name; a card renamed after the table was written - its later name.
 		var named: String = RENAMED.get(id, table[id])
 		check_eq(Upgrades.title_of(id), named, "task 53: %s's name in the game as the table's" % id)
-		check_eq(String(Upgrades.card(id)["title"]), named, "%s's name on its card" % id)
+		check_eq(String(Upgrades.card(null, id)["title"]), named, "%s's name on its card" % id)
 	for id: StringName in RENAMED:
 		check_eq(Upgrades.title_of(id), RENAMED[id], "task 53 (the author's word): %s renamed" % id)
-		check(not String(Upgrades.card(id)["line"]).is_empty(), "%s: its line of effect on its card" % id)
+		check(not String(Upgrades.card(null, id)["line"]).is_empty(), "%s: its line of effect on its card" % id)
 	check_eq(StyleCards.pair(&"double_count"), [&"shooter", &"psych"], "«Больше хрома» the crossing it was")
 	check(TeacherTasks.is_perk(&"dezhurny") and TeacherTasks.is_perk(&"shpargalka"), "«Разминка» and «Техника безопасности» the teacher's perks they were")
 	return true
@@ -128,7 +132,7 @@ func test_the_tables_43_cards_are_the_games_under_its_names() -> bool:
 ## file read, 2:3, the build's size, its band plain cream with no red (the name and
 ## the slogan read on it).
 func test_every_card_has_its_poster() -> bool:
-	var table := _table()
+	var table := TABLE
 	for id: StringName in table:
 		var poster := CardChoiceScreen.poster_of(id)
 		check(poster != null, "task 53: %s's poster (art/ui/posters/%s.jpg)" % [id, id])
@@ -143,7 +147,7 @@ func test_every_card_has_its_poster() -> bool:
 		image = image.duplicate() as Image
 		if image.is_compressed():
 			image.decompress()
-		var from := int(image.get_height() * (1.0 - CardChoiceScreen.POSTER_BAND) + 3)
+		var from := int(image.get_height() * (1.0 - CARD_POSTER.BAND) + 3)
 		var lums: Array[float] = []
 		var red := 0
 		for y in range(from, image.get_height() - 2, 6):
@@ -173,7 +177,7 @@ func test_every_card_has_its_poster() -> bool:
 		check(high - low > 0.08, "%s: the picture right over its band (a row's light %.2f-%.2f)" % [id, low, high])
 	var bare: Array[StringName] = []
 	for id in _catalog():
-		if CardChoiceScreen.poster_of(id) == null:
+		if CardChoiceScreen.poster_of(id) == null and not UNDRAWN.has(id):
 			bare.append(id)
 	check(bare.is_empty(), "task 53: no card of a choice without its poster: %s" % [bare])
 	return true
@@ -187,16 +191,17 @@ func test_a_card_of_every_kind_shows_its_poster_with_its_marks() -> bool:
 	var view := Rect2(Vector2.ZERO, Vector2(SCREEN))
 	for kind: String in KINDS:
 		var id := KINDS[kind]
-		var card := Upgrades.card(id)
+		var card := Upgrades.card(null, id)
 		var styled := id == &"keen_eye"
 		if styled:
-			# As the director gives it (Styles.marked, RARITY): its path and a rarity.
+			# As the director gives it (Styles.marked, a rise): its path and a level.
 			card["style"] = "Проныра 1/3"
-			card["rarity"] = 1
-		var cards: Array[Dictionary] = [card, Upgrades.card(&"karepin"), Upgrades.card(&"dezhurny")]
+			card["level"] = 2
+			card["level_from"] = 1
+		var cards: Array[Dictionary] = [card, Upgrades.card(null, &"karepin"), Upgrades.card(null, &"dezhurny")]
 		var screen := CardChoiceScreen.new()
 		add_node(screen)
-		screen.open("УЛУЧШЕНИЕ", cards)
+		screen.show_offer(CARD_OFFER.new("УЛУЧШЕНИЕ", cards))
 		screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		await frames(3)
 		var button := screen.card_button(0)
@@ -209,27 +214,27 @@ func test_a_card_of_every_kind_shows_its_poster_with_its_marks() -> bool:
 		check(view.encloses(button.get_global_rect()), "%s: its card on the screen: %s" % [kind, button.get_global_rect()])
 		var title := poster.find_child("Title", true, false) as Label
 		check(title != null and title.text == "«%s»" % card["title"], "%s: its name in the band" % kind)
-		var band := Rect2(poster.global_position + Vector2(0.0, poster.size.y * (1.0 - CardChoiceScreen.POSTER_BAND)), Vector2(poster.size.x, poster.size.y * CardChoiceScreen.POSTER_BAND))
+		var band := Rect2(poster.global_position + Vector2(0.0, poster.size.y * (1.0 - CARD_POSTER.BAND)), Vector2(poster.size.x, poster.size.y * CARD_POSTER.BAND))
 		for label_name: String in ["Title", "Slogan"]:
 			var label := poster.find_child(label_name, true, false) as Label
 			if label != null and label.visible:
 				check(band.grow(1.0).encloses(label.get_global_rect()), "%s: its %s inside the band: %s in %s" % [kind, label_name, label.get_global_rect(), band])
-				check(_line_width(label) <= poster.size.x - CardChoiceScreen.POSTER_PAD * 2.0 + 0.5, "%s: its %s in the band's width" % [kind, label_name])
+				check(_line_width(label) <= poster.size.x - CARD_POSTER.PAD * 2.0 + 0.5, "%s: its %s in the band's width" % [kind, label_name])
 		var under := poster.get_global_rect().end.y - 0.5
 		var line := button.find_child("Line", true, false) as Label
 		check(line != null and line.text == CardChoiceScreen.typeset(String(card["line"])), "%s: its line of effect" % kind)
 		check(line != null and line.global_position.y >= under and button.get_global_rect().grow(0.5).encloses(line.get_global_rect()), "%s: the line under the poster, inside the card" % kind)
-		var rarity := button.find_child("Rarity", true, false) as Control
+		var rarity := button.find_child("Level", true, false) as Control
 		var style := button.find_child("Style", true, false) as Label
 		var note := button.find_child("Note", true, false) as Label
 		if styled:
-			check(rarity != null and rarity.is_visible_in_tree() and rarity.global_position.y >= under, "§8яу.29 a style's card: its stamps under the poster")
-			check(rarity != null and button.get_global_rect().encloses(rarity.get_global_rect()), "its stamps inside the card")
+			check(rarity != null and rarity.is_visible_in_tree() and rarity.global_position.y >= under, "task 67 a style's card: its level under the poster")
+			check(rarity != null and button.get_global_rect().encloses(rarity.get_global_rect()), "its level inside the card")
 			check(style != null and style.is_visible_in_tree() and style.text == "Проныра 1/3" and style.global_position.y >= under, "§8яс.2 its style's path under the poster")
 		if TeacherTasks.is_perk(id):
 			check(note != null and note.is_visible_in_tree() and note.text == Strings.of(CardChoiceScreen.NOTE_TEACHER), "§8л.12 a perk: «перк учителя»: %s" % (note.text if note != null else "none"))
 			check(note != null and note.global_position.y >= under and button.get_global_rect().grow(0.5).encloses(note.get_global_rect()), "«перк учителя» under the poster, inside the card")
-			check(rarity == null, "§8яу.26 a perk has no rarity")
+			check(rarity == null, "task 67 a perk has no level")
 		var keys := screen.find_child("Keys", true, false) as Control
 		check(keys != null and keys.get_global_rect().end.y <= HINTS_FROM * SCREEN.y, "%s: the keys' line over the HUD's hints" % kind)
 		screen.queue_free()
@@ -243,7 +248,7 @@ func test_a_card_of_every_kind_shows_its_poster_with_its_marks() -> bool:
 func test_the_43_fit_three_by_three_at_1600_by_900() -> bool:
 	var view := Rect2(Vector2.ZERO, Vector2(SCREEN))
 	var all: Array[StringName] = []
-	for id: StringName in _table():
+	for id: StringName in TABLE:
 		all.append(id)
 	for start in range(0, all.size(), 3):
 		var ids: Array[StringName] = all.slice(start, mini(start + 3, all.size()))
@@ -260,8 +265,8 @@ func test_the_43_fit_three_by_three_at_1600_by_900() -> bool:
 				if label == null or not label.visible:
 					continue
 				var px := label.get_theme_font_size(&"font_size")
-				check(_line_width(label) <= poster.size.x - CardChoiceScreen.POSTER_PAD * 2.0 + 0.5, "%s: its %s in the band's width: %.0f px at %d" % [ids[index], label_name, _line_width(label), px])
-				check(px >= (CardChoiceScreen.POSTER_NAME_MIN if label_name == "Title" else CardChoiceScreen.POSTER_NAME_MIN - 2), "%s: its %s no smaller than the least: %d" % [ids[index], label_name, px])
+				check(_line_width(label) <= poster.size.x - CARD_POSTER.PAD * 2.0 + 0.5, "%s: its %s in the band's width: %.0f px at %d" % [ids[index], label_name, _line_width(label), px])
+				check(px >= (CARD_POSTER.NAME_MIN if label_name == "Title" else CARD_POSTER.NAME_MIN - 2), "%s: its %s no smaller than the least: %d" % [ids[index], label_name, px])
 			var line := button.find_child("Line", true, false) as Label
 			check(line != null and button.get_global_rect().grow(0.5).encloses(line.get_global_rect()), "%s: its line of effect inside its card" % ids[index])
 		var keys := screen.find_child("Keys", true, false) as Control
@@ -271,7 +276,7 @@ func test_the_43_fit_three_by_three_at_1600_by_900() -> bool:
 	return true
 
 
-## Till the scriptwriter's slogan a band holds the name alone: no empty line of a
+## With no slogan a band holds the name alone: no empty line of a
 ## slogan, the name in the middle of the band - and with one, both inside it.
 func test_a_band_reads_with_no_slogan() -> bool:
 	var texture := CardChoiceScreen.poster_of(LONG)
@@ -283,16 +288,16 @@ func test_a_band_reads_with_no_slogan() -> bool:
 	add_node(holder)
 	var row := HBoxContainer.new()
 	holder.add_child(row)
-	var bare := CardChoiceScreen._poster(texture, "«%s»" % RENAMED[LONG], "")
-	var said := CardChoiceScreen._poster(texture, "«%s»" % RENAMED[LONG], "Сначала каска, потом подвиг")
+	var bare := CARD_POSTER.poster(texture, "«%s»" % RENAMED[LONG], "")
+	var said := CARD_POSTER.poster(texture, "«%s»" % RENAMED[LONG], "Сначала каска, потом подвиг")
 	row.add_child(bare)
 	row.add_child(said)
 	await frames(3)
 	for poster: TextureRect in [bare, said]:
-		var band := Rect2(poster.global_position + Vector2(0.0, poster.size.y * (1.0 - CardChoiceScreen.POSTER_BAND)), Vector2(poster.size.x, poster.size.y * CardChoiceScreen.POSTER_BAND))
+		var band := Rect2(poster.global_position + Vector2(0.0, poster.size.y * (1.0 - CARD_POSTER.BAND)), Vector2(poster.size.x, poster.size.y * CARD_POSTER.BAND))
 		var title := poster.find_child("Title", true, false) as Label
 		var slogan := poster.find_child("Slogan", true, false) as Label
-		check_eq(poster.size, CardChoiceScreen.POSTER_SIZE, "the poster its size with %s" % ("a slogan" if poster == said else "no slogan"))
+		check_eq(poster.size, CARD_POSTER.SIZE, "the poster its size with %s" % ("a slogan" if poster == said else "no slogan"))
 		check(band.grow(1.0).encloses(title.get_global_rect()), "the name inside the band: %s in %s" % [title.get_global_rect(), band])
 		if poster == bare:
 			check(not slogan.is_visible_in_tree(), "no slogan: no line of it")
@@ -314,13 +319,13 @@ func test_the_long_name_on_its_card_the_end_and_the_build() -> bool:
 	check(title != null and title.text == "«Техника безопасности»", "the name on its card")
 	if title != null:
 		var px := title.get_theme_font_size(&"font_size")
-		check(px >= CardChoiceScreen.POSTER_NAME_MIN and _line_width(title) <= poster.size.x - CardChoiceScreen.POSTER_PAD * 2.0 + 0.5, "task 53: «Техника безопасности» one line of the band: %.0f px wide at %d" % [_line_width(title), px])
+		check(px >= CARD_POSTER.NAME_MIN and _line_width(title) <= poster.size.x - CARD_POSTER.PAD * 2.0 + 0.5, "task 53: «Техника безопасности» one line of the band: %.0f px wide at %d" % [_line_width(title), px])
 	screen.queue_free()
-	# The run's end (SummaryPlate, EndScreen: RunCards).
+	# The run's end (SummaryPlate: RunCards).
 	var plate := SummaryPlate.new()
 	add_node(plate)
-	plate.show_summary({"victory": false, "level": 1, "tier": 1, "tier_name": "Подвал", "room": 3, "rooms": 7, "rooms_done": 3, "scrap": 10,
-		"psychosis": 20.0, "time_sec": 100.0, "kills": 5, "seed": 1, "killer": "Громила", "cards": {LONG: 1, &"dezhurny": 1, &"double_count": 1}, "stats": {}})
+	plate.show_summary(Contracts.summary({"victory": false, "level": 1, "tier": 1, "tier_name": "Подвал", "room": 3, "rooms": 7, "rooms_done": 3, "scrap": 10,
+		"psychosis": 20.0, "time_sec": 100.0, "kills": 5, "seed": 1, "killer": "Громила", "cards": {LONG: 1, &"dezhurny": 1, &"double_count": 1}, "stats": {}}))
 	await frames(3)
 	check_eq(plate.cards.views().size(), 3, "control: the three on the plate")
 	for card_view in plate.cards.views():
@@ -331,7 +336,7 @@ func test_the_long_name_on_its_card_the_end_and_the_build() -> bool:
 	plate.queue_free()
 	# «Прокачка» (the pause's build screen).
 	var director := DirectorStub.new()
-	director.add_to_group(&"run_director")
+	director.add_to_group(Groups.RUN_DIRECTOR)
 	for id: StringName in [LONG, &"dezhurny", &"double_count"]:
 		director.run.upgrades[id] = 1
 		director.run.cards_taken.append(id)
@@ -356,20 +361,19 @@ func test_the_long_name_on_its_card_the_end_and_the_build() -> bool:
 
 ## The teacher's notebook: the drill's row with «перк «Техника безопасности»» one
 ## line; done, «выполнено · перк «Техника безопасности»» is wider than the note's
-## column (391 px of 310) and takes two lines, no word broken, the row on the screen
-## (reported to the lead: the name is the author's, the column the notebook's).
-## «Перемена»'s list: the name in its column.
+## column (391 px of 310) and takes two lines, no word broken, the row on the screen.
+## «Перемена»: the name under its card.
 func test_the_long_name_in_the_notebook_and_the_swap_list() -> bool:
 	var screen := add_node(PerkShopScreen.new()) as PerkShopScreen
 	await frames(1)
 	var tasks: Array[Dictionary] = []
-	for state: StringName in [PerkShopScreen.TASK_ACTIVE, PerkShopScreen.TASK_DONE]:
+	for state: StringName in [KIT.TASK_ACTIVE, KIT.TASK_DONE]:
 		tasks.append({"id": StringName("long_%s" % state), "kind": "упражнение", "text": "Отбрось трёх врагов в опасность за одну комнату", "perk": RENAMED[LONG], "state": state})
 		tasks.append({"id": StringName("short_%s" % state), "kind": "урок", "text": "Пробей броню громилы выстрелом барабана", "perk": "Отличник", "state": state})
-	screen.open({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": tasks, "pages": []})
+	screen.show_offer(ALLY_OFFER.new({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": tasks, "pages": []}))
 	await frames(3)
 	var view := Rect2(Vector2.ZERO, Vector2(SCREEN))
-	for state: StringName in [PerkShopScreen.TASK_ACTIVE, PerkShopScreen.TASK_DONE]:
+	for state: StringName in [KIT.TASK_ACTIVE, KIT.TASK_DONE]:
 		var long_row := screen.find_child("Task_long_%s" % state, true, false) as Control
 		var short_row := screen.find_child("Task_short_%s" % state, true, false) as Control
 		check(long_row != null and short_row != null, "control: the notebook's rows (%s)" % state)
@@ -377,9 +381,9 @@ func test_the_long_name_in_the_notebook_and_the_swap_list() -> bool:
 			continue
 		var note := long_row.find_child("Note", true, false) as Label
 		check(note.text.contains("перк «Техника безопасности»"), "the notebook (%s): «%s»" % [state, note.text])
-		check(note.get_line_count() <= (1 if state == PerkShopScreen.TASK_ACTIVE else 2), "task 53: the notebook (%s): «%s» in %d line(s) (%.0f px of %.0f)" % [state, note.text, note.get_line_count(), _line_width(note), note.size.x])
+		check(note.get_line_count() <= (1 if state == KIT.TASK_ACTIVE else 2), "task 53: the notebook (%s): «%s» in %d line(s) (%.0f px of %.0f)" % [state, note.text, note.get_line_count(), _line_width(note), note.size.x])
 		check(_widest_word(note) <= note.size.x, "the notebook (%s): no word of the note broken: %.0f in %.0f" % [state, _widest_word(note), note.size.x])
-		if state == PerkShopScreen.TASK_ACTIVE:
+		if state == KIT.TASK_ACTIVE:
 			check(is_equal_approx(long_row.size.y, short_row.size.y), "the active row no taller than a short perk's: %.0f, %.0f" % [long_row.size.y, short_row.size.y])
 		check(view.encloses(long_row.get_global_rect()), "the row on the screen: %s" % long_row.get_global_rect())
 	screen.close()
@@ -387,15 +391,14 @@ func test_the_long_name_in_the_notebook_and_the_swap_list() -> bool:
 	await frames(1)
 	var cards: Array[Dictionary] = []
 	for id: StringName in [LONG, &"dezhurny", &"karepin"]:
-		var card := Upgrades.card(id)
+		var card := Upgrades.card(null, id)
 		card["count"] = 1
 		cards.append(card)
-	swap.open(cards)
+	swap.show_offer(SWAP_OFFER.new(cards))
 	await frames(3)
-	var long_title := swap.row(LONG).get_child(0).get_child(0) as Label
-	var short_title := swap.row(&"karepin").get_child(0).get_child(0) as Label
-	check_eq(long_title.text, "«Техника безопасности»", "«Перемена»'s list: the name")
-	check(is_equal_approx(long_title.size.x, short_title.size.x), "task 53: the long name in the names' column (the lines after it in one column): %.0f, %.0f" % [long_title.size.x, short_title.size.x])
-	check(view.encloses(swap.row(LONG).get_global_rect()), "its row on the screen")
+	var name_label := swap.row(LONG).find_child("Name", true, false) as Label
+	check_eq(name_label.text, "Техника безопасности", "«Перемена»: the name under its card")
+	check(_widest_word(name_label) <= name_label.size.x and name_label.get_line_count() <= 2, "each word whole, two lines at most")
+	check(view.encloses(swap.row(LONG).get_global_rect()), "its card on the screen")
 	swap.close()
 	return true

@@ -1,14 +1,10 @@
-## Task 36.1б (the author's tasks/36.md; docs/tasks/36_plan.md): the run's summary
-## out of its RunLog record - the meta's preset and the seed, the outcome and the
-## seconds of each tier, each boss's room (health and psychosis coming in, the
-## fight's seconds, won), where and by what he died, the damage to him (the top
-## three by who, two attacks each), the decrees, the upgrades and augments
-## taken, the chambers; its own file and its line of runs.csv - two runs, two
-## files and two lines; through RunLog's end (its header's preset, the room's
-## psychosis coming in); headless none without a folder.
+## The run's summary out of its RunLog record: preset and seed, outcome and seconds of each tier, each boss's
+## room, where and by what he died, the top damage by who, decrees, upgrades, augments and chambers; its own file
+## and a line of runs.csv per run, written through RunLog's end; headless none without a folder.
 extends TestCase
 
 const SUMMARY := preload("res://run/run_summary.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const PRESETS := preload("res://run/meta_presets.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 
@@ -18,18 +14,13 @@ var _log_dir: String = ""
 
 ## What the run director is to the log (test_run_log's, the few signals it needs).
 class DirectorStub:
-	extends Node
+	extends "res://run/run_live.gd"
 
-	signal room_started(info: Dictionary)
-	signal run_ended(summary: Dictionary)
+	signal run_ended(summary: RunSummary)
 	signal restart_requested(run_seed: int)
-	signal install_offered(module_id: StringName)
-	signal state_changed(state: int)
 
-	var run: RunState
-
-	func summary() -> Dictionary:
-		return {"victory": false, "level": run.level, "room": run.room, "rooms": 6, "seed": run.run_seed, "killer": "creep", "time_sec": 5.0, "kills": 0, "scrap": 0, "rest_taken": 0}
+	func summary() -> RunSummary:
+		return Contracts.summary({"victory": false, "level": run.level, "room": run.room, "rooms": 6, "seed": run.run_seed, "killer": "creep", "time_sec": 5.0, "kills": 0, "scrap": 0, "rest_taken": 0})
 
 
 func cleanup() -> void:
@@ -58,11 +49,12 @@ static func _record(run_seed: int, started: String) -> Dictionary:
 			{"tier": 1, "tier_room": 3, "tier_type": "fight", "decree": "capital"},
 			{"tier": 1, "tier_room": 9, "tier_type": "boss", "hp_enter": 80.0, "psychosis_enter": 35.0, "duration_sec": 95.5, "finished": true},
 			{"tier": 2, "tier_room": 4, "tier_type": "horde", "decree": "flood"},
-			{"tier": 2, "tier_room": 10, "tier_type": "boss", "hp_enter": 60.0, "psychosis_enter": 50.0, "duration_sec": 40.0, "finished": false},
+			{"tier": 2, "tier_room": 10, "tier_type": "boss", "hp_enter": 60.0, "psychosis_enter": 50.0, "duration_sec": 40.0, "finished": true},
 		],
 		"tier": {
 			"choices": [{"kind": "upgrade", "taken": "fists_1"}, {"kind": "upgrade", "taken": ""}, {"kind": "augment", "taken": "slowtime"}],
 			"chambers": ["wave", "slowtime"],
+			"hp_exit": {"1": 72.5},
 		},
 		"events": [
 			{"type": "door", "hp": 90.0},
@@ -86,12 +78,13 @@ func test_the_summary_of_a_record() -> bool:
 	check_eq(int(summary["seed"]), 990099, "the seed")
 	check_eq(summary["outcome"], "death", "the outcome")
 	check_eq(summary["tier_sec"], {"1": 250.0, "2": 150.0}, "the seconds of each tier")
+	check_eq(summary["tier_hp_exit"], {"1": 72.5}, "§8в.17 the health he left each tier with (tier 2 he died on: none)")
 	var bosses: Array = summary["bosses"]
 	check_eq(bosses.size(), 2, "36.1б each boss's room")
 	if bosses.size() == 2:
 		check_eq(bosses[0], {"tier": 1, "boss": "trio", "hp_enter": 80.0, "psychosis_enter": 35.0, "fight_sec": 95.5, "won": true}, "the Trio: health and psychosis coming in, the fight, won")
 		check_eq(bosses[1]["boss"], "brigade", "the Brigade")
-		check(not bool(bosses[1]["won"]), "lost")
+		check_eq(bosses[1]["won"], false, "lost: he died there, and his death ended the room")
 	check_eq(summary["death"], {"tier": 2, "room": 10, "type": "boss", "wave": 2, "killer": "brigade", "attack": "brigade_chain"}, "36.1б where and by what he died")
 	var top: Array = summary["damage_top"]
 	check_eq(top.size(), 3, "the damage to him: the top three by who")
@@ -105,6 +98,17 @@ func test_the_summary_of_a_record() -> bool:
 	var alive := _record(1, "2026-12-10T06:00:00")
 	alive["result"]["outcome"] = "victory"
 	check((SUMMARY.of(alive)["death"] as Dictionary).is_empty(), "won: no death")
+	check_eq(SUMMARY.of(alive)["bosses"][1]["won"], true, "the run won in the last boss's room: he fell")
+	return true
+
+
+## The room's own word goes first: the boss fell and the run ended before he left; he left by a cheat's way, the boss alive.
+func test_a_boss_is_won_when_he_fell() -> bool:
+	var record := _record(3, "2026-12-29T15:00:00")
+	record["rooms"][2]["boss_won"] = false
+	record["rooms"][4]["boss_won"] = true
+	var won: Array = (SUMMARY.of(record)["bosses"] as Array).map(func(boss: Dictionary) -> bool: return boss["won"])
+	check_eq(won, [false, true], "by who fell, not by which room was the last")
 	return true
 
 
@@ -126,6 +130,7 @@ func test_two_runs_two_files_two_lines() -> bool:
 		check(lines[1].contains(",11,") and lines[2].contains(",22,"), "each run's seed")
 		check(lines[1].contains("2.10 boss w2") and lines[1].contains("brigade brigade_chain"), "where and by what he died")
 		check(lines[1].contains("\"creep 120 (lunge 100, bite 15); brigade 90 (chain 90); shooter 60 ()\""), "the damage's top, quoted: %s" % lines[1])
+		check(lines[1].ends_with(",72.5,,,"), "§8в.17 the health each tier was left with - tier 1's, the rest none: %s" % lines[1].right(30))
 	SUMMARY.directory = ""
 	check_eq(SUMMARY.folder(), "", "headless, no folder: none written")
 	return true
@@ -152,11 +157,11 @@ func test_through_the_run_log() -> bool:
 	run_log.setup(director, controller, player)
 	director.run.level = 1
 	director.run.room = 1
-	director.room_started.emit({"level": 1, "room": 1, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight", "choice": false, "layout": &"open", "waves": 2})
+	director.room_started.emit(Contracts.room({"level": 1, "room": 1, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight", "choice": false, "layout": &"open", "waves": 2}))
 	await physics_frames(2)
 	var record: Dictionary = run_log.snapshot()
 	check_eq(str(record["header"].get("meta_preset", "")), "100", "36.1б the log's header: the meta's preset")
-	check_eq(int((record["header"].get("meta_bought", {}) as Dictionary).get("health", 0)), int(MetaPerks.DEFS[&"health"][3]), "and what is bought")
+	check_eq(int((record["header"].get("meta_bought", {}) as Dictionary).get("health", 0)), int(MetaPerks.DEFS[&"health"][2]), "and what is bought")
 	check((record["rooms"] as Array).size() == 1 and (record["rooms"][0] as Dictionary).has("psychosis_enter"), "36.1б a room's psychosis coming in")
 	director.run_ended.emit(director.summary())
 	var files := DirAccess.get_files_at(_dir)

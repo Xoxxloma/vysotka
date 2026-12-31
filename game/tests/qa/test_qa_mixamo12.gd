@@ -1,17 +1,10 @@
-## Acceptance, rules 8g.16 (task 12; the author's clips 1a05f02): the hero's blows on
-## Mixamo's clips - a series of three (jab, cross, hook), a strong strike (an uppercut),
-## a strike out of a dash; each a windup, a blow, a return; the clip's blow lands in the
-## frame of the hit (its hit-stop and its sound) - the clip fitted to the game's time;
-## its speed by the attack speed («Рефлекс Палова»). Punch_Combo_1 no more.
-##
-## The code (game-developer): MixamoClip, HeroLook.move_clip(move) -> ["mixamo/<move>",
-## from, to], HeroLook.move_impact(move) (the clip's second of the blow), the look's
-## AnimationPlayer. Until the code holds `class_name MixamoClip`, PENDING.
+## Acceptance, rules 8g.16: the hero's blows on Mixamo's clips - the series jab, cross, hook, the strong strike,
+## the dash strike; each a windup, a blow, a return, the clip's blow in the frame of the hit; its speed by the
+## attack speed («Рефлекс Палова»). Read through MixamoClip, HeroLook.move_clip / move_impact.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
-## The clip's second at the hit may be off the blow by this (one tick of the windup's
-## playing, game-developer: about 0.1 s of the clip for the series).
+## The clip's second at the hit may be off the blow by this (one tick of the windup's playing).
 const IMPACT_SLACK := 0.12
 
 var _look: HeroLook
@@ -20,9 +13,11 @@ var _at_hits: Array = []
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
-	await start_main(run_seed, {&"creep/hp": 5000.0, &"creep/damage": 0.0, &"psychosis/bonus_max": 0.0}.merged(knobs, true))
+	await start_main(run_seed, {&"creep/hp": 5000.0, &"creep/damage": 0.0}.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(3)
@@ -132,8 +127,8 @@ func test_the_series_is_jab_cross_hook_their_blows_in_the_hit_frame() -> bool:
 	check_eq(_at_hits.size(), 3, "control: three blows landed")
 	for k in mini(_at_hits.size(), 3):
 		var move := moves[k]
-		var span: Array = _look.call(&"move_clip", StringName(move))
-		var impact := float(_look.call(&"move_impact", StringName(move)))
+		var span: Array = _look.move_clip(StringName(move))
+		var impact := _look.move_impact(StringName(move))
 		check(span.size() >= 3 and float(span[1]) < impact - 0.1 and float(span[2]) > impact + 0.1, "§8g.16 %s: a windup before the blow and a return after it: %s, blow %.2f" % [move, span, impact])
 		check_eq(_at_hits[k][0], "mixamo/" + move, "§8g.16 the hit lands on the clip of the %s" % move)
 		check_near(float(_at_hits[k][1]), impact, "§8g.16 the %s's blow in the frame of the hit (its hit-stop and sound)" % move, IMPACT_SLACK)
@@ -151,20 +146,19 @@ func test_the_series_is_jab_cross_hook_their_blows_in_the_hit_frame() -> bool:
 ## 16: the strong strike (an uppercut) and the strike out of a dash on their clips, their
 ## blows in the frame of the hit.
 func test_the_strong_strike_and_the_dash_strike_on_their_clips() -> bool:
-	# The strong strike: the long hook by default, the uppercut with anim/strike_clip 1
-	# (the lead's choice, game-developer: its own clip "mixamo/strike_uppercut").
-	for row: Array in [["strike", {&"grab/enabled": 0.0}, "mixamo/strike"], ["strike", {&"grab/enabled": 0.0, &"anim/strike_clip": 1.0}, "mixamo/strike_uppercut"], ["dash_strike", {}, "mixamo/dash_strike"]]:
+	# The strong strike: the long hook by default, the uppercut with anim/strike_clip 1 (its own clip
+	# "mixamo/strike_uppercut").
+	for row: Array in [["strike", {}, "mixamo/strike"], ["strike", {&"anim/strike_clip": 1.0}, "mixamo/strike_uppercut"], ["dash_strike", {}, "mixamo/dash_strike"]]:
 		var move: String = row[0]
 		var clip: String = row[2]
 		await _setup(12602, row[1])
 		if move == "strike":
 			spawn(&"creep", HERO + Vector3(1.6, 0.0, 0.0))
 			await physics_frames(2)
-			# Rules 8ya-b.7 (task 23): a charged strike plays its chamber's clip (cast_*); the
-			# strike's own clip is the uncharged one's - the drum recharging.
-			if drum.has_method(&"_start_cooldown"):
-				drum.call(&"_start_cooldown", 60.0)
-				await physics_frames(1)
+			# Rules 8ya-b.7: a charged strike plays its chamber's clip (cast_*); the strike's own clip is the
+			# uncharged one's - the drum recharging.
+			drum.start_cooldown(60.0)
+			await physics_frames(1)
 			await tap(&"grab")
 			await game_seconds(0.6)
 		else:
@@ -179,7 +173,7 @@ func test_the_strong_strike_and_the_dash_strike_on_their_clips() -> bool:
 		check(_started.has(clip), "§8g.16 the %s on its Mixamo clip %s: %s" % [move, clip, _started])
 		check(not _at_hits.is_empty(), "control: the %s landed" % move)
 		if not _at_hits.is_empty():
-			var impact := float(_look.call(&"move_impact", StringName(move)))
+			var impact := _look.move_impact(StringName(move))
 			check_eq(_at_hits[0][0], clip, "§8g.16 the %s's hit on its clip" % move)
 			check_near(float(_at_hits[0][1]), impact, "§8g.16 the %s's blow in the frame of the hit" % move, IMPACT_SLACK * 1.5)
 		await _teardown()
@@ -195,7 +189,7 @@ func test_the_reflex_plays_the_clips_faster() -> bool:
 		var anim := _player()
 		await tap(&"punch")
 		var from := clock.now
-		var span: Array = _look.call(&"move_clip", &"jab")
+		var span: Array = _look.move_clip(&"jab")
 		var until := clock.now + 1.0
 		while clock.now < until and anim != null and (anim.current_animation == "mixamo/jab" and anim.current_animation_position < float(span[2]) - 0.01):
 			await physics_frames(1)

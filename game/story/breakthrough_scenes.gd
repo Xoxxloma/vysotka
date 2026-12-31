@@ -1,7 +1,5 @@
-## Rules §8х.2 (task 21, idea 7): the scenes of the breakthroughs 2-4 - «Дело»
-## (JobScene), «Кузов» (VanScene), «Время» (TimeScene) - sets for the Cutscene
-## built on BeforeTheJob's (a Node3D with steps(), camera, actors), their lines
-## in their steps.
+## Rules §8х.2: the scenes of breakthroughs 2-4 - «Дело» (JobScene), «Кузов»
+## (VanScene), «Время» (TimeScene) - Cutscene sets built on BeforeTheJob.
 class_name BreakthroughScenes
 extends RefCounted
 
@@ -22,7 +20,7 @@ static func id_of(n: int) -> StringName:
 
 ## The set of breakthrough `n`'s scene (a BeforeTheJob: steps(), camera,
 ## actors), not in the tree yet; null for none (1's is the run's own end).
-static func make(n: int) -> Node3D:
+static func make(n: int) -> BeforeTheJob:
 	var id := id_of(n)
 	var scene: BeforeTheJob = null
 	match id:

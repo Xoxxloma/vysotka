@@ -1,7 +1,5 @@
-## Rules §8х.5 (task 21, idea 7), slice C: the credits after «очнуться» - the
-## scriptwriter's CREDITS_1..CREDITS_10 in their order, one at a time in the
-## middle of a black screen (each in, held, out: LINE_SEC); held E or Esc
-## Cutscene.HOLD_SEC skips them, its ring and words as the cutscene's.
+## Rules §8х.5: the credits after «очнуться» - CREDITS_1..CREDITS_10 one at a time
+## on black (LINE_SEC each); E or Esc held skips them (HoldSkip).
 class_name CreditsRoll
 extends CanvasLayer
 
@@ -20,9 +18,7 @@ var label: Label
 var skipped: bool = false
 ## The line shown now (its key; &"" between them).
 var shown: StringName = &""
-var _skip: Label
-var _ring: Control
-var _held: float = 0.0
+var _skip: HoldSkip
 var _running: bool = false
 
 
@@ -43,27 +39,10 @@ func _ready() -> void:
 	label.add_theme_color_override(&"font_color", UiStyle.COLOR_TEXT)
 	label.modulate.a = 0.0
 	add_child(label)
-	_skip = Label.new()
-	_skip.name = "Skip"
-	_skip.anchor_left = 0.72
-	_skip.anchor_right = 0.97
-	_skip.anchor_top = 0.92
-	_skip.anchor_bottom = 0.97
-	_skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_skip.add_theme_font_size_override(&"font_size", 20)
-	_skip.add_theme_color_override(&"font_color", Color(0.6, 0.62, 0.66))
-	_skip_text()
+	_skip = HoldSkip.new(Cutscene.SKIP_KEY, Cutscene.SKIP_ACTIONS, Color(0.6, 0.62, 0.66))
+	_skip.place(Vector2(0.72, 0.92), Vector2(0.97, 0.97))
+	_skip.held_out.connect(func() -> void: skipped = true)
 	add_child(_skip)
-	# Rules §8э.3 (task 21): its key by the device of the last input.
-	Settings.device_changed.connect(func(_gamepad: bool) -> void: _skip_text())
-	_ring = Control.new()
-	_ring.name = "Ring"
-	_ring.anchor_left = 0.985
-	_ring.anchor_right = 0.985
-	_ring.anchor_top = 0.945
-	_ring.anchor_bottom = 0.945
-	_ring.draw.connect(_draw_ring)
-	add_child(_ring)
 
 
 ## The keys of its lines, in order.
@@ -74,15 +53,11 @@ static func lines() -> Array[StringName]:
 	return out
 
 
-func _skip_text() -> void:
-	var text := String(TranslationServer.translate(Cutscene.SKIP_KEY))
-	_skip.text = Settings.hint(text if text != Cutscene.SKIP_KEY else Cutscene.SKIP_TEXT, Settings.is_gamepad())
-
-
 ## Plays the lines; returns when done or skipped (finished too).
 func play() -> void:
 	_running = true
 	skipped = false
+	_skip.start()
 	var first := true
 	for key in lines():
 		if skipped:
@@ -96,6 +71,7 @@ func play() -> void:
 		await _fade(0.0, FADE_SEC)
 	shown = &""
 	_running = false
+	_skip.stop()
 	finished.emit(skipped)
 
 
@@ -117,22 +93,3 @@ func _wait(sec: float) -> void:
 	while t < sec and not skipped:
 		await get_tree().process_frame
 		t += get_process_delta_time()
-
-
-func _process(delta: float) -> void:
-	if not _running:
-		_held = 0.0
-		return
-	var holding := false
-	for action in Cutscene.SKIP_ACTIONS:
-		holding = holding or Input.is_action_pressed(action)
-	_held = _held + delta if holding else 0.0
-	if _held >= Cutscene.HOLD_SEC:
-		skipped = true
-	_ring.queue_redraw()
-
-
-func _draw_ring() -> void:
-	_ring.draw_arc(Vector2.ZERO, 11.0, 0.0, TAU, 32, Color(1, 1, 1, 0.25), 2.0)
-	if _held > 0.0:
-		_ring.draw_arc(Vector2.ZERO, 11.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(_held / Cutscene.HOLD_SEC, 0.0, 1.0), 32, Color(0.9, 0.92, 0.95), 3.0)

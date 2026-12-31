@@ -1,14 +1,11 @@
-## Rules §8н.7-9, 15а-б (task 19): a new game's story. story/intro 1 and a clean
-## meta file: the shelter empty (no three, no talk), its door to the hall; the
-## hall's board runs its goal line first, the way on open at once (task 64.1;
-## before it shut till the line had passed once); then room 1. A death: the noise of static, a return counted, the shelter
-## with the three and the summary over it (no end screen); quit_run() a return
-## too. R-88: progress from before §8н counts as come back. story/intro 0: the
-## three from the first start, no hall.
+## §8н.7-9, 15а-б, a new game's story: story/intro 1, a clean meta - an empty shelter, the hall's board, the way on
+## open at once, then room 1; a death or quit_run() - static, a return, the shelter with the three and the summary
+## (progress from before §8н counts as a return). story/intro 0: the three at once, no hall.
 extends TestCase
 
 const SOURCE := &"test_story"
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 
 var _scene: Node
 var _restarts: Array[int] = []
@@ -16,19 +13,18 @@ var _restarts: Array[int] = []
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	StoryDirector.pending_summary = {}
+	StoryDirector.pending_summary = null
 	StoryDirector.slice_build = OS.has_feature("slice")
-	StoryDirector.menu_scene = Boot.SCENE
+	StoryDirector.menu_scene = Scenes.MENU
 	Input.action_release(&"interact")
 	if tree != null:
 		tree.paused = false
 	super()
 
 
-func _main(intro: bool, end_screen: float = 0.0, fast_board: bool = true) -> RunDirector:
+func _main(intro: bool, fast_board: bool = true) -> RunDirector:
 	Tuning.add_modifier(SOURCE, &"run/basement", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"story/intro", Tuning.Op.SET, 1.0 if intro else 0.0)
-	Tuning.add_modifier(SOURCE, &"run/end_screen", Tuning.Op.SET, end_screen)
 	if fast_board:
 		# The hall's line fast: some 1.5 s.
 		Tuning.add_modifier(SOURCE, HallBoard.SPEED_KEY, Tuning.Op.SET, 60.0)
@@ -40,6 +36,8 @@ func _main(intro: bool, end_screen: float = 0.0, fast_board: bool = true) -> Run
 	_restarts = []
 	director.restart_requested.disconnect(_scene.restart)
 	director.restart_requested.connect(func(run_seed: int) -> void: _restarts.append(run_seed))
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(director)
 	return director
 
 
@@ -53,10 +51,20 @@ func _reload() -> RunDirector:
 	return _scene.get(&"director")
 
 
+## §8н.7, 15б: the hall's board (HallBoard) in the room; null outside the hall.
+func _hall_board(director: RunDirector) -> HallBoard:
+	if director.state != RunDirector.State.HALL or director.ctx.arena == null:
+		return null
+	for node: Node in director.ctx.arena.find_children("HallBoard", "", true, false):
+		if node is HallBoard and not node.is_queued_for_deletion():
+			return node as HallBoard
+	return null
+
+
 func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	var director := await _main(true)
 	check(director.in_basement(), "control: the run opens in the shelter")
-	# §8н.8 (the author, 82c55c8): he comes to seated in the doctor's chair.
+	# §8н.8: he comes to seated in the doctor's chair.
 	var player: Player = _scene.get(&"player")
 	check(player.is_seated(), "§8н.8 he comes to seated in the doctor's chair")
 	var stand := (_scene.get(&"arena") as Arena).to_global(Vector3(Basement.HERO_STAND.x, 0.0, Basement.HERO_STAND.y))
@@ -71,12 +79,13 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	check(director.get_allies().is_empty(), "§8н.7 the shelter empty: no three")
 	check(director.basement_exit() != null, "its way out by E as ever")
 	check(director.hall_due(), "§8н.7 this run goes through the hall")
-	director.call(&"_on_exit_asked")
-	await physics_frames(3)
-	check_eq(director.state, RunDirector.State.HALL, "§8н.7 out of the shelter into the hall")
+	director.services.talks.on_exit_asked()
+	await RunSteps.room_built(director)
+	await RunSteps.past_the_class(director)
+	check_eq(director.state, RunDirector.State.HALL, "§8н.7 past the class into the hall")
 	check(director.is_mid_run(), "§8н.3 the hall is part of the run")
-	check_eq(director.room_info().get("template"), RoomTemplates.LOBBY, "the hall's template")
-	var board := director.hall_board()
+	check_eq(director.room_info().template, RoomTemplates.LOBBY, "the hall's template")
+	var board := _hall_board(director)
 	check(board != null, "§8н.7 the hall's board")
 	if board == null:
 		return true
@@ -86,8 +95,7 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 			break
 		await physics_frames(1)
 	check_eq(board.shown, HallBoard.goal(), "§8н.15б the goal line first")
-	# Task 64.1 (the author: «дверь после убежища ЗАКРЫТА очень долго»): the way on
-	# open from the start, the board's line runs as before.
+	# The way on open from the start, the board's line runs as before.
 	check(director.hall_open(), "64.1 the way on open before the line has passed")
 	var overlay: RunOverlay = _scene.get(&"overlay")
 	check(not overlay.hud.visible or overlay.hud.get_room_text() == "Холл" or overlay.hud.get_room_text().contains("Холл"), "§8н.7 «Холл» on the room's line")
@@ -95,34 +103,36 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	check(board.passes >= 1, "control: the line passed once")
 	check(director.hall_open(), "the way on open after it too")
 	check_eq(board.shown, HallBoard.goal(), "§8н.15б the goal line again, nothing else")
+	RunSteps.answer_finds(director)
 	for door in (_scene.get(&"arena") as Arena).get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
 			break
-	await physics_frames(3)
+	await RunSteps.room_built(director)
 	check_eq(director.state, RunDirector.State.FIGHT, "§8н.7 from the hall into room 1")
 	check_eq(director.run.room, 1, "room 1")
 	return true
 
 
-## Task 64.1: a new game, the hall's board at its own speed (led/hall_speed 5) - from E
-## at the shelter's door to the hall's way on open, and from the hall's start, in
-## game seconds. Before 64.1 the way waited the board's line: ~13.8 s in the hall.
+## A new game, the hall's board at its own speed (led/hall_speed 5): from the class's last door to the hall's way on
+## open, and from the hall's start, in game seconds - it does not wait the board's line.
 func test_the_hall_s_way_on_open_at_once_64() -> bool:
-	var director := await _main(true, 0.0, false)
+	var director := await _main(true, false)
 	var step := 1.0 / float(Engine.physics_ticks_per_second)
-	var since_e := 0.0
-	director.call(&"_on_exit_asked")
-	while director.state != RunDirector.State.HALL and since_e < 5.0:
+	var since_out := 0.0
+	director.services.talks.on_exit_asked()
+	await RunSteps.room_built(director)
+	director.services.lessons.skip()
+	while director.state != RunDirector.State.HALL and since_out < 5.0:
 		await physics_frames(1)
-		since_e += step
-	check_eq(director.state, RunDirector.State.HALL, "control: out of the shelter into the hall")
+		since_out += step
+	check_eq(director.state, RunDirector.State.HALL, "control: out of the class into the hall")
 	var in_hall := 0.0
 	while not director.hall_open() and in_hall < 20.0:
 		await physics_frames(1)
 		in_hall += step
-	var board := director.hall_board()
-	print("test_story 64.1: the shelter's E -> the hall %.2f s, the hall -> its way on open %.2f s (the board's line %.2f s)" % [since_e, in_hall, board.goal_seconds() if board != null else -1.0])
+	var board := _hall_board(director)
+	print("test_story 64.1: out of the class -> the hall %.2f s, the hall -> its way on open %.2f s (the board's line %.2f s)" % [since_out, in_hall, board.goal_seconds() if board != null else -1.0])
 	check(director.hall_open(), "64.1 the hall's way on opens")
 	check(in_hall <= 0.1, "64.1 the hall's way on open as the hall starts: %.2f s after it (the board's line %.2f s)" % [in_hall, board.goal_seconds() if board != null else -1.0])
 	return true
@@ -130,36 +140,36 @@ func test_the_hall_s_way_on_open_at_once_64() -> bool:
 
 func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 	var director := await _main(true)
-	director.call(&"_on_exit_asked")
-	await physics_frames(2)
+	director.services.talks.on_exit_asked()
+	await RunSteps.room_built(director)
+	await RunSteps.past_the_class(director)
 	# Straight to the fight: the hall's way on at once.
-	director.call(&"_open_hall")
+	director.services.talks.open_hall()
 	for door in (_scene.get(&"arena") as Arena).get_doors():
 		door.entered.emit(Door.KIND_NEXT)
 		break
-	await physics_frames(3)
+	await RunSteps.room_built(director)
 	check_eq(director.state, RunDirector.State.FIGHT, "control: room 1")
-	director.call(&"_add_scrap", 5)
+	director.add_scrap(5)
 	var player: Player = _scene.get(&"player")
 	player.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE))
 	await physics_frames(2)
 	check_eq(director.state, RunDirector.State.DEAD, "control: dead")
-	var story := director.story()
+	var story := StoryDirector.of(tree)
 	check(story.noise.is_playing(), "§8н.8 the noise of static")
-	check(not (_scene.get(&"overlay") as RunOverlay).end_screen.visible, "§8н.8 no end screen")
 	await seconds(DeathNoise.NOISE_SEC + 0.3)
 	check_eq(_restarts.size(), 1, "§8н.8 then back to the shelter (a new run)")
 	check_eq(MetaStore.story_returns(), 1, "§8н.9 a return counted")
-	var summary: Dictionary = StoryDirector.pending_summary
-	check_eq(int(summary.get("rooms_done", -1)), 0, "R-85 a death in room 1: 0 rooms done")
-	check_eq(int(summary.get("scrap", -1)), 5, "the run's scrap")
+	var summary := StoryDirector.pending_summary
+	check_eq(summary.rooms_done if summary != null else -1, 0, "R-85 a death in room 1: 0 rooms done")
+	check_eq(summary.scrap if summary != null else -1, 5, "the run's scrap")
 	director = await _reload()
 	check(director.in_basement(), "§8н.8 the shelter")
 	check_eq(director.get_allies().size(), 3, "§8н.9 the three there after the first return")
 	check(not director.hall_due(), "§8н.7 no hall after it")
-	var plate := director.story().plate
+	var plate := StoryDirector.of(tree).plate
 	check(plate.is_open(), "§8н.8 the summary over the shelter")
-	check_eq(plate.text(), "Ярус 1 · комнат 0 · лом +5 · психоз %d" % roundi(float(summary.get("psychosis", 0.0))), "§8н.8 its line")
+	check_eq(plate.text(), "Ярус 1 · Ячейки · комнат 0 · лом +5 · психоз %d" % roundi(summary.psychosis if summary != null else 0.0), "§8н.8 its line")
 	check(not plate.text().to_lower().contains("смерть"), "no word «смерть»")
 	# Rules §8яж (A6, changes §8н.8): the run's results under it - it waits for E.
 	check(plate.is_held() and not plate.stats_text().is_empty(), "§8яж the results under it")
@@ -175,11 +185,11 @@ func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 
 func test_quitting_mid_run_is_a_return() -> bool:
 	var director := await _main(true)
-	director.call(&"_on_exit_asked")
-	await physics_frames(2)
-	check(director.quit_run(), "control: quit from the hall")
+	director.services.talks.on_exit_asked()
+	await RunSteps.room_built(director)
+	check(director.quit_run(), "control: quit before room 1")
 	check_eq(MetaStore.story_returns(), 1, "§8н.9 quitting for the menu is a return")
-	check(StoryDirector.pending_summary.is_empty(), "R-87 no summary after a quit")
+	check(StoryDirector.pending_summary == null, "R-87 no summary after a quit")
 	return true
 
 
@@ -199,24 +209,10 @@ func test_no_story_the_three_from_the_start() -> bool:
 	return true
 
 
-func test_the_end_screen_of_before() -> bool:
-	var director := await _main(false, 1.0)
-	director.call(&"_on_exit_asked")
-	await physics_frames(3)
-	var player: Player = _scene.get(&"player")
-	player.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE))
-	await physics_frames(2)
-	check(not director.story().noise.is_playing(), "run/end_screen 1: no noise")
-	await seconds(3.0)
-	check((_scene.get(&"overlay") as RunOverlay).end_screen.visible, "run/end_screen 1: the end screen of before")
-	check_eq(_restarts.size(), 0, "and no restart by itself")
-	return true
-
-
 ## Rules §8н.11: an assembly «after breakthrough N» is a candidate only once the
 ## breakthroughs reach N; every assembly now 0 - from the start.
 func test_an_assembly_after_a_breakthrough() -> bool:
-	var layout := RoomTemplates._made(&"kitchen_v2", false)
+	var layout := RoomForms.make(&"kitchen_v2", false)
 	layout.themes.assign(PlaceRooms.passport(&"kitchen_v2").get("themes", []))
 	var found := ""
 	var index := -1
@@ -242,23 +238,24 @@ func test_an_assembly_after_a_breakthrough() -> bool:
 	return true
 
 
-## Rules §8яг.2 (225a740, the author: «прорыв это ПРОХОД ВСЕЙ ИГРЫ»): a victory
-## over a boss is no breakthrough - the noise, back to the shelter with the
-## summary, the counter as it was (a one-tier run here: the tests' run/tiers 1).
+## §8яг.2: a breakthrough is a pass of the whole game - a victory over a boss is none: the noise, back to the
+## shelter with the summary, the counter as it was (a one-tier run with no roof: her win the run's end).
 func test_a_victory_over_a_boss_is_no_breakthrough() -> bool:
 	var director := await _main(true)
 	Tuning.add_modifier(SOURCE, &"run/start_at_boss", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"run/roof", Tuning.Op.SET, 0.0)
 	director.begin(1908)
 	await physics_frames(3)
-	check_eq(director.room_type(), TierPlan.BOSS, "control: the boss's room")
+	check_eq(director.room_type(), Tiers.BOSS, "control: the boss's room")
 	var started: Array[StringName] = []
-	director.story().scene_started.connect(func(id: StringName) -> void: started.append(id))
-	director.call(&"_win_tier")
+	StoryDirector.of(tree).scene_started.connect(func(id: StringName) -> void: started.append(id))
+	director.services.bosses.win_tier()
 	await seconds(DeathNoise.NOISE_SEC + 0.5)
 	check(started.is_empty(), "§8яг.2 no scene after a boss")
 	check_eq(MetaStore.breakthroughs(), 0, "§8яг.2 no breakthrough")
 	check_eq(_restarts.size(), 1, "back to the shelter")
-	check(bool(StoryDirector.pending_summary.get("victory", false)), "with the run's summary")
+	check(StoryDirector.pending_summary != null and StoryDirector.pending_summary.victory, "with the run's summary")
 	return true
 
 
@@ -267,6 +264,9 @@ func test_a_victory_over_a_boss_is_no_breakthrough() -> bool:
 ## game's interface gone, the fight standing; held E 1 s skips it), the counter
 ## 1, back to the shelter; the hero's own toon untouched by his figure in it.
 func test_the_first_pass_the_scene_before_the_job() -> bool:
+	# The engine's scene (Cutscene, §8н.10-12) plays with the comics off (story/comics 0): it is under test here;
+	# its comic «Перед делом» is test_comics26's.
+	Tuning.add_modifier(SOURCE, &"story/comics", Tuning.Op.SET, 0.0)
 	var director := await _main(true)
 	Tuning.add_modifier(SOURCE, &"run/start_at_boss", Tuning.Op.SET, 1.0)
 	director.begin(1908)
@@ -274,17 +274,17 @@ func test_the_first_pass_the_scene_before_the_job() -> bool:
 	var started: Array[StringName] = []
 	var inks := _hero_inks(_scene.get(&"player") as Node)
 	check(not inks.is_empty(), "control: the hero's toon with its ink")
-	director.story().scene_started.connect(func(id: StringName) -> void: started.append(id))
-	director.story().count_pass_now()
+	StoryDirector.of(tree).scene_started.connect(func(id: StringName) -> void: started.append(id))
+	StoryDirector.of(tree).count_pass_now()
 	await seconds(0.6)
 	check_eq(started, [BeforeTheJob.ID] as Array[StringName], "§8яг.3 «Перед делом» on the first pass")
 	check_eq(_hero_inks(_scene.get(&"player") as Node), inks, "the hero's own toon and ink untouched by the scene's figure of him")
-	var cutscene := director.story().cutscene
+	var cutscene := StoryDirector.of(tree).cutscene
 	check(cutscene != null and cutscene.is_running(), "§8н.10 a Cutscene plays it")
 	if cutscene == null:
 		return true
 	check(get_tree_paused(), "§8н.10 the fight stands")
-	check(director.story().scene_set.actors.size() == 4, "§8н.12 the three and the hero in the car: %d" % director.story().scene_set.actors.size())
+	check(StoryDirector.of(tree).scene_set.actors.size() == 4, "§8н.12 the three and the hero in the car: %d" % StoryDirector.of(tree).scene_set.actors.size())
 	# Held E under a second skips nothing; a second does.
 	Input.action_press(&"interact")
 	await seconds(0.5)
@@ -310,9 +310,9 @@ func test_the_slice_build_ends_with_its_card() -> bool:
 	Tuning.add_modifier(SOURCE, &"run/start_at_boss", Tuning.Op.SET, 1.0)
 	director.begin(1910)
 	await physics_frames(3)
-	director.core_fell.emit({})
+	director.core_fell.emit(0, 0, Vector3.ZERO, Vector3.ZERO)
 	await seconds(0.6)
-	var story := director.story()
+	var story := StoryDirector.of(tree)
 	Input.action_press(&"interact")
 	await seconds(1.2)
 	Input.action_release(&"interact")
@@ -323,7 +323,7 @@ func test_the_slice_build_ends_with_its_card() -> bool:
 	check_eq(MetaStore.breakthroughs(), 1, "breakthrough 1")
 	check_eq(_restarts.size(), 0, "no shelter after it: the menu")
 	StoryDirector.slice_build = OS.has_feature("slice")
-	StoryDirector.menu_scene = Boot.SCENE
+	StoryDirector.menu_scene = Scenes.MENU
 	return true
 
 

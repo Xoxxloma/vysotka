@@ -1,28 +1,15 @@
-## Task 10 (rules §8в.15, 85f78c6): the knobs of the tier's pressure - task 32,
-## T1: by default the author's balance (task-10.cfg's), was the tier as it was. `tier/wave_next_share` - the next wave of a skirmish, a
-## fight, an elite room at that share killed (the horde keeps its half);
-## `tier/wave_timeout` - the next wave that long after the one before came, every
-## wave of the tier; `tier/fight_healer` - a healer in the second wave of a fight
-## from the middle on; `tier/late_specials` - registered, nothing till the jumper
-## and the kamikaze come. And the WaveDirector's hook of the phantoms (§8в.12,
-## game-developer2's): they come with the wave and count in it.
+## Rules §8в.15: the tier's pressure knobs - `tier/wave_next_share` (the next wave of a skirmish, fight or
+## elite room at that share killed, the horde at its half), `tier/wave_timeout` (the next that long after the
+## one before); no healer in a fight's second wave (§8як.17); the phantoms come with their wave (§8в.12).
 extends TestCase
 
 const SOURCE := &"test_tier_loop"
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 
 
+## The spawner's contract is an Actor's (WaveDirector._spawn_enemy): the tests' stand-in enemy.
 func _stub_scene() -> PackedScene:
-	var root := Node3D.new()
-	root.name = "Stub"
-	var health := Health.new()
-	health.name = "Health"
-	health.max_hp = 10.0
-	root.add_child(health)
-	health.owner = root
-	var scene := PackedScene.new()
-	scene.pack(root)
-	root.free()
-	return scene
+	return StubEnemy.make_scene()
 
 
 func _director() -> Array:
@@ -48,50 +35,37 @@ func _roles(wave: Array) -> Array[StringName]:
 
 func test_the_knobs_and_their_defaults() -> bool:
 	TierPlan.register()
-	var expected: Dictionary[StringName, float] = {
-		&"tier/wave_next_share": 0.6, &"tier/wave_timeout": 20.0, &"tier/late_specials": 1.0, &"tier/fight_healer": 0.0,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"tier/wave_next_share", &"tier/wave_timeout"]
 	for key: StringName in expected:
-		check_near(Tuning.default_of(key), expected[key], "§8в.15 with T1 `%s` by default the author's" % key)
-	var cfg := ConfigFile.new()
-	var path := ProjectSettings.globalize_path("res://").path_join("../docs/playtest/task-10.cfg").simplify_path()
-	check_eq(cfg.load(path), OK, "task-10.cfg")
-	check_near(float(cfg.get_value("tuning", "tier/wave_next_share", -1.0)), 0.6, "the playtest: 60 %")
-	check_near(float(cfg.get_value("tuning", "tier/wave_timeout", -1.0)), 20.0, "the playtest: 20 s")
-	check_near(float(cfg.get_value("tuning", "tier/fight_healer", -1.0)), 1.0, "the playtest: the healer")
+		check(Tuning.has_key(key), "`%s` registered" % key)
 	return true
 
 
-## §8а.2, §8в.15: by default (task 32 T1: 0.6) the others' next at 40 % alive,
-## the horde at its half; at the old 1 a wave waits for the whole one before.
+## §8а.2, §8в.15: by default the others' next at 40 % alive,
+## the horde at its half; at share 1 a wave waits for the whole one before.
 func test_the_next_wave_at_the_share_killed() -> bool:
 	Tuning.remove_modifiers(SOURCE)
-	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.ELITE]:
+	for type: StringName in [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.ELITE]:
 		var rules := TierPlan.wave_rules(type, 2)
 		check_near(float(rules[0].get("next_share", -1.0)), 0.4, "§8в.15 %s by default: 60 %% killed = 40 %% alive" % type)
-	check_eq(TierPlan.wave_rules(TierPlan.HORDE, 3), [{"next_share": 0.5}, {"next_share": 0.5}, {"next_share": 0.5}], "§8а.2 the horde at half")
+	check_eq(TierPlan.wave_rules(Tiers.HORDE, 3), [{"next_share": 0.5}, {"next_share": 0.5}, {"next_share": 0.5}], "§8а.2 the horde at half")
 	Tuning.add_modifier(SOURCE, &"tier/wave_next_share", Tuning.Op.SET, 1.0)
-	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.ELITE]:
+	for type: StringName in [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.ELITE]:
 		check_eq(TierPlan.wave_rules(type, 2), [{}, {}], "%s at the old 1: no rule, the whole wave" % type)
-	check_eq(TierPlan.wave_rules(TierPlan.HORDE, 3)[0], {"next_share": 0.5}, "§8в.15 the horde keeps its half")
+	check_eq(TierPlan.wave_rules(Tiers.HORDE, 3)[0], {"next_share": 0.5}, "§8в.15 the horde keeps its half")
 	Tuning.remove_modifiers(SOURCE)
 	return true
 
 
-## §8в.15: from the middle of the tier on a healer in the second wave of a fight.
-func test_a_healer_in_the_fights_second_wave() -> bool:
+## §8як.17 (over §8в.15's healer): no healer of the table in a fight's second wave - he
+## comes by his share.
+func test_no_healer_in_the_fights_second_wave() -> bool:
 	Tuning.remove_modifiers(SOURCE)
-	var plain := TierPlan.waves_of(TierPlan.FIGHT, true, true, TierPlan.FLATS, LevelTable.CREEP)
-	check(not _roles(plain[1]).has(LevelTable.SUPPORT), "by default: none")
-	Tuning.add_modifier(SOURCE, &"tier/fight_healer", Tuning.Op.SET, 1.0)
-	var late := TierPlan.waves_of(TierPlan.FIGHT, true, true, TierPlan.FLATS, LevelTable.CREEP)
-	check_eq(_roles(late[1]).count(LevelTable.SUPPORT), 1, "§8в.15 the second half: one healer in the second wave")
-	check(not _roles(late[0]).has(LevelTable.SUPPORT), "none in the first")
-	var early := TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.FLATS, LevelTable.CREEP)
-	check(not _roles(early[1]).has(LevelTable.SUPPORT), "the first half: none")
-	var skirmish := TierPlan.waves_of(TierPlan.SKIRMISH, true, true, TierPlan.FLATS, LevelTable.CREEP)
-	check(not _roles(skirmish[0]).has(LevelTable.SUPPORT), "a fight's only, not a skirmish's")
-	Tuning.remove_modifiers(SOURCE)
+	var late := TierPlan.waves_of(Tiers.FIGHT, true, true, Tiers.FLATS, Roles.CREEP)
+	check(not _roles(late[1]).has(Roles.SUPPORT), "§8як.17 the second half: none in the second wave")
+	var early := TierPlan.waves_of(Tiers.FIGHT, false, true, Tiers.FLATS, Roles.CREEP)
+	check(not _roles(early[1]).has(Roles.SUPPORT), "the first half: none")
 	return true
 
 
@@ -120,7 +94,7 @@ func test_a_waves_own_timeout() -> bool:
 	return true
 
 
-## §8в.12 (game-developer2): the extras of a wave come with it and count in its size.
+## §8в.12: the extras of a wave come with it and count in its size.
 func test_the_extras_come_with_the_wave() -> bool:
 	var parts := _director()
 	var director: WaveDirector = parts[0]

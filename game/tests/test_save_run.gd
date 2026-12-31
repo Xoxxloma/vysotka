@@ -1,26 +1,12 @@
-## Rules §8ы.4-6 (task 21, idea 12, slice B; D-069): the run's mark
-## (run/in_progress) - set as it leaves the shelter, kept after each room cleared
-## (the autosave: its rooms, its scrap, the house's count), gone as it ends; the
-## game started with it (crashed, shut mid-run) - the run counted as left for the
-## menu (§8н.3): its scrap stays, no summary, story/returns +1, the last run's
-## note, the house's window its count; once a launch.
+## §8ы.4-6 (D-069): the run's mark (run/in_progress) - set as it leaves the shelter, kept after each room
+## cleared (its rooms, scrap, the house's count), gone as it ends; a game started with it counts the run as left
+## (§8н.3): scrap stays, no summary, story/returns +1, the last run's note, the house's window; once a launch.
 extends TestCase
 
 const SOURCE := &"test_save_run"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 
 func cleanup() -> void:
@@ -34,26 +20,25 @@ func _knob(key: StringName, value: float) -> void:
 
 
 func test_the_mark_set_kept_after_each_room_gone_at_the_end() -> bool:
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 1.0)
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)
 	var arena := Arena.new()
 	add_node(arena)
-	var player := PlayerStub.new()
+	var player := HeroStub.new()
 	add_node(player)
 	var waves := WaveDirector.new()
 	add_node(waves)
 	var director := RunDirector.new()
 	add_node(director)
 	var scenes: Dictionary[StringName, PackedScene] = {}
-	for role: StringName in [&"creep", &"brute", &"support", &"shooter", LevelTable.JUMPER, LevelTable.KAMIKAZE]:
+	for role: StringName in [&"creep", &"brute", &"support", &"shooter", Roles.JUMPER, Roles.KAMIKAZE]:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	director.setup(arena, player, waves, scenes)
 	check(MetaStore.run_in_progress().is_empty(), "control: no mark before the run")
 	director.begin(2901)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(director)
 	var mark := MetaStore.run_in_progress()
 	check(not mark.is_empty(), "§8ы.5 the mark as the run leaves the shelter")
 	check_eq(int(mark.get("rooms", -1)), 0, "no room cleared yet")
@@ -69,7 +54,7 @@ func test_the_mark_set_kept_after_each_room_gone_at_the_end() -> bool:
 	# The room's reward may come after the mark (banked in the meta as it comes).
 	check(int(mark.get("scrap", -1)) >= 0 and int(mark.get("scrap", -1)) <= director.run.scrap, "its scrap: %d of %d" % [int(mark.get("scrap", -1)), director.run.scrap])
 	check(mark.get("house", null) is Dictionary and (mark["house"] as Dictionary).has("paths"), "§8ы.4 the house's count in it: %s" % [mark.get("house")])
-	director.call(&"_close_run", false)
+	check(director.quit_run(), "control: the run left for the menu (§8н.3) - it ends")
 	check(MetaStore.run_in_progress().is_empty(), "§8ы.5 the run ended: the mark gone")
 	return true
 

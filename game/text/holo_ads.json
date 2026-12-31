@@ -1,6 +1,42 @@
 {
-	"_about": "Hologram ads (author 7 Dec 2026; task 13 §8д.15-19): besides «Горизонт» (HOLO_SLOGAN_1-6, HOLO_BRAND) the hologram shows one of these, picked by the room. Texts are keys of game/text/strings.csv (slogans two lines, <=14 signs each). gesture: wave | present | point | thumbs (assets/characters/holo_ad/anims/mixamo). product: the simple shape turning in the product phase, as the glasses. _note: for the author, not read by code. Draft.",
+	"_about": "Hologram ads (author 7 Dec 2026; task 13 §8д.15-19): the hologram shows one of these, picked by the room. Texts are keys of game/text/strings.csv (slogans two lines, <=14 signs each). gesture: wave | present | point | thumbs (assets/characters/holo_ad/anims/mixamo), empty: any. turn: first - each round of the ad's slogans opens with one of these; last - these end the round; none: in between. product: the simple shape turning in the product phase, as the glasses. _note: for the author, not read by code. Draft.",
 	"ads": [
+		{
+			"id": "horizon",
+			"brand": "HOLO_BRAND",
+			"product": "glasses",
+			"slogans": [
+				{
+					"text": "HOLO_SLOGAN_1",
+					"gesture": "",
+					"turn": "last"
+				},
+				{
+					"text": "HOLO_SLOGAN_2",
+					"gesture": ""
+				},
+				{
+					"text": "HOLO_SLOGAN_3",
+					"gesture": ""
+				},
+				{
+					"text": "HOLO_SLOGAN_4",
+					"gesture": "",
+					"turn": "first"
+				},
+				{
+					"text": "HOLO_SLOGAN_5",
+					"gesture": "",
+					"turn": "first"
+				},
+				{
+					"text": "HOLO_SLOGAN_6",
+					"gesture": "",
+					"turn": "last"
+				}
+			],
+			"_note": "Товар: очки ВР «ГОРИЗОНТ» — показывают лучшую жизнь тем, кто живёт в разгромленной коммуналке. Жест у строк любой."
+		},
 		{
 			"id": "obereg",
 			"brand": "HOLO_AD_OBEREG_BRAND",
@@ -8,7 +44,8 @@
 			"slogans": [
 				{
 					"text": "HOLO_AD_OBEREG_SLOGAN_1",
-					"gesture": "wave"
+					"gesture": "wave",
+					"turn": "last"
 				},
 				{
 					"text": "HOLO_AD_OBEREG_SLOGAN_2",
@@ -16,11 +53,13 @@
 				},
 				{
 					"text": "HOLO_AD_OBEREG_SLOGAN_3",
-					"gesture": "thumbs"
+					"gesture": "thumbs",
+					"turn": "first"
 				},
 				{
 					"text": "HOLO_AD_OBEREG_SLOGAN_4",
-					"gesture": "point"
+					"gesture": "point",
+					"turn": "first"
 				},
 				{
 					"text": "HOLO_AD_OBEREG_SLOGAN_5",
@@ -28,7 +67,8 @@
 				},
 				{
 					"text": "HOLO_AD_OBEREG_SLOGAN_6",
-					"gesture": "point"
+					"gesture": "point",
+					"turn": "last"
 				}
 			],
 			"_note": "Товар: Чип-оберег от палёных имплантов. Вставляется в тот же разъём, что и всё остальное железо, и «отводит» палёное от головы. Чудо: больше никогда не сойти с ума от дешёвого железа. Правда: сам оберег — дешёвый палёный чип. Цена: 499 лома, второй — в подарок: два чипа в одну голову. Во вращении: квадратная пластина-чип с янтарным узором на петле кабеля — висит, как амулет."
@@ -52,15 +92,18 @@
 				},
 				{
 					"text": "HOLO_AD_HEAD_SLOGAN_4",
-					"gesture": "present"
+					"gesture": "present",
+					"turn": "first"
 				},
 				{
 					"text": "HOLO_AD_HEAD_SLOGAN_5",
-					"gesture": "point"
+					"gesture": "point",
+					"turn": "first"
 				},
 				{
 					"text": "HOLO_AD_HEAD_SLOGAN_6",
-					"gesture": "point"
+					"gesture": "point",
+					"turn": "last"
 				}
 			],
 			"_note": "Товар: Прошивка на ночь: ставите перед сном, и к утру она «вычищает сбои» из любого импланта. Чудо: голова как новая каждое утро. Правда: утром сбоев не видно, потому что не видно ничего; заодно чистит и память. Цена: 299 лома за ночь — подписка, платить каждую ночь. Во вращении: подушка (плоский бокс) с разъёмом посередине и кабелем."
@@ -72,11 +115,13 @@
 			"slogans": [
 				{
 					"text": "HOLO_AD_SIGNAL_SLOGAN_1",
-					"gesture": "wave"
+					"gesture": "wave",
+					"turn": "last"
 				},
 				{
 					"text": "HOLO_AD_SIGNAL_SLOGAN_2",
-					"gesture": "present"
+					"gesture": "present",
+					"turn": "first"
 				},
 				{
 					"text": "HOLO_AD_SIGNAL_SLOGAN_3",
@@ -88,11 +133,13 @@
 				},
 				{
 					"text": "HOLO_AD_SIGNAL_SLOGAN_5",
-					"gesture": "thumbs"
+					"gesture": "thumbs",
+					"turn": "first"
 				},
 				{
 					"text": "HOLO_AD_SIGNAL_SLOGAN_6",
-					"gesture": "point"
+					"gesture": "point",
+					"turn": "last"
 				}
 			],
 			"_note": "Товар: Чип сытости: три раза в день посылает в голову сигнал «вы поели». Паёк по проводу. Чудо: забыть о еде, очередях и пайке. Правда: сыт сигналом, а худеешь по-настоящему. Цена: 1999 лома, рассрочка на 300 лет. Во вращении: тарелка (плоский цилиндр), на ней вместо еды штекер с кабелем."
@@ -104,11 +151,13 @@
 			"slogans": [
 				{
 					"text": "HOLO_AD_QUIET_SLOGAN_1",
-					"gesture": "wave"
+					"gesture": "wave",
+					"turn": "last"
 				},
 				{
 					"text": "HOLO_AD_QUIET_SLOGAN_2",
-					"gesture": "point"
+					"gesture": "point",
+					"turn": "first"
 				},
 				{
 					"text": "HOLO_AD_QUIET_SLOGAN_3",
@@ -116,7 +165,8 @@
 				},
 				{
 					"text": "HOLO_AD_QUIET_SLOGAN_4",
-					"gesture": "thumbs"
+					"gesture": "thumbs",
+					"turn": "first"
 				},
 				{
 					"text": "HOLO_AD_QUIET_SLOGAN_5",
@@ -124,7 +174,8 @@
 				},
 				{
 					"text": "HOLO_AD_QUIET_SLOGAN_6",
-					"gesture": "thumbs"
+					"gesture": "thumbs",
+					"turn": "last"
 				}
 			],
 			"_note": "Товар: Чип для коммуналки: глушит соседей прямо в голове. Чудо: тишина в коммуналке. Правда: выключает соседей — звук, а лучше сразу всех; следом уже продают ПОКОЙ-2. Цена: 699 лома, только сегодня. Во вращении: ручка громкости (цилиндр с риской), повёрнутая на ноль, и дуга делений."
@@ -136,11 +187,13 @@
 			"slogans": [
 				{
 					"text": "HOLO_AD_SEA_SLOGAN_1",
-					"gesture": "wave"
+					"gesture": "wave",
+					"turn": "last"
 				},
 				{
 					"text": "HOLO_AD_SEA_SLOGAN_2",
-					"gesture": "present"
+					"gesture": "present",
+					"turn": "first"
 				},
 				{
 					"text": "HOLO_AD_SEA_SLOGAN_3",
@@ -148,7 +201,8 @@
 				},
 				{
 					"text": "HOLO_AD_SEA_SLOGAN_4",
-					"gesture": "thumbs"
+					"gesture": "thumbs",
+					"turn": "first"
 				},
 				{
 					"text": "HOLO_AD_SEA_SLOGAN_5",
@@ -156,7 +210,8 @@
 				},
 				{
 					"text": "HOLO_AD_SEA_SLOGAN_6",
-					"gesture": "point"
+					"gesture": "point",
+					"turn": "last"
 				}
 			],
 			"_note": "Товар: Воспоминание об отпуске на море — загружается в голову за минуту. Чудо: вы были на море. Правда: из города без пропуска не выпускают (characters.md), так хоть память. Цена: 799 лома за волну. Во вращении: солнце (плоский диск) над тремя дугами волн."

@@ -1,36 +1,9 @@
-## Task 30.13 (the author, 8 Dec: «стены точно такие же [как на ярусе 1]; они
-## должны отличаться: больше порядка, меньше разрушений, наличие окон и вида
-## города за ними, классические колонны, лепнина»; his references
-## assets/props/tier2/_rooms/lathe_hall_1.png, sewing_hall.png): the workshops'
-## hall as the Stalin house built it - a mock-up in the lathe hall first, the
-## others after the author's «да». Godot geometry, no model:
-## - its columns white marble on a lathe's profile (column): a square plinth, a
-##   torus base, a fluted shaft narrowing up (entasis), a necking, an echinus and
-##   a square abacus at the walls' top;
-## - its walls clean plaster (plaster) over a dark stone dado with a moulded rail
-##   (the walls' lower band, PlaceLook._wainscot), pilasters between its windows,
-##   a Doric frieze (triglyphs and discs) and a stepped cornice under the top
-##   (dress_walls) - cut at the doorways;
-## - its tall windows on the dado's rail, their glass the night city (city): far
-##   and near blocks of houses, their lit windows amber, a high-rise with a spire
-##   - no red, no teal; a classic grid of bars, a stone sill and lintel.
-## Task 32, T3: its switch t2/classic (0: tier 2 as before 30.13) removed.
-##
-## Task 31.9 (rules 8yal.9; question 43, the author: «вариант б хороший, только
-## нужны ещё новые двери»; the lead on its rooms): the whole of tier 2 but its
-## ducts - HALLS (the far wall under 6 m: the lathe hall, the foundry, the shaft's
-## room, the sewing hall, the Brigade's assembly hall) all of it, the far wall
-## double (raised); TRIMMED (the store's corridors, its gallery, the dormitory)
-## its plaster, dado, pilasters, frieze and cornice and the city's windows on the
-## far wall, no double wall. The ducts (cable tunnel, vent box, tech floor) as
-## they were: tier 1's creeps' way.
+## The classic order of tier 2-4's places (§8ял.9), Godot geometry: marble columns (column), walls over a dark
+## dado with pilasters, frieze and cornice (dress_walls), windows on the night city (NIGHT_CITY).
+## HALLS get all of it with a double far wall, TRIMMED rooms no double wall; the ducts keep tier 1's look.
 class_name ClassicHall
 extends RefCounted
 
-const HALLS: Array[StringName] = [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room", &"t2_sewing_hall", &"brigade_hall", &"t2_capital_shop", &"t2_capital_bay"]
-## Task 31.9: the rooms in its order with no double far wall.
-## §8ям.7 (task 31.12): the crowding's small rooms too, as the workshops (t2_small_*).
-const TRIMMED: Array[StringName] = [&"t2_corridor_t", &"t2_corridor_l", &"t2_gallery_v2", &"t2_dormitory", &"t2_small_kitchen"]
 const SEED := 3013
 ## The column (metres): its shaft's radius of the pillar's rect's half, the
 ## plinth's height (and an engaged column's plinth's overhang), the base's tori,
@@ -63,103 +36,63 @@ const CORNICE: Array[Vector2] = [Vector2(2.8, 0.09), Vector2(2.87, 0.15), Vector
 const WALL_TOP := 3.0
 const PILASTER_WIDE := 0.46
 const PILASTER_OUT := 0.07
-const PILASTER_EVERY := 3.0
-## The windows: their glass's size and sill (on the dado's rail), the span of
-## the city's picture one shows (its share of the picture's width).
-const WINDOW := Vector2(1.3, 1.66)
 const WINDOW_SILL := DADO_HIGH + RAIL_HIGH + 0.02
-## The trim's widest overhang each side of a window's glass (its lintel, window_bars).
-const WINDOW_TRIM := 0.18
-const CITY_SPAN := 0.2
-const CITY_SIZE := Vector2i(2048, 1024)
-## Colours: no signal (red, teal, violet) - the marble white-grey, the plaster
-## warm grey, the dado dark green-grey stone, the city's lights amber.
+## The city in the windows.
+const NIGHT_CITY := preload("res://art/night_city.gd")
+## Colours: no signal (red, teal) - the marble white-grey, the plaster warm grey, the dado dark green-grey stone.
 const COLOR_MARBLE := Color(0.84, 0.83, 0.8)
 const COLOR_VEIN := Color(0.52, 0.52, 0.53)
 const COLOR_PLASTER := Color(0.64, 0.62, 0.58)
 const COLOR_DADO := Color(0.16, 0.19, 0.18)
-const COLOR_SKY_TOP := Color(0.09, 0.11, 0.19)
-const COLOR_SKY_LOW := Color(0.42, 0.34, 0.27)
-const COLOR_HOUSE_FAR := Color(0.16, 0.16, 0.19)
-const COLOR_HOUSE_NEAR := Color(0.07, 0.07, 0.085)
-const COLOR_TOWER := Color(0.2, 0.2, 0.23)
-const COLOR_LIT := Color(1.0, 0.7, 0.38)
 const COLOR_FRAME := Color(0.2, 0.21, 0.23)
+## A window's glass this far out of its holder (the holder 0.02 m off the wall): in front of the wainscot's
+## face (PlaceLook's WAINSCOT_OFF + WAINSCOT_THICK / 2, 0.03 m off the wall) and inside its frame's bars. Closer, the
+## glass shares that face and the lower part of a tall window flickers.
+const WINDOW_GLASS_OUT := 0.025
 
 static var _marble: StandardMaterial3D
 static var _plaster: StandardMaterial3D
 static var _dado: StandardMaterial3D
 static var _frame: StandardMaterial3D
-static var _city: ImageTexture
 ## The turned parts made once a column's radius (the halls' columns alike).
 static var _turned_made: Dictionary = {}
 
 
-## True when `layout`'s room is built so (HALLS, TRIMMED).
-static func on(layout: RoomLayout) -> bool:
-	if layout == null:
-		return false
-	var id := _place(layout)
-	return HALLS.has(id) or TRIMMED.has(id)
-
-
-## True when `layout`'s far wall is the double one: a hall of HALLS (b).
-static func raised(layout: RoomLayout) -> bool:
-	return on(layout) and HALLS.has(_place(layout))
-
-
-## The place `layout` is of (its mirrored copy's too).
-static func _place(layout: RoomLayout) -> StringName:
-	return StringName(String(layout.id).trim_suffix(AssemblyPicks.MIRRORED))
-
-
-# --- the doors (task 31.9) ---------------------------------------------------
-
-## Task 31.9 (the author: «новые двери, более чистые, рабочие, не как на первом
-## этаже»): the ducts keep their grates (tier 1's creeps' way).
-const DUCTS: Array[StringName] = [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"]
-
-
-## The stencil on the `index`-th door of `layout` when its doors are the
-## workshops' (DoorLook: a steel frame, painted leaves, a glazed transom): every
-## room of tier 2 but its ducts - its shop's number («ЦЕХ № N», its wall's
-## stencil), else the door's own («№ 34»). "" - tier 1's doors.
-static func door_text(layout: RoomLayout, index: int) -> String:
-	if layout == null:
-		return ""
-	var id := _place(layout)
-	if DUCTS.has(id) or not (String(id).begins_with(RoomTemplates.T2_PREFIX) or id == AssemblyHall.ID):
-		return ""
-	for item: Dictionary in layout.decor:
-		var text := String(item.get("text", ""))
-		if String(item.get("kind", "")) == "stencil" and text.begins_with("ЦЕХ"):
-			return text
-	return "№ %d" % (10 * (absi(hash(String(id))) % 9 + 1) + index + 1)
+# --- the doors ---------------------------------------------------------------
 
 
 # --- materials -------------------------------------------------------------
 
 static func marble() -> StandardMaterial3D:
 	if _marble == null:
-		_marble = _stone(COLOR_MARBLE, COLOR_VEIN, 0.3, 1.6)
+		_marble = stone(COLOR_MARBLE, COLOR_VEIN, 0.3, 1.6)
 	return _marble
+
+
+## The walls' face of `layout`'s room: the plaster, its tier's own (TierDress: the palace's silk, tier4.md §1.0).
+static func plaster_of(layout: RoomLayout) -> StandardMaterial3D:
+	var own := TierDress.of(layout).hall_paint(TierDress.HallPart.WALL)
+	return own if own != null else plaster()
+
+
+## The dado of `layout`'s room: the dark stone, its tier's own (the palace's dark marble, tier4.md §1.0).
+static func dado_of(layout: RoomLayout) -> StandardMaterial3D:
+	var own := TierDress.of(layout).hall_paint(TierDress.HallPart.DADO)
+	return own if own != null else dado()
 
 
 static func dado() -> StandardMaterial3D:
 	if _dado == null:
-		_dado = _stone(COLOR_DADO, COLOR_DADO.lightened(0.25), 0.45, 1.2)
+		_dado = stone(COLOR_DADO, COLOR_DADO.lightened(0.25), 0.45, 1.2)
 	return _dado
 
 
-## The lead after the b frames (the plaster mid-grey under the hall's light):
-## the walls' plaster lighter by its own material only - no light of a figure
-## or of the floor changes (R-76: the floor lighter than the figures holds) -
-## PLASTER_KEY its albedo's multiplier, FILL_KEY its glow (its own picture as
-## emission, this strong); live from F1.
+## The walls' plaster lighter by its own material only - no light of a figure or of the floor changes
+## (the floor stays lighter than the figures) - PLASTER_KEY its albedo's multiplier, FILL_KEY its glow
+## (its own picture as emission, this strong); live from F1.
 const PLASTER_KEY := &"t2/classic_plaster"
 const FILL_KEY := &"t2/classic_wall_fill"
-## (The lead with option b of question 43: 1.2 and 0.05 - the wall light, a
-## little over the floor, its relief kept.)
+## (The wall light, a little over the floor, its relief kept.)
 const PLASTER_LIFT := 1.2
 const WALL_FILL := 0.05
 
@@ -204,7 +137,7 @@ static func frame_paint() -> StandardMaterial3D:
 
 
 ## A polished stone of `base` with soft veins of `vein`, tiling every `tile` m.
-static func _stone(base: Color, vein: Color, roughness: float, tile: float) -> StandardMaterial3D:
+static func stone(base: Color, vein: Color, roughness: float, tile: float) -> StandardMaterial3D:
 	var noise := FastNoiseLite.new()
 	noise.seed = SEED + int(base.r * 100.0)
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -237,11 +170,9 @@ static func _material(image: Image, tile: float, roughness: float) -> StandardMa
 
 # --- the column ------------------------------------------------------------
 
-## A white marble column in the pillar's `rect` (its body the collision), up to
-## the walls' top; its body's own box hidden. Its plinth exactly the body (QA's
-## test_qa_columns27, the lead: the hero stopped 6 cm short of a 1.08 m plinth,
-## 18 cm short of the shaft - against the air); the shaft as the mock-up's.
-## Returns 1.
+## A white marble column in the pillar's `rect` (its body the collision), up to the walls' top; its body's
+## own box hidden. Its plinth exactly the body, so the hero never stops short against the air; the
+## shaft as the mock-up's. Returns 1.
 static func column(holder: Node3D, body: Node3D, rect: Rect2) -> int:
 	for node in body.find_children("*", "MeshInstance3D", false, false):
 		(node as MeshInstance3D).visible = false
@@ -352,29 +283,21 @@ static func _lathe(profile: PackedVector2Array, flutes: int, depth: float) -> Ar
 
 # --- the walls -------------------------------------------------------------
 
-## Task 30.13 (b), the author's for question 43 (from the fight's camera the
-## 3 m walls were a thin strip): the far (north) wall double height - NORTH_HIGH
-## - raised over the wall's body (raise_north: no collision of its own, the
-## crane and the trusses over its cornice), its windows tall from NORTH_SILL,
-## engaged columns between them up to its frieze; the side and near walls low as
-## before (the floor not hidden). Task 32, T3: variant (a) - t2/classic_north 3,
-## the far wall as the others - removed with the knob (6 its default).
-## Task 31.9c (the lead before the author's playtest: «окна с городом ставь
-## вторым ярусом над дверями»): its windows in two rows - the low ones
-## (NORTH_WINDOW, in its free bays alone: FarWindows) their lintels level with a
-## workshop door's head (DOOR_TOP, its transom's top), the upper row
-## (UPPER_WINDOW: upper_windows) in every bay, over the doors too - its sill's
-## foot UPPER_OVER_DOOR over a door's head, its lintel under the frieze.
+## The far (north) wall double height - NORTH_HIGH, so from the fight's camera the walls are more than a
+## thin strip - raised over the wall's body (raise_north: no collision of its own, the crane and the
+## trusses over its cornice), engaged columns up to its frieze; the side and near walls low (the floor
+## not hidden). Its windows in two rows: the low ones (NORTH_WINDOW, in its free bays alone: FarWindows)
+## their lintels level with a workshop door's head (DOOR_TOP, its transom's top), the upper row
+## (UPPER_WINDOW: upper_windows) in every bay, over the doors too - its sill's foot UPPER_OVER_DOOR over a
+## door's head, its lintel under the frieze.
 const NORTH_HIGH := 6.0
-const NORTH_SILL := 0.9
-const DOOR_TOP := Door.HEIGHT + DoorLook.SHOP_BAR * 2.0 + DoorLook.SHOP_TRANSOM
 const SILL_BAR := 0.07
-const LINTEL_HIGH := 0.1
-const NORTH_WINDOW := Vector2(1.5, DOOR_TOP - LINTEL_HIGH - NORTH_SILL)
 const UPPER_OVER_DOOR := 0.5
-const UPPER_SILL := DOOR_TOP + UPPER_OVER_DOOR + SILL_BAR
+const UPPER_SILL := ClassicPlan.DOOR_TOP + UPPER_OVER_DOOR + SILL_BAR
 const UPPER_UNDER_FRIEZE := 0.1
-const UPPER_WINDOW := Vector2(1.5, NORTH_HIGH - (WALL_TOP - FRIEZE_FROM) - UPPER_UNDER_FRIEZE - LINTEL_HIGH - UPPER_SILL)
+const UPPER_WINDOW := Vector2(1.5, NORTH_HIGH - (WALL_TOP - FRIEZE_FROM) - UPPER_UNDER_FRIEZE - ClassicPlan.LINTEL_HIGH - UPPER_SILL)
+## The upper row's city is moved on along the wall (m): another piece than in the low window under it.
+const UPPER_ALONG := 1.5
 const ENGAGED_RADIUS := 0.3
 const ENGAGED_OUT := 0.06
 
@@ -382,7 +305,7 @@ const ENGAGED_OUT := 0.06
 ## The far wall's body over the room's (Arena.WALL_HEIGHT) to NORTH_HIGH, its
 ## plaster; the dark cap of its cut on top of it. Called by RoomLook.dress.
 static func raise_north(look: Node3D, geometry: Node3D, layout: RoomLayout) -> void:
-	if not raised(layout):
+	if not ClassicPlan.raised(layout):
 		return
 	var wall := geometry.get_node_or_null(^"WallNorth") as Node3D
 	if wall == null:
@@ -411,26 +334,20 @@ static func over_north(lift: float) -> float:
 	return lift + (NORTH_HIGH - WALL_TOP)
 
 
-## The windows of `wall` of `layout`: their glass's size and sill (tall on a
-## double far wall).
-static func window_size(wall: String, layout: RoomLayout) -> Vector2:
-	return NORTH_WINDOW if wall == "north" and raised(layout) else WINDOW
-
-
 static func window_sill(wall: String, layout: RoomLayout) -> float:
-	return NORTH_SILL if wall == "north" and raised(layout) else WINDOW_SILL
+	return ClassicPlan.NORTH_SILL if wall == "north" and ClassicPlan.raised(layout) else WINDOW_SILL
 
 
 ## The walls' rail on the dado, the pilasters (the engaged columns on a raised
 ## far wall), the frieze and the cornice along `layout`'s far and side walls,
-## cut at its doorways (PlaceLook.doorways); off its windows, its doors and the
+## cut at its doorways (PlaceKit.doorways); off its windows, its doors and the
 ## things against its walls.
 static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 	var holder := Node3D.new()
 	holder.name = "ClassicWalls"
 	look.add_child(holder)
 	var half := layout.size * 0.5
-	var openings := PlaceLook.doorways(layout)
+	var openings := _openings(layout)
 	var placed := 0
 	# [wall's name, from, to, the way into the room]
 	var walls: Array = [
@@ -438,92 +355,99 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 		["west", Vector2(-half.x, -half.y), Vector2(-half.x, half.y), Vector2.RIGHT],
 		["east", Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2.LEFT],
 	]
-	var windows := _windows_of(layout)
+	var windows := windows_of(layout)
+	# The frieze's face and the rail of its tier's own (TierDress: the palace's white marble, its gilt, tier4.md §1.0).
+	var dress := TierDress.of(layout)
+	var own_frieze := dress.hall_paint(TierDress.HallPart.FRIEZE)
+	var frieze_face: StandardMaterial3D = own_frieze if own_frieze != null else plaster()
+	var own_rail := dress.hall_paint(TierDress.HallPart.RAIL)
+	var rail: StandardMaterial3D = own_rail if own_rail != null else marble()
 	for wall: Array in walls:
 		var from: Vector2 = wall[1]
 		var to: Vector2 = wall[2]
 		var inward: Vector2 = wall[3]
-		var top: float = NORTH_HIGH if wall[0] == "north" and raised(layout) else WALL_TOP
+		var top: float = NORTH_HIGH if wall[0] == "north" and ClassicPlan.raised(layout) else WALL_TOP
 		var frieze := Vector2(top - (WALL_TOP - FRIEZE_FROM), top - (WALL_TOP - FRIEZE_TO))
 		# The bands, run by run between the doorways.
 		for run: Vector2 in _runs(from, to, openings, frieze.x):
 			var a := from.lerp(to, run.x)
 			var b := from.lerp(to, run.y)
-			placed += _band(holder, a, b, inward, frieze.x, frieze.y, FRIEZE_OUT, plaster())
+			placed += _band(holder, a, b, inward, frieze.x, frieze.y, FRIEZE_OUT, frieze_face)
 			for k in CORNICE.size():
 				var low := top - (WALL_TOP - CORNICE[k].x)
 				var high := top - (WALL_TOP - CORNICE[k + 1].x) if k + 1 < CORNICE.size() else top
 				placed += _band(holder, a, b, inward, low, high, CORNICE[k].y, marble())
 			placed += _triglyphs(holder, a, b, inward, frieze)
 		for run: Vector2 in _runs(from, to, openings, DADO_HIGH):
-			placed += _band(holder, from.lerp(to, run.x), from.lerp(to, run.y), inward, DADO_HIGH, DADO_HIGH + RAIL_HIGH, RAIL_OUT, marble())
+			placed += _band(holder, from.lerp(to, run.x), from.lerp(to, run.y), inward, DADO_HIGH, DADO_HIGH + RAIL_HIGH, RAIL_OUT, rail)
 		# The pilasters (engaged columns): every PILASTER_EVERY and either side of each window.
-		var engaged: bool = wall[0] == "north" and raised(layout)
-		var size: Vector2 = window_size(wall[0], layout)
-		var length := from.distance_to(to)
-		var along := (to - from) / length
-		var spots: Array[float] = []
-		# (Task 31.9c: on the double far wall the windows stand in its bays, its columns on their grid.)
-		for at: float in ([] if engaged else windows.get(wall[0], [])):
-			spots.append(at - size.x * 0.5 - (0.5 if engaged else 0.45))
-			spots.append(at + size.x * 0.5 + (0.5 if engaged else 0.45))
-		var t := PILASTER_EVERY * 0.5
-		while t < length:
-			spots.append(t - length * 0.5)
-			t += PILASTER_EVERY
-		var kept: Array[float] = []
-		for s in spots:
+		var engaged: bool = wall[0] == "north" and ClassicPlan.raised(layout)
+		var along := (to - from).normalized()
+		for s in _pilaster_spots(layout, wall, openings, windows.get(wall[0], [])):
 			var at := (from + to) * 0.5 + along * s
-			if absf(s) > length * 0.5 - 0.6 or kept.any(func(k: float) -> bool: return absf(k - s) < 0.9):
-				continue
-			if not _pilaster_fits(layout, at, inward, openings, windows.get(wall[0], []), s, size.x):
-				continue
-			kept.append(s)
-			if engaged:
-				placed += _engaged(holder, at, inward, frieze.x)
-			else:
-				placed += _pilaster(holder, at, inward, frieze.x)
-	# Task 31.9c: the double far wall's upper row, every bay.
+			placed += _engaged(holder, at, inward, frieze.x) if engaged else _pilaster(holder, at, inward, frieze.x)
+	# The double far wall's upper row, every bay.
 	for at in upper_windows(layout):
 		placed += _upper_window(holder, layout, at)
 	return placed
 
 
-## Task 31.9c: the bays of the double far wall `length` long - the middles
-## between the engaged columns' places (dress_walls: every PILASTER_EVERY from
-## half of it).
-static func bays(length: float) -> Array[float]:
-	var out: Array[float] = []
-	var t := PILASTER_EVERY
-	while t + PILASTER_EVERY * 0.5 < length:
-		out.append(t - length * 0.5)
-		t += PILASTER_EVERY
+## Where the pilasters of `wall` ([its name, from, to, the way into the room]) stand, from its middle along it: every
+## PILASTER_EVERY and either side of each of its `windows`, off the `openings` and each other. (On the double far wall
+## the windows stand in its bays, its engaged columns on their grid.)
+static func _pilaster_spots(layout: RoomLayout, wall: Array, openings: Array[AABB], windows: Array) -> Array[float]:
+	var from: Vector2 = wall[1]
+	var to: Vector2 = wall[2]
+	var engaged: bool = wall[0] == "north" and ClassicPlan.raised(layout)
+	var wide: float = ClassicPlan.window_size(wall[0], layout).x
+	var length := from.distance_to(to)
+	var spots: Array[float] = []
+	if not engaged:
+		for at: float in windows:
+			spots.append(at - wide * 0.5 - 0.45)
+			spots.append(at + wide * 0.5 + 0.45)
+	var t := ClassicPlan.PILASTER_EVERY * 0.5
+	while t < length:
+		spots.append(t - length * 0.5)
+		t += ClassicPlan.PILASTER_EVERY
+	var kept: Array[float] = []
+	for s in spots:
+		var at := (from + to) * 0.5 + (to - from) / length * s
+		if absf(s) > length * 0.5 - 0.6 or kept.any(func(k: float) -> bool: return absf(k - s) < 0.9):
+			continue
+		if _pilaster_fits(layout, at, wall[3], openings, windows, s, wide):
+			kept.append(s)
+	return kept
+
+
+## What the walls' relief keeps off: the doorways, and what the tier's own lift hangs on the far wall over its
+## shaft (LiftLook.on_wall).
+static func _openings(layout: RoomLayout) -> Array[AABB]:
+	var out := PlaceKit.doorways(layout)
+	var lift := TierDress.of(layout).lift_look()
+	if lift != null and layout.has_shaft():
+		out.append(lift.on_wall(layout, layout.shaft))
 	return out
 
 
-## Task 31.9c: the upper row's windows of `layout`'s far wall (their middles):
+## The upper row's windows of `layout`'s far wall (their middles):
 ## every bay of a double one, none on another.
 static func upper_windows(layout: RoomLayout) -> Array[float]:
 	var none: Array[float] = []
-	return bays(layout.size.x) if raised(layout) else none
+	return ClassicPlan.bays(layout.size.x) if ClassicPlan.raised(layout) else none
 
 
-## Task 31.9c: an upper window of the double far wall `at` along it - the city
-## in its glass (its share of the wall), its frame and the classic bars; no
+## An upper window of the double far wall `at` along it - the city
+## in its glass, its frame and the classic bars; no
 ## light of its own (the low windows light the floor).
 static func _upper_window(holder: Node3D, layout: RoomLayout, at: float) -> int:
 	var window := Node3D.new()
 	window.name = "WindowUpper%d" % holder.get_child_count()
 	window.position = Vector3(at, 0.0, -layout.size.y * 0.5 + 0.02)
 	holder.add_child(window)
-	var quad := QuadMesh.new()
-	quad.size = UPPER_WINDOW
-	quad.material = glass((at + layout.size.x * 0.5) / layout.size.x, UPPER_WINDOW)
-	var pane := MeshInstance3D.new()
-	pane.mesh = quad
+	var pane := NIGHT_CITY.pane(UPPER_WINDOW, at + UPPER_ALONG)
 	var middle := UPPER_SILL + UPPER_WINDOW.y * 0.5
-	pane.position = Vector3(0.0, middle, PlaceLook.WINDOW_GLASS_OUT)
-	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pane.position = Vector3(0.0, middle, WINDOW_GLASS_OUT)
 	window.add_child(pane)
 	var frame: Array = [[Vector3(0.08, UPPER_WINDOW.y, 0.06), Vector3(-UPPER_WINDOW.x * 0.5, middle, 0.03), frame_paint()],
 			[Vector3(0.08, UPPER_WINDOW.y, 0.06), Vector3(UPPER_WINDOW.x * 0.5, middle, 0.03), frame_paint()],
@@ -540,7 +464,7 @@ static func _upper_window(holder: Node3D, layout: RoomLayout, at: float) -> int:
 
 
 ## The windows' places along each wall (decor "windows": their middles).
-static func _windows_of(layout: RoomLayout) -> Dictionary:
+static func windows_of(layout: RoomLayout) -> Dictionary:
 	var out := {}
 	for item: Dictionary in layout.decor:
 		if String(item.get("kind", "")) != "windows":
@@ -700,68 +624,7 @@ static func _engaged(holder: Node3D, at: Vector2, inward: Vector2, frieze_from: 
 	column.add_child(_box("Abacus", Vector3(abacus, 0.1, abacus), frieze_from - 0.05))
 	return 1
 
-# --- the windows' city -------------------------------------------------------
-
-## The night city behind the windows (made once): the sky dark blue-grey to a
-## warm haze low, far blocks of houses, the high-rise with its spire in the
-## middle, near blocks; their windows lit amber here and there.
-static func city() -> ImageTexture:
-	if _city != null:
-		return _city
-	var size := CITY_SIZE
-	var image := Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
-	var horizon := int(size.y * 0.85)
-	for y in size.y:
-		var t := clampf(float(y) / horizon, 0.0, 1.0)
-		image.fill_rect(Rect2i(0, y, size.x, 1), COLOR_SKY_TOP.lerp(COLOR_SKY_LOW, pow(t, 2.6)))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = SEED
-	# (Heights drawn for a 512 high picture: as tall a share of this one.)
-	var tall := size.y / 512.0
-	# The far blocks.
-	var x := 0
-	while x < size.x:
-		var wide := rng.randi_range(40, 110)
-		var high := int(rng.randi_range(70, 190) * tall)
-		_house(image, rng, Rect2i(x, size.y - high, wide, high), COLOR_HOUSE_FAR, 0.25)
-		x += wide + rng.randi_range(0, 12)
-	# The high-rise in the middle: its stepped mass, its tower, its spire.
-	var mid := size.x / 2
-	for step: Array in [[300, 170], [210, 250], [130, 330], [84, 380], [48, 404]]:
-		var w: int = step[0]
-		var h := int(step[1] * tall)
-		_house(image, rng, Rect2i(mid - w / 2, size.y - h, w, h), COLOR_TOWER, 0.35)
-	var spire_from := int(404 * tall)
-	var spire := int(70 * tall)
-	for y in spire:
-		var w := maxi(int(lerpf(9.0, 1.0, float(y) / spire)), 1)
-		image.fill_rect(Rect2i(mid - w, size.y - spire_from - y, w * 2 + 1, 1), COLOR_TOWER.lightened(0.1))
-	image.fill_rect(Rect2i(mid - 2, size.y - spire_from - spire - 5, 5, 5), COLOR_LIT)
-	# The near blocks, lower and darker, round the tower's foot.
-	x = 0
-	while x < size.x:
-		var wide := rng.randi_range(70, 160)
-		var high := int(rng.randi_range(40, 100) * tall)
-		if absi(x + wide / 2 - mid) > 120:
-			_house(image, rng, Rect2i(x, size.y - high, wide, high), COLOR_HOUSE_NEAR, 0.2)
-		x += wide + rng.randi_range(4, 30)
-	image.generate_mipmaps()
-	_city = ImageTexture.create_from_image(image)
-	return _city
-
-
-static func _house(image: Image, rng: RandomNumberGenerator, rect: Rect2i, colour: Color, lit: float) -> void:
-	rect = rect.intersection(Rect2i(Vector2i.ZERO, image.get_size()))
-	image.fill_rect(rect, colour)
-	var y := rect.position.y + 6
-	while y < rect.end.y - 4:
-		var x := rect.position.x + 4
-		while x < rect.end.x - 4:
-			if rng.randf() < lit:
-				image.fill_rect(Rect2i(x, y, 3, 4), COLOR_LIT * rng.randf_range(0.45, 1.0))
-			x += 8
-		y += 10
-
+# --- the windows' frame -----------------------------------------------------
 
 ## A classic window's more bars over the plain frame's (PlaceLook._windows: [size,
 ## at, material]): a second upright, two crossbars, a stone sill out of the wall
@@ -774,19 +637,5 @@ static func window_bars(size: Vector2, sill: float) -> Array:
 	for k in range(1, rows):
 		bars.append([Vector3(size.x, 0.035, 0.045), Vector3(0.0, sill + size.y * k / rows, 0.03), frame_paint()])
 	bars.append([Vector3(size.x + 0.3, SILL_BAR, 0.12), Vector3(0.0, sill - SILL_BAR * 0.5, 0.06), marble()])
-	bars.append([Vector3(size.x + WINDOW_TRIM * 2.0, LINTEL_HIGH, 0.1), Vector3(0.0, sill + size.y + LINTEL_HIGH * 0.5, 0.05), marble()])
+	bars.append([Vector3(size.x + ClassicPlan.WINDOW_TRIM * 2.0, ClassicPlan.LINTEL_HIGH, 0.1), Vector3(0.0, sill + size.y + ClassicPlan.LINTEL_HIGH * 0.5, 0.05), marble()])
 	return bars
-
-
-## The glass of a window of `size` `at` along its wall (its share of the wall
-## from its start, 0..1): the city's picture round that share, at its own
-## aspect (the picture's whole height).
-static func glass(share: float, size: Vector2) -> StandardMaterial3D:
-	var pane := StandardMaterial3D.new()
-	pane.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pane.albedo_texture = city()
-	var span := clampf(size.x / size.y * float(CITY_SIZE.y) / float(CITY_SIZE.x), 0.05, 1.0)
-	var start := clampf(share - span * 0.5, 0.0, 1.0 - span)
-	pane.uv1_scale = Vector3(span, 1.0, 1.0)
-	pane.uv1_offset = Vector3(start, 0.0, 0.0)
-	return pane

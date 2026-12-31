@@ -1,13 +1,6 @@
-## Acceptance, rules 8як.18 (3544a65; the author: the healer an aura, not a beam - changes §7 and D-039):
-##   - an aura of ~5 m round the healer, on the floor a pulsing red ring - a thin contour, no fill;
-##   - the enemies inside healed ~4 % of their maximum a second and enraged: +25 % to their attack's pace
-##     and their run; the brute's armour not mended; two auras do not add up;
-##   - the healer frail, no attack of its own; it keeps to the crowd's middle, not away from the hero;
-##   - its death a reward: the aura bursts, the rage drops, the enemies freeze 0.5 s.
-## Read by game-developer's names (before his code): the key &"support/aura_radius" (the marker), the
-## ring AuraRing under the healer, Enemy.in_aura(), pace() / rest_scale(), Health.heal, the burst AuraBurst
-## in the room, Enemy.is_stunned(); the crowd's middle the mean of the room's living enemies but healers.
-## PENDING till the marker. §7's beam tests (test_qa_healer) removed with game-developer's slice 2 (b33e9e3).
+## Acceptance, rules 8як.18: the healer an aura, not a beam - a ~5 m pulsing red ring contour; enemies inside healed
+## ~4 %/s and enraged (+25 % pace and run), the brute's armour not mended, two auras do not add up; the healer frail,
+## no attack, keeps to the crowd's middle; its death bursts the aura, the rage off, those inside frozen 0.5 s.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -24,6 +17,8 @@ func _setup(run_seed: int, extra: Dictionary = {}) -> void:
 	await start_main(run_seed, KNOBS.merged(extra, true))
 	no_hit_stop()
 	await stage()
+	# Open floor for the crowds and the auras whatever room the run opened.
+	await open_room()
 	place_player(Vector3(-10.0, 0.0, 6.0))
 	await physics_frames(2)
 
@@ -33,7 +28,7 @@ static func _wound(enemy: Enemy, share: float) -> void:
 
 
 static func _in_aura(enemy: Enemy) -> bool:
-	return is_instance_valid(enemy) and bool(enemy.call(&"in_aura"))
+	return is_instance_valid(enemy) and enemy.in_aura()
 
 
 ## Health gained by each of `enemies` over `seconds`.
@@ -64,23 +59,20 @@ func test_the_aura_heals_and_enrages_inside_only() -> bool:
 	var gains := await _gains([inside, outside] as Array[Enemy], 2.0)
 	check_near(gains[0], CREEP_HP * HEAL_SHARE * 2.0, "§8як.18 inside healed 4 %% of its maximum a second (2 s)", 1.5)
 	check_near(gains[1], 0.0, "§8як.18 outside not healed", 0.001)
-	var pace_in := float(inside.call(&"pace"))
-	var pace_out := float(outside.call(&"pace"))
+	var pace_in := inside.pace()
+	var pace_out := outside.pace()
 	check(pace_out > 0.0 and absf(pace_in / pace_out - (1.0 + RAGE)) <= 0.02, "§8як.18 enraged: its run +25 %%: %.3f against %.3f" % [pace_in, pace_out])
-	var rest_in := float(inside.call(&"rest_scale"))
-	var rest_out := float(outside.call(&"rest_scale"))
+	var rest_in := inside.rest_scale()
+	var rest_out := outside.rest_scale()
 	check(rest_in > 0.0 and absf(rest_out / rest_in - (1.0 + RAGE)) <= 0.02, "§8як.18 enraged: its attacks' pace +25 %% (the rest after one shorter): %.3f against %.3f" % [rest_in, rest_out])
-	# The ring comes in game-developer's slice 2 (AuraLook: a shader on a plane - its radius radius_m, its
-	# line width_m, its colour ring_color, its pulse the alpha between alpha.x and alpha.y on TIME with the
-	# period support/aura_pulse): checked once its name is in the code.
+	# The ring (AuraLook: a shader on a plane - its radius radius_m, its line width_m, its colour ring_color, its pulse
+	# the alpha between alpha.x and alpha.y on TIME with the period support/aura_pulse): checked once its name is in
+	# the code.
 	var ring := healer.find_child("AuraRing", true, false) as GeometryInstance3D
 	check(ring != null and ring.is_visible_in_tree(), "§8як.18 a ring on the floor round the healer (AuraRing)")
 	var material := ring.material_override as ShaderMaterial if ring != null else null
 	if material != null:
-		# (By a path in a variable: the reference check flags a literal path not in the code yet.)
-		var look_path := "res://art/aura_look.gd"
-		var look := load(look_path) as Script if ResourceLoader.exists(look_path) else null
-		var radius := float(look.call(&"radius_of", ring)) if look != null else -1.0
+		var radius := AuraLook.radius_of(ring as MeshInstance3D)
 		var width := float(COLORS.shader_value(material, &"width_m"))
 		var colour: Variant = COLORS.shader_value(material, &"ring_color")
 		var alpha: Variant = COLORS.shader_value(material, &"alpha")
@@ -106,7 +98,7 @@ func test_the_aura_heals_and_enrages_inside_only() -> bool:
 ## Two auras: a creep in both healed and enraged as in one; a brute's armour not mended in it.
 func test_two_auras_do_not_add_up_and_the_armour_stays_cracked() -> bool:
 	# The drum's loop: its brutes armoured (§8в.13) - the armour to watch.
-	await _setup(28182, {&"drum/preset": 7.0})
+	await _setup(28182, {})
 	var _one := spawn(&"support", SPOT + Vector3(-1.5, 0.0, 0.0))
 	var _two := spawn(&"support", SPOT + Vector3(1.5, 0.0, 0.0))
 	var both := spawn(&"creep", SPOT + Vector3(0.0, 0.0, 1.0))
@@ -117,20 +109,20 @@ func test_two_auras_do_not_add_up_and_the_armour_stays_cracked() -> bool:
 	await physics_frames(3)
 	var gains := await _gains([both] as Array[Enemy], 2.0)
 	check_near(gains[0], CREEP_HP * HEAL_SHARE * 2.0, "§8як.18 in two rings healed as in one (4 %%/s, 2 s)", 1.5)
-	var pace_both := float(both.call(&"pace"))
-	var pace_alone := float(alone.call(&"pace"))
+	var pace_both := both.pace()
+	var pace_alone := alone.pace()
 	check(pace_alone > 0.0 and absf(pace_both / pace_alone - (1.0 + RAGE)) <= 0.02, "§8як.18 in two rings enraged as in one (+25 %%): %.3f against %.3f" % [pace_both, pace_alone])
 	# The brute's armour: two blows counted, then 3 s in the rings - the count stays.
-	var armor: Node = brute.call(&"armor") if brute != null and brute.has_method(&"armor") else null
+	var armor: BruteArmor = brute.armor() if brute != null else null
 	check(armor != null, "control: the brute's armour")
 	if armor != null and _in_aura(brute):
 		for i in 2:
-			armor.call(&"guard_hit", HitInfo.make(5.0, HitInfo.KIND_MELEE, player, Vector3(0.0, 0.0, -1.0), 0.0))
-		var hits := int(armor.call(&"hits"))
-		var intact := bool(armor.call(&"is_intact"))
+			armor.guard_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, player, Vector3(0.0, 0.0, -1.0), 0.0))
+		var hits := armor.hits()
+		var intact := armor.is_intact()
 		await game_seconds(3.0)
 		check(hits > 0, "control: the armour took the blows: %d" % hits)
-		check(int(armor.call(&"hits")) >= hits and bool(armor.call(&"is_intact")) == intact, "§8як.18 the aura does not mend the brute's armour: %d -> %d" % [hits, int(armor.call(&"hits"))])
+		check(armor.hits() >= hits and armor.is_intact() == intact, "§8як.18 the aura does not mend the brute's armour: %d -> %d" % [hits, armor.hits()])
 	await finish()
 	return true
 
@@ -151,11 +143,9 @@ func test_the_healer_s_death_bursts_its_aura_and_freezes_them() -> bool:
 	var from := clock.now
 	var stunned_to := -1.0
 	var stunned := false
-	# The freeze is its own state since game-developer's next commit (Enemy.is_frozen(): the pose paused,
-	# no walk, no attack - not a stun); before it a stun.
-	var frozen_by := &"is_frozen" if inside.has_method(&"is_frozen") else &"is_stunned"
+	# The freeze is its own state (Enemy.is_frozen(): the pose paused, no walk, no attack - not a stun).
 	while clock.now < from + 1.5:
-		var now := is_instance_valid(inside) and bool(inside.call(frozen_by))
+		var now := is_instance_valid(inside) and inside.is_frozen()
 		stunned = stunned or now
 		if stunned and not now and stunned_to < 0.0:
 			stunned_to = clock.now
@@ -169,7 +159,7 @@ func test_the_healer_s_death_bursts_its_aura_and_freezes_them() -> bool:
 
 
 ## It keeps to the crowd's middle (the mean of the room's living enemies but healers) and does not run off
-## from the hero (§7's «behind, out of reach» gone).
+## from the hero (not §7's old «behind, out of reach»).
 func test_the_healer_keeps_to_the_crowd_s_middle() -> bool:
 	await _setup(28184)
 	var crowd: Array[Enemy] = []

@@ -1,0 +1,47 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="OfficeGlass" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3, 0.25)
+break_class = &"cover"
+
+
+[node name="StubPane" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0.1, 0)
+prop = ""
+size = Vector3(2.9, 2.2, 0.05)
+glass = true
+color = Color(0.74, 0.75, 0.75, 1)
+
+[node name="StubRail" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0)
+prop = ""
+size = Vector3(3, 0.14, 0.12)
+color = Color(0.3, 0.31, 0.32, 1)
+
+[node name="StubPostWest" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.45, 0, 0)
+prop = ""
+size = Vector3(0.1, 2.35, 0.12)
+color = Color(0.3, 0.31, 0.32, 1)
+
+[node name="StubPostEast" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.45, 0, 0)
+prop = ""
+size = Vector3(0.1, 2.35, 0.12)
+color = Color(0.3, 0.31, 0.32, 1)
+
+[node name="StubBlinds" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 1.6, 0.04)
+prop = ""
+size = Vector3(2.8, 0.6, 0.02)
+color = Color(0.6, 0.6, 0.58, 1)
+chance = 0.6

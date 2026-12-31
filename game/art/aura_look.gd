@@ -1,17 +1,6 @@
-## Rules §8як.18 (the author 7 December): the healer's aura seen.
-## - Its ring (RING_NAME "AuraRing", a child of the healer on the floor): a thin
-##   contour of the danger's red at `support/aura_radius`, never filled (the
-##   telegraphs of attacks are filled - never one of them), pulsing every
-##   `support/aura_pulse` s.
-## - The enemies in it (CharacterVisual's overlay while Enemy.in_aura): a red rim
-##   pulsing with the ring - the same TIME, the same period - never the elite's
-##   steady glow.
-## - Its death (BURST_NAME "AuraBurst", in the room where it stood): the ring
-##   torn - a red ring flung out and gone in BURST_SEC, a flash of red light.
-## - Task 48.9 (the author: the ring alone read as an attack's red floor): inside
-##   the ring its pluses (aura_pluses.gd, PLUSES.NAME, the ring's child) - thin red
-##   pluses near the floor floating up a little, on the room's floor alone; its
-##   death blows them out with the torn ring.
+## The healer's aura seen (rules §8як.18): its thin red ring (RING_NAME, never filled - filled is an attack's
+## telegraph), the red rim pulsing with it on the enemies inside, the red pluses floating in it (aura_pluses.gd)
+## and its death's burst (BURST_NAME): the ring flung out with the pluses.
 class_name AuraLook
 extends RefCounted
 
@@ -24,8 +13,8 @@ const COLOR := Palette.DANGER
 const RING_WIDTH := 0.09
 const RING_LIFT := 0.035
 const RING_ALPHA := Vector2(0.35, 0.95)
-## An elite healer's ring (the lead: the elite is more red - gold is ours): this
-## many times as thick, its alpha this low and high.
+## An elite healer's ring (more red: gold is the three's): this many times as thick, its alpha this low
+## and high.
 const ELITE_WIDTH := 2.0
 const ELITE_ALPHA := Vector2(0.6, 1.0)
 ## The rim's strength on the enemies in the aura, low and high of the pulse.
@@ -92,14 +81,23 @@ void fragment() {
 """
 
 static var _glow: ShaderMaterial
-## The polish tail (engineering §7): the ring's shader, made once - a new Shader of
-## RING_SHADER for every ring compiled on each healer's spawn (~10 ms of it).
+## Engineering §11: the ring's shader, made once - a new Shader of RING_SHADER for every ring compiled on
+## each healer's spawn (~10 ms of it).
 static var _ring_shader: Shader
 
 
 ## The pulse's period (s): support/aura_pulse.
 static func period() -> float:
 	return Tuning.f(&"support/aura_pulse", Support.TUNING[&"support/aura_pulse"])
+
+
+## §8як.18: an enemy in an aura rims red over its look (CharacterVisual's rims): registered as this loads.
+static func _static_init() -> void:
+	CharacterVisual.add_rim(CharacterVisual.RIM_AURA, _aura_rim)
+
+
+static func _aura_rim(body: CharacterBody3D) -> Material:
+	return glow() if body is Enemy and (body as Enemy).in_aura() else null
 
 
 ## The rim of the enemies in an aura (one for all: they pulse together).
@@ -142,12 +140,12 @@ static func ring_mesh(radius: float, burst: bool = false) -> MeshInstance3D:
 
 ## `healer`'s ring (RING_NAME): under it, its aura's reach (its aura_radius() -
 ## the healer's, the fused's, §8як.9); seen while it lives. An elite's thicker
-## and brighter (ELITE_WIDTH, ELITE_ALPHA). Task 48.9: its pluses inside it (a
-## child: seen and hidden with it), their pattern turned its own way.
+## and brighter (ELITE_WIDTH, ELITE_ALPHA). Its pluses inside it (a child: seen and hidden with it),
+## their pattern turned its own way.
 static func ring_of(healer: Enemy) -> MeshInstance3D:
 	var ring := healer.get_node_or_null(NodePath(RING_NAME)) as MeshInstance3D
 	if ring == null:
-		var radius := float(healer.call(&"aura_radius"))
+		var radius := _aura_radius_of(healer)
 		ring = ring_mesh(radius)
 		ring.name = RING_NAME
 		if healer.is_elite:
@@ -161,10 +159,19 @@ static func ring_of(healer: Enemy) -> MeshInstance3D:
 	return ring
 
 
+## The reach of `healer`'s aura: the healer's, the fused's (§8як.9); 0 for any other.
+static func _aura_radius_of(healer: Enemy) -> float:
+	if healer is Support:
+		return (healer as Support).aura_radius()
+	if healer is Fused:
+		return (healer as Fused).aura_radius()
+	return 0.0
+
+
 ## The pluses of `owner`'s aura (its ring's), null when it has none.
-static func pluses_of(owner: Node) -> MultiMeshInstance3D:
+static func pluses_of(owner: Node) -> PLUSES:
 	var ring := owner.get_node_or_null(NodePath(RING_NAME))
-	return ring.get_node_or_null(NodePath(PLUSES.NAME)) as MultiMeshInstance3D if ring != null else null
+	return ring.get_node_or_null(NodePath(PLUSES.NAME)) as PLUSES if ring != null else null
 
 
 ## How many of a room's holes the ring is cut over (the shaft first).
@@ -172,16 +179,15 @@ const HOLES := 4
 
 
 ## `ring` cut to `layout`'s floor (the room at `origin`): its bounds, the shaft,
-## its hatches and drops (HOLES at most) - the critic: no arc hangs over a pit or
-## past the near wall's cut.
+## its hatches and drops (HOLES at most) - no arc hangs over a pit or past the near wall's cut.
 static func clip(ring: MeshInstance3D, layout: RoomLayout, origin: Vector3) -> void:
 	var material := ring.material_override as ShaderMaterial
 	if material == null or layout == null:
 		return
-	# Task 48.9: its pluses on the floor alone too (cut again as it moves).
-	var pluses := ring.get_node_or_null(NodePath(PLUSES.NAME))
+	# Its pluses on the floor alone too (cut again as it moves).
+	var pluses := ring.get_node_or_null(NodePath(PLUSES.NAME)) as PLUSES
 	if pluses != null:
-		pluses.call(&"cut", layout, origin)
+		pluses.cut(layout, origin)
 	var shift := Vector2(origin.x, origin.z)
 	var bounds := layout.bounds()
 	material.set_shader_parameter(&"floor_rect", Vector4(bounds.position.x + shift.x, bounds.position.y + shift.y, bounds.end.x + shift.x, bounds.end.y + shift.y))
@@ -207,8 +213,8 @@ static func radius_of(ring: MeshInstance3D) -> float:
 
 
 ## The aura popped at `at` (its healer's death): BURST_NAME in `room` - the ring
-## flung out and fading in BURST_SEC, a flash of red light; gone after. Task 48.9:
-## its `pluses` (pluses_of its owner; null none) blown out with it, fading as fast.
+## flung out and fading in BURST_SEC, a flash of red light; gone after. Its `pluses` (pluses_of its owner;
+## null none) blown out with it, fading as fast.
 static func burst(room: Node, at: Vector3, radius: float, pluses: MultiMeshInstance3D = null) -> Node3D:
 	var node := Node3D.new()
 	node.name = BURST_NAME
@@ -229,8 +235,8 @@ static func burst(room: Node, at: Vector3, radius: float, pluses: MultiMeshInsta
 	tween.set_parallel(true)
 	tween.tween_method(func(value: float) -> void: material.set_shader_parameter(&"burst", value), 0.001, 1.0, BURST_SEC)
 	tween.tween_property(light, ^"light_energy", 0.0, BURST_SEC)
-	if pluses != null and pluses.has_method(&"blown"):
-		var blown: MultiMeshInstance3D = pluses.call(&"blown")
+	if pluses is PLUSES:
+		var blown := (pluses as PLUSES).blown()
 		node.add_child(blown)
 		var blow := blown.material_override as ShaderMaterial
 		tween.tween_method(func(value: float) -> void: blow.set_shader_parameter(&"burst", value), 0.001, 1.0, BURST_SEC)

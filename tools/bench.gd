@@ -3,7 +3,10 @@
 # bot for `seconds` of wall clock; every frame's time by the clock
 # (Time.get_ticks_usec), written as one JSON line.
 #
-#   godot --path game --script <abs>/tools/bench.gd -- situation=horde_psy75 seed=7 seconds=60 out=<abs file.jsonl> [label=run1]
+#   godot --audio-driver Dummy --path game --script <abs>/tools/bench.gd -- situation=horde_psy75 seed=7 seconds=60 out=<abs file.jsonl> [label=run1]
+#
+# Silent by default (Godot runs without sound, .claude/roles/_common.md: tools/bench.ps1 passes --audio-driver Dummy,
+# its -Audio switch the sound on for the full measure); the line says which driver played ("audio").
 #
 # Situations: fight (a fight room), horde (the horde), horde_psy75 (the horde at
 # psychosis 75: phantoms, the screen's glitches - its seed one whose room has the
@@ -23,6 +26,12 @@
 # autoloads exist): the game's scripts are loaded at run time.
 extends SceneTree
 
+## Its user:// only under .logs (engineering §9.4): the runner's check.
+const RUNNER := preload("res://tests/test_runner.gd")
+
+## The run's states (RunDirector extends it), loaded where they are read: a preload
+## would compile the game's scripts before its autoloads (the header's rule).
+const RUN_LIVE := "res://run/run_live.gd"
 const SITUATIONS := ["fight", "horde", "horde_psy75", "boss", "shelter", "workshop", "brigade", "roof", "flats", "worst", "brigade_worst", "route"]
 ## Plan 26, А7 (the night bot's SPIKE lines: the first loads): route - a run from
 ## its first frame, the shelter, the hall and the rooms by the bot, till ROUTE_END
@@ -77,6 +86,8 @@ var _stand := 0.0
 
 
 func _initialize() -> void:
+	if RUNNER.refuses_user_dir(self):
+		return
 	for argument in OS.get_cmdline_user_args():
 		var parts := argument.split("=", true, 1)
 		if parts.size() != 2:
@@ -112,7 +123,7 @@ func _initialize() -> void:
 	settings.call(&"set_fps_cap", 0)
 	settings.call(&"set_window_mode", 1)
 	settings.call(&"apply_screen")
-	var meta_store := load("res://run/meta_store.gd") as GDScript
+	var meta_store := load("res://core/save/meta_store.gd") as GDScript
 	meta_store.set(&"path", META_FILE)
 	meta_store.call(&"new_game")
 	var tuning := root.get_node("Tuning")
@@ -139,7 +150,7 @@ func _initialize() -> void:
 
 ## The knobs of the situation (set before the run, as F1 would).
 func _knobs() -> Dictionary:
-	var knobs := {&"run/end_screen": 1.0, &"story/intro": 0.0}
+	var knobs := {&"story/intro": 0.0}
 	match _situation:
 		"fight":
 			knobs.merge({&"run/basement": 0.0, &"tier/skirmishes": 0.0, &"tier/fights": 1.0, &"tier/hordes": 0.0, &"tier/elites": 0.0})
@@ -184,7 +195,9 @@ func _play(scene: Node) -> void:
 	var health: Node = player.get_node(^"Health")
 	var bot: Object = (load("res://tests/soak/soak_bot.gd") as GDScript).new()
 	bot.set(&"_tree", self)
-	var states: Dictionary = (director.get_script() as Script).get_script_constant_map()["State"]
+	# The run's offers (a module's install, its circle) answered as the bot answers them.
+	bot.call(&"_listen_to_offers", director)
+	var states: Dictionary = (load(RUN_LIVE) as GDScript).get_script_constant_map()["State"]
 	if _situation == "route":
 		await _play_route(director, player, waves, arena, drum, health, bot, states)
 		bot.call(&"_release_all")
@@ -206,7 +219,7 @@ func _play(scene: Node) -> void:
 				started = Time.get_ticks_msec()
 			if WORST.has(_situation):
 				_worsen(waves)
-			bot.call(&"_fight", frame, 1.0 / 60.0, player, waves, arena, drum, false)
+			bot.call(&"_fight", frame, 1.0 / 60.0, player, waves, arena, drum)
 		elif fighting and state == "INSTALL":
 			bot.call(&"_release_all")
 			bot.call(&"_answer_install", director, drum)
@@ -215,12 +228,7 @@ func _play(scene: Node) -> void:
 			bot.call(&"_leave", frame, player, arena, director, _seed)
 		elif fighting and state == "CHOOSE":
 			bot.call(&"_release_all")
-			var offered: Array = director.call(&"offered_upgrades")
-			if not offered.is_empty():
-				director.call(&"take_upgrade", offered[0])
-			var augments: Array = director.call(&"offered_augments")
-			if not augments.is_empty():
-				director.call(&"scrap_augments")
+			_choose(director)
 		elif not fighting:
 			if started < 0:
 				started = Time.get_ticks_msec()
@@ -254,7 +262,7 @@ func _play(scene: Node) -> void:
 	_monitors["casts"] = _casts
 	bot.call(&"_release_all")
 	_monitors["fight_state_at_end"] = String(states.find_key(director.get(&"state")))
-	_monitors["layout"] = str((director.call(&"room_info") as Dictionary).get("layout", ""))
+	_monitors["layout"] = str(director.call(&"room_info").get(&"layout"))
 	_monitors["holograms"] = get_nodes_in_group(&"hologram").size() + _count_class(scene, "Hologram")
 	_monitors["breakables"] = get_nodes_in_group(&"breakables").size() + get_nodes_in_group(&"breakable").size()
 
@@ -280,7 +288,7 @@ func _play_route(director: Node, player: Node3D, waves: Node, arena: Node, drum:
 			_rooms.append({
 				"place": place, "t": snappedf(float(Time.get_ticks_usec() - _scene_usec) / 1000000.0, 0.01),
 				"preload": "%d/%d" % [int(preloads.call(&"held")), int(preloads.call(&"asked"))],
-				"layout": str((director.call(&"room_info") as Dictionary).get("layout", "")),
+				"layout": str(director.call(&"room_info").get(&"layout")),
 			})
 		_place_now = place
 		if place == ROUTE_END:
@@ -289,7 +297,7 @@ func _play_route(director: Node, player: Node3D, waves: Node, arena: Node, drum:
 		_state_now = state
 		match state:
 			"FIGHT":
-				bot.call(&"_fight", frame, 1.0 / 60.0, player, waves, arena, drum, false)
+				bot.call(&"_fight", frame, 1.0 / 60.0, player, waves, arena, drum)
 			"INSTALL":
 				bot.call(&"_release_all")
 				bot.call(&"_answer_install", director, drum)
@@ -302,21 +310,28 @@ func _play_route(director: Node, player: Node3D, waves: Node, arena: Node, drum:
 					bot.call(&"_leave", frame, player, arena, director, _seed)
 			"PREPARE":
 				bot.call(&"_release_all")
-				director.call(&"skip_shop")
+				director.get(&"services").get(&"purchases").call(&"skip_shop")
 			"CHOOSE":
 				bot.call(&"_release_all")
-				var offered: Array = director.call(&"offered_upgrades")
-				if not offered.is_empty():
-					director.call(&"take_upgrade", offered[0])
-				var augments: Array = director.call(&"offered_augments")
-				if not augments.is_empty():
-					director.call(&"scrap_augments")
+				_choose(director)
 			_:
 				bot.call(&"_release_all")
 		if _measured_sec >= _seconds or frame > 60 * 60 * 10:
 			printerr("BENCH: the route not done in time (%s, %s)" % [place, state])
 			break
 	_measuring = false
+
+
+## A choice of cards (§8б.13, §8б.7) by the rewards' service: the first upgrade, the
+## augmentations to scrap (the storekeeper's exchange, with no «В ЛОМ», left).
+func _choose(director: Node) -> void:
+	var rewards: Object = director.get(&"services").get(&"rewards")
+	var offered: Array = rewards.call(&"offered_upgrades")
+	if not offered.is_empty():
+		rewards.call(&"take_upgrade", offered[0])
+	var augments: Array = rewards.call(&"offered_augments")
+	if not augments.is_empty() and not rewards.call(&"scrap_augments"):
+		rewards.call(&"leave_augments")
 
 
 ## Plan 26, А7: the worst case's frame - one enemy made an elite once, a chamber
@@ -442,6 +457,8 @@ func _write() -> void:
 	var line := {
 		"situation": _situation, "seed": _seed, "label": _label, "seconds": _seconds,
 		"window": "%dx%d" % [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y],
+		# Its sound (tools/bench.ps1: Dummy - none - unless -Audio): the sound takes the processor too.
+		"audio": AudioServer.get_driver_name(),
 		"frames": count,
 	}
 	if count > 0:

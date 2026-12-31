@@ -1,7 +1,8 @@
-## Rules §8у.13 (task 21, idea 5), slice E2: the Brigade's victory opens tier 3's
-## lines - «Выбор из четырёх» (a choice of upgrades of 4, not 3) sold and acting;
-## «Стартовый выбор» (the starting chamber the player's pick of the run's pool).
+## Rules §8у.13: the Brigade's victory opens tier 3's lines - «Выбор из четырёх» (a choice of 4 upgrades)
+## sold and acting; §8яяг the run's chamber chosen at the shelter's door.
 extends TestCase
+
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 
 func test_choice_four_four_cards_a_choice() -> bool:
@@ -27,7 +28,7 @@ func _director_in_the_shelter() -> RunDirector:
 	Tuning.set_value(&"run/basement", 1.0)
 	var arena := Arena.new()
 	add_node(arena)
-	var player := CharacterBody3D.new()
+	var player := HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0
@@ -40,59 +41,45 @@ func _director_in_the_shelter() -> RunDirector:
 	var director := RunDirector.new()
 	add_node(director)
 	director.setup(arena, player, waves)
-	director.call(&"bind_drum", drum)
+	director.bind_drum(drum)
 	director.begin(6161)
 	return director
 
 
-func test_start_pick_the_starting_chamber_the_player_s_of_the_pool() -> bool:
-	MetaStore.reach_tier(3)
-	MetaStore.set_steps(&"start_pick", 1)
+## Rules §8яяг: every run, bought or not, asks for its chamber at the shelter's door.
+func test_the_run_s_chamber_chosen_at_the_shelter_s_door() -> bool:
 	var director := _director_in_the_shelter()
 	await physics_frames(3)
 	check_eq(director.state, RunDirector.State.BASEMENT, "control: the shelter")
-	var offered: Array = []
-	director.module_choice_offered.connect(func(ids: Array[StringName]) -> void: offered.append(ids))
-	check(director.start_pick_due(), "§8у.13 «Стартовый выбор» bought: due")
-	director.call(&"_on_door_entered", &"next")
-	check(director.is_start_pick() and director.state == RunDirector.State.INSTALL, "§8у.13 at the shelter's door: the choice")
-	check(not offered.is_empty(), "the module choice screen asked")
-	if offered.is_empty():
+	check_eq(MetaPerks.steps_acting(&"start_pick"), 0, "control: «Стартовый выбор» not bought")
+	var offers: Array[Offer] = []
+	director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.MODULE_CHOICE:
+			offer.take()
+			offers.append(offer))
+	director.services.doors.on_door_entered(&"next")
+	check(director.state == RunDirector.State.INSTALL and tree.paused, "§8яяг the choice, the game standing still")
+	check_eq(offers.size(), 1, "one choice asked")
+	if offers.is_empty():
+		tree.paused = false
 		return true
-	var pool: Array = offered[0]
-	check_eq(pool[0], RunDirector.IMPULSE, "«Импульс Гарина» in it, first")
-	for id: StringName in pool:
-		var def := ModuleDb.get_def(id)
-		check(def != null and not def.passive, "§8у.13 actives only: %s" % id)
-	var other: StringName = pool[1] if pool.size() > 1 else &""
-	check(other != &"", "control: another module to pick")
-	var chamber: int = director.call(&"_impulse_chamber")
-	director.install_carried(other, 0)
-	check(not director.is_start_pick(), "chosen")
-	var drum: DrumController = director.get(&"_drum")
-	check_eq(drum.drum.module_at(chamber), other, "§8у.13 the starting chamber the player's pick in place of «Импульс»")
-	check(director.state != RunDirector.State.INSTALL, "and out of the shelter")
+	check_eq(offers[0].options(), [&"wave", &"lunge", &"harpoon", &"rail", &"chain", &"arson"] as Array[StringName], "§8яяг the six, all open")
+	var drum: DrumController = director.ctx.drum
+	check(offers[0].choose(&"rail"), "«Гиперболоид» chosen")
+	check_eq(drum.drum.module_ids(), [&"rail"] as Array[StringName], "§8яяг the drum is played with it alone")
+	check(director.state != RunDirector.State.INSTALL and not tree.paused, "and out of the shelter")
 	check(not director.start_pick_due(), "once a run")
 	return true
 
 
-func test_start_pick_scrap_or_esc_keeps_impulse() -> bool:
-	MetaStore.reach_tier(3)
-	MetaStore.set_steps(&"start_pick", 1)
+func test_no_chamber_chosen_keeps_the_drum_s_own() -> bool:
 	var director := _director_in_the_shelter()
 	await physics_frames(3)
-	var drum: DrumController = director.get(&"_drum")
+	var drum: DrumController = director.ctx.drum
 	var before := drum.drum.module_ids()
-	director.call(&"_on_door_entered", &"next")
-	check(director.is_start_pick(), "control: the choice")
-	director.scrap_carried()
-	check(not director.is_start_pick(), "§8у.13 Esc / scrap: none chosen")
+	director.services.doors.on_door_entered(&"next")
+	check(director.services.talks.start_pick_open, "control: the choice")
+	director.install_carried(&"", 0)
+	check(not director.services.talks.start_pick_open and not tree.paused, "answered past the screen: none chosen")
 	check_eq(drum.drum.module_ids(), before, "«Импульс Гарина» kept")
-	return true
-
-
-func test_no_start_pick_without_the_perk() -> bool:
-	var director := _director_in_the_shelter()
-	await physics_frames(3)
-	check(not director.start_pick_due(), "not bought: no choice")
 	return true

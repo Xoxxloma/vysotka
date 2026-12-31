@@ -1,27 +1,18 @@
-## Rules §8н.12 (task 19, the author 5 December; 2a7219b): the first
-## breakthrough's scene «Перед делом» - night, a yard between the blocks, the
-## car; inside the crew: the teacher over the plan (its screen amber), the
-## engineer leant to the hero's outstretched arm, the hero sitting, his drum on
-## the arm a bracelet glowing turquoise, the doctor sitting, hands on the wheel.
-## No lines, 12-15 s, the camera from above coming slowly down to the car - in
-## its last frame the car some 2/3 of the screen's width.
-## - The car VAN_PROP (the doctor's own, van_half's model_v4 - the author: «возьми
-##   пока любую»; swappable here): its roof hidden as the flats' walls in a cut -
-##   its body cut at ROOF_CUT over its floor in the shader, both faces drawn -
-##   the camera sees in; its bricks sunk in the yard's ground.
-## - Inside: car_seat_bench seats, the wheel of Godot's geometry, the plan's
-##   screen PlanScreen (amber, as on the teacher's desk), a warm lamp - the
-##   reality. The three their figures of the shelter (AllyFigure, Mixamo clips),
-##   their own seats and lamps hidden; the hero the same with a seated clip.
-## - The night cold and dark: the blocks round the yard, a few windows lit, a
-##   street lamp. No signal of the house (no board, eye, poster, hologram) and no
-##   red at all.
-## - §8х.10 (task 21): the car's headlights on (Headlights.pair), the shape of
-##   the roof's light.
-## The sets of the breakthroughs 2-4 (BreakthroughScenes) are built on it: their
-## own _build(), _environment(), `focus` and steps().
+## Rules §8н.12, §8х.10: the first breakthrough's scene «Перед делом» - the crew in
+## the car at night in a yard, the camera coming slowly down to it; no lines, no
+## signal of the house, no red. The sets of breakthroughs 2-4 are built on it.
 class_name BeforeTheJob
 extends Node3D
+
+# - The car VAN_PROP (swappable): its roof cut away at ROOF_CUT in the shader, both
+#   faces drawn, so the camera sees in; its bricks sunk in the yard's ground.
+# - Inside: car_seat_bench seats, the wheel of Godot's geometry, the plan's screen
+#   (amber), a warm lamp - the reality. The three their shelter figures (AllyFigure),
+#   their own seats and lamps hidden; the hero the same with a seated clip.
+# - The night cold and dark: the blocks round the yard, a few windows lit, a street
+#   lamp, the car's headlights on (§8х.10).
+# - The sets of breakthroughs 2-4 (BreakthroughScenes) override _build(),
+#   _environment(), `focus` and steps().
 
 const ID := &"before_the_job"
 ## The car (swappable): a prop of game/art/props and the size it is fitted to
@@ -54,10 +45,9 @@ const TEAL := Color(0.2, 0.95, 0.9)
 ## cabin's walls darker than their picture.
 const CABIN_LAMP := 0.35
 const WALLS := 0.55
-## §8х (the lead: in the sets the three read bleached, not their shelter's
-## look): each of the three lit as in the shelter - their key the figures' own
-## (light/figure_key) and their lamp's glow on the figures alone (AllyLamp's
-## "Glow": incandescent, RoomLook.FIGURES_ONLY), over them and a little ahead.
+## §8х: each of the three lit as in the shelter, else they read bleached - their
+## key the figures' own (light/figure_key) and their lamp's glow on the figures
+## alone (AllyLamp's "Glow", RoomKit.FIGURES_ONLY), over them and a little ahead.
 const FIGURE_GLOW := 1.8
 const FIGURE_GLOW_REACH := 2.6
 const INCANDESCENT := Color(1.0, 0.68, 0.35)
@@ -247,7 +237,7 @@ func _build_yard() -> void:
 	street.spot_angle = 50.0
 	street.shadow_enabled = true
 	# As every plain lamp of the rooms: no figure (the three warm by their glows).
-	street.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
+	street.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
 	street.position = Vector3(-4.3, 4.9, -3.0)
 	street.rotation.x = -PI * 0.5
 	add_child(street)
@@ -266,6 +256,29 @@ func _build_van() -> void:
 	rng.seed = 12
 	item.dress(rng)
 	van = item
+	_cut_roof(item)
+	_seats(rng)
+	_wheel()
+	# The plan before the teacher, on a crate: its screen amber.
+	_box(Vector3(0.5, 0.6, 0.4), Vector3(1.0, 0.3, 0.05), Color(0.22, 0.2, 0.17)).name = "PlanCrate"
+	var screen := PlanScreen.make(0.45, 3)
+	screen.position = Vector3(1.0, 0.6, 0.05)
+	add_child(screen)
+	# The warm lamp of the cabin: the reality.
+	var lamp := OmniLight3D.new()
+	lamp.name = "CabinLamp"
+	lamp.light_color = WARM
+	lamp.light_energy = CABIN_LAMP
+	lamp.omni_range = 3.4
+	lamp.position = Vector3(0.2, 2.1, 0.0)
+	add_child(lamp)
+	# §8х.10: its headlights on, to its nose (-x) over the yard.
+	headlights = Headlights.pair(Vector3(-VAN_SIZE.x * 0.5 - 0.03, HEADLIGHT_Y, 0.0), Vector3.LEFT, HEADLIGHTS_APART)
+	add_child(headlights)
+
+
+## The car `item`'s every surface in the cut shader: its roof cut away over ROOF_CUT, its walls dimmed.
+func _cut_roof(item: Node3D) -> void:
 	if _cut_shader == null:
 		_cut_shader = Shader.new()
 		_cut_shader.code = CUT_CODE
@@ -284,6 +297,10 @@ func _build_van() -> void:
 					made.set_shader_parameter(&"albedo_texture", base.albedo_texture)
 					made.set_shader_parameter(&"textured", true)
 			mesh.set_surface_override_material(surface, made)
+
+
+## The car's three bench seats, dressed by the car's `rng`.
+func _seats(rng: RandomNumberGenerator) -> void:
 	for seat: Array in [[Vector3(-1.55, 0.0, -0.5), -90.0], [Vector3(-0.15, 0.0, -0.7), 0.0], [Vector3(1.0, 0.0, 0.75), 180.0]]:
 		var bench := KitItem.new()
 		bench.name = "Seat"
@@ -293,7 +310,10 @@ func _build_van() -> void:
 		bench.rotation.y = deg_to_rad(float(seat[1]))
 		add_child(bench)
 		bench.dress(rng)
-	# The wheel before the doctor.
+
+
+## The wheel before the doctor.
+func _wheel() -> void:
 	var wheel := MeshInstance3D.new()
 	wheel.name = "Wheel"
 	var ring := TorusMesh.new()
@@ -306,22 +326,6 @@ func _build_van() -> void:
 	dark.albedo_color = Color(0.08, 0.08, 0.09)
 	wheel.material_override = dark
 	add_child(wheel)
-	# The plan before the teacher, on a crate: its screen amber.
-	_box(Vector3(0.5, 0.6, 0.4), Vector3(1.0, 0.3, 0.05), Color(0.22, 0.2, 0.17)).name = "PlanCrate"
-	var screen := PlanScreen.make(0.45, 3)
-	screen.position = Vector3(1.0, 0.6, 0.05)
-	add_child(screen)
-	# The warm lamp of the cabin: the reality.
-	var lamp := OmniLight3D.new()
-	lamp.name = "CabinLamp"
-	lamp.light_color = WARM
-	lamp.light_energy = CABIN_LAMP
-	lamp.omni_range = 3.4
-	lamp.position = Vector3(0.2, 2.1, 0.0)
-	add_child(lamp)
-	# §8х.10: its headlights on, to its nose (-x) over the yard.
-	headlights = Headlights.pair(Vector3(-VAN_SIZE.x * 0.5 - 0.03, HEADLIGHT_Y, 0.0), Vector3.LEFT, HEADLIGHTS_APART)
-	add_child(headlights)
 
 
 ## The three of the shelter and the hero, seated (the engineer standing).
@@ -363,7 +367,7 @@ func _glow(figure: Node3D) -> void:
 	glow.light_energy = FIGURE_GLOW
 	glow.omni_range = FIGURE_GLOW_REACH
 	glow.light_specular = 0.0
-	glow.light_cull_mask = RoomLook.FIGURES_ONLY
+	glow.light_cull_mask = RoomKit.FIGURES_ONLY
 	glow.position = Vector3(0.0, GLOW_UP, GLOW_AHEAD)
 	figure.add_child(glow)
 
@@ -383,8 +387,8 @@ func _add_bracelet(hero: AllyFigure, arm_out: bool = false) -> void:
 	ring.inner_radius = 0.045
 	ring.outer_radius = 0.07
 	band.mesh = ring
-	# One glow for every scene's band, made once: freed with a scene, its own
-	# outlived the band's last draw (the dummy renderer's «material is null»).
+	# One glow for every scene's band, made once: a scene's own was freed before
+	# the band's last draw (the dummy renderer's «material is null»).
 	if _band_glow == null:
 		_band_glow = StandardMaterial3D.new()
 		_band_glow.albedo_color = TEAL
@@ -395,7 +399,7 @@ func _add_bracelet(hero: AllyFigure, arm_out: bool = false) -> void:
 	band.name = "Band"
 	# Laid on the forearm every frame (_follow_bands), the set's own child - not
 	# under the skeleton: a BoneAttachment3D there left the dummy renderer a
-	# freed material as a whole set went («material is null», «Кузов»).
+	# freed material as a whole set went («material is null»).
 	add_child(band)
 	_bands.append([band, skeleton, bone])
 	_follow_bands()
@@ -428,7 +432,7 @@ static func _skeleton_of(figure: Node) -> Skeleton3D:
 	return null
 
 
-# --- the sets of the breakthroughs 2-4 (§8х.2, task 21) ---------------------------
+# --- the sets of the breakthroughs 2-4 (§8х.2) ---------------------------
 
 const MIXAMO := "res://art/characters/%s/anims/mixamo/%s.fbx"
 

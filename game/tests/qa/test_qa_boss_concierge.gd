@@ -1,24 +1,17 @@
-## Acceptance, rules 7a.4-5 «Вахтёрша» (task 7, 145c5dd, 918a409; code bd34289).
-## Speed 0.8, keeps 6-8 m. The keys: a boomerang out to 9 m and back, 10 a pass; with
-## 4 or more of her creeps out, not more often than once in 10 s, without them every
-## 3-4 s. The whistle: 2-3 doors, 4-5 creeps, again every 8-10 s while fewer than 8
-## creeps are out; never more than 8 with the shield's wave. The check of documents:
-## a wave of 4-6, and while those live she cannot be hurt, stands still, and the
-## whistle is silent; killing the wave or a creep flung into her faster than 6 m/s
-## breaks the shield and stuns her 2 s; no shield in the last 5 s of her turn; at her
-## switch it falls with no stun, her creeps leave by the doors in 2 s.
-##
-## The code (game-developer2): Boss, boss/concierge/*, boss/creeps_max, the metas
-## Boss.TENANT_META and SHIELD_META, shielded, shield_raised, shield_broken(cause),
-## is_stunned(), the group of the keys (BossKeysThrow.GROUP), the tag keys.
+## Acceptance, rules §7a.4-5 «Вахтёрша»: speed 0.8, keeps 6-8 m; the keys (a boomerang to 9 m and back, 10 a
+## pass; once in 10 s with 4+ of her creeps out, else every 3-4 s); the whistle (2-3 doors, 4-5 creeps, never over 8);
+## the check of documents (a shield wave of 4-6; breaks by the wave killed or a creep flung in at 6+ m/s, stun 2 s).
 extends "res://tests/qa/qa_base.gd"
 
-## boss/concierge/check_first for the tests of her whistle: no check of documents in her turn, her first combo
-## «Обход» (§7а.12, 44.3).
+## boss/concierge/check_first for the whistle tests: no check of documents in her turn, her first combo
+## «Обход» (§7а.12).
 const NO_CHECK := 1000.0
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
-const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"creep/hp": 500.0}
+## Her waves pinned to one combo and its window 2 s: the shield's times here count on that pace (her waves -
+## test_trio_waves78).
+const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"creep/hp": 500.0,
+	&"boss/wave_min_1": 1.0, &"boss/wave_max_1": 1.0, &"boss/wave_single_1": 1.0, &"boss/combo_window": 2.0}
 
 var _b: Enemy
 ## The hero's spot in her arena.
@@ -51,14 +44,13 @@ func _concierge(run_seed: int, turn: float = 1000.0, knobs: Dictionary = {}) -> 
 	boss.setup(player, arena.nav)
 	boss.position = _hero_at + Vector3(7.0, 0.0, 0.0)
 	waves.add_child(boss)
-	if waves.has_method(&"_track"):
-		waves.call(&"_track", boss)
+	waves.track(boss)
 	var until := clock.now + 6.0
 	while clock.now < until and boss.get(&"persona") != &"cleaner":
 		await physics_frames(1)
 	knob(&"boss/switch_sec_1", turn)
 	until = clock.now + 6.0
-	while clock.now < until and (boss.get(&"persona") != &"concierge" or bool(boss.call(&"is_glitching"))):
+	while clock.now < until and ((boss as Boss).persona != &"concierge" or (boss as Boss).is_glitching()):
 		await physics_frames(1)
 	raised = []
 	broken = []
@@ -78,7 +70,7 @@ func _her_creeps(only_shield: bool = false) -> Array[Enemy]:
 	var tenant := _meta("TENANT_META")
 	var shield := _meta("SHIELD_META")
 	# Her creeps are hers, not the wave director's: the group of enemies, as she looks.
-	for enemy in tree.get_nodes_in_group(Enemy.GROUP):
+	for enemy in tree.get_nodes_in_group(Groups.ENEMIES):
 		if not is_instance_valid(enemy) or not enemy is Enemy or enemy == _b or not main.is_ancestor_of(enemy):
 			continue
 		# Alive, entering by a door or in the room.
@@ -105,31 +97,31 @@ func _thin_her_crowd() -> void:
 ## Waits (thinning her crowd) up to `limit` s for her shield; true when it is up.
 func _wait_shield(limit: float) -> bool:
 	var until := clock.now + limit
-	while clock.now < until and not bool(_b.get(&"shielded")):
+	while clock.now < until and not (_b as Boss).tenants.shielded:
 		place_player(_hero_at)
 		_thin_her_crowd()
 		await physics_frames(1)
-	return bool(_b.get(&"shielded"))
+	return (_b as Boss).tenants.shielded
 
 
 func test_her_numbers_are_the_rules() -> bool:
 	await _concierge(7101)
 	check_eq(_b.get(&"persona"), &"concierge", "control: she is the concierge")
-	for row: Array in [
-		[&"boss/creeps_max", 8.0], [&"boss/concierge/speed", 0.8], [&"boss/concierge/keep_min", 6.0], [&"boss/concierge/keep_max", 8.0],
-		[&"boss/concierge/keys_windup", 0.7], [&"boss/concierge/keys_windup_late", 0.5], [&"boss/concierge/keys_reach", 9.0],
-		[&"boss/concierge/keys_damage", 10.0], [&"boss/concierge/keys_crowd", 4.0], [&"boss/concierge/keys_pause_crowd", 10.0],
-		[&"boss/concierge/keys_pause_min", 3.0], [&"boss/concierge/keys_pause_max", 4.0],
-		[&"boss/concierge/whistle_windup", 0.7], [&"boss/concierge/whistle_windup_late", 0.6],
-		[&"boss/concierge/whistle_min", 4.0], [&"boss/concierge/whistle_max", 5.0],
-		[&"boss/concierge/whistle_doors_min", 2.0], [&"boss/concierge/whistle_doors_max", 3.0],
-		[&"boss/concierge/whistle_every_min", 8.0], [&"boss/concierge/whistle_every_max", 10.0],
-		[&"boss/concierge/check_windup", 0.7], [&"boss/concierge/check_windup_late", 0.6],
-		[&"boss/concierge/check_min", 4.0], [&"boss/concierge/check_max", 6.0],
-		[&"boss/concierge/check_not_before_change", 5.0], [&"boss/concierge/check_stun", 2.0],
-		[&"boss/concierge/break_speed", 6.0], [&"boss/concierge/leave_sec", 2.0],
+	for key: StringName in [
+		&"boss/creeps_max", &"boss/concierge/speed", &"boss/concierge/keep_min", &"boss/concierge/keep_max",
+		&"boss/concierge/keys_windup", &"boss/concierge/keys_windup_late", &"boss/concierge/keys_reach",
+		&"boss/concierge/keys_damage", &"boss/concierge/keys_crowd", &"boss/concierge/keys_pause_crowd",
+		&"boss/concierge/keys_pause_min", &"boss/concierge/keys_pause_max",
+		&"boss/concierge/whistle_windup", &"boss/concierge/whistle_windup_late",
+		&"boss/concierge/whistle_min", &"boss/concierge/whistle_max",
+		&"boss/concierge/whistle_doors_min", &"boss/concierge/whistle_doors_max",
+		&"boss/concierge/whistle_every_min", &"boss/concierge/whistle_every_max",
+		&"boss/concierge/check_windup", &"boss/concierge/check_windup_late",
+		&"boss/concierge/check_min", &"boss/concierge/check_max",
+		&"boss/concierge/check_not_before_change", &"boss/concierge/check_stun",
+		&"boss/concierge/break_speed", &"boss/concierge/leave_sec",
 	]:
-		check_near(Tuning.default_of(row[0]), row[1], "§7a.4 %s is %s" % [row[0], row[1]])
+		check(Tuning.has_key(key), "§7a.4 `%s` registered (its number: qa_base.RULES)" % key)
 	await finish()
 	return true
 
@@ -138,8 +130,8 @@ func test_her_numbers_are_the_rules() -> bool:
 ## brings 4-5 (fewer only up to the 8); the keys strike 10 a pass; with 4+ of her
 ## creeps out, the keys not more often than once in 10 s.
 func test_her_crowd_and_her_keys() -> bool:
-	# Her first combo «Обход» with its whistle (44.3, ca642c95: it may be «Проверка», her shield then stands
-	# while its wave lives, and nobody kills it here): boss/concierge/check_first held off.
+	# Her first combo «Обход» with its whistle (it may be «Проверка», whose shield stands while its wave
+	# lives and nobody kills it here): boss/concierge/check_first held off.
 	await _concierge(7102, 1000.0, {&"boss/concierge/check_first": NO_CHECK})
 	var most := 0
 	## [creeps of a whistle, her creeps out after it]
@@ -170,7 +162,7 @@ func test_her_crowd_and_her_keys() -> bool:
 		while hits_seen < player_hits.size():
 			var hit := player_hits[hits_seen]
 			if hit.tag == &"keys":
-				check_near(hit.amount, 10.0, "§7a.4 a pass of the keys strikes 10", 0.01)
+				check_near(hit.amount, 8.0, "§7a.4 (85.3) a pass of the keys strikes 8", 0.01)
 				if creeps.size() >= 4:
 					keys_hits.append(clock.now)
 			hits_seen += 1
@@ -205,7 +197,7 @@ func test_under_her_shield_she_is_unhurt_stands_still_and_does_not_whistle() -> 
 	for creep in _her_creeps():
 		known[creep.get_instance_id()] = true
 	var until := clock.now + 10.0
-	while clock.now < until and bool(_b.get(&"shielded")):
+	while clock.now < until and (_b as Boss).tenants.shielded:
 		place_player(_hero_at)
 		await physics_frames(1)
 		moved = maxf(moved, flat_distance(_b.global_position, at))
@@ -255,12 +247,11 @@ func test_the_shield_breaks_by_its_wave_killed_or_a_creep_flung_into_her() -> bo
 	return true
 
 
-## Rules 8c.4 (task 10; 58b3cbc, R-46): a creep knocked into her faster than 6 m/s
-## breaks the shield - by any push, the strong strike too; one that touches her
-## slower does not.
+## Rules §8c.4: a creep knocked into her faster than 6 m/s breaks the shield - by any push, the strong
+## strike too; one that touches her slower does not.
 func test_the_shield_breaks_from_6_mps_the_strike_s_creep_too_a_slow_one_not() -> bool:
 	for way in ["slow", "strike"]:
-		await _concierge(7105 if way == "slow" else 7106, 1000.0, {&"grab/enabled": 0.0, &"drum/preset": 1.0})
+		await _concierge(7105 if way == "slow" else 7106, 1000.0, {})
 		check(await _wait_shield(30.0), "control (%s): she raised her shield" % way)
 		var toward := flat(player.global_position - _b.global_position).normalized()
 		if toward.length() < 0.5:
@@ -301,16 +292,15 @@ func test_the_shield_breaks_from_6_mps_the_strike_s_creep_too_a_slow_one_not() -
 	return true
 
 
-## Rules 8c.12 (3ab9ddb): in the loop at psychosis 75 her whistle brings phantoms
-## within her limit of creeps (`boss/creeps_max`; 6 here); the wave of her shield
-## («проверка документов») never has one. On `psychosis/ladder` 0 (TestCase's pin): the
-## phantoms of 70+ the old rules' 3-4 a whistle, their knobs gone (§8яу.41, batch 58).
+## Rules §8c.12: in the loop at psychosis 75 her whistle brings phantoms within her limit of creeps
+## (`boss/creeps_max`; 6 here); the wave of her shield («проверка документов») never has one. On `psychosis/ladder` 0
+## (TestCase's pin) the phantoms of 70+ are 3-4 a whistle (§8яу.41).
 func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> bool:
 	# Her first combo «Обход» with its whistle (as in test_her_crowd_and_her_keys): her check held off for
 	# her crowd's 15 s, then let come (her next combo «Проверка», never «Обход» twice running).
-	await _concierge(7107, 1000.0, {&"drum/preset": 7.0, &"grab/enabled": 0.0, &"boss/creeps_max": 6.0,
+	await _concierge(7107, 1000.0, {&"boss/creeps_max": 6.0,
 		&"boss/concierge/check_first": NO_CHECK})
-	drum.call(&"set_psychosis_total", 75.0)
+	drum.set_psychosis_total(75.0)
 	var shield := _meta("SHIELD_META")
 	var seen: Dictionary = {}
 	var most := 0
@@ -324,9 +314,9 @@ func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> boo
 	while clock.now < until:
 		await physics_frames(1)
 		place_player(_hero_at)
-		drum.call(&"set_psychosis_total", 75.0)
+		drum.set_psychosis_total(75.0)
 		var all: Array[Enemy] = []
-		for enemy in tree.get_nodes_in_group(Enemy.GROUP):
+		for enemy in tree.get_nodes_in_group(Groups.ENEMIES):
 			if enemy is Enemy and enemy != _b and main.is_ancestor_of(enemy) and not (enemy as Enemy).health.is_dead():
 				all.append(enemy as Enemy)
 		most = maxi(most, all.size())
@@ -347,11 +337,10 @@ func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> boo
 		if clock.now < crowd_till:
 			continue
 		if not check_let:
-			# Her wait of this turn read check_first as it began (Boss._check_wait): run down to now.
+			# Her wait of this turn read check_first as it began (Boss.check_in): run down to now.
 			check_let = true
 			unknob(&"boss/concierge/check_first")
-			check(_b.get(&"_check_wait") != null, "control: her check's wait (Boss._check_wait)")
-			_b.set(&"_check_wait", 0.0)
+			(_b as Boss).tenants.check_in(0.0)
 		for enemy in all:
 			if not enemy.has_meta(shield) and enemy.is_active():
 				kill(enemy)
@@ -391,9 +380,9 @@ func test_no_shield_late_in_her_turn_and_at_her_switch_it_falls_and_her_creeps_l
 	await game_seconds(0.5)
 	var hers: Array[Enemy] = _her_creeps()
 	check(not hers.is_empty(), "control: her creeps are out")
-	_b.set(&"_switch_left", 0.05)
+	(_b as Boss).turns.change_in(0.05)
 	var waited := clock.now + 3.0
-	while clock.now < waited and _b.get(&"persona") == &"concierge" and not bool(_b.call(&"is_glitching")):
+	while clock.now < waited and (_b as Boss).persona == &"concierge" and not (_b as Boss).is_glitching():
 		await physics_frames(1)
 	var switched := clock.now
 	await physics_frames(2)
@@ -405,7 +394,7 @@ func test_no_shield_late_in_her_turn_and_at_her_switch_it_falls_and_her_creeps_l
 		if hers.all(func(c: Variant) -> bool: return not is_instance_valid(c) or not (c as Node).is_inside_tree()):
 			gone = clock.now - switched
 	check(gone >= 0.0 and gone <= 2.0 + 0.3, "§7a.5 her creeps leave by the doors in 2 s: %.2f s" % gone)
-	while bool(_b.call(&"is_glitching")) and clock.now - switched < 6.0:
+	while (_b as Boss).is_glitching() and clock.now - switched < 6.0:
 		await physics_frames(1)
 	await physics_frames(3)
 	check(not _b.is_stunned(), "§7a.5 the shield fallen at the switch stuns her not")

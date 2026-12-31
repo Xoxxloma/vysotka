@@ -1,12 +1,6 @@
-## Task 62.3 (the author, 15 Dec 2026: «кажется всю эту механику должны рассказывать в
-## убежище»; on the drafts: «объяснение один раз но если нужно - можно наверное их
-## спросить отдельной репликой»): the three's explanations (how_*) are talks said
-## once - `"once": true`: never in the round again, their mark kept as the round begins
-## anew; «Напомни» in the menu once one was heard - his question, the hero's answers
-## (one a talk heard, «Ничего.») shown with «Рыжий отвечает» off too, the talk picked
-## said again with no answers in it. A reply of an explanation comes between its
-## line and the next ("insert"), the next kept. The file: how_* right after the
-## meeting, each once; the entry lines in 86 signs.
+## The three's explanations (how_*) are talks said once: never in the round again, their mark kept; «Напомни»
+## in the menu once one was heard - the hero's answers, the talk picked said again. A reply of an explanation
+## comes between its line and the next. The file: how_* right after the meeting, each once; entry lines ≤86 signs.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -32,7 +26,7 @@ const DATA := {
 
 
 func pinned() -> Dictionary:
-	return {&"run/basement": 1.0, &"meta/perks": 1.0, &"meta/shop": 0.0}
+	return {&"run/basement": 1.0}
 
 
 func cleanup() -> void:
@@ -81,6 +75,48 @@ func test_remind_the_heard_ones() -> bool:
 	return true
 
 
+## The doctor's talks heard one after another, `count` of them.
+func _doctor_says(count: int) -> Array[String]:
+	var out: Array[String] = []
+	for i in count:
+		out.append(str(ShelterTalks.next_conv(&"doctor").get("id", "")))
+	return out
+
+
+func _may_remind(who: StringName) -> Array:
+	return ShelterTalks.remind_items(who).map(func(item: Dictionary) -> String: return item["conv"])
+
+
+## The doctor speaks of the ampoule only while a run gives one; it opens of itself with the first.
+func test_the_ampoule_s_talk_while_a_run_gives_one() -> bool:
+	Dialogues.reload()
+	MetaStore.set_talk_value(&"doctor", Dialogues.HEARD_MEET, 1)
+	for i in 4:
+		MetaStore.add_story_return()
+	Tuning.add_modifier(SOURCE, &"psychosis/ampoules", Tuning.Op.SET, 0.0)
+	check_eq(_doctor_says(3), ["how_head", "how_floor", "how_break"] as Array[String], "no ampoules: his explanations without it")
+	check(not _doctor_says(20).has("how_ampoule"), "nor in the round after")
+	Tuning.remove_modifiers(SOURCE)
+	Tuning.add_modifier(SOURCE, &"psychosis/ampoules", Tuning.Op.SET, 1.0)
+	check_eq(_doctor_says(1), ["how_ampoule"] as Array[String], "a run gives one: his next talk")
+	return true
+
+
+## Heard already, it is out of «Напомни» while a run gives none; what the story alone opened stays there.
+func test_remind_without_the_ampoule_while_a_run_gives_none() -> bool:
+	Dialogues.reload()
+	for id: String in ["how_ampoule", "how_break"]:
+		MetaStore.set_talk_value(&"doctor", ShelterTalks.CONV_HEARD + id, 1)
+	MetaStore.set_talk_value(&"teacher", ShelterTalks.CONV_HEARD + ShelterTalks.ALARM_CONV, 1)
+	Tuning.add_modifier(SOURCE, &"psychosis/ampoules", Tuning.Op.SET, 1.0)
+	check_eq(_may_remind(&"doctor"), ["how_ampoule", "how_break"], "a run gives one: both heard")
+	Tuning.remove_modifiers(SOURCE)
+	Tuning.add_modifier(SOURCE, &"psychosis/ampoules", Tuning.Op.SET, 0.0)
+	check_eq(_may_remind(&"doctor"), ["how_break"], "none: «А ампула?» is not asked")
+	check_eq(_may_remind(&"teacher"), [ShelterTalks.ALARM_CONV], "the alarm's talk kept with no tier on alarm")
+	return true
+
+
 func _tap(action: StringName) -> void:
 	Input.action_press(action)
 	await physics_frames(2)
@@ -111,7 +147,7 @@ func test_remind_in_the_shelter_and_the_reply_between() -> bool:
 		if ally.who == &"teacher":
 			teacher = ally
 	MetaStore.set_talk_value(&"teacher", Dialogues.HEARD_MEET, 1)
-	player.call(&"teleport", teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
+	player.teleport(teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
 	await physics_frames(3)
 	await frames(1)
 	var menu := overlay.ally_menu
@@ -151,18 +187,19 @@ func test_remind_in_the_shelter_and_the_reply_between() -> bool:
 	return true
 
 
-## The scriptwriter's file (task 62.2, the author's «да фразы лучше»).
+## The explanations in the talks file.
 func test_the_file_s_explanations() -> bool:
 	Dialogues.reload()
 	var hows := {
-		&"teacher": ["how_drum", "how_chambers", "how_cards", "how_ladder"],
+		&"teacher": ["how_alarm", "how_drum", "how_chambers", "how_cards", "how_ladder"],
 		&"engineer": ["how_modules", "how_overclock", "how_armor", "how_trophy"],
 		&"doctor": ["how_head", "how_floor", "how_ampoule", "how_break"],
 	}
 	for who: StringName in hows:
 		var convs: Array = Dialogues.raw(String(who), "conv")
 		var ids: Array = convs.map(func(c: Dictionary) -> String: return str(c.get("id", "")))
-		check_eq(ids.slice(0, 5), ["meet"] + hows[who], "%s: the explanations right after the meeting" % who)
+		var wants: Array = ["meet"] + hows[who]
+		check_eq(ids.slice(0, wants.size()), wants, "%s: the explanations right after the meeting" % who)
 		for conv: Dictionary in convs:
 			var id := str(conv["id"])
 			check_eq(ShelterTalks.once(conv), id.begins_with("how_"), "%s %s: once only the explanations" % [who, id])

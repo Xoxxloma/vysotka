@@ -1,8 +1,6 @@
-## The ways in from the world (rules §8, A4): 4-6 in every template, in two
-## walls at least, doors and chutes in the side walls, a vent in the far
-## wall, the front door in the near one; announced by a glow and a sound; an
-## enemy comes out of one invulnerable and idle for its entry time, walking in
-## (dropping from a vent). Numbers are the rules', not the code's.
+## The ways in from the world (rules §8, A4): 4-6 in every template, in two walls at least, doors and
+## chutes in the side walls, a vent in the far one, the front door in the near; a glow and a sound; an
+## enemy comes out invulnerable and idle for its entry time. Numbers are the rules', not the code's.
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
@@ -33,12 +31,12 @@ func test_every_template_has_four_to_six_ways_in() -> bool:
 				check(inward != Vector2.ZERO, "%s: %s is on a wall" % [label, at])
 				walls[str(inward)] = true
 				if inward.y > 0.5:
-					check_eq(kind, EntryPoint.KIND_VENT, "%s: the far wall's is a vent" % label)
+					check_eq(kind, RoomLayout.ENTRY_VENT, "%s: the far wall's is a vent" % label)
 				elif inward.y < -0.5:
-					check_eq(kind, EntryPoint.KIND_FRONT, "%s: the near wall's is the front door" % label)
+					check_eq(kind, RoomLayout.ENTRY_FRONT, "%s: the near wall's is the front door" % label)
 				else:
-					check(kind == EntryPoint.KIND_DOOR or kind == EntryPoint.KIND_CHUTE or kind == EntryPoint.KIND_BREACH, "%s: a side wall's is a door, a chute or a breach (task 4)" % label)
-				check(layout.is_free(at + inward * EntryPoint.DEPTH, 0.45), "%s: the floor in front of %s is free" % [label, at])
+					check(kind == RoomLayout.ENTRY_DOOR or kind == RoomLayout.ENTRY_CHUTE or kind == RoomLayout.ENTRY_BREACH, "%s: a side wall's is a door, a chute or a breach (task 4)" % label)
+				check(layout.is_free(at + inward * EntryPoints.DEPTH, 0.45), "%s: the floor in front of %s is free" % [label, at])
 				for door in layout.doors:
 					check(door.distance_to(at) >= 2.5, "%s: clear of the doors out" % label)
 				for other in layout.entry_points:
@@ -70,7 +68,7 @@ func test_announcing_lights_the_way_in_and_sounds() -> bool:
 	_announced = []
 	Events.entry_announced.connect(_on_announced)
 	await physics_frames(1)
-	var entry := EntryPoints.of(arena)[0]
+	var entry := EntryPoint.all_of(arena)[0]
 	check(not entry.is_lit(), "control: dark")
 	arena.announce_entry(0, 1.0)
 	check(entry.is_lit(), "§8 the opening is lit")
@@ -92,7 +90,7 @@ func test_an_enemy_comes_in_invulnerable_and_idle() -> bool:
 	var entry: Dictionary = {}
 	var vent: Dictionary = {}
 	for found in arena.entry_points():
-		if found["kind"] == EntryPoint.KIND_VENT:
+		if found["kind"] == RoomLayout.ENTRY_VENT:
 			vent = found
 		elif entry.is_empty():
 			entry = found
@@ -108,7 +106,7 @@ func test_an_enemy_comes_in_invulnerable_and_idle() -> bool:
 	check(creep.get_node_or_null(^"SpawnMark") == null, "no mark on the floor")
 	await seconds(0.75)
 	check(creep.is_active() and not creep.is_entering(), "after 0.7 s it acts")
-	var walked := Enemy.flat(creep.global_position - start).dot(entry["inward"] as Vector3)
+	var walked := Flat.of(creep.global_position - start).dot(entry["inward"] as Vector3)
 	check(walked > 0.8, "it walked in: %.2f m" % walked)
 	if not vent.is_empty():
 		var dropper := CREEP_SCENE.instantiate() as Enemy
@@ -119,4 +117,37 @@ func test_an_enemy_comes_in_invulnerable_and_idle() -> bool:
 		check(dropper.visual.position.y > 1.0, "§8 from a vent it drops: %.2f m up" % dropper.visual.position.y)
 		await seconds(0.75)
 		check_near(dropper.visual.position.y, 0.0, "and lands", 0.01)
+	return true
+
+
+## §8яр.1: a way in of the room's near wall is cut low as that wall is, its foot left - whole, its back hides the floor
+## one comes in on; the ways in of the other walls stay whole.
+func test_a_way_in_of_the_near_wall_is_cut_low_with_it() -> bool:
+	if not RoomLook.available():
+		check(not RoomLook.available(), "no art in this clone")
+		return true
+	var most := Arena.NEAR_WALL_VISUAL_HEIGHT + RoomKit.CUT_HEIGHT + 0.01
+	var near := 0
+	var far := 0
+	for id: StringName in EventRoom.ids() + ([&"t4_auditorium", &"kitchen_v2"] as Array[StringName]):
+		var arena := Arena.new()
+		arena.layout = RoomTemplates.make(id)
+		add_node(arena)
+		await physics_frames(1)
+		for entry in EntryPoint.all_of(arena):
+			var top := 0.0
+			for mesh: MeshInstance3D in entry.find_children("*", "MeshInstance3D", true, false):
+				if not mesh.is_visible_in_tree():
+					continue
+				for point in mesh.mesh.get_faces():
+					top = maxf(top, (mesh.global_transform * point).y)
+			if entry.wall() == &"south":
+				near += 1
+				check(top <= most and top >= Arena.NEAR_WALL_VISUAL_HEIGHT, "%s: its near way in's foot alone stands: %.2f m" % [id, top])
+			else:
+				far += 1
+				check(top > 1.0, "control: %s: the way in of the %s wall whole: %.2f m" % [id, entry.wall(), top])
+		arena.queue_free()
+		await physics_frames(1)
+	check(near > 0 and far > 0, "control: near ways in %d, others %d" % [near, far])
 	return true

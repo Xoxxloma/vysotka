@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="PostOperator" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.3, 1.95)
+break_class = &"bearing"
+
+[node name="AutoTypist1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, -0.45)
+prop = "auto_typist"
+size = Vector3(1.25, 1, 0.9)
+
+[node name="ClerkChair2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.05, 0, 0.45)
+rotation_degrees = Vector3(0, 170, 0)
+prop = "clerk_chair"
+size = Vector3(0.52, 0.92, 0.5)

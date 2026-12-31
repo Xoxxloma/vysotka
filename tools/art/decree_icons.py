@@ -87,6 +87,48 @@ ICONS = {
         ("line", [(35, 44), (29, 22)] + _arc(38, 21, 9, 175, 270) + [(38, 12), (62, 12)] + _arc(62, 21, 9, 270, 365) + [(71, 22), (65, 44)]),
         ("line", [(38, 91), (62, 91)]),
     ],
+    # Task 71 (§8яэ): tier 3's. Приём по записи: a clock - its time running out.
+    "appointment": [
+        ("circle", (50, 52), 38),
+        ("line", [(50, 52), (50, 28)]),
+        ("line", [(50, 52), (68, 62)]),
+        ("line", [(40, 8), (60, 8)]),
+    ],
+    # Внеплановая проверка: a magnifier over a sheet.
+    "audit": [
+        ("line", [(14, 10), (56, 10), (56, 30)]),
+        ("line", [(14, 10), (14, 88), (40, 88)]),
+        ("line", [(24, 30), (40, 30)]),
+        ("circle", (60, 56), 20),
+        ("line", [(74, 70), (90, 88)]),
+    ],
+    # Тишина в зале: a speaker, its sound struck through.
+    "silence": [
+        ("line", [(12, 38), (28, 38), (50, 18), (50, 82), (28, 62), (12, 62), (12, 38)]),
+        ("line", _arc(52, 50, 22, -45, 45)),
+        ("line", _arc(52, 50, 36, -45, 45)),
+        ("line", [(10, 90), (90, 10)]),
+    ],
+    # Сверхурочные: the clock's hand gone round again - a ring with an arrow on it.
+    "overtime": [
+        ("line", _arc(50, 54, 36, -80, 230)),
+        ("line", [(50 + 36 * math.cos(math.radians(230)) - 13, 54 + 36 * math.sin(math.radians(230)) + 3),
+                  (50 + 36 * math.cos(math.radians(230)), 54 + 36 * math.sin(math.radians(230))),
+                  (50 + 36 * math.cos(math.radians(230)) + 2, 54 + 36 * math.sin(math.radians(230)) + 14)]),
+        ("line", [(50, 54), (50, 34)]),
+        ("line", [(50, 54), (64, 54)]),
+    ],
+    # Аврал: twice the figures, running - two chevrons doubled.
+    "rush": [
+        ("line", [(14, 22), (40, 50), (14, 78)]),
+        ("line", [(38, 22), (64, 50), (38, 78)]),
+        ("line", [(62, 22), (88, 50), (62, 78)]),
+    ],
+    # Ответственное лицо: one figure pointed out - an arrow down at his head.
+    "duty": _arrow((50, 26), (0, 1)) + [
+        ("circle", (50, 48), 13),
+        ("line", _arc(50, 94, 31, 180, 360) + [(19, 94)]),
+    ],
 }
 
 

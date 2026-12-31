@@ -1,19 +1,11 @@
-## Acceptance, rules 8yam.11 (task 31, «Бег трусцой», from tier 2; game-developer's f7ba05f):
-##   - idle - the hero not moving (faster than 0.5 m/s) and doing nothing; idle longer than decree/jog_grace 1 s:
-##     decree/jog_dps 3 a second, as a hazard's harm;
-##   - not idle: the strong blow's windup and blow, the fists' series, the grab and the throw, the drum's shot,
-##     a stun, E (a pick-up, a talk) - and 0.3 s after each;
-##   - from half the grace idle (decree/jog_grace x 0.5: 0.25 s of 0.5, the lead on QA's find after 31.16b)
-##     the floor under him heats - a spot from a dark amber to the danger's red, a haze;
-##   - the enemies untouched;
-##   - the record: the harm of standing.
-## By F1 (decree/force at the jog's place in the game's order: 6, 5 since 8yap.1) in tier 2's first fighting room, the room kept in its fight by a creep standing in its
-## corner (the decree ends with the room). Read by game-developer's names: the harm's hits tagged `jog`, the
-## decree's JogHeat spot, its counters' idle_damage.
+## Acceptance, rules 8yam.11 «Бег трусцой»: idle past decree/jog_grace burns the hero decree/jog_dps a second (blows,
+## dashes, E and a stun are not idle, nor 0.3 s after); the floor heats from half the grace; enemies untouched;
+## the record. By F1 in tier 2's first fighting room kept in its fight; read by the hits tagged `jog`, JogHeat.
 extends "res://tests/qa/qa_base.gd"
 
-## decree/jog_grace: 1 s (8yam.11), 0.5 s with question 46's trail (df57c81d) - the trail's knob in the game
+## decree/jog_grace: 1 s (8yam.11), 0.5 s with the trail - the trail's knob in the game
 ## (decree/jog_trail_sec) says which rule it plays.
+const JogDecree := preload("res://run/decrees/jog.gd")
 const GRACE_FIRST := 1.0
 const GRACE_46 := 0.5
 const TRAIL_SEC := 2.0
@@ -22,7 +14,7 @@ const DPS := 3.0
 const TAG := &"jog"
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"t2/enemy_dmg": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"psychosis/bonus_max": 0.0, &"decree/force": 6.0, &"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0,
+	&"decree/force": 6.0, &"run/tiers": 2.0, &"run/start_tier": 2.0,
 }
 
 var _keeper: Enemy
@@ -69,7 +61,7 @@ func test_standing_idle_burns_and_moving_does_not() -> bool:
 	check(spot != null, "control: the decree's heat spot (JogHeat)")
 	check(not warm_early, "§8ям.11 the floor not yet hot before %.2f s standing (half the grace)" % (grace * HEAT_SHARE - HEAT_EARLY))
 	check(warm_late, "§8ям.11 the floor heats under him from half the grace: hot after %.2f s standing" % (grace * HEAT_SHARE + HEAT_LATE))
-	# Moving: no harm - on fresh floor 4 m off or more (the spot he stood on burns 2 s more once he left it, question 46:
+	# Moving: no harm - on fresh floor 4 m off or more (the spot he stood on burns 2 s more once he left it:
 	# the trail's own test).
 	_drop_pickups()
 	var stood := player.global_position
@@ -100,17 +92,16 @@ func test_standing_idle_burns_and_moving_does_not() -> bool:
 	return true
 
 
-## The floor heats from this share of the grace (§8ям.11, the lead after 31.16b); the checks' slack about it:
+## The floor heats from this share of the grace (§8ям.11); the checks' slack about it:
 ## not hot 0.05 s before, hot 0.1 s after (at grace 0.5 - before 0.2 s, after 0.35 s).
 const HEAT_SHARE := 0.5
 const HEAT_EARLY := 0.05
 const HEAT_LATE := 0.1
 
 
-## Question 46 (df57c81d, §8ям.11): where he stood idle (a circle of 1 m) burns decree/jog_trail_sec 2 s more
-## after he left - the same harm if he comes back; then it is cold. Tried by coming back busy (punching: the
-## idle rule takes nothing from him then) - within the 2 s harmed, after them not. PENDING till the game has
-## the trail's knob.
+## §8ям.11: where he stood idle (a circle of 1 m) burns decree/jog_trail_sec 2 s more after he left - the same
+## harm if he comes back; then it is cold. Tried by coming back busy (punching: the idle rule takes nothing from
+## him then) - within the 2 s harmed, after them not. PENDING till the game has the trail's knob.
 func test_the_trail_burns_2_s_where_he_stood() -> bool:
 	var jog: Object = await _to_the_decree(&"jog", 31102)
 	if jog == null:
@@ -187,9 +178,10 @@ func _step_off() -> void:
 ## A hot trail within half a metre of `at` - by the decree's trails() ([{at, left}]); true without it (the
 ## harm the checks).
 func _trail_near(jog: Object, at: Vector3) -> bool:
-	if not jog.has_method(&"trails"):
+	var decree := jog as JogDecree
+	if decree == null:
 		return true
-	for one: Dictionary in jog.call(&"trails"):
+	for one: Dictionary in decree.trails():
 		if flat_distance(one["at"], at) <= 0.5:
 			return true
 	return false
@@ -208,7 +200,7 @@ func _jog_harm(from: int) -> float:
 func _walk(seconds: float) -> void:
 	var until := clock.now + seconds
 	var right := true
-	# Till less than a frame is left (a remainder under _wait's slack waited nothing: step 1 froze here twice).
+	# Till less than a frame is left (a remainder under _wait's slack would wait nothing and freeze the loop).
 	while until - clock.now > TICK * 0.5 and not _stuck and not tree.paused:
 		var key := &"move_right" if right else &"move_left"
 		hold(key)
@@ -218,7 +210,7 @@ func _walk(seconds: float) -> void:
 
 
 ## Waits `seconds` of game time - never longer than twice their frames: a pause (a pick-up's screen) stops the
-## game's clock, a failure then, not a hang (step 1 on 4fa7801 hung here 24 min).
+## game's clock, a failure then, not a hang.
 func _wait(seconds: float) -> void:
 	var until := clock.now + seconds - 0.0001
 	# At least one frame whatever is asked (a loop of zero waits never lets the game go on).
@@ -243,7 +235,7 @@ func _still_running(frames: int, seconds: float) -> bool:
 
 ## No pick-up in the room (one taken opens its screen and pauses the game).
 func _drop_pickups() -> void:
-	for group: StringName in [ModulePickup.GROUP, AugmentPickup.GROUP, UpgradePickup.GROUP]:
+	for group: StringName in [Groups.AUGMENT_PICKUPS, Groups.UPGRADE_PICKUPS]:
 		for node in tree.get_nodes_in_group(group):
 			node.queue_free()
 
@@ -261,11 +253,12 @@ func _to_the_decree(id: StringName, run_seed: int) -> Object:
 		await _up_the_stairs()
 	for step in 5:
 		_note("step %d" % step)
-		if StringName(director.call(&"decree_id")) == id or tree.paused:
+		if director.decree_id() == id or tree.paused:
 			break
 		await clear_room()
 		await physics_frames(8)
 		var kind := &""
+		RunSteps.answer_finds(director)
 		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS]:
 			if kind == &"" and door_of(k) != null:
 				kind = k
@@ -273,8 +266,8 @@ func _to_the_decree(id: StringName, run_seed: int) -> Object:
 			break
 		await physics_frames(3)
 	_note("at the decree")
-	check_eq(StringName(director.call(&"decree_id")), id, "control: %s in a fighting room of tier 2 (room %d)" % [id, int(director.run.room)])
-	var decree: Object = director.call(&"decree")
+	check_eq(director.decree_id(), id, "control: %s in a fighting room of tier 2 (room %d)" % [id, int(director.run.room)])
+	var decree: Decree = director.decree()
 	if decree == null:
 		return null
 	var size: Vector2 = arena.layout.size
@@ -297,7 +290,8 @@ func _to_the_decree(id: StringName, run_seed: int) -> Object:
 
 ## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	RunSteps.answer_finds(director)
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -313,15 +307,15 @@ func _up_the_stairs() -> bool:
 	var until := clock.now + 3.0
 	while int(director.run.room) == 0 and clock.now < until and not tree.paused:
 		await physics_frames(1)
-	await physics_frames(3)
+	await room_built()
 	return int(director.run.room) == 1
 
 
 ## Where the way to the decree is (the check's log): the room, its type, decree, the director's state, a pause.
 func _note(what: String) -> void:
-	print("NOTE %s %s: room %s %s, decree %s, state %d, paused %s, t %.1f" % [get_script().resource_path.get_file(), what, room_label(), director.call(&"room_type") if director != null else "?", director.call(&"decree_id") if director != null else "?", int(director.state) if director != null else -1, tree.paused, clock.now if clock != null else -1.0])
+	print("NOTE %s %s: room %s %s, decree %s, state %d, paused %s, t %.1f" % [get_script().resource_path.get_file(), what, room_label(), String(director.room_type()) if director != null else "?", String(director.decree_id()) if director != null else "?", int(director.state) if director != null else -1, tree.paused, clock.now if clock != null else -1.0])
 
 
 ## F1's decree/force for `id`: its place in the game's own order (8yap.1 took «Очередь» out of it).
 static func _force_of(id: StringName) -> float:
-	return float(Decree.ORDER.find(id) + 1)
+	return float(Decree.in_order().find(id) + 1)

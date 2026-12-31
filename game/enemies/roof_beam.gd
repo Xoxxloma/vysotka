@@ -1,10 +1,5 @@
-## Rules §8ф.3 with the critic's §8ф.7 (task 21, idea 6): the core's red beam.
-## Its telegraph a thin red line `roof/beam_warn` 1 s where it begins; then it
-## sweeps `roof/beam_arc` 90° of the roof in `roof/beam_sweep` 3 s, `roof/beam_width`
-## 0.8 m wide, cut by the first thing it meets (cover holds it). Whoever it
-## crosses takes `roof/beam_damage` 30, once a sweep - the hero and the
-## enemies alike (lead them under it); not the core's own antennas. The dash
-## goes through it (he is untouchable in it, §1).
+## The core's red beam (§8ф.3, §8ф.7): a thin red line `roof/beam_warn`, then it sweeps `roof/beam_arc`, cut by cover.
+## It hurts only the hero, once a sweep, never an enemy (§7.4); the dash goes through it (§1).
 class_name RoofBeam
 extends Node3D
 
@@ -31,7 +26,6 @@ var struck: Array[int] = []
 var _warn: float = 1.0
 var _sweep_sec: float = 3.0
 var _width: float = 0.8
-var _damage: float = 30.0
 var _age: float = 0.0
 var _angle: float = 0.0
 var _telegraph: Telegraph
@@ -47,7 +41,6 @@ func setup(p_core: HouseCore, p_centre: Vector3, p_start: float, p_sweep: float)
 	_warn = maxf(p_core.tune(&"roof/beam_warn"), 0.0)
 	_sweep_sec = maxf(p_core.tune(&"roof/beam_sweep"), 0.05)
 	_width = maxf(p_core.tune(&"roof/beam_width"), 0.05)
-	_damage = p_core.tune(&"roof/beam_damage")
 
 
 func _ready() -> void:
@@ -144,7 +137,7 @@ func _physics_process(delta: float) -> void:
 		phase = Phase.SWEEP
 		_age = 0.0
 		_telegraph.clear()
-		# Task 47.7 (No. 126): its crackle while it sweeps (gone with it).
+		# Its crackle while it sweeps (gone with it).
 		Events.sfx_loop.emit(&"core_beam_loop", self, true)
 		_beam.visible = true
 	var share := clampf(_age / _sweep_sec, 0.0, 1.0)
@@ -177,7 +170,7 @@ func _place_beam(reach: float) -> void:
 	_beam.scale = Vector3(1.0, 1.0, length)
 
 
-## The hurtboxes under it now, struck once a sweep each (not the core's own).
+## The hero's hurtbox under it now, struck once a sweep.
 func _strike(reach: float) -> void:
 	var length := maxf(reach - FROM, 0.1)
 	var shape := BoxShape3D.new()
@@ -185,7 +178,7 @@ func _strike(reach: float) -> void:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
 	query.transform = Transform3D(Basis(Vector3.UP, _angle), centre + _dir(_angle) * (FROM + length * 0.5) + Vector3(0.0, 1.0, 0.0))
-	query.collision_mask = Layers.PLAYER_HURTBOX | Layers.ENEMY_HURTBOX
+	query.collision_mask = Layers.PLAYER_HURTBOX
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
 	for result: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, 32):
@@ -193,16 +186,14 @@ func _strike(reach: float) -> void:
 		if collider is not Hurtbox:
 			continue
 		var box: Hurtbox = collider
-		var owner_node := box.get_parent()
-		if owner_node is RoofAntenna or owner_node is HouseCore:
-			continue
 		var id := box.get_instance_id()
 		if struck.has(id):
 			continue
 		var across := _dir(_angle + PI * 0.5 * signf(sweep))
-		if box.take_hit(HitInfo.make(_damage, HitInfo.KIND_AREA, core, across, 0.0, TAG)):
+		# §8яу.42: read as it strikes - «Злые» come in its telegraph count (HouseCore.DEALT).
+		if box.take_hit(HitInfo.make(core.tune(&"roof/beam_damage"), HitInfo.KIND_AREA, core, across, 0.0, TAG).afar()):
 			struck.append(id)
-			Events.sfx.emit(&"beam_hit", box.global_position)  # Task 47.7, No. 127.
+			Events.sfx.emit(&"beam_hit", box.global_position)
 
 
 static func _dir(yaw: float) -> Vector3:

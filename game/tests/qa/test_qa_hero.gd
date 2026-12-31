@@ -8,7 +8,9 @@ func test_hero_has_120_health_and_walks_7_mps_in_eight_directions() -> bool:
 	await start_main(1101)
 	no_hit_stop()
 	await stage()
-	# §1.1: 100; 120 since task 32 T1 (the author's balance, the Numbers table, §8в.15) - qa_base's RULES.
+	# Open floor round CENTRE whatever room the run opened.
+	await open_room()
+	# §1.1, §8в.15: the Numbers table's health - qa_base's RULES.
 	check_near(player.health.max_hp, RULES[&"player/max_hp"], "§1.1 the hero has %d health" % int(RULES[&"player/max_hp"]))
 	check_near(player.health.hp, RULES[&"player/max_hp"], "§1.1 and starts with all of it")
 	var directions: Array[Array] = [
@@ -91,7 +93,7 @@ func test_dash_is_3_5_m_in_0_16_s_invulnerable_one_charge_back_in_0_6_s() -> boo
 	var moved: Vector3 = flat(standing["to"] - standing["from"])
 	check_near(moved.length(), 3.5, "§1.2 a standing dash covers 3.5 m", 0.15)
 	check(moved.normalized().dot(Vector3.RIGHT) > 0.99, "§1.2 a standing dash goes along the aim: %s" % moved)
-	# Rules 8g.13 (task 12): 0.2 s (was 0.16).
+	# Rules 8g.13: 0.2 s.
 	check_near(standing["end"] - standing["start"], 0.2, "§1.2/§8g.13 the dash lasts 0.2 s", 2.0 * TICK)
 	check(standing["invulnerable"], "§1.2 the hero is invulnerable the whole dash")
 	check_near(player.health.hp, hp, "§1.2 hits during the dash take nothing")
@@ -126,7 +128,7 @@ func test_dash_is_3_5_m_in_0_16_s_invulnerable_one_charge_back_in_0_6_s() -> boo
 	return true
 
 
-## Rules 1.3 (D-039): no invulnerability after a hit taken - the blows of a crowd
+## Rules 1.3: no invulnerability after a hit taken - the blows of a crowd
 ## add up; the hero is invulnerable only in a dash.
 func test_the_blows_of_a_crowd_add_up_only_the_dash_is_invulnerable() -> bool:
 	await start_main(1103)
@@ -134,8 +136,7 @@ func test_the_blows_of_a_crowd_add_up_only_the_dash_is_invulnerable() -> bool:
 	await stage()
 	place_player(CENTRE)
 	await physics_frames(2)
-	var psychosis := drum.psychosis_total()
-	var one := 8.0 / (1.0 + rules_bonus(psychosis))
+	var one := 8.0  # §8в.12: no defence by psychosis.
 	var hp := player.health.hp
 	check(player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "§1.3 a hit lands")
 	# Section 5.4: what the hero takes is divided by 1 + bonus.

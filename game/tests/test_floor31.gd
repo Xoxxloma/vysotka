@@ -1,10 +1,5 @@
-## Task 31.9b (rules §8ял.9, the last point; the author «больше порядка, меньше
-## разрушений»): tier 2's floor in order - no tier 1's dirt and rubble (one or
-## two oil stains by the machines; the puddles under the lamps kept - the lead
-## on the author's lathe hall: its air, not dirt), containers in the rubble's place, the L
-## corridor's collapse a stack of crates of its size and body, the holes clean
-## openings (the lift's steel edge), the kits' spills the machines' shavings;
-## the ventilation and tier 1 as they were.
+## Rules §8ял.9: tier 2's floor in order - no tier 1's dirt and rubble, containers and crates in its place,
+## clean openings with the lift's steel edge, shavings for spills; the ventilation and tier 1 as they were.
 extends TestCase
 
 const WORKSHOP_FLOOR := preload("res://rooms/workshop_floor.gd")
@@ -14,13 +9,13 @@ const MESS_TEXTURES: Array[String] = ["debris_decal", "puddle_decal", "newspaper
 
 func _tier2_rooms() -> Array[RoomLayout]:
 	var out: Array[RoomLayout] = []
-	for path: StringName in TierPlan.PATHS:
+	for path: StringName in Tiers.PATHS:
 		for template in TierPlan.pool(path, 2):
 			for mirrored: bool in [false, true]:
 				var layout := RoomTemplates.make(template, mirrored, AssemblyPicks.new(), hash([template, mirrored]))
 				Workshops.lay(layout, 1, hash([template, &"machines"]))
 				out.append(layout)
-	out.append(RoomTemplates.make(StringName(RoomTemplates.T2_PREFIX + String(RoomTemplates.TIER_REST))))
+	out.append(RoomTemplates.make(StringName(PlaceKit.T2_PREFIX + String(PlaceKit.TIER_REST))))
 	return out
 
 
@@ -80,11 +75,8 @@ func test_the_stack_is_the_collapse_s_size_and_body() -> bool:
 	return true
 
 
-## Tier 2's drops clean openings - the lift's steel edge, a well below, no broken
-## rim, no black void - the gallery's edge too (31.9c, rules §8ял.9: a service
-## trench, no city); tier 1's gallery: its fallen edge a broken rim over the well
-## of the floor below with a makeshift fence, its pits as they were; no city's
-## lights on either.
+## Tier 2's drops are clean openings (§8ял.9: a service trench, no city); tier 1's gallery keeps its
+## broken rim over the well with a makeshift fence; no city's lights on either.
 func test_the_holes_are_clean_openings() -> bool:
 	var edges := 0
 	var galleries := 0

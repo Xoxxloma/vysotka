@@ -1,11 +1,10 @@
-## Rules §8д.18, R-67 (task 13): at psychosis 40+ the hologram freezes and its
-## drawn face turns to the hero - within 25 degrees half a second on, the hero
-## anywhere within 60 degrees of its front - whatever turn its clip gives its
-## head; below 40 its face is its clip's.
+## Rules §8д.18: at psychosis 40+ the hologram freezes and its drawn face turns to the hero (within 25
+## degrees half a second on, the hero within 60 degrees of its front); below 40 its face is its clip's.
 extends TestCase
 
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 var _holo: Hologram
-var _hero: Node3D
+var _hero: Hero
 ## The face's miss on the last drawn frame (degrees); -1: none drawn yet.
 var _off: float = -1.0
 
@@ -27,8 +26,8 @@ func test_at_40_its_face_turns_to_the_hero() -> bool:
 	_holo = Hologram.new()
 	_holo.seed = 3
 	add_node(_holo)
-	_hero = Node3D.new()
-	_hero.add_to_group(&"player")
+	_hero = HeroStub.new()
+	_hero.add_to_group(Groups.PLAYER)
 	add_node(_hero)
 	await frames(3)
 	if _holo.skeleton == null:
@@ -51,17 +50,15 @@ func test_at_40_its_face_turns_to_the_hero() -> bool:
 	return true
 
 
-## §8д.15 (R-72): the ad's round - the presenter 4-6 s, a ripple 0.5 s, the
-## glasses 3-4 s, a ripple - its slogan another at each ripple; amber; at 40+ it
-## stops on the presenter. R-73: its slogan leaned back 30-35°, its letters 0.5 m.
+## §8д.15: the ad's round - the presenter 4-6 s, a ripple 0.5 s, the glasses 3-4 s, a ripple - another
+## slogan at each ripple; amber; at 40+ it stops on the presenter; its slogan leaned back 30-35°, 0.5 m letters.
 func test_the_ads_round() -> bool:
 	var holo := Hologram.new()
 	holo.seed = 5
 	holo.level_override = 0
 	add_node(holo)
 	await frames(2)
-	check(Hologram.slogans().all(func(text: String) -> bool: return text.split("\n").size() == 2), "§8д.15 two lines a slogan")
-	check(Hologram.slogans()[0].contains("ГОРИЗОНТ"), "R-72 the glasses «ГОРИЗОНТ»")
+	check(HoloAds.all_slogans().all(func(text: String) -> bool: return text.split("\n").size() == 2), "§8д.15 two lines a slogan")
 	var face := holo.slogan.global_basis.z.normalized()
 	var lean := rad_to_deg(asin(face.y))
 	check(lean >= 30.0 and lean <= 35.0, "R-73 its slogan leaned back 30-35°: %.1f" % lean)
@@ -107,10 +104,8 @@ func test_the_ads_round() -> bool:
 	return true
 
 
-## §8и.6 (the allies' ochre theirs alone) and R-72 (the ad amber): its tint, glow
-## and lens and its projector's picture (its brass, its lamps) under the gold band
-## test_qa_colors reads (hue 0.1-0.16 at saturation and value 0.6) - it stands in
-## the rooms now.
+## §8и.6 (the allies' ochre theirs alone), the ad amber: its tint, glow, lens and projector's picture
+## under the gold band test_qa_colors reads (hue 0.1-0.16 at saturation and value 0.6).
 func test_its_amber_is_not_the_allies_ochre() -> bool:
 	for colour: Color in [Hologram.TINT, Hologram.GLOW, Hologram.LENS]:
 		check(not _ochre(colour), "§8и.6 %s not the allies' ochre (hue %.3f, saturation %.2f)" % [colour, colour.h, colour.s])
@@ -132,7 +127,7 @@ func test_its_amber_is_not_the_allies_ochre() -> bool:
 				for x in image.get_width():
 					ochre += int(_ochre(image.get_pixel(x, y) * material.albedo_color))
 			check(float(ochre) <= image.get_width() * image.get_height() * 0.0005,"§8и.6 the projector's picture: %d points of the allies' ochre" % ochre)
-	check(pictures > 0 or ObstacleLook.scene_of("holo_projector") == null, "control: the projector's pictures read: %d" % pictures)
+	check(pictures > 0 or PropModels.scene_of("holo_projector") == null, "control: the projector's pictures read: %d" % pictures)
 	return true
 
 

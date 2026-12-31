@@ -1,194 +1,123 @@
-## Runs the drum in a fight: holds the Drum and Psychosis models, the cooldown
-## and the keys `drum_fire` / `drum_click` / `drum_spin`. It does not perform
-## effects: a fired module goes out as `module_cast`, and ModuleEffects takes it
-## from there.
-##
-## Time moves only through advance(), which _physics_process calls, so the node
-## stands still while the tree is paused. Timers also stand while `combat_active`
-## is false: the drum works only with live enemies in the room.
-## Rules: docs/features/drum-brawl/design.md, sections 3 and 5; §8яу (task 50):
-## no cursed chamber, its unsealing, its glitch and recharge - psychosis grows by
-## the overclocked chambers' shots.
-##
-## The presets (rules §3а, DrumPresets): `drum/preset` is read at setup() and
-## holds for the run (a change starts a new run: RunOverlay). 0 is no drum; 1-6
-## lay the preset's chambers; -1 is the drum as it was (`drum/mode`, `drum/peek`).
-## In a preset Q is a step (2, 3: the hero is held `drum/skip_lock`, see
-## skip_locked) or the revolver's dry click (4А); R spins only in 4А.
-##
-## The rewards of task 8 (rules §8б, rewards()): with `run/rewards` 1 and the
-## preset 3 or 4А the drum starts with the wave alone (Drum.setup_augments), the
-## empty chambers skipped, no tax; a passive augment's chamber misfires; the
-## next chamber is lit always, after a spin of 4А too (§8б.5).
-##
-## The loop of task 10 (rules §8в, DrumPresets.LOOP, `drum/preset` 7): no F, no
-## R. The fists charge the drum (charge_by_fists, `drum/charge_per_hit` a swing
-## that hit; «Рекуператор» through cut_cooldown), the strong strike fires the
-## chamber under the hammer (strike_shot, game-developer's Strike): a module or a
-## passive's misfire that spends the charge; the drum turns on and the cooldown
-## begins. Q (§8яу.12-16, spin_shot): charged, the drum spins and fires a loaded
-## chamber drawn at random. An overclocked chamber's shot adds
-## `psychosis/overclock_shot` (§8яу.4; a passive one never overclocked, §8яу.4а). In a breakdown the drum is silent
-## (§8яу.9, is_silenced). No live enemies: the strike is uncharged, the drum untouched.
+## Runs the drum in a fight: the Drum and Psychosis models, the cooldown, the wheel (drum/drum_wheel.gd) and the
+## keys `drum_fire` / `drum_click`; a fired module goes out as `module_cast` for ModuleEffects. Rules §3, §5, the
+## loop §8в (§8д.21: the only drum), the rewards §8б, the overclock §8яу (no cursed chamber), the wheel §8яу.48-55.
+## The screens read it as its contract DrumLive (drum/drum_live.gd).
 class_name DrumController
-extends Node
+extends DrumLive
 
 ## Rules §8яа.3: the ampoule pricked - the hero still for `seconds`.
 signal injected(seconds: float)
 signal ampoule_used
-## Rules §8яд (task 25, section 4): a press of the ampoule that pricked nothing -
-## `reason` AMPOULE_AT_FLOOR (not spent) or AMPOULE_NONE (none left).
-signal ampoule_refused(reason: StringName)
 ## A module fired. ModuleEffects performs it (casting_overclocked says how).
 signal module_cast(id: StringName)
-## Q of steps 2 and 3, the loop's Q: the hero is busy with the drum for `seconds` (ModuleEffects holds him).
-signal skip_locked(seconds: float)
 ## setup() laid the drum of a new run (Augments starts over).
 signal started
-## Rules §8в.5, task 11 (§13.8 «зарядка»): the fists cut `seconds` off the loop's cooldown.
+## Rules §8в.5: the fists cut `seconds` off the loop's cooldown.
 signal charged(seconds: float)
 
-## The group of the drum's controller: game-developer's Strike finds it there.
-const GROUP := &"drum_controller"
-## Rules §8яу.2-3 (task 50): the overclock's numbers (drum/overclock.gd).
-const OVERCLOCK := preload("res://drum/overclock.gd")
+## The wheel (drum/drum_wheel.gd).
+const WHEEL := preload("res://drum/drum_wheel.gd")
+const INPUT_DEVICE := preload("res://core/input_device.gd")
+const RECHARGE := preload("res://drum/recharge.gd")
+## The wheel's knobs listed among the drum's (DebugHud.KNOB_TABLES and tuning.cfg read the classes'
+## tables); their defaults stay drum_wheel.gd's.
+const TUNING_OWN := WHEEL.TUNING
 
-## The preset whose numbers are on the knobs now (Q-15; DrumPresets.apply_numbers):
-## a run of another preset puts its own at setup(), a run of the same one leaves
-## the knobs as the host left them. Static: it holds over reloads of the scene.
-static var numbers_of: int = -99
-
-## Source id of the psychosis modifiers in Tuning.
-const PSYCHOSIS_SOURCE := &"psychosis"
-const DAMAGE_KEY := &"player/damage_scale"
-const DAMAGE_TAKEN_KEY := &"player/damage_taken_scale"
-
-## Keys this script owns. `drum/start_modules` and `drum/misfire_per_strong`
-## have their defaults in Drum.DEFAULTS, the psychosis keys in Psychosis.DEFAULTS.
+## Keys this script owns. `drum/misfire_per_strong` has its default in
+## Drum.DEFAULTS, the psychosis keys in Psychosis.DEFAULTS.
 const TUNING: Dictionary[StringName, float] = {
-	## §3.3; the presets 1-6 put 6 on it as they begin (rules §3а.1, Q-15).
-	&"drum/cooldown": 10.0,
-	## §3.11; the presets put 1.5 on it (rules §3а.4, Q-15).
-	&"drum/spin_cooldown": 3.0,
-	&"drum/mode": 0.0,
-	&"drum/peek": 0.0,
+	## §3.3 with §3а.1: the recharge, × `drum/cooldown_scale` (_tune).
+	&"drum/cooldown": 6.0,
+	## Rules §8ян.7: `drum/cooldown` × this as each recharge begins - the shot, Q, a jammed misfire;
+	## outside the cap of §8б.15, as the fists' charge. Never under its least (recharge.gd).
+	&"drum/cooldown_scale": 0.75,
+	## What the cards leave of the recharge, multiplied («Циатим-46», «Лента», «Барабанная дробь»): apart from what the
+	## house and the shop do to `drum/cooldown`, an overclocked shot's price goes by it (overclock_price).
+	CARDS_SHARE: 1.0,
 	&"drum/enabled": 1.0,
-	## Rules §3а: the preset (DrumPresets): 0 none, 1 step 1 ... 6 the concept, 7
-	## the loop; -1 as it was. Rules §8д.21 (task 13): the loop (§8в) is the code's
-	## default - the game without a config looks as the author's build does.
-	&"drum/preset": 7.0,
-	## Q of steps 2 and 3 and the loop's: the hero is busy with the drum this long.
-	&"drum/skip_lock": 0.35,
-	## The concept's empty chambers: 0 a misfire, 1 skipped.
-	&"drum/empty_mode": 0.0,
-	## Rules §8яб.7а (task 23, the critic's): after a setup chamber (SETUP_MODULES)
-	## the recharge its shot starts is this share of the cooldown.
-	&"drum/setup_cooldown": 0.5,
+	## Rules §8яб.7а: after a setup chamber (SETUP_MODULES) the recharge its shot starts is this share of
+	## the cooldown.
+	&"drum/setup_cooldown": 0.75,
+	## The least seconds of the fight between two shots of a chamber, whatever cuts the recharge (the fists, the cards,
+	## a spare charge, a free shot).
+	&"drum/shot_gap": 1.0,
 	## Rules §8в.5: the loop - a swing of the fists that hit someone cuts the
 	## cooldown by this much (a swing, not an enemy).
 	&"drum/charge_per_hit": 0.4,
-	## Rules §8яу.16 (task 50): «Храповик» (`drum/ratchet` 1 while bought, MetaPerks) -
-	## a misfire through Q costs this share of the charge.
-	&"drum/q_misfire_cost": 0.5,
-	&"drum/ratchet": 0.0,
-	## §8яу.20 (task 50, «Шунт»: the crossing sets it): in a breakdown the drum fires,
-	## charging at half the pace (time, fists).
+	## §8яу.20 («Шунт»: the crossing sets it): in a breakdown the drum fires, charging at half the pace
+	## (time, fists).
 	&"drum/overheat": 0.0,
 }
 
-## What strike_shot() says happened (rules §8в.6-8): a module fired, a passive's
-## misfire (the charge spent), no charge (nothing).
-const STRIKE_SHOT := &"shot"
-const STRIKE_MISFIRE := &"misfire"
-const STRIKE_EMPTY := &"empty"
-## Rules §8яу.33: which key fired a shot (its record's `via`).
-const VIA_STRIKE := &"strike"
-const VIA_Q := &"q"
-const VIA_F := &"f"
-## The modules that carry the hero (rules §8в.6): their own blow on arrival
-## stands for the strike's.
-const CARRIERS: Array[StringName] = [&"lunge", &"ram"]
+## What loop_shot() says happened (rules §8в.6-8, §8ящ): a module fired, a
+## passive's misfire (the charge spent), no charge (nothing).
+const LOOP_SHOT := &"shot"
+const LOOP_MISFIRE := &"misfire"
+const LOOP_EMPTY := &"empty"
+const CARDS_SHARE := &"drum/cards_share"
 ## Rules §8яб.7а: the setups - they lay a thing for the next shot to use.
 const SETUP_MODULES: Array[StringName] = [&"stun", &"arson"]
-
-## The knob of task 8 (game-developer's TierRewards registers it; rules §8б).
-const REWARDS_KEY := &"run/rewards"
 
 ## Captions of a shot (rules, section 10.5): a misfire says why.
 const CAPTION_MISFIRE := &"SHOT_MISFIRE"
 ## Rules §8т.8: the misfire's reason in a fixer's field («помехи»).
 const CAPTION_JAMMED := &"SHOT_JAMMED"
 const CAPTION_EMPTY := &"SHOT_EMPTY"
-const CAPTION_SKIP := &"SHOT_SKIP"
 ## Rules §8б.1: a passive augment's misfire names it in «».
 const CAPTION_PASSIVE := &"SHOT_PASSIVE"
-var drum: Drum = Drum.new()
 var psychosis: Psychosis = Psychosis.new()
-## There are live enemies in the room (set by the run director). While false the
-## keys do nothing and the cooldown stands.
-var combat_active: bool = false:
-	set(value):
-		if combat_active == value:
-			return
-		combat_active = value
-		Events.drum_changed.emit()
+var wheel: WHEEL = WHEEL.new()
 ## False: the keys are not read (the room is cleared, the hero is stunned or
-## dead, a screen is open). Calls of fire(), dry_click() and spin() still work.
+## dead, a screen is open). Calls of fire() and dry_click() still work.
 var input_enabled: bool = true
-## What the last spin left under the hammer: {chamber, content, module}; Q's
-## spin (spin_shot) adds `via` VIA_Q. Set before Events.drum_spun goes out;
-## empty until the first spin of a run.
-var last_spin: Dictionary = {}
-## Rules §8ям.10 («Русская рулетка», task 31.15): while set, each shot's chamber
-## is drawn by it - (drum: Drum, rng) -> the chamber - and the hammer put there
-## just before the shot (the loop's strong strike, Q and the old F alike); the
-## next chamber is not known before (ChamberMark: «?»). Set and cleared by the
+## Rules §8ям.10 («Русская рулетка»): while set, each shot's chamber is drawn by
+## it - (drum: Drum, rng) -> the chamber - and the hammer put there just before
+## the shot (F and Q alike); the next chamber is not known before (ChamberMark: «?»). Set and cleared by the
 ## decree (run/decrees/roulette.gd) and «Пулемётная лента» (ShooterEffects).
 var draw: Callable = Callable()
+## Rules §8яъ: (id) -> bool - a shot of module `id` now would go nowhere (ModuleEffect.is_blocked): F is refused as
+## uncharged, the charge kept. Set by whoever lays the drum beside its effects (Stage.add_drum); unset - never.
+var blocked: Callable = Callable()
+## Rules §8яяг: (id) -> bool - the last shot, module `id`'s, goes on by this press of F (ModuleEffect.again): no shot is
+## spent, neither the recharge nor `drum/shot_gap` holds it. Set and unset as `blocked`.
+var again: Callable = Callable()
 ## Rules §8яу.3: the module module_cast is casting now comes from an overclocked
 ## chamber (ModuleEffects scales it); false outside a cast.
 var casting_overclocked: bool = false
 
 var _rng: RandomNumberGenerator
 var _started: bool = false
-## The preset of this run, fixed at setup().
-var _run_preset: int = DrumPresets.STEP_1
-## The drum of the rewards in this run (rules §8б), fixed at setup().
-var _rewards: bool = false
-## Rules §8яа.3 (task 22): the ampoules used this run, the hold of the action,
-## its deaf time after a screen, a press let go since.
-## §8яд (task 25): the ampoule pricks on a press - no hold (was 0.3 s).
+## Rules §8яа.3: the ampoules used this run, the hold of the action, its deaf time after a screen, a
+## press let go since. §8яд: the ampoule pricks on a press - no hold.
 const AMPOULE_HOLD := 0.0
-## Why a press pricked nothing (ampoule_refused; the hero's caption says it).
-const AMPOULE_AT_FLOOR := &"at_floor"
-const AMPOULE_NONE := &"none"
 const AMPOULE_DEAF := 0.2
-## Task 62.3: «КОБАЛЬТ В КРОВИ: N» as a tier or the roof raises the floor stays this long.
+## «КОБАЛЬТ В КРОВИ: N» as a tier or the roof raises the floor stays this long.
 const FLOOR_CAPTION_SEC := 2.0
 var _ampoules_used: int = 0
 var _ampoule_hold: float = 0.0
 var _ampoule_deaf: float = 0.0
+## The physics frame the tree unpaused on: the press that shut a screen is no shot (§8э.1).
+var _unpaused_at: int = -1
 var _ampoule_fresh: bool = true
 var _cooldown_left: float = 0.0
 var _cooldown_total: float = 0.0
-## Fight time since the running cooldown began (cut_cooldown's floor).
-var _cooldown_gone: float = 0.0
-var _modifiers_on: bool = false
-var _applied_dealt: float = 1.0
-var _applied_taken: float = 1.0
+## The module of the run's last shot that was no misfire (ShotResult.same_again); NONE before the first.
+var _last_shot: StringName = ModuleDb.NONE
+## Seconds till the next shot may go whatever is cut (`drum/shot_gap`): the recharge is never under it.
+var _gap_left: float = 0.0
 ## total, base, accumulated as last sent in Events.psychosis_changed.
 var _sent_psychosis: Array[float] = []
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(Groups.DRUM_CONTROLLER)
 	# Registers every key at start, so the debug HUD lists them before the first use.
 	for key: StringName in TUNING:
 		_tune(key)
 	for key: StringName in Drum.DEFAULTS:
 		_drum_tune(key)
 	Psychosis.register_tuning()
-	OVERCLOCK.register()
+	WHEEL.register()
 
 
 func _enter_tree() -> void:
@@ -200,7 +129,6 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if Tuning.value_changed.is_connected(_on_tuning_changed):
 		Tuning.value_changed.disconnect(_on_tuning_changed)
-	_clear_modifiers()
 
 
 func _physics_process(delta: float) -> void:
@@ -208,34 +136,25 @@ func _physics_process(delta: float) -> void:
 	_tick_ampoule(delta)
 	if not input_enabled:
 		return
-	if Input.is_action_just_pressed(&"drum_fire"):
+	if INPUT_DEVICE.pressed_in_world(&"drum_fire", _unpaused_at):
 		fire()
-	if Input.is_action_just_pressed(&"drum_click"):
+	if INPUT_DEVICE.pressed_in_world(&"drum_click", _unpaused_at):
 		dry_click()
-	if Input.is_action_just_pressed(&"drum_spin"):
-		spin()
 
 
-## Starts a run: the starting drum, starting psychosis, the drum ready. All drum
-## randomness comes from `rng`.
+## Starts a run: the starting drum, starting psychosis, the drum ready. All drum randomness comes from `rng`.
+## The run's first chamber alone (Drum.setup_augments), empty places skipped, a passive's chamber misfires, the next chamber
+## always lit (§8б.5).
 func setup(rng: RandomNumberGenerator) -> void:
 	_rng = rng
-	_run_preset = DrumPresets.of(_tune(&"drum/preset"))
-	if _run_preset != numbers_of:
-		numbers_of = _run_preset
-		DrumPresets.apply_numbers(_run_preset)
-	_rewards = rewards_on(_run_preset)
-	if _run_preset == DrumPresets.LEGACY:
-		drum.setup(roundi(_drum_tune(&"drum/start_modules")))
-	elif _rewards:
-		drum.setup_augments(DrumPresets.REWARDS_CHAMBERS)
-	else:
-		drum.setup_chambers(DrumPresets.chambers(_run_preset))
+	drum.setup_augments()
 	psychosis.setup(drum.module_ids())
 	_ampoules_used = 0
 	_cooldown_left = 0.0
 	_cooldown_total = 0.0
-	last_spin = {}
+	_gap_left = 0.0
+	_last_shot = ModuleDb.NONE
+	wheel.reset()
 	_started = true
 	_sent_psychosis = []
 	_refresh_psychosis()
@@ -244,64 +163,66 @@ func setup(rng: RandomNumberGenerator) -> void:
 	started.emit()
 
 
-## The rewards of task 8 work in a run of `preset` (rules §8б): `run/rewards`
-## 1, the tier (`run/structure` 1, R-39) and the preset 3, 4А or the loop (§8в).
-## The same as game-developer's TierRewards.rewards_on.
-static func rewards_on(preset: int) -> bool:
-	return Tuning.f(REWARDS_KEY, 1.0) >= 0.5 and roundi(TierPlan.tuned(&"run/structure")) == 1 \
-			and DrumPresets.takes_rewards(preset)
-
-
-## The drum of this run is the rewards' one (rules §8б).
+## The drum of this run is set (setup): the rewards' one (rules §8б), its augmentations and trophies.
 func rewards() -> bool:
-	return _started and _rewards
+	return _started
 
 
-## The drum of this run is the loop of task 10 (rules §8в).
-func is_loop() -> bool:
-	return DrumPresets.is_loop(preset()) and is_enabled()
-
-
-## Rules §8в.6-8, game-developer's Strike at the moment of its blow: the loop's
-## shot. Charged, the chamber under the hammer fires - a module (module_cast;
-## `carries` for one that brings the hero, its blow on arrival his) or a
-## passive's misfire, which spends the charge too («ОСЕЧКА · «Имя»», the strike
-## uncharged); the drum turns on and the cooldown begins. Uncharged (or no live
-## enemies, or a breakdown's silence, §8яу.9) nothing: `outcome` STRIKE_EMPTY.
-## Out of the loop: `charged` false, `outcome` empty.
-## Returns {charged, carries, outcome, module}.
-func strike_shot() -> Dictionary:
-	var out := {"charged": false, "carries": false, "outcome": &"", "module": ModuleDb.NONE}
-	if not _started or not is_loop():
+## Rules §8в.6-8 with §8ящ: the loop's shot - F (`drum_fire`, the pad's RB), never the strong strike.
+## Charged, the chamber under the hammer fires - a module (module_cast; an aim chamber at the cursor) and
+## the hammer stays (the wheel holds it, §8яу.49); with no firing chamber in the drum the next loaded one
+## fires and the drum turns on - a passive's misfire spends the charge («ОСЕЧКА · «Имя»»). The cooldown
+## begins. Uncharged (or no live enemies, or a breakdown's silence,
+## §8яу.9) nothing: `outcome` LOOP_EMPTY. No drum (not set up, `drum/enabled` 0): `charged` false,
+## `outcome` empty. Returns {charged, outcome, module}.
+func loop_shot() -> Dictionary:
+	var out := {"charged": false, "outcome": &"", "module": ModuleDb.NONE}
+	if not _started or not is_enabled():
 		return out
-	out["outcome"] = STRIKE_EMPTY
+	out["outcome"] = LOOP_EMPTY
 	if not can_act():
 		return out
-	# §8т.8: in a fixer's field the strike is uncharged, the charge spent.
+	# §8т.8: in a fixer's field a misfire, the charge spent.
 	if is_jammed():
-		var jam := _jam_misfire(VIA_STRIKE)
-		out["outcome"] = STRIKE_MISFIRE
-		out["module"] = jam["module"]
+		var jam := _jam_misfire(VIA_F)
+		out["outcome"] = LOOP_MISFIRE
+		out["module"] = jam.module
 		return out
-	_draw_hammer()
-	var result := drum.fire_chamber(false, _rng, 0.0, true)
-	result["via"] = VIA_STRIKE
-	_start_cooldown(_tune(&"drum/cooldown") * setup_share(result))
-	var module: StringName = result["module"]
-	out["module"] = module
-	if result["outcome"] == Drum.OUT_MODULE:
-		out["charged"] = true
-		out["outcome"] = STRIKE_SHOT
-		out["carries"] = CARRIERS.has(module)
+	# The wheel holds the hammer: F fires the current chamber, no draw, and the hammer stays on it
+	# (always a firing chamber: the wheel stops on no other).
+	var held := _wheel_settled()
+	var at := drum.hammer
+	if not held:
+		_draw_hammer()
+	var result := drum.fire_chamber(_rng)
+	if held:
+		drum.hammer = at
+		if result.outcome == Drum.OUT_MODULE:
+			wheel.shots += 1
+	result.via = VIA_F
+	if result.outcome == Drum.OUT_MODULE:
+		_gap_left = maxf(_tune(&"drum/shot_gap"), 0.0)
+		var short_one := SETUP_MODULES.has(result.module)
+		_recharge(RECHARGE.of_shot(_cards_share(), short_one, TUNING))
 	else:
-		out["outcome"] = STRIKE_MISFIRE
+		_recharge(_tune(&"drum/cooldown"))
+	var module: StringName = result.module
+	out["module"] = module
+	if result.outcome == Drum.OUT_MODULE:
+		out["charged"] = true
+		out["outcome"] = LOOP_SHOT
+	else:
+		out["outcome"] = LOOP_MISFIRE
 	_resolve_shot(result)
+	# The stand's last shot (`drum/wheel_shots_per_stand`) - the click at once.
+	if held and wheel.spent() and _wheel_turns():
+		_wheel_click(wheel.click(drum, _rng, false))
 	return out
 
 
-## §8ям.10: a roulette's draw on (draw set) - the next chamber is not known.
+## §8ям.10: a roulette's draw on (draw set) - the next chamber is not known; with one that fires it is (§8яяг.15).
 func is_drawn() -> bool:
-	return draw.is_valid()
+	return draw.is_valid() and WHEEL.firing(drum).size() != 1
 
 
 ## §8ям.10: the hammer put on the chamber `draw` picks, before a shot.
@@ -309,19 +230,17 @@ func _draw_hammer() -> void:
 	if not draw.is_valid():
 		return
 	var chamber := int(draw.call(drum, _rng))
-	if chamber >= 0 and chamber < drum.chamber_count():
+	if drum.places().has(chamber):
 		drum.hammer = chamber
 
 
-## Rules §8яб.7 (task 23, game-developer2's): what the strong strike's blow would
-## fire now (strike_shot()) - the module's id, ModuleDb.NONE for nothing (out of
-## the loop, not ready, no live enemies, a fixer's field, an empty or a passive
-## chamber): the hero's clip of the chamber is chosen as his windup begins (HeroLook).
+## Rules §8яб.7, §8ящ: what F's shot would fire now (loop_shot()) - the module's id, ModuleDb.NONE for
+## nothing (no drum, not ready, no live enemies, a fixer's field, an empty or a passive chamber).
 func shot_under_hammer() -> StringName:
-	# §8ям.10: a roulette's draw - not known before the shot.
-	if not _started or not is_loop() or not can_act() or is_jammed() or is_drawn():
+	# §8ям.10: a roulette's draw is not known before the shot (the wheel's chamber is).
+	if not _started or not can_act() or is_jammed() or (is_drawn() and not wheel_holds()):
 		return ModuleDb.NONE
-	var chamber := drum.shot_chamber(skip_empty())
+	var chamber := drum.shot_chamber()
 	if drum.is_empty_chamber(chamber) or drum.is_passive_chamber(chamber):
 		return ModuleDb.NONE
 	return drum.module_at(chamber)
@@ -329,57 +248,74 @@ func shot_under_hammer() -> StringName:
 
 ## Rules §8в.5: a swing of the fists (a strike out of a dash too) that hit
 ## someone charges the loop's drum - `drum/charge_per_hit` off the cooldown.
-## Not out of the loop, not a swing that missed. Returns how much was cut.
+## Not with the drum off, not a swing that missed. Returns how much was cut.
 func charge_by_fists(hits: int) -> float:
-	if hits <= 0 or not is_loop():
+	if hits <= 0 or not is_enabled():
 		return 0.0
-	var cut := cut_cooldown(_tune(&"drum/charge_per_hit"), 0.0)
+	var cut := cut_cooldown(_tune(&"drum/charge_per_hit"))
 	if cut > 0.0:
 		charged.emit(cut)
 	return cut
 
 
-## Rules §8яу.12-16 (task 50): Q of the loop and of step 3's rewards' drum -
-## charged, the drum spins (Events.drum_spun: 2-3 turns on the arm and the
-## circle) and fires a loaded chamber drawn with equal chance (the decree's or
-## «Лента»'s draw while one is set: only the firing ones): an active one its
-## shot, no strong blow; a passive one its misfire; an overclocked one
-## +psychosis. The hammer past it. The charge spent as by the strike - a
-## misfire's `drum/q_misfire_cost` of it with «Храповик» (`drum/ratchet`); the
-## hero held `drum/skip_lock`. Uncharged, no live enemies, in a breakdown's
-## silence (§8яу.9): nothing, no pause. A fixer's field: the drawn one misfires.
-func spin_shot() -> bool:
-	var loaded := drum.loaded_chambers()
-	if not can_act() or loaded.is_empty():
+## The wheel holds the hammer (§8яу.48-55): the drum set up and on, a firing chamber in it (none: F fires
+## the next loaded chamber and the drum turns on, loop_shot).
+func wheel_holds() -> bool:
+	return _started and is_enabled() and not WHEEL.firing(drum).is_empty()
+
+
+## The wheel has somewhere to click: two firing chambers at least. With one (a run's drum, §8яяг) it stands - no wait, no
+## ring, no click.
+func _wheel_turns() -> bool:
+	return wheel_holds() and WHEEL.firing(drum).size() > 1
+
+
+## Q under the wheel: nothing (no sound, no pause); with `drum/wheel_q_click` 1 the
+## click now, F's recharge (`drum/cooldown`, as a shot's) its price - F ready, live
+## enemies, no fixer's field, two firing chambers at least (else denied).
+func _wheel_q() -> bool:
+	if not WHEEL.q_clicks():
+		return false
+	if not can_act() or is_jammed() or not _wheel_settled() or WHEEL.firing(drum).size() < 2:
 		return _deny()
-	last_spin = drum.under_hammer()
-	last_spin["via"] = VIA_Q
-	var chamber: int = int(draw.call(drum, _rng)) if draw.is_valid() else loaded[_rng.randi_range(0, loaded.size() - 1)]
-	if is_jammed():
-		drum.hammer = chamber
-		_jam_misfire(VIA_Q)
-	else:
-		var result := drum.fire_at(chamber, _rng)
-		result["via"] = VIA_Q
-		var share := setup_share(result)
-		if result["outcome"] == Drum.OUT_MISFIRE and _tune(&"drum/ratchet") >= 0.5:
-			share = clampf(_tune(&"drum/q_misfire_cost"), 0.0, 1.0)
-		_start_cooldown(_tune(&"drum/cooldown") * share)
-		_resolve_shot(result)
-	Events.drum_spun.emit()
-	skip_locked.emit(_tune(&"drum/skip_lock"))
+	_recharge(_tune(&"drum/cooldown"))
+	_wheel_click(wheel.click(drum, _rng, true))
 	return true
 
 
+## wheel_holds(), the hammer first settled off a chamber the wheel never stops on.
+func _wheel_settled() -> bool:
+	if not wheel_holds():
+		return false
+	var from := wheel.settle(drum)
+	if from >= 0:
+		_wheel_click({"from": from, "to": drum.hammer, "settled": true})
+	return true
+
+
+## The fight's `delta` on the wheel (advance(): it stands as the cooldown does).
+func _tick_wheel(delta: float) -> void:
+	if not _wheel_settled() or not _wheel_turns():
+		return
+	var click := wheel.advance(drum, _rng, delta)
+	if not click.is_empty():
+		_wheel_click(click)
+
+
+func _wheel_click(click: Dictionary) -> void:
+	wheel_clicked.emit(click)
+	Events.drum_changed.emit()
+
+
 ## A seed for the loop's psychosis (its phantoms) out of the drum's generator:
-## a run's phantoms come by its seed. In the loop the drum draws nothing that
-## changes a shot (no tax, no random chamber).
+## a run's phantoms come by its seed. The drum draws nothing that changes a shot
+## (no tax, no random chamber).
 func loop_seed() -> int:
 	return _rng.randi() if _rng != null else 0
 
 
-## Rules §8в.12: the breakdown leaves psychosis at `total` (base + accumulated),
-## the base kept. Returns the psychosis now.
+## Psychosis put at `total` (base + accumulated), the base kept, not under the floor
+## (the tests' and the hosts' way to a level). Returns the psychosis now.
 func set_psychosis_total(total: float) -> float:
 	if not _psychosis_on():
 		return 0.0
@@ -389,39 +325,29 @@ func set_psychosis_total(total: float) -> float:
 	return psychosis_total()
 
 
-## Rules §8в.12 (R-51): the boss dead, the loop's accumulated psychosis is 0,
-## the base of the modules kept. Out of the loop nothing. Returns what was taken.
-func clear_psychosis() -> float:
-	if not is_loop() or not _psychosis_on():
-		return 0.0
-	# §8яа.5: a boss down - to the floor (the old rules: nought).
-	var taken := psychosis.to_floor() if floor_on() else psychosis.relieve(psychosis.accumulated)
-	_refresh_psychosis()
-	return taken
-
-
-## Rules §8в.12: the scrap of a room cleared now is multiplied by this - 1, or
-## at psychosis 40+ `scrap/psychosis_40`, at 70+ `scrap/psychosis_70`; in the
-## loop with the rewards of §8б only (df8b51d).
+## Rules §8в.12: the scrap of a room cleared now is multiplied by this - 1, or at psychosis 40+
+## `scrap/psychosis_40`, at 70+ `scrap/psychosis_70`; with the rewards of §8б only.
 func scrap_scale() -> float:
-	if not is_loop() or not rewards():
+	if not is_enabled() or not rewards():
 		return 1.0
 	return PsychosisLoop.scrap_scale_of(psychosis_total())
 
 
-## Rules §8т.8 (task 21, the author): the hero in a fixer's field (FixerZone,
-## after its warning) - the drum jammed: no recharge, neither by the time nor by
-## the fists; a shot a misfire, its charge spent. Out of the field the recharge
-## goes on where it stood. Nothing else touches the drum so.
+## Rules §8т.8: the hero in a fixer's field (FixerZone, after its warning) - the drum jammed: no
+## recharge, neither by the time nor by the fists; a shot a misfire, its charge spent. Out of the field
+## the recharge goes on where it stood. Nothing else touches the drum so.
 func is_jammed() -> bool:
 	return FixerZone.holds_hero()
 
 
-## Rules §8яу.9 (task 50, the author: «ок»): in a breakdown the loop's drum is
-## silent while `psychosis/break_silent` is 1 - it neither charges nor fires
-## (the strike uncharged, Q nothing); 0 - as before §8яу.
+func is_sealed() -> bool:
+	return KadrSeal.sealed()
+
+
+## Rules §8яу.9: in a breakdown the loop's drum is silent while `psychosis/break_silent` is 1 - it
+## neither charges nor fires (the strike uncharged, Q nothing); 0 - it works as usual.
 func is_silenced() -> bool:
-	return is_loop() and is_inside_tree() and PsychosisLoop.tuned(&"psychosis/break_silent") >= 0.5 \
+	return is_enabled() and is_inside_tree() and PsychosisLoop.tuned(&"psychosis/break_silent") >= 0.5 \
 			and PsychosisLoop.breaking(get_tree()) and not _overheat()
 
 
@@ -430,168 +356,125 @@ func _overheat() -> bool:
 	return _tune(&"drum/overheat") >= 0.5 and is_inside_tree() and PsychosisLoop.breaking(get_tree())
 
 
-## Moves the cooldown by `delta` seconds. Does nothing without live enemies,
-## with the drum switched off or silenced, jammed, or before setup().
+## Moves the cooldown by `delta` seconds. Time moves only here, so the drum stands while the tree is paused.
+## Does nothing without live enemies, with the drum switched off or silenced, jammed, or before setup().
 func advance(delta: float) -> void:
 	if delta <= 0.0 or not _started or not combat_active or not is_enabled():
 		return
 	if is_jammed() or is_silenced():
 		return
+	_tick_wheel(delta)
 	if _overheat():
 		delta *= 0.5
+	_gap_left = maxf(_gap_left - delta, 0.0)
 	if _cooldown_left > 0.0:
-		_cooldown_gone += delta
 		_cooldown_left = maxf(_cooldown_left - delta, 0.0)
 		if _cooldown_left <= 0.0:
 			Events.drum_ready.emit()
 
 
-## Rules §8яб.7а: the share of the cooldown a shot's `result` starts - a setup
-## module's `drum/setup_cooldown`, any other 1.
-func setup_share(result: Dictionary) -> float:
-	if result.get("outcome", &"") == Drum.OUT_MODULE and SETUP_MODULES.has(result.get("module", ModuleDb.NONE)):
-		return clampf(_tune(&"drum/setup_cooldown"), 0.0, 1.0)
-	return 1.0
-
-
 ## The shot. True when the drum acted (a misfire is an act too); false, with
 ## Events.drum_denied, when it could not.
 func fire() -> bool:
-	if is_loop():
-		# §8в.6: no F in the loop - the strong strike fires.
-		return false
-	if not can_act():
+	# §8яэ.4: the Kadrovik's «Опечатать» - F silent.
+	if is_sealed():
 		return _deny()
-	# §8т.8: in a fixer's field a misfire.
-	if is_jammed():
-		_jam_misfire(VIA_F)
+	if _goes_on():
 		return true
-	var result: Dictionary
-	_draw_hammer()
-	if is_legacy():
-		result = drum.fire(mode(), _rng, _drum_tune(&"drum/misfire_per_strong"))
-	else:
-		# §8б.2: no tax in the rewards' drum.
-		var tax := _drum_tune(&"drum/misfire_per_strong") if DrumPresets.misfires(_run_preset) and not _rewards else 0.0
-		result = drum.fire_chamber(DrumPresets.is_random(_run_preset), _rng, tax, skip_empty())
-	result["via"] = VIA_F
-	_start_cooldown(_tune(&"drum/cooldown") * setup_share(result))
-	_resolve_shot(result)
+	# §8ящ: F fires the chamber under the hammer (loop_shot).
+	if not can_act() or _is_blocked():
+		return _deny()
+	loop_shot()
 	return true
 
 
-## A shot of the drum went off (`result` Drum's, its `via` set): §8яу.4 - an
-## overclocked chamber's shot +`psychosis/overclock_shot` (§8яу.4а, task 64.5: a
-## misfire never - a passive one is never overclocked); then said and done -
-## Events.drum_fired, the caption, module_cast for a module (casting_overclocked
-## set through it).
-func _resolve_shot(result: Dictionary) -> void:
-	var overclocked := bool(result.get("overclocked", false))
-	var outcome: StringName = result["outcome"]
+## Rules §8яяг: this press goes on with the last shot (again) - in a fight, the drum not silent.
+func _goes_on() -> bool:
+	if not again.is_valid() or _last_shot == ModuleDb.NONE or not combat_active or is_silenced() or again.call(_last_shot) != true:
+		return false
+	went_on.emit(_last_shot)
+	return true
+
+
+## Rules §8яъ: the chamber F would fire has nowhere to go (blocked).
+func _is_blocked() -> bool:
+	var id := shot_under_hammer()
+	return blocked.is_valid() and id != ModuleDb.NONE and blocked.call(id) == true
+
+
+## A shot of the drum went off (`result` Drum's, its `via` set): §8яу.4 - an overclocked chamber's shot
+## +overclock_price() (§8яу.4а: a misfire never - a passive one is never overclocked), any module's
+## +flash_price(), as it is said to the screen; then
+## said and done - Events.drum_fired, the caption, module_cast for a module (casting_overclocked set
+## through it).
+func _resolve_shot(result: ShotResult) -> void:
+	var overclocked := result.overclocked
+	var outcome := result.outcome
 	if overclocked and outcome == Drum.OUT_MODULE:
-		add_psychosis(PsychosisLoop.tuned(&"psychosis/overclock_shot"))
+		add_psychosis(overclock_price())
+	if outcome == Drum.OUT_MODULE:
+		add_psychosis(flash_price(), false)
+		result.same_again = result.module == _last_shot
+		_last_shot = result.module
 	Events.drum_fired.emit(result)
-	Events.caption_requested.emit(shot_caption(result), outcome)
+	if not result.same_again:
+		Events.caption_requested.emit(shot_caption(result), outcome)
 	Events.drum_changed.emit()
 	_refresh_psychosis()
 	if outcome == Drum.OUT_MODULE:
 		casting_overclocked = overclocked
-		module_cast.emit(result["module"])
+		module_cast.emit(result.module)
 		casting_overclocked = false
 
 
-## Q. The old drum and 4А: the dry click of the revolver, the chamber under the
-## hammer skipped for a full cooldown. Steps 2 and 3: a step one chamber on with
-## no cooldown spent, and the hero held `drum/skip_lock` (skip_locked); step 3's
-## rewards' drum and the loop (§8яу.12): spin_shot. Only with the drum ready;
-## elsewhere Q does nothing.
+## The psychosis an overclocked shot adds now (rules §8яяд.5): `psychosis/overclock_shot` × the recharge now by the same
+## chamber's with no card, `psychosis/overclock_least` at the least. Every chamber begins with the whole of it.
+static func overclock_price() -> float:
+	var whole := PsychosisLoop.tuned(&"psychosis/overclock_shot")
+	return clampf(whole * _cards_share(), minf(PsychosisLoop.tuned(&"psychosis/overclock_least"), whole), whole)
+
+
+## PsychosisLoop.flash_price of every flashed taking in the drum; 0 with the drum switched off.
+func flash_price() -> float:
+	return PsychosisLoop.flash_price(drum.flashed_total()) if _psychosis_on() else 0.0
+
+
+## Q: the wheel's (_wheel_q). §8в.6: no R.
 func dry_click() -> bool:
-	if not is_legacy():
-		match DrumPresets.q_mode(_run_preset):
-			DrumPresets.Q_STEP:
-				return spin_shot() if _rewards else step()
-			DrumPresets.Q_LOOP:
-				return spin_shot()
-			DrumPresets.Q_NONE:
-				return _deny()
-	elif mode() != Drum.MODE_REVOLVER:
-		return _deny()
-	if not can_act():
-		return _deny()
-	var result := drum.dry_click()
-	_start_cooldown(_tune(&"drum/cooldown"))
-	Events.drum_fired.emit(result)
-	Events.caption_requested.emit(Strings.of(CAPTION_SKIP), Drum.OUT_SKIP)
-	Events.drum_changed.emit()
-	return true
-
-
-## Q of steps 2 and 3 without the rewards (rules §3а.3): the drum turns one
-## chamber, no cooldown is spent, the hero is busy with it for `drum/skip_lock`.
-## Only with the drum ready.
-func step() -> bool:
-	if not can_act() or DrumPresets.q_mode(_run_preset) != DrumPresets.Q_STEP:
-		return _deny()
-	var result := drum.step(skip_empty())
-	Events.drum_fired.emit(result)
-	Events.drum_changed.emit()
-	skip_locked.emit(_tune(&"drum/skip_lock"))
-	return true
-
-
-## The spin of the revolver: the hammer lands on a random chamber and the drum is
-## locked for `drum/spin_cooldown`. Only in the revolver mode (or 4А), only when ready.
-func spin() -> bool:
-	if is_loop():
-		# §8в.6: no R in the loop.
-		return false
-	var spins := mode() == Drum.MODE_REVOLVER if is_legacy() else DrumPresets.can_spin(_run_preset)
-	if not spins or not can_act():
-		return _deny()
-	last_spin = drum.spin(_rng)
-	_start_cooldown(_tune(&"drum/spin_cooldown"))
-	Events.drum_spun.emit()
-	Events.drum_changed.emit()
-	return true
+	return _wheel_q()
 
 
 func can_install(chamber: int, id: StringName) -> bool:
 	return drum.can_install(chamber, id)
 
 
-## Puts a module into a chamber, overclocked with `overclocked` (§8яу.2), and
-## refits psychosis to the new base. Returns the module pushed out,
-## ModuleDb.NONE for an empty chamber.
-func install(chamber: int, id: StringName, overclocked: bool = false) -> StringName:
-	var replaced := drum.install(chamber, id, overclocked)
+## Puts a module into a chamber and refits psychosis to the new base. Returns the module pushed out, ModuleDb.NONE for
+## an empty chamber.
+func install(chamber: int, id: StringName) -> StringName:
+	var replaced := drum.install(chamber, id)
 	psychosis.fit(drum.module_ids())
 	Events.drum_changed.emit()
 	_refresh_psychosis()
 	return replaced
 
 
-## Rules §8ш.3: the storekeeper's exchange - `id` into `chamber` in place of the
+## Rules §8ш.3: the storekeeper's exchange - `id` (Drum.EMPTY: nothing) into `chamber` in place of the
 ## one it holds (Drum.exchange), psychosis refit as after an install. Returns
 ## the one given up; ModuleDb.NONE, nothing changed, when it may not be done.
-func exchange(chamber: int, id: StringName, overclocked: bool = false) -> StringName:
+func exchange(chamber: int, id: StringName) -> StringName:
 	if not drum.can_exchange(chamber, id):
 		return ModuleDb.NONE
-	var given := drum.exchange(chamber, id, overclocked)
+	var given := drum.exchange(chamber, id)
 	psychosis.fit(drum.module_ids())
 	Events.drum_changed.emit()
 	_refresh_psychosis()
 	return given
 
 
-## Rules §8яф.2 (task 55): the bosses' trophies - four slots outside the chambers,
-## one a boss of tiers 1-4; &"" an empty one (Drum.trophy_slots).
+## Rules §8яф.2: the bosses' trophies - four slots outside the chambers, one a boss of tiers 1-4; &"" an
+## empty one (Drum.trophy_slots).
 func trophy_slots() -> Array[StringName]:
 	return drum.trophy_slots()
-
-
-## §8яф.6: slot `index` for the widget - {id, boss, locked, ready, plan} (Trophies.slot_info).
-func trophy_slot(index: int) -> Dictionary:
-	return Trophies.slot_info(self, index)
 
 
 ## §8яф.2: trophy `id` into its boss's slot (no chamber, nothing replaced). The slot, -1 when it may not.
@@ -603,7 +486,7 @@ func take_trophy(id: StringName) -> int:
 	return slot
 
 
-## «Перестановка» (rules §8м.3, game-developer2's): `a` and `b` trade what they
+## «Перестановка» (rules §8м.3): `a` and `b` trade what they
 ## hold (Drum.swap_chambers: the hammer stays); no cooldown, no psychosis - the
 ## same modules in the drum. False when it cannot.
 func swap_chambers(a: int, b: int) -> bool:
@@ -618,7 +501,7 @@ func swap_chambers(a: int, b: int) -> bool:
 ## circle (the empty ones are skipped, §8б.1). Returns the chamber it left, -1
 ## when it stayed.
 func settle_hammer() -> int:
-	if not _started or not skip_empty():
+	if not _started:
 		return -1
 	var left := drum.settle_hammer()
 	if left >= 0:
@@ -637,21 +520,17 @@ func add_psychosis(amount: float, scaled: bool = true) -> float:
 	return added
 
 
-## Cuts the running cooldown by `seconds`, the drum ready no earlier than
-## `earliest` seconds after the shot that began it (rules §8б.15, game-developer's
-## «Рекуператор»). Returns how much was cut. In the loop (§8в.5) no floor: the
-## 4 s hold only for the base cooldown.
-func cut_cooldown(seconds: float, earliest: float) -> float:
+## Cuts the running cooldown by `seconds` (the fists, «Рекуператор», the cards).
+## Returns how much was cut. The one floor of the loop is the gap between two shots
+## (`drum/shot_gap`; §8б.15's hold binds the cards' offer only, TierRewards.drum_floor).
+func cut_cooldown(seconds: float) -> float:
 	# §8т.8: jammed - nothing charges it (the fists, the teacher's «Отличник»);
 	# §8яу.9: neither in a breakdown's silence.
 	if _cooldown_left <= 0.0 or seconds <= 0.0 or is_jammed() or is_silenced():
 		return 0.0
 	if _overheat():
 		seconds *= 0.5
-	if is_loop():
-		earliest = 0.0
-	var floor_left := maxf(earliest - _cooldown_gone, 0.0)
-	var left := clampf(_cooldown_left - seconds, minf(floor_left, _cooldown_left), _cooldown_left)
+	var left := clampf(_cooldown_left - seconds, _gap_left, _cooldown_left)
 	var cut := _cooldown_left - left
 	_cooldown_left = left
 	if cut > 0.0:
@@ -661,8 +540,8 @@ func cut_cooldown(seconds: float, earliest: float) -> float:
 	return cut
 
 
-## Takes `amount` of accumulated psychosis off (a reward of the tier, rules
-## §8а.9). What was really taken.
+## Takes `amount` of psychosis off, not under the floor (a reward of the tier, §8а.9; a phantom killed, §8яа.3;
+## a boss down, §8яа.5). What was really taken.
 func relieve(amount: float) -> float:
 	if not _psychosis_on():
 		return 0.0
@@ -671,68 +550,31 @@ func relieve(amount: float) -> float:
 	return taken
 
 
-## A rest room. Out of the loop `rest/psychosis_relief` (§5.3). In the loop
-## (rules §8в.12) the rest in the middle of the tier takes half the accumulated
-## (`psychosis/rest_share`, the base kept), the rest before the boss
-## (`before_boss`) nothing. Returns what was taken.
-func relieve_rest(before_boss: bool = false) -> float:
+## A rest room and the stairs (rules §8яа.3, §8яа.5): `amount` of psychosis off, free, not under the floor -
+## the rest before the boss too. Returns what was taken.
+func relieve_rest(amount: float) -> float:
 	if not _psychosis_on():
 		return 0.0
-	var taken := 0.0
-	if floor_on():
-		# Rules §8яа.3, §8яа.5 (the lead): any rest (the one before the boss too) and
-		# the stairs - psychosis to the floor, free.
-		var before := psychosis_total()
-		taken = psychosis.to_floor()
-		# §8яд (task 25, section 6): seen and heard - the bar drains, a sigh, the caption.
-		if taken > 0.001:
-			Events.psychosis_drained.emit(before, psychosis_total())
-	elif not is_loop():
-		taken = psychosis.relieve_rest()
-	elif not before_boss:
-		taken = psychosis.relieve(psychosis.accumulated * clampf(PsychosisLoop.tuned(&"psychosis/rest_share"), 0.0, 1.0))
+	var before := psychosis_total()
+	var taken := psychosis.relieve(amount)
+	# §8яд: seen and heard - the bar drains, a sigh; the room's caption says it (rooms.gd).
+	if taken > 0.001:
+		Events.psychosis_drained.emit(before, psychosis_total())
 	_refresh_psychosis()
 	return taken
 
 
-## `drum/enabled`: 0 switches the whole drum off; so does the preset 0.
+## `drum/enabled`: 0 switches the whole drum off (a test's way to silence it).
 func is_enabled() -> bool:
-	return _tune(&"drum/enabled") > 0.5 and preset() != DrumPresets.NONE
+	return _tune(&"drum/enabled") > 0.5
 
 
-## The preset of this run (DrumPresets); before setup() the one the knob says.
-func preset() -> int:
-	return _run_preset if _started else DrumPresets.of(_tune(&"drum/preset"))
-
-
-## The drum as it was before the presets (`drum/preset` -1).
-func is_legacy() -> bool:
-	return preset() == DrumPresets.LEGACY
-
-
-## The empty chambers are skipped (`drum/empty_mode` 1, the concept; always
-## in the rewards' drum, §8б.1).
-func skip_empty() -> bool:
-	return _rewards or _tune(&"drum/empty_mode") > 0.5
-
-
-## Psychosis (its scale and bonus) lives in this run: the old drum and the
-## presets 3-6 and the loop (rules §3а.9, DrumPresets.has_psychosis).
+## Psychosis (its scale) lives in this run: the drum set up and on.
 func psychosis_shown() -> bool:
 	return _psychosis_on()
 
 
-## Drum.MODE_ROULETTE or Drum.MODE_REVOLVER, from `drum/mode`.
-func mode() -> int:
-	return Drum.MODE_REVOLVER if _tune(&"drum/mode") > 0.5 else Drum.MODE_ROULETTE
-
-
-## `drum/peek`.
-func peek() -> bool:
-	return _tune(&"drum/peek") > 0.5
-
-
-## The cooldown (or the lock after a spin) is over. Says nothing about enemies.
+## The cooldown is over. Says nothing about enemies.
 func is_ready() -> bool:
 	return _started and is_enabled() and _cooldown_left <= 0.0
 
@@ -746,32 +588,10 @@ func cooldown_left() -> float:
 	return _cooldown_left
 
 
-## The length of the running cooldown: `drum/cooldown` or `drum/spin_cooldown`
-## as it was when the cooldown started; 0 when none has run yet.
+## The length of the running cooldown as it was when it started; 0 when none has
+## run yet.
 func cooldown_total() -> float:
 	return _cooldown_total
-
-
-## The widget shows the hammer: revolver, peeking on, no spin since the last
-## shot; in a preset, steps 1-4А, no spin since the last shot or Q.
-func hammer_visible() -> bool:
-	# §8ям.10: a roulette's draw - no chamber is under the hammer before the shot.
-	if is_drawn():
-		return false
-	if is_legacy():
-		return drum.hammer_visible(mode(), peek())
-	if _rewards:
-		# §8б.5 (the critic's review): always, after a spin of 4А too - §3.13 off.
-		return true
-	return DrumPresets.highlights(preset()) and not drum.highlight_hidden
-
-
-## The misfire number for the widget: Drum.forecast() under the current knobs.
-func forecast() -> Dictionary:
-	if is_legacy():
-		return drum.forecast(mode(), peek(), _drum_tune(&"drum/misfire_per_strong"))
-	var tax := _drum_tune(&"drum/misfire_per_strong") if DrumPresets.misfires(preset()) else 0.0
-	return drum.forecast_shown(hammer_visible(), tax)
 
 
 ## Psychosis on the 0..100 scale; 0 with the drum switched off.
@@ -787,34 +607,20 @@ func psychosis_accumulated() -> float:
 	return psychosis.accumulated if _psychosis_on() else 0.0
 
 
-## Rules §8яу.18 (task 50): psychosis over the floor - psychosis less the floor
-## (0 after a rest and a breakdown); what the Psych's cards and the bar read.
+## Rules §8яу.18: psychosis over the floor - psychosis less the floor (0 after a rest and a breakdown);
+## what the Psych's cards and the bar read.
 func psychosis_over_floor() -> float:
 	return maxf(psychosis_total() - psychosis_floor(), 0.0)
 
 
-## The bonus as a fraction (0.5 is +50 %); none in the loop (rules §8в.12).
-func psychosis_bonus() -> float:
-	return psychosis.bonus(drum.module_ids()) if _psychosis_on() and not is_loop() else 0.0
-
-
-## Rules §8яа (task 22): psychosis with a floor - the loop's, `psychosis/floor_mode` 1.
+## Rules §8яа: psychosis has a floor whenever it lives (the drum set up and on).
 func floor_on() -> bool:
-	return is_loop() and _psychosis_on() and PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5
+	return _psychosis_on()
 
 
 ## §8яа.1: the floor now (0 out of floor_on()).
 func psychosis_floor() -> float:
 	return psychosis.floor_level if floor_on() else 0.0
-
-
-## §8яа.3: psychosis down by `amount`, not under the floor (a phantom killed).
-func relieve_psychosis(amount: float) -> float:
-	if not _psychosis_on():
-		return 0.0
-	var taken := psychosis.relieve(amount)
-	_refresh_psychosis()
-	return taken
 
 
 ## §8яа: the floor raised to `value` (never down; never over `psychosis/floor_max`,
@@ -825,13 +631,13 @@ func raise_floor_to(value: float) -> float:
 	var before := psychosis.floor_level
 	_floor_to(value)
 	_refresh_psychosis()
-	# Task 62.3: a rise the player sees (a tier's, the roof's) - «КОБАЛЬТ В КРОВИ: N».
+	# A rise the player sees (a tier's, the roof's) - «КОБАЛЬТ В КРОВИ: N».
 	if psychosis.floor_level > before + 0.001:
 		Events.caption_requested_for.emit(Strings.of(&"PSY_FLOOR_RAISED") % roundi(psychosis.floor_level), Drum.OUT_GLITCH, FLOOR_CAPTION_SEC)
 	return psychosis.floor_level
 
 
-## Task 62.3: the caption of the floor's rise `raised` (a prick's, a breakdown's):
+## The caption of the floor's rise `raised` (a prick's, a breakdown's):
 ## `plus` («… · кобальт +N»), or `at_max` («… · кобальт на пределе») when it rose
 ## nothing because the floor stands at `psychosis/floor_max`.
 func floor_words(plus: StringName, at_max: StringName, raised: float) -> String:
@@ -849,8 +655,7 @@ func after_breakdown() -> float:
 	return raised
 
 
-## Rules §8яу.8 (the author: «давай для теста оставим 50»): the floor raised to
-## `value`, the breakdown's and the ampoule's rise never over
+## Rules §8яу.8: the floor raised to `value`, the breakdown's and the ampoule's rise never over
 ## `psychosis/floor_max` (a floor already over it stays). The rise it made.
 func _floor_to(value: float) -> float:
 	var before := psychosis.floor_level
@@ -858,7 +663,7 @@ func _floor_to(value: float) -> float:
 	return psychosis.floor_level - before
 
 
-# --- the ampoule (rules §8яа.3 with §8яа.8а, task 22) ------------------------------------
+# --- the ampoule (rules §8яа.3 with §8яа.8а) ------------------------------------
 
 ## The ampoules this run has (`psychosis/ampoules`, read as they are needed: the
 ## doctor's «Сброс» lands at the shelter's door) less those used.
@@ -866,16 +671,15 @@ func ampoules_left() -> int:
 	return maxi(roundi(PsychosisLoop.tuned(&"psychosis/ampoules")) - _ampoules_used, 0)
 
 
+## The run gives ampoules at all (PsychosisLoop.gives_ampoules): with none the key is deaf and the screen says nothing of them.
+func has_ampoules() -> bool:
+	return floor_on() and PsychosisLoop.gives_ampoules()
+
+
 ## §8яа.3: an ampoule may be pricked now - one left, psychosis over the floor
 ## (at the floor it is not spent: the counter grey).
 func can_use_ampoule() -> bool:
 	return floor_on() and ampoules_left() > 0 and psychosis_total() > psychosis_floor() + 0.001
-
-
-## §8яд (task 25): the ring by the ampoule's row - full while one may be
-## pricked now, empty otherwise (no hold to fill it any more).
-func ampoule_hold_share() -> float:
-	return 1.0 if can_use_ampoule() else 0.0
 
 
 ## §8яа.3: the prick - psychosis to the floor, the floor +`psychosis/ampoule_floor`
@@ -895,14 +699,12 @@ func use_ampoule() -> bool:
 	return true
 
 
-## §8яд (task 25, section 4): a press pricks (was a hold of 0.3 s); one press,
-## one prick. At the floor it is not spent and says «Психоз на дне», with none
-## left «Ампул нет» (ampoule_refused: the hero's caption). §8яа.8а still: the
-## first AMPOULE_DEAF s after a screen (the drum's input off, the tree paused)
-## it is not read - B closing the pause or the cards never pricks - and a press
-## held from then counts only once let go.
+## §8яд: one press, one prick. At the floor it is not spent and says «Психоз на дне», with none left
+## «Ампул нет» (ampoule_refused: the hero's caption). §8яа.8а: the first AMPOULE_DEAF s after a screen (the
+## drum's input off, the tree paused) it is not read - B closing the pause or the cards never pricks -
+## and a press held from then counts only once let go.
 func _tick_ampoule(delta: float) -> void:
-	if not input_enabled or not floor_on():
+	if not input_enabled or not has_ampoules():
 		_ampoule_hold = 0.0
 		_ampoule_deaf = AMPOULE_DEAF
 		return
@@ -928,23 +730,28 @@ func _tick_ampoule(delta: float) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_UNPAUSED:
+		_unpaused_at = Engine.get_physics_frames()
 		_ampoule_deaf = AMPOULE_DEAF
 		_ampoule_hold = 0.0
 
 
 func _psychosis_on() -> bool:
-	return _started and is_enabled() and (is_legacy() or DrumPresets.has_psychosis(preset()))
+	return _started and is_enabled()
 
 
 ## §8т.8: a shot in a fixer's field (by `via`) - a misfire as a passive one's:
 ## the drum turns one chamber past (no psychosis, an overclocked one's neither:
 ## nothing fired), the cooldown begins, «ОСЕЧКА · помехи». The result.
-func _jam_misfire(via: StringName) -> Dictionary:
-	var result := drum.step(skip_empty())
-	result["outcome"] = Drum.OUT_MISFIRE
-	result["misfire_reason"] = Drum.REASON_JAMMED
-	result["via"] = via
-	_start_cooldown(_tune(&"drum/cooldown"))
+func _jam_misfire(via: StringName) -> ShotResult:
+	var at := drum.hammer
+	var result := drum.step()
+	if wheel_holds():
+		# The wheel's hammer stays put after a shot, a jammed one too.
+		drum.hammer = at
+	result.outcome = Drum.OUT_MISFIRE
+	result.misfire_reason = Drum.REASON_JAMMED
+	result.via = via
+	_recharge(_tune(&"drum/cooldown"))
 	Events.drum_fired.emit(result)
 	Events.caption_requested.emit(shot_caption(result), Drum.OUT_MISFIRE)
 	Events.drum_changed.emit()
@@ -954,15 +761,15 @@ func _jam_misfire(via: StringName) -> Dictionary:
 ## The caption of a shot (rules, section 10.5): the module's name; a misfire
 ## with why ("ОСЕЧКА · пусто" for an empty chamber, the module's name for the
 ## tax of the strong ones, «the name» of a passive augment, §8б.1, «помехи» in a
-## fixer's field). `result` is what Drum.fire() returned.
-static func shot_caption(result: Dictionary) -> String:
-	var module: StringName = result.get("module", ModuleDb.NONE)
+## fixer's field). `result` is the shot's (Drum.fire_chamber, a jammed step).
+static func shot_caption(result: ShotResult) -> String:
+	var module := result.module
 	var def: ModuleDef = ModuleDb.get_def(module) if module != ModuleDb.NONE else null
-	if result.get("outcome", &"") == Drum.OUT_MODULE:
+	if result.outcome == Drum.OUT_MODULE:
 		return def.title if def != null else String(module)
-	if result.get("misfire_reason", "") == Drum.REASON_JAMMED:
+	if result.misfire_reason == Drum.REASON_JAMMED:
 		return Strings.of(CAPTION_MISFIRE) % Strings.of(CAPTION_JAMMED)
-	if result.get("misfire_reason", "") == Drum.REASON_PASSIVE and def != null:
+	if result.misfire_reason == Drum.REASON_PASSIVE and def != null:
 		return Strings.of(CAPTION_PASSIVE) % def.title
 	return Strings.of(CAPTION_MISFIRE) % (def.title if def != null else Strings.of(CAPTION_EMPTY))
 
@@ -974,32 +781,25 @@ func _deny() -> bool:
 	return false
 
 
-func _start_cooldown(seconds: float) -> void:
-	_cooldown_total = maxf(seconds, 0.0)
+## The charge spent: a recharge of `seconds` begins (a shot's, Q's, a jam's misfire's - `drum/cooldown` times
+## its share), never under what is left of the gap between two shots. The drum stays uncharged until advance() or the
+## fists (cut_cooldown) run it down.
+func _recharge(seconds: float) -> void:
+	_cooldown_total = maxf(seconds, _gap_left)
 	_cooldown_left = _cooldown_total
-	_cooldown_gone = 0.0
 
 
-## Puts the psychosis bonus on the player's damage keys and reports a change.
+## The drum set to `seconds` of recharge from outside a shot (a lesson), nothing left of the gap between two shots;
+## 0 - charged whole.
+func start_cooldown(seconds: float) -> void:
+	_gap_left = 0.0
+	_recharge(seconds)
+
+
+## Reports a change of psychosis (Events.psychosis_changed). Rules §8в.12: no bonus
+## of damage and defence by psychosis.
 func _refresh_psychosis() -> void:
-	if not is_inside_tree():
-		return
-	if _psychosis_on():
-		var ids := drum.module_ids()
-		# Rules §8в.12: no bonus of damage and defence in the loop.
-		var dealt := 1.0 if is_loop() else psychosis.damage_scale(ids)
-		var taken := 1.0 if is_loop() else psychosis.damage_taken_scale(ids)
-		var same := is_equal_approx(dealt, _applied_dealt) and is_equal_approx(taken, _applied_taken)
-		if not _modifiers_on or not same:
-			_clear_modifiers()
-			Tuning.add_modifier(PSYCHOSIS_SOURCE, DAMAGE_KEY, Tuning.Op.MUL, dealt)
-			Tuning.add_modifier(PSYCHOSIS_SOURCE, DAMAGE_TAKEN_KEY, Tuning.Op.MUL, taken)
-			_modifiers_on = true
-			_applied_dealt = dealt
-			_applied_taken = taken
-	else:
-		_clear_modifiers()
-	if not _started:
+	if not is_inside_tree() or not _started:
 		return
 	var now: Array[float] = [psychosis_total(), psychosis_base(), psychosis_accumulated()]
 	var changed := _sent_psychosis.size() != now.size()
@@ -1010,17 +810,9 @@ func _refresh_psychosis() -> void:
 		Events.psychosis_changed.emit(now[0], now[1], now[2])
 
 
-func _clear_modifiers() -> void:
-	if _modifiers_on:
-		_modifiers_on = false
-		Tuning.remove_modifiers(PSYCHOSIS_SOURCE)
-
-
 func _on_tuning_changed(key: StringName, _value: float) -> void:
-	if key == DAMAGE_KEY or key == DAMAGE_TAKEN_KEY:
-		return
 	if TUNING.has(key) or Drum.DEFAULTS.has(key):
-		# The mode, peeking or the switch changed what the widget shows.
+		# A drum knob (the switch, the recharge) changed what the widget shows.
 		Events.drum_changed.emit()
 		_refresh_psychosis()
 	elif Psychosis.DEFAULTS.has(key):
@@ -1030,7 +822,11 @@ func _on_tuning_changed(key: StringName, _value: float) -> void:
 
 
 func _tune(key: StringName) -> float:
-	return Tuning.f(key, TUNING[key]) * (DrumPresets.cooldown_scale() if key == &"drum/cooldown" and is_loop() else 1.0)  # 33.8: the loop's ×drum/cooldown_scale
+	return RECHARGE.whole(_cards_share(), TUNING) if key == RECHARGE.COOLDOWN else Tuning.f(key, TUNING[key])
+
+
+static func _cards_share() -> float:
+	return maxf(Tuning.f(CARDS_SHARE, TUNING[CARDS_SHARE]), 0.0)
 
 
 func _drum_tune(key: StringName) -> float:

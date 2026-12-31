@@ -1,11 +1,6 @@
-## Task 33.12a (rules §8ян.11; the author's pick E of the critic's frames, and of
-## 33.12b «искры, обломки, тёплый шар»: «сейчас вообще непонятно, что он
-## взрывается»): the kamikaze's blast seen and heard - a warm flash (never
-## «Синтез»'s white), a red-orange fireball rising with its own warm light and a
-## light smoke, the shock ring over the blast's reach, a skirt of dust, the scorch
-## on the floor; the two tanks of its belt, its detonator and scraps of the bomb
-## flung 3-4 m, lying where they land till the room ends; its own sound
-## (Events.kamikaze_blasted). No hit-stop, no smoke column: those are the hero's.
+## The kamikaze's blast seen and heard (§8ян.11): a warm flash (never «Синтез»'s white), a red-orange fireball,
+## the shock ring, dust, a scorch; its belt's tanks, detonator and scraps flung 3-4 m and left till the room ends.
+## Its own sound (kamikaze_blast, Events.sfx). No hit-stop, no smoke column: those are the hero's.
 extends RefCounted
 
 ## The flash: warm, short, lighting the blast's floor.
@@ -56,7 +51,7 @@ static func play(kamikaze: Node3D, centre: Vector3, radius: float) -> void:
 	ChamberFx.dust_ring(parent, at, radius)
 	ChamberFx.floor_mark(parent, at, radius * SCORCH_SHARE, SCORCH_SEC, "FxScorch", ChamberFx.scorch_texture())
 	parts(kamikaze, at)
-	Events.kamikaze_blasted.emit(at)
+	Events.sfx.emit(&"kamikaze_blast", at)
 
 
 ## ChamberFx's fireball made the kamikaze's: red-orange, a warm light.
@@ -74,12 +69,14 @@ static func warm(ball: Node3D) -> void:
 ## Its parts flung from `at` into the room's geometry (gone with the room): the two
 ## tanks, the detonator, SCRAPS scraps - by the blast's spot's own draw.
 static func parts(kamikaze: Node3D, at: Vector3) -> Node3D:
-	var arena := kamikaze.get_tree().get_first_node_in_group(Arena.GROUP) if kamikaze.is_inside_tree() else null
+	var arena := kamikaze.get_tree().get_first_node_in_group(Groups.ARENA) if kamikaze.is_inside_tree() else null
 	var holder: Node = arena.get_node_or_null(^"Geometry") if arena != null else null
 	if holder == null:
 		holder = kamikaze.get_parent()
 	var pile := Node3D.new()
 	pile.name = PARTS
+	# §8яо.2: the wreck falls slower in «Четвёртое измерение» - in the group as it enters the tree (GroupList).
+	pile.add_to_group(WorldTime.BODIES)
 	holder.add_child(pile)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(at.snappedf(0.01))
@@ -99,7 +96,6 @@ static func parts(kamikaze: Node3D, at: Vector3) -> Node3D:
 		body.global_position = Vector3(at.x, BELLY, at.z) + way * 0.3
 		body.linear_velocity = way * rng.randf_range(OUT.x, OUT.y) + Vector3.UP * rng.randf_range(UP.x, UP.y)
 		body.angular_velocity = Vector3(rng.randf_range(-SPIN, SPIN), rng.randf_range(-SPIN, SPIN), rng.randf_range(-SPIN, SPIN))
-	pile.add_to_group(WorldTime.BODIES)  # §8яо.2: the wreck falls slower in «Четвёртое измерение».
 	# Its own timer: gone with the pile (the room's end) before it rings.
 	var timer := Timer.new()
 	timer.one_shot = true

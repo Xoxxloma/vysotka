@@ -39,6 +39,53 @@ func test_death_is_emitted_exactly_once() -> bool:
 	return true
 
 
+## A listener of `damaged` strikes the same body again (a passive on the fists' blow): one death, of the blow that took
+## the last of hp, and none of a body raised again before its time.
+func test_a_blow_inside_a_blow_kills_once() -> bool:
+	var first := HitInfo.make(6.0, HitInfo.KIND_MELEE)
+	var more := HitInfo.make(6.0, HitInfo.KIND_DRUM)
+	for row: Array in [[6.0, first, "the first blow took the last"], [9.0, more, "the one inside it did"]]:
+		var most: float = row[0]
+		var health := _make_health(most)
+		var killers: Array[HitInfo] = []
+		health.died.connect(func(hit: HitInfo) -> void: killers.append(hit))
+		health.damaged.connect(func(hit: HitInfo) -> void:
+			if hit == first:
+				health.apply_hit(more))
+		health.apply_hit(first)
+		check_eq(killers, [row[1]] as Array[HitInfo], "%s: one death, its own" % row[2])
+		health.reset()
+		health.apply_hit(first)
+		check_eq(killers.size(), 2, "%s: raised, it dies again, once" % row[2])
+	return true
+
+
+## The owner's extra life (before_death) inside such a pair of blows: one life spent, no death; the next pair kills.
+func test_a_blow_inside_a_blow_spends_one_life() -> bool:
+	var health := _make_health(9.0)
+	var tally: Dictionary[String, int] = {"lives": 1, "asked": 0, "deaths": 0}
+	health.before_death = func(_hit: HitInfo) -> bool:
+		tally["asked"] += 1
+		if tally["lives"] <= 0:
+			return false
+		tally["lives"] -= 1
+		health.restore_to(1.0)
+		return true
+	health.died.connect(func(_hit: HitInfo) -> void: tally["deaths"] += 1)
+	health.damaged.connect(func(hit: HitInfo) -> void:
+		if hit.kind == HitInfo.KIND_MELEE:
+			health.apply_hit(HitInfo.make(6.0, HitInfo.KIND_DRUM)))
+	health.apply_hit(HitInfo.make(6.0, HitInfo.KIND_MELEE))
+	check(not health.is_dead(), "the extra life: he lives on")
+	check_eq(tally["deaths"], 0, "no death told")
+	check_near(health.hp, 9.0, "with what it gave him back, untouched by the blow it saved him from")
+	health.apply_hit(HitInfo.make(6.0, HitInfo.KIND_MELEE))
+	check(health.is_dead(), "none left: dead")
+	check_eq(tally["asked"], 2, "his owner asked once a death")
+	check_eq(tally["deaths"], 1, "one death")
+	return true
+
+
 func test_invulnerable_ignores_hits() -> bool:
 	var health := _make_health(5.0)
 	health.invulnerable = true
@@ -83,6 +130,61 @@ func test_set_max_hp_heals_gain_and_clamps_loss() -> bool:
 	return true
 
 
+# П7: hp stays in its bounds and every change is told by Health itself.
+func test_a_write_to_hp_stays_in_bounds_and_is_told() -> bool:
+	var health := _make_health(10.0)
+	var told: Array[float] = []
+	health.changed.connect(func(hp: float, _max: float) -> void: told.append(hp))
+	health.hp = 4.0
+	check_near(health.hp, 4.0, "a write inside the bounds lands")
+	health.hp = 50.0
+	check_near(health.hp, 10.0, "over the most: the most")
+	health.hp = -3.0
+	check_near(health.hp, 0.0, "under nothing: nothing")
+	check(not health.is_dead(), "a write never kills")
+	health.hp = 0.0
+	check_eq(told, [4.0, 10.0, 0.0] as Array[float], "each move told once, a write that moves nothing - not")
+	return true
+
+
+func test_restore_to_raises_with_its_share() -> bool:
+	var health := _make_health(10.0)
+	health.apply_hit(HitInfo.make(99.0, HitInfo.KIND_MELEE))
+	var told := [0]
+	health.changed.connect(func(_hp: float, _max: float) -> void: told[0] += 1)
+	health.restore_to(0.3)
+	check(not health.is_dead(), "up again")
+	check_near(health.hp, 3.0, "with its share of the most")
+	check_eq(told[0], 1, "told once")
+	health.restore_to(0.0, Health.NON_LETHAL_FLOOR)
+	check_near(health.hp, Health.NON_LETHAL_FLOOR, "never under its least")
+	health.restore_to(2.0)
+	check_near(health.hp, 10.0, "never over the most")
+	check(health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE)), "a raised actor takes hits again")
+	return true
+
+
+func test_drain_takes_hp_without_a_blow_and_never_kills() -> bool:
+	var health := _make_health(10.0)
+	health.max_armor = 5.0
+	health.refill_armor()
+	var blows := [0]
+	health.damaged.connect(func(_hit: HitInfo) -> void: blows[0] += 1)
+	health.died.connect(func(_hit: HitInfo) -> void: blows[0] += 100)
+	var told := [0]
+	health.changed.connect(func(_hp: float, _max: float) -> void: told[0] += 1)
+	health.drain(4.0)
+	check_near(health.hp, 6.0, "drained by its amount")
+	check_near(health.armor, 5.0, "the armour is not touched")
+	health.drain(99.0)
+	check_near(health.hp, Health.NON_LETHAL_FLOOR, "never under the floor")
+	health.drain(1.0)
+	check_eq(told[0], 2, "told by each drain that moved hp")
+	check(not health.is_dead(), "never kills")
+	check_eq(blows[0], 0, "no blow, no death told")
+	return true
+
+
 func test_hurtbox_forwards_to_health() -> bool:
 	var health := _make_health(4.0)
 	var hurtbox := Hurtbox.new()
@@ -114,7 +216,7 @@ func test_input_actions_exist() -> bool:
 		"move_left", "move_right", "move_up", "move_down",
 		"aim_left", "aim_right", "aim_up", "aim_down",
 		"punch", "grab", "dash", "drum_fire", "drum_click", "drum_spin", "interact",
-		"pause", "confirm", "debug_toggle", "session_drum", "session_mode", "session_peek",
+		"pause", "confirm", "debug_toggle",
 		"quit_game", "toggle_fullscreen",
 	]:
 		check(InputMap.has_action(action), "input action `%s` is in project.godot" % action)
@@ -160,6 +262,9 @@ func test_hit_info_carries_tag_and_flags() -> bool:
 	check_eq(plain.tag, &"", "no tag by default")
 	check(not plain.true_damage, "not true damage by default")
 	check(not plain.non_lethal, "lethal by default")
+	check(not plain.from_afar, "a blow from close by unless its maker says")
+	var far := HitInfo.make(3.0, HitInfo.KIND_AREA)
+	check(far.afar() == far and far.from_afar, "§8яо.3 afar() marks a blow from a distance on the same hit")
 	var tagged := HitInfo.make(3.0, HitInfo.KIND_THROW, null, Vector3.RIGHT, 2.0, &"shaft")
 	check_eq(tagged.tag, &"shaft", "make() takes the tag")
 	check_eq(tagged.kind, &"throw", "the kind of a throw")

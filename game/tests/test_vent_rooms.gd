@@ -1,4 +1,4 @@
-## Task 6 (rules §8а.6-7), the rooms of the way through the ventilation made
+## Rules §8а.6-7, the rooms of the way through the ventilation made
 ## «place first»: the shaft-box with its branches and the technical floor with
 ## its pipes. They are on the vent path of the pool; fight rooms (2-4 hazards,
 ## 3 ways in or more, a narrow way, a part open to dodge in, the floor's
@@ -8,6 +8,7 @@
 ## weak lamps).
 extends TestCase
 
+const CAMERA_VIEW := preload("res://core/camera_view.gd")
 ## The weak lamps of a dark room: no more than this energy in all.
 const DARK_ENERGY := 15.0
 
@@ -20,7 +21,7 @@ func test_the_vent_path_has_its_new_rooms() -> bool:
 	var pool := RoomTemplates.tier_pool(RoomTemplates.PATH_VENT)
 	for id: StringName in PlaceRooms.VENTS:
 		check(pool.has(id), "§8а.7 the vents: %s" % id)
-		check(RoomTemplates.FIGHT_IDS.has(id) and RoomTemplates.IDS.has(id), "%s is a fight room of the pool" % id)
+		check(RoomForms.FIGHT_IDS.has(id) and RoomTemplates.IDS.has(id), "%s is a fight room of the pool" % id)
 	check(not pool.has(&"corridor_l"), "§8г.20 R-57: no L corridor (its flats' doors)")
 	return true
 
@@ -41,7 +42,7 @@ func test_each_is_a_fight_room() -> bool:
 					if layout.is_free(Vector2(x, y), 2.5):
 						open = true
 			check(open, "%s: a part open to dodge in" % label)
-			# The lead (task 10): a duct has no coverings, only its steel and grates.
+			# A duct has no coverings, only its steel and grates.
 			if layout.surface == RoomLayout.SURFACE_DUCT:
 				check(layout.floor_patches.is_empty() and layout.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "duct_ribs"), "%s: no coverings, the joints of its ducts" % label)
 			else:
@@ -95,7 +96,7 @@ func test_the_ambush_comes_out_inside_the_room() -> bool:
 			for index in layout.entry_points.size():
 				var at := layout.entry_points[index]
 				var on_room_wall := absf(absf(at.x) - half.x) < 0.01 or absf(absf(at.y) - half.y) < 0.01
-				if layout.entry_kinds[index] == EntryPoint.KIND_VENT and not on_room_wall:
+				if layout.entry_kinds[index] == RoomLayout.ENTRY_VENT and not on_room_wall:
 					inside += 1
 					check(at.distance_to(layout.player_spawn) < far, "%s: the vent %s is nearer the hero's way in than the far wall" % [label, at])
 			check(inside >= 1, "%s: a vent inside the room: %d" % [label, inside])
@@ -119,7 +120,7 @@ func test_they_are_dark() -> bool:
 	return true
 
 
-## R-58, the lead after the eye pass (r07): the cables' amber in the ducts read
+## The cables' amber in the ducts read
 ## from the game's camera - along the cut edge of a duct wall's side that faces
 ## it (+Z), under the cut, their light short of the floor (art bible 2.7).
 func test_the_ducts_cables_on_the_cut_the_camera_sees() -> bool:
@@ -147,10 +148,9 @@ func test_the_ducts_cables_on_the_cut_the_camera_sees() -> bool:
 			for node in kit.find_children("*", "Node3D", true, false):
 				var item := node as KitItem
 				if item != null and item.is_visible_in_tree():
-					# Its foot and its size up (KitItem): its top. (Was its middle: the
-					# drop of the cables stood 0.3 m over the cut, task 13.)
+					# Its foot and its size up (KitItem): its top.
 					var top := item.global_position.y + item.size.y
-					check(top <= ObstacleLook.mass_height() + 0.001, "%s under the cut: %.2f" % [item.name, top])
+					check(top <= PlaceKit.mass_height() + 0.001, "%s under the cut: %.2f" % [item.name, top])
 			var lights := kit.find_children("*", "OmniLight3D", true, false)
 			check(not lights.is_empty(), "control: its LEDs light")
 			for light: OmniLight3D in lights:
@@ -160,7 +160,7 @@ func test_the_ducts_cables_on_the_cut_the_camera_sees() -> bool:
 	return true
 
 
-## The author after task 12 («дыры с перилами»): the ribs of the ducts' joints
+## No railings in the ventilation: the ribs of the ducts' joints
 ## run up the ducts' walls short of their cut - nothing stands over its edge
 ## like a railing's post.
 func test_the_ducts_ribs_short_of_the_cut() -> bool:
@@ -178,13 +178,12 @@ func test_the_ducts_ribs_short_of_the_cut() -> bool:
 			ribs += 1
 			highest = maxf(highest, (mesh.global_transform * mesh.get_aabb()).end.y)
 	check(ribs > 0, "control: the ribs")
-	check(highest <= ObstacleLook.mass_height() - PlaceLook.RIB_UNDER_CUT + 0.001, "under the cut's edge: %.2f of %.2f" % [highest, ObstacleLook.mass_height()])
+	check(highest <= PlaceKit.mass_height() - PlaceLook.RIB_UNDER_CUT + 0.001, "under the cut's edge: %.2f of %.2f" % [highest, PlaceKit.mass_height()])
 	return true
 
 
-## Rules §8г.20 (the author: no railings in the ventilation; the lead: rows of
-## pipes on metre-high posts read from above as a fence): the technical
-## floor's mains lie low on saddles - nothing of them over MAINS_LOW.
+## Rules §8г.20: no railings in the ventilation (rows of pipes on posts read from above as a fence) - the
+## technical floor's mains lie low on saddles, nothing of them over MAINS_LOW.
 const MAINS_LOW := 0.8
 
 
@@ -204,13 +203,13 @@ func test_the_mains_lie_low() -> bool:
 	return true
 
 
-## Rules §8д.8 with R-67 (task 13): the ducts' masses cut at vent/mass_height,
+## Rules §8д.8: the ducts' masses cut at vent/mass_height,
 ## not see-through. One standing close behind a mass - his side touching its
 ## north face, the far side from the camera - is seen from the game's camera
 ## from his waist (0.9 m) and his crown (1.7 m): the rays to them hit no mass
 ## and no column. The camera as the game holds it: its knobs' pitch and
 ## distance, its focus on him or led a metre south of him by his aim, held in
-## the room's bounds (Stage.camera_bounds). Along every mass, every half metre,
+## the room's bounds (CAMERA_VIEW.bounds). Along every mass, every half metre,
 ## in every place of the vents, plain and mirrored.
 const WAIST := 0.9
 const CROWN := 1.7
@@ -224,11 +223,11 @@ func test_one_behind_a_mass_is_seen_from_his_waist() -> bool:
 	var pitch := deg_to_rad(Tuning.f(&"camera/pitch_deg", CameraRig.TUNING_DEFAULTS[&"camera/pitch_deg"]))
 	var distance := Tuning.f(&"camera/distance", CameraRig.TUNING_DEFAULTS[&"camera/distance"])
 	var lens := Vector3(0.0, sin(pitch), cos(pitch)) * distance
-	var height := ObstacleLook.mass_height()
+	var height := PlaceKit.mass_height()
 	for id in PlaceRooms.VENTS:
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
-			var bounds := Stage.camera_bounds(layout.bounds())
+			var bounds := CAMERA_VIEW.bounds(layout.bounds())
 			var room := layout.bounds().grow(-BODY)
 			var solids: Array[AABB] = []
 			var masses: Array[Rect2] = []
@@ -238,8 +237,8 @@ func test_one_behind_a_mass_is_seen_from_his_waist() -> bool:
 				if kind == PlaceRooms.DUCT_WALL or kind == PlaceRooms.DUCT:
 					masses.append(rect)
 					solids.append(AABB(Vector3(rect.position.x, 0.0, rect.position.y), Vector3(rect.size.x, height, rect.size.y)))
-				elif kind == RoomTemplates.PILLAR:
-					solids.append(AABB(Vector3(rect.position.x, 0.0, rect.position.y), Vector3(rect.size.x, ObstacleLook.PILLAR_HEIGHT, rect.size.y)))
+				elif kind == PlaceKit.PILLAR:
+					solids.append(AABB(Vector3(rect.position.x, 0.0, rect.position.y), Vector3(rect.size.x, RoomKit.PILLAR_HEIGHT, rect.size.y)))
 			check(not masses.is_empty(), "control: %s has its masses" % id)
 			var stood := 0
 			for rect in masses:
@@ -261,13 +260,13 @@ func test_one_behind_a_mass_is_seen_from_his_waist() -> bool:
 	return true
 
 
-## Q-30 (QA on f155560, §8д.8): what hangs on a mass of the ducts - the
+## Q-30, §8д.8: what hangs on a mass of the ducts - the
 ## enemies' ways in (a vent's grate and frame, a breach's broken edges), a
 ## wall kit (the Housekeeper's eye, the cables), a hazard with its beacon, a
 ## beacon's post by it - is drawn under the mass's cut (0.05 m slack), not hanging in the air over
 ## it. In every place of the vents, plain and mirrored.
 func test_nothing_on_a_mass_stands_over_its_cut() -> bool:
-	var cut := ObstacleLook.mass_height()
+	var cut := PlaceKit.mass_height()
 	for id in PlaceRooms.VENTS:
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)

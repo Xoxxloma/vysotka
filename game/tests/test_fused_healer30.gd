@@ -1,15 +1,6 @@
-## Rules §8як.9 since the author's question 41 (8 December: «может вообще
-## переработаем его в хилера? тогда он будет статичным (можно всю механику рельсов
-## убрать), аое будет огромный и нужно будет в первую очередь уничтожать их»;
-## cadf11f): the fused is the workshops' healer - he stands (no rail, no ride, no
-## rail drawn); his aura the healer's (§8як.18: 4 % of the most a second, +25 %
-## rage, a thin pulsing red ring) but fused/aura_radius 13.5 m (§8ял.7: ×1.5 of
-## the 9 m of cadf11f, the author); auras never stack
-## (his with his, his with a healer's); target number one, fused/hp 100; his
-## death pops it (the rage off at once, those in it frozen support/death_stun
-## 0.5 s, the ring's burst); his close blow stays (fused/strike 1; 0 none);
-## after the room's last wave his machine stalls and the aura goes out.
-## (Was test_fused_rail27: the rail, its ride and its drawing.)
+## Rules §8як.9, §8як.18, §8ял.7: the fused is the workshops' healer - he stands (no rail), his aura heals
+## and enrages in fused/aura_radius, auras never stack, his death pops it (support/death_stun), his close
+## blow stays (fused/strike), and he works on to his own death.
 extends TestCase
 
 const SOURCE := &"test_fused_healer30"
@@ -60,10 +51,10 @@ func test_numbers_and_no_rail() -> bool:
 	var fused := _fused(Vector3.ZERO, _target(Vector3(0.0, 0.0, 30.0)))
 	await physics_frames(1)
 	check_near(fused.health.max_hp, 100.0, "§8як.9 target number one: 100 health (was 140)")
-	var expected: Dictionary[StringName, float] = {&"fused/hp": 100.0, &"fused/aura_radius": 13.5, &"fused/strike": 1.0}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"fused/hp", &"fused/aura_radius", &"fused/strike"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
 	check(not Fused.TUNING.has(&"fused/rail_speed"), "§8як.9 no ride: fused/rail_speed gone")
 	for gone: String in ["rail_from", "rail_to", "riding"]:
 		check(not (gone in fused), "§8як.9 no rail: Fused.%s gone" % gone)
@@ -87,8 +78,7 @@ func test_no_rail_drawn() -> bool:
 	return true
 
 
-## §8ял.7: 4 % of the most a second and the rage within 13.5 m (13 m off
-## in it, past the old 9 m); nothing at 15 m.
+## §8ял.7: 4 % of the most a second and the rage within the aura (13 m in it); nothing at 15 m.
 func test_his_aura_thirteen_and_a_half_metres() -> bool:
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, 30.0))
@@ -149,19 +139,21 @@ func test_his_death_pops_the_aura() -> bool:
 	return true
 
 
-## The room's last wave down (power_off): his aura goes out.
-func test_switched_off_the_aura_goes_out() -> bool:
+## The others down: he heals on whoever comes, his aura and his blow as before (§8т.7: he never switches off).
+func test_left_alone_he_works_on() -> bool:
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, 30.0))
 	var creep := _enemy(CREEP_SCENE, Vector3(4.0, 0.0, 0.0), target)
 	var fused := _fused(Vector3.ZERO, target)
 	await physics_frames(3)
-	check(creep.in_aura(), "control: in his aura")
-	fused.power_off()
-	await physics_frames(20)
-	check(not creep.in_aura() and fused.aura_count() == 0, "§8як.9 the machine stalled: the aura out")
+	creep.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE))
+	await seconds(1.0)
+	check(fused.is_active() and fused.has_aura(), "§8т.7 alone in the room: on, his aura too")
 	var ring := fused.get_node_or_null(NodePath(AuraLook.RING_NAME)) as MeshInstance3D
-	check(ring == null or not ring.visible, "its ring gone")
+	check(ring != null and ring.visible, "its ring on the floor")
+	var late := _enemy(CREEP_SCENE, Vector3(5.0, 0.0, 0.0), target)
+	await physics_frames(3)
+	check(late.in_aura(), "§8як.9 one that comes later is in it")
 	return true
 
 

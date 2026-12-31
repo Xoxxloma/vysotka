@@ -1,45 +1,22 @@
-## Acceptance, rules 8yar.1 (task 39, docs/tasks/39_playtest_tour.md; the author on build task-35e-tour: «модели
-## все как будто парят над полом и немного болтаются, те которые стоят», «пропы их почему-то не у стенки, а перед
-## ними, и через них можно пробежать», «выходная опять чёрная пустота, а под ней появляется дверь ... + всегда ещё
-## третья дверь заколоченная»), over the neighbours' tour (event/tour 1: tier 1's five rooms, then tier 2's five,
-## each left by its way on):
-##   39.2 (game-developer2) - the standing neighbours' feet on the floor, over STAND_SEC: each foot's sole as drawn
-##     (the lowest of the vertices its foot, toe or shin bone leads, skinned by the pose - as tools/anim_sheet.gd's
-##     _soles_now; never the mesh's box): the lower foot within the foot-slide band of a pure pose (FOOT_BAND 2 cm)
-##     of the floor at every read, no foot sunk past it; the free foot of a relaxed stance (one foot carries him,
-##     the hero's own reads 0.4-1.5 cm up) no higher than FREE_FOOT 3.5 cm ([РЕШЕНИЕ] lead, 10 Dec, 39.2); and
-##     planted - its ankle (…LeftFoot, …RightFoot) within the band of its mean on the floor (the sway: the ankles
-##     went round 6.5 cm on task-35e-tour); the hips' weight shift a NOTE only. The radio ham and the fixer sit (the
-##     lead): the pelvis (…Hips) SEATED_HIPS 4-16 cm over the top of his seat (the look's `seat`: the highest face of
-##     its meshes straight under the pelvis - game-developer2's measure, agreed), both soles within the band;
-##   39.4 (game-developer) - a neighbour's things (the group neighbour_things; Resident's Thing and Beside) at a wall:
-##     their floor print within FLUSH 0.5 m of a wall's inner face (R-55's flush); and solid: a body of the world in
-##     its print's inner half at a man's height, and the hero pushed at it from open floor by the keys never deeper
-##     into its print than SOLID_SHARE of its smaller side (a hero's radius at most: the meshes' boxes stand out
-##     past the thing); the pushes kept off the doors (a door would take him on);
-##   39.5 (game-developer) - two doors drawn, the way in and the way on, no third; both of one look (their looks'
-##     metas door_look and door_size equal); no near-black (v < DARK_V) mesh in either doorway (its door_size,
-##     from the floor to its top: the room's LED board hangs over it), at the room's start and when the hero leaves
-##     (the way on open from the start in these rooms). game-developer's names (a21437df): DoorLook.LOOK_META,
-##     SIZE_META on the way on's Door/Look and the way in's EntryPoint.
-## PENDING till the game has the tour (NeighbourTour).
+## Acceptance, rules §8yar.1 over the neighbours' tour (event/tour 1, tier 1's and tier 2's rooms): the standing
+## neighbours' soles on the floor and the sitters on their seats (39.2), a neighbour's things at a wall and solid
+## (39.4), two doors of one look and no black doorway (39.5). PENDING till the game has the tour (NeighbourTour).
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const NEIGHBOUR_LOOK := "res://art/neighbour_look.gd"
-## run/structure 1: the tour starts a tier's run (qa_base pins the legacy 0 unless named).
-const KNOBS := {&"event/tour": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
+## The tour starts a tier's run.
+const KNOBS := {&"event/tour": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
 const ROOMS := 10
 const STAND_SEC := 4.0
 const FOOT_BAND := 0.02
-## [РЕШЕНИЕ] lead (10 Dec, 39.2): a relaxed free foot lifts its heel 2-3 cm, unread from above; the 4 cm and more
-## the author saw as floating are over it.
+## A relaxed free foot lifts its heel 2-3 cm, unread from above; 4 cm and more reads as floating.
 const FREE_FOOT := 0.035
 ## A sole read every this many drawn poses (a bake of the skin each).
 const SOLE_EVERY := 6
 const SEATED: Array[StringName] = [ResidentEvents.OFF_SHIFT, ResidentEvents.RADIO]
-## A sitter's pelvis (…Hips as drawn) over its seat's top, m (game-developer2's measure in test_neighbour_stance39,
-## agreed: the rule names no number; his reads 9.9 and 11.6 cm).
+## A sitter's pelvis (…Hips as drawn) over its seat's top, m (the measure of test_neighbour_stance39: the rule
+## names no number; its reads 9.9 and 11.6 cm).
 const SEATED_HIPS := Vector2(0.04, 0.16)
 const SEATED_READS := 6
 const FLUSH := 0.5
@@ -89,7 +66,7 @@ func test_the_tour_s_ten_rooms_feet_things_and_doors() -> bool:
 			break
 	var stops: Array[StringName] = []
 	for tier: int in [1, 2]:
-		for id in NeighbourTour.STOPS[tier]:
+		for id in NeighbourTour.stops(tier):
 			stops.append(id)
 	check_eq(seen, stops, "control: the tour's ten rooms in order")
 	await finish()
@@ -99,13 +76,14 @@ func test_the_tour_s_ten_rooms_feet_things_and_doors() -> bool:
 ## The room's neighbour in place (2 s at most): its event's id.
 func _room_ready() -> StringName:
 	var until := clock.now + 2.0
-	while (director.resident() == null or StringName(director.room_info().get("type", &"")) != &"event") and clock.now < until:
+	while (director.resident() == null or StringName(director.room_info().type) != &"event") and clock.now < until:
 		await physics_frames(1)
 	await game_seconds(0.5)
-	return StringName(director.room_info().get("event", &""))
+	return StringName(director.room_info().event)
 
 
 func _way_on() -> Door:
+	RunSteps.answer_finds(director)
 	for door in arena.get_doors():
 		if door.is_open():
 			return door
@@ -550,8 +528,8 @@ func _check_doors(room: String, moment: String) -> void:
 			openings.append([door, _size_of(door, Vector2(Door.WIDTH, Door.HEIGHT))])
 	for node in tree.get_nodes_in_group(EntryPoint.GROUP):
 		var way := node as EntryPoint
-		if way != null and way.kind == EntryPoint.KIND_DOOR and way.is_visible_in_tree() and arena.get_parent().is_ancestor_of(way):
-			openings.append([way, _size_of(way, EntryPoint.SIZES[EntryPoint.KIND_DOOR])])
+		if way != null and way.kind == RoomLayout.ENTRY_DOOR and way.is_visible_in_tree() and arena.get_parent().is_ancestor_of(way):
+			openings.append([way, _size_of(way, RoomLayout.ENTRY_SIZES[RoomLayout.ENTRY_DOOR])])
 	check_eq(openings.size(), 2, "§8яр.1 39.5 %s %s: two doors drawn, no third" % [room, moment])
 	var dark := _dark_in(openings)
 	check(dark.is_empty(), "§8яр.1 39.5 %s %s: no black in a doorway (v < %.1f): %s" % [room, moment, DARK_V, dark])
@@ -571,8 +549,8 @@ static func _size_of(door: Node, otherwise: Vector2) -> Vector2:
 ## doorway from the floor to its top, from the wall's inner face 1.2 m back to 0.4 m into the room).
 func _dark_in(openings: Array) -> Array[String]:
 	var out: Array[String] = []
-	var reader: Object = COLORS.new()
-	reader.set(&"main", main)
+	var reader: COLORS = COLORS.new()
+	reader.main = main
 	for node in arena.get_parent().find_children("*", "GeometryInstance3D", true, false):
 		var geometry := node as GeometryInstance3D
 		if not geometry.is_visible_in_tree():
@@ -584,7 +562,7 @@ func _dark_in(openings: Array) -> Array[String]:
 			if absf(local.x) > size.x * 0.5 + 0.05 or local.y < 0.0 or local.y > size.y or local.z < -1.2 or local.z > 0.4:
 				continue
 			var found: Array[Array] = []
-			reader.call(&"_material_colours", geometry, found)
+			reader._material_colours(geometry, found)
 			for each: Array in found:
 				var colour: Color = each[1]
 				if colour.a >= 0.5 and colour.v < DARK_V:

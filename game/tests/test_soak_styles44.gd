@@ -1,7 +1,6 @@
-## Rules §8яс.15 (task 44.5, «бот проходит ярус 1 каждым стилем»): the soak bot's
-## choice of cards by the style it leads with (tests/soak/soak_styles.gd) - its own
-## style's first, then the crossings with it, then the neutral ones, another
-## style's last, each rank as offered; no style - as offered.
+## §8яс.15: the soak bot's choice of cards by the style it leads with (tests/soak/soak_styles.gd) - its own
+## style's first, then the crossings with it, then the neutral ones, another style's last, each rank as offered;
+## no style - as offered.
 extends TestCase
 
 const SOAK_STYLES := preload("res://tests/soak/soak_styles.gd")
@@ -20,7 +19,7 @@ func test_its_own_style_then_its_crossing_then_the_neutral() -> bool:
 
 
 func test_augmentations_by_their_marks() -> bool:
-	# wave heavy, kinetic agile, casing («Панцирь») neutral.
-	var offered: Array[StringName] = [&"wave", &"casing", &"kinetic"]
-	check_eq(SOAK_STYLES.by_style(offered, Styles.AGILE), [&"kinetic", &"casing", &"wave"] as Array[StringName], "§8яс.15 an augmentation of its own first")
+	# wave heavy, nozzle agile, casing («Панцирь») neutral.
+	var offered: Array[StringName] = [&"wave", &"casing", &"nozzle"]
+	check_eq(SOAK_STYLES.by_style(offered, Styles.AGILE), [&"nozzle", &"casing", &"wave"] as Array[StringName], "§8яс.15 an augmentation of its own first")
 	return true

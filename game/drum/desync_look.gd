@@ -1,16 +1,9 @@
-## «Рассинхрон» (rules §8яф.18, task 58): the look of an enemy out of sync - torn
-## bands of static over its body in its silhouette's steady white line
-## (StaticLook.desync_material; task 57's look of the glitch, as the Trio's noise
-## in her change), as long as Trophies.desynced_left() says, fading over its last
-## second (FADE_SEC). A shell of its model's meshes (SkinShell), as a phantom's;
-## an enemy with no model a capsule's shell. The enemy's red outline, eyes and
-## spot stay its own over it: the shell draws on its body, never round it.
-##
-## DrumLoop puts it beside itself; it reads the trophies' node (Trophies.of) each
-## frame - nothing while «Рассинхрон» is not held. Its sign's sound is Trophies'.
-## No class_name: preload("res://drum/desync_look.gd").
+## «Рассинхрон»'s look (rules §8яф.18): torn bands of static over an out-of-sync enemy's body in a steady white
+## line (StaticLook.desync_material, a SkinShell of its meshes), fading over its last FADE_SEC; its red outline
+## and spot stay its own. Under the trophies (they attach it), reads Trophies.of; no class_name: preload it.
 extends Node
 
+const SELF := preload("res://drum/desync_look.gd")
 const NODE_NAME := "DesyncLook"
 const META := &"desync_shell"
 const SUFFIX := "Desync"
@@ -29,12 +22,12 @@ var _marked: Dictionary[int, Dictionary] = {}
 static func attach(parent: Node, controller: DrumController) -> Node:
 	if parent == null:
 		return null
-	var look := parent.get_node_or_null(NODE_NAME)
+	var look := parent.get_node_or_null(NODE_NAME) as SELF
 	if look == null:
-		look = (load("res://drum/desync_look.gd") as GDScript).new() as Node
+		look = SELF.new()
 		look.name = NODE_NAME
 		parent.add_child(look)
-	look.set(&"_controller", controller)
+	look._controller = controller
 	return look
 
 

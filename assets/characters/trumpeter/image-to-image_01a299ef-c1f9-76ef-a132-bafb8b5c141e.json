@@ -1,0 +1,16 @@
+{
+  "id": "01a299ef-c1f9-76ef-a132-bafb8b5c141e",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged, including every augmentation and the red glowing parts. Change only the pose and camera: full body, straight front view at eye level, standing straight in an A-pose, arms held about 40 degrees away from the body, legs slightly apart, hands open. Plain flat light grey background, even soft lighting. The trumpet stays grown into his mouth, the big bell hanging in front of his chest; the tank stays on his back.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797878957828,
+  "started_at": 1797878957837,
+  "finished_at": 1797878972986,
+  "expires_at": 1798138172986,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299ef-c1f9-76ef-a132-bafb8b5c141e_0.png?Expires=1798138172&Signature=bc4rqUboirOjNtY2DWwNcaBBXkxUXYGANA3Mmm8vdF6mrMSrMkBFgJlmmrSkm075ErDcL9-ISX7JWycyl8Z-orYj7SuDJvRaFBQHfwufcIGF3huwCiURYcZyu31layL7qrLSPbiYX6qoy2lrstNI8B7CtowFnG3VahKhhsu~~eltYmPRZ2655k6Y-6ES9TQnMvr7KxawNuaITzX4nmI4ZC8GY~gNtBdYRdypfibEqG1GQ2VxDEXPdL~QvIFk45nl~ebIhUN8sEMaZMyb5Vy9AV8m7ufhlPCStecT4LrJU2CGTPvJ6mecoN-U9JCKnkxcQ6RamohOd9XNeYQlo9f5Jw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

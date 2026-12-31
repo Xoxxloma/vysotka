@@ -1,15 +1,6 @@
-## Rules §8як.11 (the author, on the critic's proposal): what is behind a column
-## shows through it, the column itself unchanged. The tests run headless (no
-## frame drawn): here the build of it - a column's and a scaffold's mark, every
-## telegraph's second pass, the living enemies' copies and none on a corpse, the
-## stencil's order. With a window (the pixels of the game's camera, pitch 55, fov
-## 38, over a room of two columns; .logs/game-developer/a1/column_pixels_probe.gd
-## the same by a probe):
-## - an enemy's zone behind the south column: its face redder than with none;
-## - an enemy standing behind it: its face redder still (its red silhouette);
-## - the hero in front of it: not one pixel of his redder;
-## - the north column with nothing behind it: not one pixel changed.
-## And the stencil's order: the column's mark < the hero's mask < the red < his line.
+## §8як.11: what is behind a column shows through it, the column unchanged. Headless (no frame drawn) the build
+## is checked: a column's and a scaffold's mark, every telegraph's second pass, living enemies' copies and none
+## on a corpse, the stencil's order (column mark < hero mask < red < his line).
 extends TestCase
 
 const SOUTH := Rect2(-0.6, 1.4, 1.2, 1.2)
@@ -26,7 +17,7 @@ func _room() -> Arena:
 	layout.size = Vector2(16.0, 14.0)
 	layout.player_spawn = Vector2(HERO_AT.x, HERO_AT.z)
 	layout.obstacles = [SOUTH, NORTH] as Array[Rect2]
-	layout.obstacle_kinds = [RoomTemplates.PILLAR, RoomTemplates.PILLAR] as Array[StringName]
+	layout.obstacle_kinds = [PlaceKit.PILLAR, PlaceKit.PILLAR] as Array[StringName]
 	var arena := Arena.new()
 	arena.layout = layout
 	add_node(arena)

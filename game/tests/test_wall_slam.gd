@@ -1,4 +1,4 @@
-## The slam into a wall (rules §2.15, D-038; §8яш.1, task 64.10): an enemy knocked into a
+## The slam into a wall (rules §2.15, §8яш.1): an enemy knocked into a
 ## wall or an obstacle faster than `enemy/wall_slam_speed` (times its knockback scale)
 ## takes 30 at the threshold, +1 a m/s over it (at the creep's scale), 45 at most, and
 ## `enemy/wall_slam_stun` 1 s, once a push; a thrown enemy takes only its own landing;
@@ -33,14 +33,11 @@ var _slams: Array[HitInfo] = []
 var _slammed: Array[Node3D] = []
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
-func pinned() -> Dictionary:
-	return OLD_PRESETS
-
-
 func _begin() -> void:
 	Tuning.remove_modifiers(&"test")
 	Tuning.add_modifier(&"test", &"creep/hp", Tuning.Op.SET, CREEP_HP)
+	# The slam alone: the test's blow of 1 whole on a brute (a fist on its armour ×brute/armor_fist_scale).
+	Tuning.add_modifier(&"test", &"brute/armor_fist_scale", Tuning.Op.SET, 1.0)
 	var layout := RoomLayout.new()
 	layout.id = &"wall_slam_room"
 	layout.size = Vector2(20.0, 20.0)
@@ -108,9 +105,9 @@ func test_the_numbers_are_the_rules() -> bool:
 	return true
 
 
-func test_a_finisher_into_a_wall_slams_once() -> bool:
+func test_a_hard_push_into_a_wall_slams_once() -> bool:
 	_begin()
-	# 1.2 m of floor to the far wall: the finisher's 12 m/s is still 8.5 m/s at the wall.
+	# 1.2 m of floor to the far wall: a push of 12 m/s (the strike out of a dash) is still 8.5 m/s at the wall.
 	var creep := _enemy(CREEP_SCENE, Vector3(5.0, 0.0, -10.0 + CREEP_RADIUS + 1.2))
 	await physics_frames(3)
 	_punch(creep, Vector3.FORWARD, 12.0)
@@ -137,7 +134,7 @@ func test_too_slow_or_too_far_there_is_no_slam() -> bool:
 	_begin()
 	# 5 m/s against a wall 2 cm away: under the 6 m/s.
 	var slow := _enemy(CREEP_SCENE, Vector3(10.0 - CREEP_RADIUS - 0.02, 0.0, 3.0))
-	# The finisher from 3.5 m: the push fades before the wall (12² / 2·30 = 2.4 m).
+	# 12 m/s from 3.5 m: the push fades before the wall (12² / 2·30 = 2.4 m).
 	var far := _enemy(CREEP_SCENE, Vector3(-10.0 + CREEP_RADIUS + 3.5, 0.0, 6.0))
 	# Just over the threshold, 2 cm from the wall.
 	var fast := _enemy(CREEP_SCENE, Vector3(3.0, 0.0, 10.0 - CREEP_RADIUS - 0.02))
@@ -188,7 +185,7 @@ func test_one_slam_a_push_even_into_a_corner() -> bool:
 	_punch(creep, Vector3.RIGHT, 12.0)
 	await seconds(0.3)
 	check_eq(_slams.size(), 2, "the next push slams it again")
-	check_near(creep.health.hp, hp - 2.0 - first - _slam(12.0, creep._knockback_scale()), "and by its 12 m/s again", 0.5)
+	check_near(creep.health.hp, hp - 2.0 - first - _slam(12.0, creep.push_scale()), "and by its 12 m/s again", 0.5)
 	_end()
 	return true
 
@@ -210,19 +207,7 @@ func test_the_brute_slams_at_a_quarter_of_the_speed() -> bool:
 	return true
 
 
-func test_a_thrown_enemy_takes_only_its_landing() -> bool:
-	_begin()
-	var creep := _enemy(CREEP_SCENE, Vector3(-3.0, 0.0, -7.0))
-	await physics_frames(3)
-	creep.throw_along(Vector3.FORWARD)
-	await seconds(0.6)
-	check_near(creep.health.hp, CREEP_HP - THROW_DAMAGE, "flown into the wall: its 25 and nothing more")
-	check(_slams.is_empty(), "no slam")
-	_end()
-	return true
-
-
-## §8яш.1 (task 64.10): a body is no wall, but a creep flown into a brute hits both -
+## §8яш.1: a body is no wall, but a creep flown into a brute hits both -
 ## the bump's own test is test_wall_slam64; here only that it is no wall's blow.
 func test_an_obstacle_is_a_wall_the_shaft_is_not() -> bool:
 	_begin()
@@ -265,7 +250,7 @@ func test_the_slam_is_the_damage_of_whoever_pushed() -> bool:
 	# The push itself is a plain 1 here; the wall's blow is made by the game. Both 0.5 m
 	# off their walls at 12 m/s: the same speed into them, the same blow but the scale.
 	var plain := hp - 1.0 - pushed_by_brute.health.hp
-	check_near(plain, _slam(_after(12.0, 0.5), pushed_by_brute._knockback_scale()), "sent by an enemy: plain, by the speed (about 34.7)", 1.0)
+	check_near(plain, _slam(_after(12.0, 0.5), pushed_by_brute.push_scale()), "sent by an enemy: plain, by the speed (about 34.7)", 1.0)
 	check_near(hp - 1.0 - pushed_by_player.health.hp, 2.0 * plain, "sent by the player: scaled like every blow of theirs", 0.01)
 	check_eq(_slams.size(), 2, "two slams")
 	for index in _slams.size():

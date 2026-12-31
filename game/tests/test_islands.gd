@@ -1,11 +1,6 @@
-## Rules §8г.2-5 (task 12, the author's playtest: the things small, scattered,
-## on dark rectangles) with task 13 (§8д.3-4, R-56, R-68): the rooms of the
-## flats as islands - the medium and large assemblies set into the places of
-## their templates: 2-4 in the kitchen, the hall and the gallery, 1-2 by the
-## walls of the corridors; between two things or a thing and a wall either a
-## touch or a full way of 2.5 m (across free floor); one island hides the hero
-## whole; the ways in, the doors out, the hazards and the shaft clear; no dark
-## patch under them. On several seeds, plain and mirrored.
+## Rules §8г.2-5, §8д.3-4: the flats' rooms as islands - assemblies in their templates' places; between
+## two things or a thing and a wall a touch or a full way; one island hides the hero; ways in, doors,
+## hazards and the shaft clear; no dark patch under them. Several seeds, plain and mirrored.
 extends TestCase
 
 const ROOMS: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2"]
@@ -42,7 +37,7 @@ func test_the_rooms_are_islands() -> bool:
 		for index in layout.islands.size():
 			var members: PackedInt32Array = layout.islands[index]["members"]
 			check_eq(members.size(), 1, "§8д.3 %s island %d: one assembly" % [layout.id, index])
-			check(Assemblies.THEMES.has(layout.islands[index]["theme"]), "%s island %d of an assembly's theme: %s" % [layout.id, index, layout.islands[index]["theme"]])
+			check(Kit.THEMES.has(layout.islands[index]["theme"]), "%s island %d of an assembly's theme: %s" % [layout.id, index, layout.islands[index]["theme"]])
 	return true
 
 
@@ -80,7 +75,7 @@ func test_one_island_hides_the_hero_and_none_stands_in_the_way() -> bool:
 		for index in layout.islands.size():
 			var rect := layout.island_rect(index)
 			for at in layout.entry_points:
-				check(not rect.grow(0.3).has_point(at + layout.inward_normal(at) * EntryPoint.DEPTH), "§8г.5 %s: island %d off the way in %s" % [layout.id, index, at])
+				check(not rect.grow(0.3).has_point(at + layout.inward_normal(at) * EntryPoints.DEPTH), "§8г.5 %s: island %d off the way in %s" % [layout.id, index, at])
 			for door in layout.doors:
 				# The doorway and the floor before it, into the room from its wall.
 				var inward := layout.inward_normal(door)
@@ -94,15 +89,14 @@ func test_one_island_hides_the_hero_and_none_stands_in_the_way() -> bool:
 	return true
 
 
-## §8г.3 with the author's word of 11 Dec (the polish backlog: «пол яруса 1 — можно
-## чуть больше изменить»): the worn floor's patches (FloorWear) on the open floor
+## §8г.3: the worn floor's patches (FloorWear) on the open floor
 ## only - none of their torn pieces' reach under an island's thing.
 func test_no_patch_under_them() -> bool:
 	for layout in _layouts(ROOMS + CORRIDORS):
 		var under := []
 		for patch in layout.floor_patches:
 			var rect: Rect2 = patch["rect"]
-			var reach := rect.size.length() * RoomTemplates.FLOOR_WEAR.REACH
+			var reach := rect.size.length() * RoomTemplates.HOUSE_DRESS.FLOOR_WEAR.REACH
 			for island in layout.islands:
 				for member: int in island["members"]:
 					if layout.obstacles[member].grow(reach).has_point(rect.get_center()):

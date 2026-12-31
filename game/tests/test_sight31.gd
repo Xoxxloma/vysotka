@@ -1,11 +1,6 @@
-## Rules §8ял.1 (the author after task 30: «я встал за станок, и оба просто
-## стояли, ждали, пока я выйду; они должны быть агрессивнее»): an enemy whose
-## attack needs a clear line to the hero - the welder, the inspector, tier 1's
-## shooter - without one longer than ai/no_sight_sec 1 s goes to the nearest
-## point it sees him from within its band, else round the cover at him; it
-## never stands blind behind a cover. The hero behind a machine (a block of
-## the room's, the nav knows it): within 3 s the enemy sees him or has come
-## nearer, and blind it never stands longer than 1 s and a tick.
+## §8ял.1: an enemy whose attack needs a clear line (welder, inspector, tier 1's shooter) without one longer than
+## ai/no_sight_sec goes to the nearest point of its band it sees the hero from, else round the cover; it never
+## stands blind. Hero behind a machine: within 3 s it sees him or came nearer, never blind over 1 s and a tick.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -74,15 +69,18 @@ func _sees(enemy: Enemy) -> bool:
 
 
 func _route_length(enemy: Enemy) -> float:
-	var here := Enemy.flat(enemy.global_position)
+	var here := Flat.of(enemy.global_position)
 	var length := 0.0
-	for point in _arena.nav.find_path(here, Enemy.flat(_player.global_position)):
-		length += here.distance_to(Enemy.flat(point))
-		here = Enemy.flat(point)
+	for point in _arena.nav.find_path(here, Flat.of(_player.global_position)):
+		length += here.distance_to(Flat.of(point))
+		here = Flat.of(point)
 	return length
 
 
 func test_the_knob() -> bool:
+	# A knob is registered by its first read (the steering's AttackTokens.tune): read here, so the test
+	# does not lean on the test before it.
+	AttackTokens.tune(&"ai/no_sight_sec")
 	check(Tuning.has_key(&"ai/no_sight_sec"), "`ai/no_sight_sec` registered")
 	check_near(AttackTokens.TUNING[&"ai/no_sight_sec"], 1.0, "§8ял.1 1 s")
 	return true
@@ -113,11 +111,11 @@ func _behind(role: StringName, machine: Rect2) -> void:
 	var blind_still := 0.0
 	var most_still := 0.0
 	var clock := 0.0
-	var was := Enemy.flat(enemy.global_position)
+	var was := Flat.of(enemy.global_position)
 	while clock < 3.0:
 		await physics_frames(1)
 		clock += TICK
-		var here := Enemy.flat(enemy.global_position)
+		var here := Flat.of(enemy.global_position)
 		var sees := _sees(enemy)
 		if sees and saw_at < 0.0:
 			saw_at = clock

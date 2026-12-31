@@ -1,7 +1,5 @@
-## The models of task 4 in the game (assets of d1a9f82): the shooter wears its
-## model with its clips; a rivet is a light tracer, no red; the bottle is the
-## model bottle_bomb and breaks in an effect; the kitchen's gas is the cylinder;
-## the hatch is the model sunk in the floor with the black of the chute.
+## The models in the game: the shooter's model and clips; a rivet a light tracer, no red; the bottle
+## bottle_bomb breaking in an effect; the kitchen's gas cylinder; the hatch sunk with the chute's black.
 extends TestCase
 
 const SHOOTER_SCENE := preload("res://enemies/shooter.tscn")
@@ -9,7 +7,7 @@ const SHOOTER_MODEL := "res://art/characters/shooter/fixed.glb"
 
 
 func _art() -> bool:
-	return ResourceLoader.exists(SHOOTER_MODEL) and ObstacleLook.scene_of(FireBottle.MODEL) != null
+	return ResourceLoader.exists(SHOOTER_MODEL) and PropModels.scene_of(FireBottle.MODEL) != null
 
 
 func test_the_shooter_wears_its_model_and_clips() -> bool:
@@ -76,7 +74,7 @@ func test_the_kitchen_s_gas_is_the_cylinder_and_the_hatch_the_model() -> bool:
 	await physics_frames(1)
 	var gas := 0
 	for target in EnvTargets.targets(kitchen):
-		if target.kind == EnvTarget.KIND_BARREL and kitchen.layout.gas.has(target.point):
+		if target.kind == RoomLayout.HAZARD_BARREL and kitchen.layout.gas.has(target.point):
 			check_eq(target.model_override, EnvTargets.GAS_MODEL, "task 4: the kitchen's gas is the gas cylinder")
 			gas += 1
 	check_eq(gas, kitchen.layout.gas.size(), "control: every gas of the kitchen")
@@ -89,8 +87,7 @@ func test_the_kitchen_s_gas_is_the_cylinder_and_the_hatch_the_model() -> bool:
 	var hatch := room.get_node_or_null(^"Geometry/Hatch0")
 	check(hatch != null, "control: the courtyard has a hatch")
 	if hatch != null:
-		# (Task 27, §6: the model's lid read askew, smaller than its hole - the hatch
-		# is Godot's geometry now, test_hatch27.)
+		# The hatch is Godot's geometry (test_hatch27): its frame and lid.
 		check(hatch.get_node_or_null(^"Frame") != null and hatch.get_node_or_null(^"Lid") != null, "the hatch: its frame and its lid")
 		check(hatch.get_node_or_null(^"Edge") == null, "no striped frame")
 	return true

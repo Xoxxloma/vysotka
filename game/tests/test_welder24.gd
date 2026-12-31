@@ -1,9 +1,6 @@
-## Rules §8яв.1 (the author's task 24, D-075) with the critic's §8яв.3а: the
-## welder. Its first beam 2 s after it comes; a red line 0.6 s, then the beam
-## 2 s - 16 a second (task 51; 20 before) to the hero in it, turning at him no faster than 45° a
-## second, 7 m or to the first cover; it runs through enemies hurting none; a
-## blow of the hero's breaks it (it stands 1 s); it keeps 4-6.5 m and backs off
-## nearer than 3 m. §8ял.2 (task 31): 2 s between beams (test_welder31 its look).
+## Rules §8яв.1, §8яв.3а: the welder's first beam 2 s after it comes; a red line 0.6 s, then a 2 s beam, 16 a second
+## to the hero in it, turning at him no faster than 45°/s, 7 m or to the first cover, through enemies hurting none;
+## a hero's blow breaks it (it stands 1 s); it keeps 4-6.5 m, backs off nearer than 3 m. §8ял.2: 2 s between beams.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -130,10 +127,10 @@ func test_a_blow_of_the_hero_s_breaks_it_it_stands_1_s() -> bool:
 	welder.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player))
 	await physics_frames(1)
 	check(not welder.is_beaming() and welder.beams_broken == 1, "§8яв.1 a blow breaks it")
-	var at := Enemy.flat(welder.global_position)
+	var at := Flat.of(welder.global_position)
 	var hp := _player.health.hp
 	await seconds(0.8)
-	check(welder.stand_left() > 0.0 and Enemy.flat(welder.global_position).distance_to(at) < 0.05, "§8яв.3а it stands 1 s")
+	check(welder.stand_left() > 0.0 and Flat.of(welder.global_position).distance_to(at) < 0.05, "§8яв.3а it stands 1 s")
 	check_near(_player.health.hp, hp, "no harm since", 0.01)
 	return true
 
@@ -178,8 +175,8 @@ func test_it_keeps_4_to_6_5_m_and_backs_off_under_3() -> bool:
 	add_node(creep)
 	var welder := _welder(Vector3(0.0, 0.0, 2.0))
 	await seconds(1.5)
-	var near := Enemy.flat(welder.global_position).distance_to(Enemy.flat(_player.global_position))
+	var near := Flat.of(welder.global_position).distance_to(Flat.of(_player.global_position))
 	check(near > 3.2, "§8яв.3а nearer than 3 m it backs off: %.2f" % near)
 	_player.teleport(Vector3(0.0, 0.0, -10.0))
-	check(await _until(func() -> bool: return Enemy.flat(welder.global_position).distance_to(Enemy.flat(_player.global_position)) <= 6.7, 10.0), "§8яв.3а from far it comes within 6.5 m (after its beam and its 2 s)")
+	check(await _until(func() -> bool: return Flat.of(welder.global_position).distance_to(Flat.of(_player.global_position)) <= 6.7, 10.0), "§8яв.3а from far it comes within 6.5 m (after its beam and its 2 s)")
 	return true

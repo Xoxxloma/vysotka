@@ -1,22 +1,13 @@
-## Acceptance, the author's task 25 section 1 («Сильный удар срабатывает всегда»; «Готово, когда»: «ПКМ
-## в бою срабатывает всегда или явно говорит, почему нет»), with rules 8ya-d.5a-5b - what the other
-## suites leave (the break by a blow and «СОРВАН»: test_qa_strike10; the misfire: test_qa_play25):
-## - «Рывок во время замаха отменяет его, но нажатие ПКМ запоминается: удар выходит сразу после
-##   рывка»;
-## - «Буфер ввода 0,2 с. ПКМ, нажатая в конце ... паузы, срабатывает, как только можно»;
-## - «Нажатие в паузе 1,2 с (раньше буфера) — сухой щелчок ... Тишины не бывает»: refused and told
-##   (Events.strike_refused - the click and the grey blink are its), no blow when the pause ends.
-## The strike of preset 1 (test_qa_strike10's: no grab, exact numbers), the uncharged pause 1.2 s.
-## The code by name: Strike (is_winding_up, cooldown_left, refusals, dash_cancels), Player.is_dashing,
-## Events.strike_refused.
+## Acceptance, rules §8яд.5a-5b with §8ящ: the strong strike always fires or says why not - a dash in the windup
+## cancels it and the strike comes right after; a press in the pause's last 0.2 s fires at its end; earlier refused
+## and told (Events.strike_refused). The break by a blow: test_qa_strike10; the misfire: test_qa_play25.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
-const STRIKE := {&"grab/enabled": 0.0, &"drum/preset": 1.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"env/count_max": 0.0, &"creep/hp": 100000.0}
-## Rules 8c.1-2, task 25 §1.
+const STRIKE := {&"creep/damage": 0.0, &"env/count_max": 0.0, &"creep/hp": 100000.0}
+## Rules 8c.1-2; §8ящ: the solo blow's pause 0.8 s.
 const WINDUP := 0.25
-const COOLDOWN := 1.2
-const BUFFER := 0.2
+const COOLDOWN := 0.8
 
 
 func _setup(run_seed: int) -> void:
@@ -28,10 +19,10 @@ func _setup(run_seed: int) -> void:
 	await physics_frames(2)
 
 
-func _strike_node() -> Node:
+func _strike_node() -> Strike:
 	for node in player.find_children("*", "", true, false):
-		if node.has_method(&"is_winding_up"):
-			return node
+		if node is Strike:
+			return node as Strike
 	return null
 
 
@@ -63,8 +54,8 @@ func _reset(bag: Enemy) -> void:
 	await physics_frames(2)
 
 
-## Section 1: a dash in the windup cancels it, the press kept - the strike comes as soon as the dash
-## is over (its windup begins at once, its blow lands), none in the dash.
+## A dash in the windup cancels it, the press kept - the strike comes as soon as the dash is over (its windup begins
+## at once, its blow lands), none in the dash.
 func test_a_dash_in_the_windup_the_strike_right_after_it() -> bool:
 	await _setup(25101)
 	var strike := _strike_node()
@@ -73,10 +64,10 @@ func test_a_dash_in_the_windup_the_strike_right_after_it() -> bool:
 	var from := enemy_hits.size()
 	# The blows that came out (Strike.struck: hit or not), after the dash.
 	var blows := [0]
-	var on_blow := func(_hits: int, _kills: int, _charged: bool, _carried: bool) -> void: blows[0] += 1
+	var on_blow := func(_hits: int, _kills: int) -> void: blows[0] += 1
 	strike.connect(&"struck", on_blow)
 	await tap(&"grab")
-	check(strike != null and bool(strike.call(&"is_winding_up")), "control: the windup began")
+	check(strike != null and strike.is_winding_up(), "control: the windup began")
 	await game_seconds(0.08)
 	# A dash along the aim, a short one: the bag stays within reach after it.
 	await tap(&"dash")
@@ -91,7 +82,7 @@ func test_a_dash_in_the_windup_the_strike_right_after_it() -> bool:
 			hit_in_dash = true
 		if not dashing and dash_end < 0.0:
 			dash_end = clock.now
-		if dash_end >= 0.0 and again < 0.0 and bool(strike.call(&"is_winding_up")):
+		if dash_end >= 0.0 and again < 0.0 and strike.is_winding_up():
 			again = clock.now
 		if again >= 0.0 and clock.now - again > WINDUP + 0.1:
 			break
@@ -106,8 +97,8 @@ func test_a_dash_in_the_windup_the_strike_right_after_it() -> bool:
 	return true
 
 
-## Section 1: RMB pressed in the last 0.2 s of the 1.2 s pause fires as soon as the pause ends; RMB
-## earlier in the pause is refused and told (strike_refused), and no blow follows its end.
+## RMB pressed in the last 0.2 s of the pause (§8ящ: 1 s) fires as soon as the pause ends; RMB earlier in the pause
+## is refused and told (strike_refused), and no blow follows its end.
 func test_the_buffer_0_2_s_and_a_press_too_early_told() -> bool:
 	await _setup(25102)
 	var strike := _strike_node()
@@ -119,9 +110,9 @@ func test_the_buffer_0_2_s_and_a_press_too_early_told() -> bool:
 	await _reset(bag)
 	await tap(&"grab")
 	await game_seconds(WINDUP + 0.05)
-	check(float(strike.call(&"cooldown_left")) > COOLDOWN - 0.2, "control: the uncharged strike's pause began: %.2f s" % float(strike.call(&"cooldown_left")))
+	check(strike.cooldown_left() > COOLDOWN - 0.2, "control: the strike's pause began: %.2f s" % strike.cooldown_left())
 	# Too early (0.5 s left): refused, told; nothing when the pause ends.
-	while float(strike.call(&"cooldown_left")) > 0.5:
+	while strike.cooldown_left() > 0.5:
 		await physics_frames(1)
 	await _reset(bag)
 	var from := enemy_hits.size()
@@ -129,25 +120,25 @@ func test_the_buffer_0_2_s_and_a_press_too_early_told() -> bool:
 	await tap(&"grab")
 	check_eq(refused[0], told + 1, "§1 a press in the pause earlier than the buffer: refused and told (the dry click, the grey blink)")
 	await game_seconds(0.5 + WINDUP + 0.3)
-	check(_strike_hits(bag, from).is_empty() and not bool(strike.call(&"is_winding_up")), "§1 the too early press is not kept: no blow when the pause ends")
+	check(_strike_hits(bag, from).is_empty() and not strike.is_winding_up(), "§1 the too early press is not kept: no blow when the pause ends")
 	# A strike again, then a press with 0.15 s of the pause left (within the buffer).
 	await _reset(bag)
 	await tap(&"grab")
 	await game_seconds(WINDUP + 0.05)
-	while float(strike.call(&"cooldown_left")) > 0.15:
+	while strike.cooldown_left() > 0.15:
 		await physics_frames(1)
 	await _reset(bag)
 	from = enemy_hits.size()
 	told = refused[0]
 	var pressed := clock.now
-	var left := float(strike.call(&"cooldown_left"))
+	var left := strike.cooldown_left()
 	await tap(&"grab")
 	check_eq(refused[0], told, "§1 a press within the buffer is not refused")
 	var began := -1.0
 	var until := clock.now + 1.0
 	while clock.now < until and began < 0.0:
 		await physics_frames(1)
-		if bool(strike.call(&"is_winding_up")):
+		if strike.is_winding_up():
 			began = clock.now
 	check(began >= 0.0, "§1 the press within the buffer fires")
 	if began >= 0.0:

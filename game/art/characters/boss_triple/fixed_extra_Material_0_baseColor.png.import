@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwm3cs2prm5s1"
-path="res://.godot/imported/fixed_extra_Material_0_baseColor.png-b56d5c8d82b17ab818d52fb27b9f2ec9.ctex"
+path.bptc="res://.godot/imported/fixed_extra_Material_0_baseColor.png-b56d5c8d82b17ab818d52fb27b9f2ec9.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f77f3640b1af53e219e7a5f675b6c81e"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/boss_triple/fixed_extra_Material_0_baseColor.png"
-dest_files=["res://.godot/imported/fixed_extra_Material_0_baseColor.png-b56d5c8d82b17ab818d52fb27b9f2ec9.ctex"]
+dest_files=["res://.godot/imported/fixed_extra_Material_0_baseColor.png-b56d5c8d82b17ab818d52fb27b9f2ec9.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

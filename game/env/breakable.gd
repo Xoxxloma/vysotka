@@ -1,14 +1,13 @@
-## One thing of the room that breaks (task 5 §3, rules §2а): an obstacle of the
-## room whose class is small or cover (RoomLayout.obstacle_breaks; `index` >= 0),
-## or a small thing of a kit (KitItem in the group &"breakable"; `index` -1).
-## A small thing breaks at any blow; a cover takes `break/cover_hits` heavy blows
-## (the third of a series, the strike out of a dash), or one enemy thrown into
-## it, or the brute's charge. Broken: its model swapped for the broken one (or
-## sunk and tilted while there is none), debris thrown about, dust, a decal of
-## splinters left on the floor; an obstacle no longer blocks a way or a shot
-## (Arena.break_obstacle) till the room ends. Breakables makes them.
+## One thing of the room that breaks (rules §2а): a small or cover obstacle (`index` >= 0) or a kit's
+## small thing (`index` -1). Broken, it swaps its model, throws debris and dust, leaves a decal and stops
+## blocking (Arena.break_obstacle); a soft cover (soften) counts any blow. Breakables makes them and hears its signals.
 class_name Breakable
 extends Node3D
+
+## A blow that did not break a soft one: chips off it at `at` (its footprint `size`).
+signal chipped(at: Vector3, size: Vector2)
+## Broken: `pieces` of debris fly off at `at`, what stood in its look breaks with it.
+signal fell_apart(thing: Breakable, at: Vector3, size: Vector2, pieces: int)
 
 const GROUP := &"breakables"
 const SMALL := &"small"
@@ -24,9 +23,8 @@ const CAUSE_MODULE := &"module"
 ## says whose it is by its meta BROKEN_OF (the whole one's instance id).
 const BROKEN_SUFFIX := "_broken"
 const BROKEN_OF := &"broken_of"
-## The stand-in for a broken model: the thing sunk to this share of its height,
-## tilted and turned this much (degrees, the least and the most): from the
-## game's camera, high above, a sunk thing alone looks whole.
+## The stand-in for a missing broken model: sunk to this share of its height, tilted and turned
+## (degrees, min and max) - from the high camera a thing only sunk still looks whole.
 const SUNK := 0.3
 const TILT_DEG := Vector2(20.0, 35.0)
 const TURN_DEG := Vector2(15.0, 30.0)
@@ -44,23 +42,37 @@ var index: int = -1
 var footprint: Rect2 = Rect2()
 ## The look that is swapped when it breaks.
 var look: Node3D
-var arena: Node
+var arena: ArenaFrame
+
+## The institution's furniture: any blow counts (soften).
+var soft: bool = false
 
 var _hits_left: int = 1
+## What a heavy blow counts for on a soft one.
+var _heavy: int = 1
 var _broken: bool = false
 var _decal: Decal
 var _rng := RandomNumberGenerator.new()
 
 
-func setup(p_class: StringName, p_index: int, p_footprint: Rect2, p_look: Node3D, p_arena: Node) -> Breakable:
+## A thing of `p_class`; a cover takes `p_hits` heavy blows (Breakables: break/cover_hits).
+func setup(p_class: StringName, p_index: int, p_footprint: Rect2, p_look: Node3D, p_arena: ArenaFrame, p_hits: int = 1) -> Breakable:
 	break_class = p_class
 	index = p_index
 	footprint = p_footprint
 	look = p_look
 	arena = p_arena
-	_hits_left = cover_hits() if break_class == COVER else 1
+	_hits_left = maxi(p_hits, 1) if break_class == COVER else 1
 	_rng.seed = hash([break_class, index, footprint])
 	name = "Breakable%d" % index if index >= 0 else "BreakableItem"
+	return self
+
+
+## Soft from now on: `hits` blows of any kind, a heavy one counting `heavy`.
+func soften(hits: int, heavy: int = 1) -> Breakable:
+	soft = true
+	_hits_left = maxi(hits, 1)
+	_heavy = maxi(heavy, 1)
 	return self
 
 
@@ -68,10 +80,6 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	var centre := footprint.get_center()
 	global_position = Vector3(centre.x, 0.0, centre.y)
-
-
-static func cover_hits() -> int:
-	return maxi(roundi(Tuning.f(&"break/cover_hits", Breakables.TUNING[&"break/cover_hits"])), 1)
 
 
 func is_broken() -> bool:
@@ -107,11 +115,13 @@ func near(point: Vector3, radius: float) -> bool:
 func strike(heavy: bool, cause: StringName = CAUSE_HIT) -> bool:
 	if _broken:
 		return false
-	if break_class == COVER and not heavy:
+	if break_class == COVER and not heavy and not soft:
 		return false
-	_hits_left -= 1
+	_hits_left -= _heavy if soft and heavy else 1
 	if _hits_left > 0:
 		_shudder()
+		if soft:
+			chipped.emit(nearest(global_position), footprint.size)
 		return false
 	break_now(cause)
 	return true
@@ -123,15 +133,14 @@ func break_now(cause: StringName) -> void:
 		return
 	_broken = true
 	_hits_left = 0
-	if index >= 0 and is_instance_valid(arena) and arena.has_method(&"break_obstacle"):
-		arena.call(&"break_obstacle", index)
+	if index >= 0 and is_instance_valid(arena):
+		arena.break_obstacle(index)
 	_swap_look()
-	var manager := get_parent() as Breakables
 	var centre := footprint.get_center()
 	var at := Vector3(centre.x, 0.0, centre.y)
-	if manager != null:
-		manager.throw_debris(at, footprint.size, _rng.randi_range(5, 6) if break_class == COVER else _rng.randi_range(3, 4))
-		manager.settle_inside(self)
+	# Its debris drawn only when somebody throws it: the draws after stay the same.
+	if not fell_apart.get_connections().is_empty():
+		fell_apart.emit(self, at, footprint.size, _rng.randi_range(5, 6) if break_class == COVER else _rng.randi_range(3, 4))
 	DustCloud.puff(at, get_parent())
 	_lay_decal()
 	if break_class == COVER:
@@ -164,12 +173,12 @@ func _swap_look() -> void:
 	for part in parts_of(look):
 		var model := model_of(part)
 		var prop := prop_of(model) if model != null else ""
-		var broken := ObstacleLook.scene_of(prop + BROKEN_SUFFIX) if prop != "" else null
+		var broken := PropModels.scene_of(prop + BROKEN_SUFFIX) if prop != "" else null
 		if broken != null:
 			var piece := broken.instantiate() as Node3D
 			piece.name = "%sBroken" % model.name
 			piece.set_meta(BROKEN_OF, model.get_instance_id())
-			piece.transform = broken_transform(model.transform, ObstacleLook.bounds_of(prop), ObstacleLook.bounds_of(prop + BROKEN_SUFFIX))
+			piece.transform = broken_transform(model.transform, PropModels.bounds_of(prop), PropModels.bounds_of(prop + BROKEN_SUFFIX))
 			model.get_parent().add_child(piece)
 			model.visible = false
 			continue
@@ -194,14 +203,14 @@ static func broken_piece_of(model: Node3D) -> Node3D:
 ## The things of a look: the children of its holder, a group's (Things, a kit) one level in.
 static func parts_of(holder: Node3D) -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	if holder.get_child_count() == 0 or holder.is_in_group(&"breakable"):
+	if holder.get_child_count() == 0 or holder.is_in_group(Groups.BREAKABLE):
 		out.append(holder)
 		return out
 	for child in holder.get_children():
 		if child is not Node3D:
 			continue
 		var node := child as Node3D
-		if node.get_class() == "Node3D" and node.get_child_count() > 1 and not node.is_in_group(&"breakable"):
+		if node.get_class() == "Node3D" and node.get_child_count() > 1 and not node.is_in_group(Groups.BREAKABLE):
 			for inner in node.get_children():
 				if inner is Node3D:
 					out.append(inner as Node3D)
@@ -249,7 +258,7 @@ func _lay_decal() -> void:
 	_decal.size = Vector3(side, 0.6, side)
 	_decal.position = Vector3(0.0, 0.2, 0.0)
 	_decal.rotation.y = _rng.randf_range(0.0, TAU)
-	_decal.modulate = RoomLook.COLOR_COLD_TINT
+	_decal.modulate = RoomKit.COLOR_COLD_TINT
 	# The floor's layer only: never on a character (CharacterVisual.CHARACTER_LAYER).
 	_decal.cull_mask = 1
 	add_child(_decal)

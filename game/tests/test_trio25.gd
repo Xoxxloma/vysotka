@@ -1,9 +1,6 @@
-## Task 25, section 7 (rules §8яд, the author after the playtest: 73 of 102 damage
-## from the cook): the cleaner's general cleaning runs no further than 8 m - short
-## of a wall she slips to a stop (§8яц.7, task 59: then turns back, no window), into
-## a wall stunned 2 s as before, the run again of phases 2-3 kept; the cook's ladle series - each blow
-## a step of 0.7 m on to the hero (turned to him between), the full windup of
-## 0.3 s before the first only, the rest 0.2 s apart, never a step into him.
+## Rules §8яд, §8яц.7: the cleaner's run no further than 8 m (short of a wall a slip, then back; into a wall
+## stunned 2 s); the cook's ladle series - a step of 0.7 m on to the hero a blow, the full windup 0.3 s
+## before the first only, the rest 0.2 s apart, never a step into him.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -26,7 +23,7 @@ func _begin(at: Vector3, hero: Vector3) -> Boss:
 	layout.size = Vector2(24.0, 18.0)
 	layout.player_spawn = Vector2(hero.x, hero.z)
 	layout.entry_points = PackedVector2Array([Vector2(-12.0, 0.0), Vector2(12.0, 0.0)])
-	layout.entry_kinds = [EntryPoint.KIND_DOOR, EntryPoint.KIND_DOOR] as Array[StringName]
+	layout.entry_kinds = [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_DOOR] as Array[StringName]
 	_arena = Arena.new()
 	_arena.layout = layout
 	add_node(_arena)
@@ -44,9 +41,9 @@ func _begin(at: Vector3, hero: Vector3) -> Boss:
 
 func _end() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	for group: StringName in [Enemy.GROUP, WaterPuddle.GROUP, BossKeysThrow.GROUP, BossKnife.KNIFE_GROUP, BossChunk.GROUP]:
+	for group: StringName in [Groups.ENEMIES, WaterPuddle.GROUP, BossKeysThrow.GROUP, BossKnife.KNIFE_GROUP, FallingChunk.GROUP]:
 		for node in _player.get_tree().get_nodes_in_group(group):
-			if node is Boss or not (node.has_meta(Boss.TENANT_META) or group != Enemy.GROUP):
+			if node is Boss or not (node.has_meta(Boss.TENANT_META) or group != Groups.ENEMIES):
 				continue
 			node.queue_free()
 
@@ -72,9 +69,9 @@ func _charge(boss: Boss, hero: Vector3, seconds: float) -> Array:
 		var now := boss.state == Boss.State.CHARGE
 		if now and not charging:
 			runs += 1
-			from = Enemy.flat(boss.global_position)
+			from = Flat.of(boss.global_position)
 		if now or charging:
-			longest = maxf(longest, Enemy.flat(boss.global_position).distance_to(from))
+			longest = maxf(longest, Flat.of(boss.global_position).distance_to(from))
 		charging = now
 	return [runs, longest, slips[0], crashes[0]]
 
@@ -87,8 +84,8 @@ func test_the_cleaner_s_run_ends_at_8_m_in_a_slip_then_she_turns() -> bool:
 	var windows: Array = []
 	boss.window_opened.connect(func(blow: StringName, seconds: float) -> void: windows.append([blow, seconds]))
 	check_near(boss.tune(&"boss/cleaner/charge_reach"), 8.0, "§8яд.7 a run no further than 8 m")
-	boss._aim = Vector3(1.0, 0.0, 0.0)
-	var line := Enemy.flat(boss.global_position).distance_to(boss._runs.end_point())
+	boss.aim_along(Vector3(1.0, 0.0, 0.0))
+	var line := Flat.of(boss.global_position).distance_to(boss.runs.end_point())
 	check_near(line, 8.0, "§8яд.7 her run's line on the floor 8 m long", 0.05)
 	var got: Array = await _charge(boss, hero, 4.0)
 	check_eq(got[0], 1, "phase 1: one run")
@@ -110,7 +107,7 @@ func test_into_a_near_wall_she_still_crashes_stunned_2_s() -> bool:
 	var got: Array = await _charge(boss, hero, 4.0)
 	check_eq(got[3], 1, "§8яд.7 a wall within the reach: a crash")
 	check_eq(got[2], 0, "no slip")
-	check(boss.state == Boss.State.RECOVERY and absf(boss._state_left - boss.tune(&"boss/cleaner/charge_stun")) < 0.2, "§7а.4 stunned 2 s, as before")
+	check(boss.state == Boss.State.RECOVERY and absf(boss.state_left() - boss.tune(&"boss/cleaner/charge_stun")) < 0.2, "§7а.4 stunned 2 s, as before")
 	check(boss.is_stunned(), "stunned")
 	_end()
 	return true
@@ -146,20 +143,20 @@ func test_phases_2_3_keep_the_run_again_after_a_crash() -> bool:
 ## far she went (m), her x at the end]; the hero held at `hero`, at
 ## `aside` after the first blow.
 func _series(boss: Boss, hero: Vector3, aside: Vector3) -> Array:
-	var from := Enemy.flat(boss.global_position)
+	var from := Flat.of(boss.global_position)
 	boss.perform(Boss.LADLE)
-	var blows: int = boss._combo_left
+	var blows: int = boss.ladle.series_left()
 	var waited := 0.0
 	var first_done := false
 	# Till its end (§8яц.6: the blow from above, «Выпад» or the knives by where he is).
 	while waited < 3.0 and boss.attack == Boss.LADLE:
 		await physics_frames(1)
 		waited += 1.0 / 60.0
-		if boss._combo_left < blows:
+		if boss.ladle.series_left() < blows:
 			first_done = true
 		_player.global_position = aside if first_done else hero
 		_player.health.heal(1000.0)
-	var at := Enemy.flat(boss.global_position)
+	var at := Flat.of(boss.global_position)
 	return [blows, waited, at.distance_to(from), at.x]
 
 
@@ -190,8 +187,8 @@ func test_the_ladle_s_step_never_into_the_hero() -> bool:
 	_player.global_position = hero
 	boss.become(Boss.COOK)
 	var got: Array = await _series(boss, hero, hero)
-	var gap := Enemy.flat(boss.global_position).distance_to(Enemy.flat(hero)) - boss.body_radius - Player.BODY_RADIUS
-	check(gap >= Boss.LADLE_STEP_GAP - 0.05, "§8яд.7 never a step into him: %.2f m between their bodies" % gap)
+	var gap := Flat.of(boss.global_position).distance_to(Flat.of(hero)) - boss.body_radius - Player.BODY_RADIUS
+	check(gap >= Boss.LADLE_PART.STEP_GAP - 0.05, "§8яд.7 never a step into him: %.2f m between their bodies" % gap)
 	check(float(_taken.get(Boss.LADLE_TAG, 0.0)) >= boss.tune(&"boss/cook/ladle_damage") * int(got[0]), "her blows still reach him: %s" % [_taken])
 	_end()
 	return true

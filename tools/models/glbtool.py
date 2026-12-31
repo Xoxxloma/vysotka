@@ -102,13 +102,14 @@ class Glb:
         return len(self.j["accessors"]) - 1
 
     def add_prim(self, arrays, material):
-        """arrays: POSITION, NORMAL, TEXCOORD_0 (opt), JOINTS_0, WEIGHTS_0, indices."""
+        """arrays: POSITION, NORMAL, TEXCOORD_0 and _1 (opt), JOINTS_0, WEIGHTS_0, indices."""
         attrs = {
             "POSITION": self.add_accessor(arrays["POSITION"].astype(np.float32), 34962, minmax=True),
             "NORMAL": self.add_accessor(arrays["NORMAL"].astype(np.float32), 34962),
         }
-        if "TEXCOORD_0" in arrays:
-            attrs["TEXCOORD_0"] = self.add_accessor(arrays["TEXCOORD_0"].astype(np.float32), 34962)
+        for uv in ("TEXCOORD_0", "TEXCOORD_1"):
+            if uv in arrays:
+                attrs[uv] = self.add_accessor(arrays[uv].astype(np.float32), 34962)
         attrs["JOINTS_0"] = self.add_accessor(arrays["JOINTS_0"].astype(np.uint16), 34962)
         attrs["WEIGHTS_0"] = self.add_accessor(arrays["WEIGHTS_0"].astype(np.float32), 34962)
         idx = arrays["indices"].astype(np.uint32 if len(arrays["POSITION"]) > 65535 else np.uint16)

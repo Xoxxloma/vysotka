@@ -1,8 +1,6 @@
-## Rules §8н.3 (task 19): the pause's «Выйти в меню» - RunDirector.quit_run().
-## Mid-run it counts as a death: no noise, no summary, no end screen; the run's
-## scrap stays (MetaStore), its upgrades and lasting rewards are off the knobs;
-## the playtest record says "quit". In the shelter there is no run to quit:
-## is_mid_run() false, quit_run() does nothing.
+## §8н.3: the pause's «Выйти в меню» - RunDirector.quit_run(). Mid-run it counts as a death: no noise, summary or end
+## screen; the run's scrap stays, its upgrades and lasting rewards leave the knobs; the playtest record says "quit".
+## In the shelter there is no run: is_mid_run() false, quit_run() does nothing.
 extends TestCase
 
 const SOURCE := &"test_quit_run"
@@ -31,14 +29,14 @@ func test_quitting_mid_run_is_a_death_without_its_screens() -> bool:
 	check_eq(director.state, RunDirector.State.FIGHT, "control: the run in its first room's fight")
 	check(director.is_mid_run(), "§8н.3 in a fight: mid-run - the pause asks before leaving")
 	# Scrap the run brought, an upgrade it took: the one stays, the other goes.
-	director.call(&"_add_scrap", 7)
+	director.add_scrap(7)
 	var punch := Tuning.f(&"fists/damage_scale", 1.0)
-	director.grant_upgrade(Upgrades.KAREPIN)
+	director.grant_upgrade(&"karepin")
 	check(Tuning.f(&"fists/damage_scale", 1.0) > punch, "control: «Карепин» taken in the run")
-	var ended: Array[Dictionary] = []
-	var quit: Array[Dictionary] = []
-	director.run_ended.connect(func(summary: Dictionary) -> void: ended.append(summary))
-	director.run_quit.connect(func(summary: Dictionary) -> void: quit.append(summary))
+	var ended: Array[RunSummary] = []
+	var quit: Array[RunSummary] = []
+	director.run_ended.connect(func(summary: RunSummary) -> void: ended.append(summary))
+	director.run_quit.connect(func(summary: RunSummary) -> void: quit.append(summary))
 	check(director.quit_run(), "§8н.3 quit_run() mid-run")
 	check_eq(director.state, RunDirector.State.DEAD, "§8н.3 counted as a death")
 	check(not director.is_mid_run(), "and no run goes on now")
@@ -50,9 +48,6 @@ func test_quitting_mid_run_is_a_death_without_its_screens() -> bool:
 	var result: Dictionary = log.snapshot()["result"]
 	check_eq(result.get("outcome"), RunLog.OUTCOME_QUIT, "§8н.3 the playtest record: \"quit\"")
 	check(not log.snapshot()["events"].any(func(event: Dictionary) -> bool: return event.get("type") == "death"), "no death event: nobody killed him")
-	await physics_frames(2)
-	var overlay: RunOverlay = scene.get(&"overlay")
-	check(not overlay.end_screen.visible, "§8н.3 no end screen")
 	return true
 
 

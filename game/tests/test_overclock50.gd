@@ -1,16 +1,13 @@
-## Task 50 (rules §8яу.2-6, §8яу.19, §8яу.23, D-083): the overclocked implants.
-## An augment comes plain or overclocked; the drum keeps the flag with its
-## augment (a swap moves it, an exchange or a replacing install drops it,
-## «Синтез» overclocked always, a trophy never); the chance a card comes so by
-## the tier and the risk; an overclocked chamber's numbers (damage ×1.5, area
-## ×1.25 - its targets to the nearest whole, one more at least - a chamber with
-## no damage its time or charges ×1.5; a passive one never, §8яу.4а, task 64.5); the
-## teacher's lessons on it. The loop's rig as Stage.add_drum lays it.
+## §8яу.2-6, §8яу.19, §8яу.23 overclocked implants: the drum keeps the flag with its augment (a swap moves it, an
+## exchange or replacing install drops it, «Синтез» always, a trophy never); the chance by tier and risk; damage
+## x1.5, area x1.25, no-damage chambers' time or charges x1.5, a passive never (§8яу.4а); the teacher's lessons.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const OVERCLOCK := preload("res://drum/overclock.gd")
+const TEACHER_RUN := preload("res://run/teacher_run.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const SOURCE := &"test_overclock50"
 
@@ -20,23 +17,20 @@ var _effects: ModuleEffects
 var _augments: Augments
 
 
+
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.remove_modifiers(OVERCLOCK.SOURCE)
-	for source: StringName in [Augments.FIVE_YEAR_SOURCE, Augments.BREAK_SOURCE, Augments.NOZZLE_SOURCE]:
+	for source: StringName in [Augments.BREAK_SOURCE, Augments.NOZZLE_SOURCE]:
 		Tuning.remove_modifiers(source)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
 
 
 ## The hero at the origin aiming at -Z; the loop's drum (the wave in chamber 1)
 ## with `ids` put into chambers 2, 3 ...; in a fight, charged.
 func _stage(ids: Array[StringName] = []) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
-	for row: Array in [[&"run/rewards", 1.0], [&"run/structure", 1.0], [&"psychosis/bonus_max", 0.0], [&"psychosis/gain_scale", 1.0],
+	for row: Array in [[&"psychosis/gain_scale", 1.0],
 			[&"psychosis/start_accumulated", 0.0], [&"drum/cooldown", 6.0]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -76,104 +70,61 @@ func _cast(id: StringName, hot: bool) -> void:
 func test_the_numbers_of_the_rules() -> bool:
 	var rules := {
 		&"overclock/damage": 1.5, &"overclock/area": 1.25, &"overclock/duration": 1.5,
-		&"aug/overclock_t1": 0.2, &"aug/overclock_t2": 0.35, &"aug/overclock_risk": 0.15,
 	}
 	for key: StringName in rules:
-		check_near(OVERCLOCK.TUNING[key], rules[key], "§8яу.3, §8яу.5 `%s`" % key, 0.0001)
+		check_near(OVERCLOCK.TUNING[key], rules[key], "§8яу.3 `%s`" % key, 0.0001)
 	check(not OVERCLOCK.TUNING.has(&"overclock/passive"), "§8яу.4а (task 64.5): no overclock/passive - a passive one is never overclocked")
 	check_eq(OVERCLOCK.targets(5, &"chain"), 6, "§8яу.3 «Разрядник» 5 -> 6")
 	check_eq(OVERCLOCK.targets(4, &"chain"), 5, "4 -> 5 (×1.25)")
 	check_eq(OVERCLOCK.targets(1, &"chain"), 2, "one more at least")
 	check_eq(OVERCLOCK.charges(3, &"casing"), 5, "§8яу.3 «Панцирь» 3 -> 5 (half up)")
 	check_near(OVERCLOCK.scale(&"overclock/damage", &"heartburst"), 1.0, "§8яу.3 «Синтез»: its numbers its own")
-	check_near(OVERCLOCK.chance(1, false), 0.2, "§8яу.5 tier 1: 0.2", 0.0001)
-	check_near(OVERCLOCK.chance(2, false), 0.35, "tier 2: 0.35", 0.0001)
-	check_near(OVERCLOCK.chance(1, true), 0.35, "a risky choice +0.15", 0.0001)
-	check_near(OVERCLOCK.chance(2, true), 0.5, "tier 2 risky: 0.5", 0.0001)
 	check_near(Tuning.default_of(&"boss/hp") if Tuning.has_key(&"boss/hp") else Boss.TUNING[&"boss/hp"], 2700.0, "§8яу.11 the Three-Faced 2700")
 	return true
 
 
 func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 	var drum := Drum.new()
-	drum.setup_augments(DrumPresets.REWARDS_CHAMBERS)
-	drum.install(1, &"chain", true)
+	drum.setup_augments()
+	drum.install(1, &"chain")
+	drum.overclock(&"chain")
 	drum.install(2, &"stun")
 	check(drum.is_overclocked_chamber(1) and not drum.is_overclocked_chamber(2), "§8яу.2 installed overclocked or plain")
-	check(not drum.is_overclocked_chamber(0), "the start's «Импульс» plain")
+	check(not drum.is_overclocked_chamber(Drum.OWN), "the start's «Импульс» plain")
 	check(drum.swap_chambers(1, 2), "control: swapped")
 	check(drum.is_overclocked_chamber(2) and not drum.is_overclocked_chamber(1), "a swap moves the flag with it")
 	drum.install(3, &"heartburst")
 	check(drum.is_overclocked(&"heartburst"), "§8яу.3 «Синтез» overclocked always")
 	check(not drum.overclock(&"heartburst"), "nothing to overclock in it")
-	# §8яу.5 with §8яф.2 (task 55): a trophy stands in its slot, no chamber - nothing to overclock.
+	# §8яу.5 with §8яф.2: a trophy stands in its slot, no chamber - nothing to overclock.
 	check_eq(drum.take_trophy(&"coupling"), 1, "control: a trophy in its slot")
 	check(not drum.overclock(&"coupling") and not drum.is_overclocked(&"coupling"), "§8яу.5 a trophy never")
-	drum.install(5, &"kinetic", true)
-	check(not drum.is_overclocked_chamber(5), "§8яу.4а (task 64.5): a passive one installed plain whatever was asked")
-	check(not drum.overclock(&"kinetic"), "§8яу.4а nor overclocked after")
+	drum.install(5, &"nozzle")
+	drum.overclock(&"nozzle")
+	check(not drum.is_overclocked_chamber(5), "§8яу.4а (task 64.5): a passive one stays plain")
+	check(not drum.overclock(&"nozzle"), "§8яу.4а nor overclocked after")
 	check_eq(drum.exchange(2, &"lunge"), &"chain", "control: the exchange gave «Разрядник» up")
 	check(not drum.is_overclocked_chamber(2) and not drum.is_overclocked(&"chain"), "the one in its place plain, the flag gone")
 	var rng := RandomNumberGenerator.new()
 	drum.hammer = 5
-	var shot := drum.fire_chamber(false, rng, 0.0, true)
-	check_eq([shot["outcome"], shot["overclocked"]], [Drum.OUT_MISFIRE, false], "§8яу.4а a passive's misfire never overclocked")
-	drum.install(4, &"arson", true)
+	var shot := drum.fire_chamber(rng)
+	check_eq([shot.outcome, shot.overclocked], [Drum.OUT_MISFIRE, false], "§8яу.4а a passive's misfire never overclocked")
+	drum.install(4, &"arson")
+	drum.overclock(&"arson")
 	drum.hammer = 4
-	shot = drum.fire_chamber(false, rng, 0.0, true)
-	check_eq([shot["outcome"], shot["overclocked"]], [Drum.OUT_MODULE, true], "§8яу.4 a shot tells it overclocked")
-	drum.setup_augments(DrumPresets.REWARDS_CHAMBERS)
+	shot = drum.fire_chamber(rng)
+	check_eq([shot.outcome, shot.overclocked], [Drum.OUT_MODULE, true], "§8яу.4 a shot tells it overclocked")
+	drum.setup_augments()
 	check(drum.module_ids().all(func(id: StringName) -> bool: return not drum.is_overclocked(id)), "a new run: none overclocked")
 	return true
 
 
-## §8яу.5: each card overclocked with its chance; one overclocked always never (a trophy is no card of
-## these since §8яф.2: its offer is never rolled - test_trophies21); at 0 none, the draw's numbers untouched.
-func test_the_cards_drawn_overclocked_by_the_chance() -> bool:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5005
-	var cards: Array[StringName] = [&"chain", &"lunge", &"stun"]
-	var hot := 0
-	for i in 4000:
-		hot += OVERCLOCK.roll(cards, 0.2, rng).size()
-	check_near(float(hot) / 12000.0, 0.2, "§8яу.5 a card overclocked at 0.2", 0.02)
-	var never: Array[StringName] = [&"heartburst", &"white_noise"]
-	var any := 0
-	for i in 500:
-		any += OVERCLOCK.roll(never, 1.0, rng).size()
-	check_eq(any, 0, "§8яу.3 «Синтез» and «Белый шум» (overclocked always) never")
-	# §8яу.4а (task 64.5): a passive card never, its roll made all the same (the seed's cards kept).
-	var passives: Array[StringName] = ModuleDb.passive_ids()
-	var with_roll := RandomNumberGenerator.new()
-	with_roll.seed = 64
-	check(OVERCLOCK.roll(passives, 1.0, with_roll).is_empty(), "§8яу.4а a passive card never overclocked: %s" % [passives])
-	var plain := RandomNumberGenerator.new()
-	plain.seed = 64
-	for id in passives:
-		plain.randf()
-	check_eq(with_roll.randf(), plain.randf(), "§8яу.4а a roll a card still: the draw after it the same")
-	var drum := Drum.new()
-	drum.setup_augments(DrumPresets.REWARDS_CHAMBERS)
-	var a := RandomNumberGenerator.new()
-	var b := RandomNumberGenerator.new()
-	a.seed = 77
-	b.seed = 77
-	var none: Array[StringName] = []
-	check_eq(Augments.draw_offer(drum, a, 3, [], &"", 1, 0.0, none), Augments.draw_offer(drum, b), "at 0 the draw as before")
-	check(none.is_empty(), "at 0 none overclocked")
-	var all: Array[StringName] = []
-	var offer := Augments.draw_offer(drum, a, 3, [], &"", 1, 1.0, all)
-	check_eq(all.size(), offer.filter(func(id: StringName) -> bool: return not ModuleDb.always_overclocked(id) and not ModuleDb.is_passive(id)).size(), "at 1 every firing card overclocked: %s / %s" % [all, offer])
-	check(all.all(func(id: StringName) -> bool: return not ModuleDb.is_passive(id)), "§8яу.4а no passive card among them: %s" % [all])
-	return true
-
-
-## §8яу.3: «Разрядник» overclocked - 6 targets, 37.5 each (25 ×1.5).
+## §8яу.3: «Разрядник» overclocked - 6 targets, 34.5 each (23 ×1.5).
 func test_an_overclocked_chain() -> bool:
 	_stage()
 	var enemies: Array[Enemy] = []
 	for i in 7:
-		enemies.append(_creep(Vector3(0.0, 0.0, -7.5 - 5.5 * i)))
+		enemies.append(_creep(Vector3(0.0, 0.0, -2.5 - 1.1 * i)))
 	await physics_frames(2)
 	_cast(&"chain", false)
 	check_eq(enemies.filter(func(enemy: Enemy) -> bool: return enemy.health.hp < enemy.health.max_hp).size(), 5, "control: plain, five")
@@ -182,18 +133,18 @@ func test_an_overclocked_chain() -> bool:
 	_cast(&"chain", true)
 	var struck := enemies.filter(func(enemy: Enemy) -> bool: return enemy.health.hp < enemy.health.max_hp)
 	check_eq(struck.size(), 6, "§8яу.3 overclocked: six")
-	check_near(enemies[0].health.max_hp - enemies[0].health.hp, 37.5, "§8яу.3 25 ×1.5", 0.01)
+	check_near(enemies[0].health.max_hp - enemies[0].health.hp, 34.5, "§8яу.3 23 ×1.5", 0.01)
 	return true
 
 
-## §8яу.3: a chamber with no damage - «Панцирь» 3 -> 5 charges, «Манекен» 4 -> 6 s,
-## «Четвёртое измерение» 3 -> 4.5 s; the knobs as they were after.
+## §8яу.3: a chamber with no damage - «Панцирь» 2 -> 3 charges, «Манекен» 4 -> 6 s,
+## «Четвёртое измерение» 2 -> 3 s; the knobs as they were after.
 func test_overclocked_chambers_with_no_damage() -> bool:
 	_stage()
 	_cast(&"casing", true)
-	check_eq(_player.get_casing(), 5, "§8яу.3 «Панцирь» overclocked: 5")
+	check_eq(_player.get_casing(), 3, "§8яу.3 «Панцирь» overclocked: 3 (2 x 1.5)")
 	_cast(&"casing", false)
-	check_eq(_player.get_casing(), 3, "control: plain 3")
+	check_eq(_player.get_casing(), 2, "control: plain 2")
 	_cast(&"decoy", true)
 	var decoys: Array[Node] = tree.get_nodes_in_group(Decoy.GROUP)
 	check(not decoys.is_empty(), "control: the projection")
@@ -201,8 +152,8 @@ func test_overclocked_chambers_with_no_damage() -> bool:
 		check_near(float(decoys.back().get(&"_left")), 6.0, "§8яу.3 «Манекен» 4 ×1.5: 6 s", 0.05)
 	check_near(Tuning.f(&"decoy/sec", 4.0), 4.0, "the knob as it was after", 0.0001)
 	_cast(&"slowtime", true)
-	check_near(WorldTime.left(), 4.5, "§8яу.3 «Четвёртое измерение» 3 ×1.5: 4.5 s", 0.05)
-	check_near(Tuning.f(&"slowtime/sec", 3.0), 3.0, "the knob as it was after", 0.0001)
+	check_near(WorldTime.left(), 1.5, "§8яу.3 «Четвёртое измерение» 1 (level 1, 70.2) ×1.5: 1.5 s", 0.05)
+	check_near(Tuning.f(&"slowtime/sec", 1.0), 1.0, "the knob as it was after", 0.0001)
 	WorldTime.end()
 	return true
 
@@ -222,79 +173,127 @@ func test_an_overclocked_stun() -> bool:
 	return true
 
 
-## §8яу.4а (task 64.5, the author; was §8яу.3's ×1.5): a passive one is never
-## overclocked - asked to, it stays plain and its numbers its own: «Пятилетка» +10 %
-## a shot, «Кинетик» 10, «Заслон» one blow a room.
+## §8яу.4а: a passive one is never overclocked - asked to, it stays plain and its numbers its own:
+## «Сопло» +20 %, «Заслон» one blow every third shot (§8яу.66).
 func test_passives_stay_plain() -> bool:
-	_stage([&"five_year", &"kinetic", &"screen"])
-	var scale := Tuning.f(Augments.FISTS_DAMAGE, 1.0)
-	for id: StringName in [&"five_year", &"kinetic", &"screen"]:
+	_stage([&"nozzle", &"screen"])
+	for id: StringName in [&"nozzle", &"screen"]:
 		check(not _controller.drum.overclock(id) and not _controller.drum.is_overclocked(id), "§8яу.4а «%s» not overclocked" % id)
-	_controller.module_cast.emit(&"wave")
-	check_near(Tuning.f(Augments.FISTS_DAMAGE, 1.0), scale * 1.1, "«Пятилетка» +10 %", 0.0001)
-	var near := _creep(Vector3(1.5, 0.0, 0.0))
-	await physics_frames(2)
-	Events.player_dashed.emit()
-	check_near(near.health.max_hp - near.health.hp, 10.0, "«Кинетик» 10", 0.01)
-	Events.door_taken.emit(&"next")
+	check_near(_augments.tune(&"aug/nozzle/boost"), 0.2, "«Сопло» +20 %", 0.0001)
+	for shot in 3:
+		Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"chain"}))
 	var health := _player.get_node(^"Health") as Health
 	var hp := health.hp
 	health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD, 0.0))
 	await physics_frames(2)
-	check_near(health.hp, hp, "«Заслон» takes the room's first blow")
+	check_near(health.hp, hp, "«Заслон» takes the blow after the third shot")
 	await seconds(0.7)
-	check(not _player.has_screen(), "one a room, not armed again")
+	check(not _player.has_screen(), "one every third shot (level 1), not armed again")
 	health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD, 0.0))
 	check(health.hp < hp, "the second blow lands")
 	return true
 
 
-## §8яу.23 (task 50): «Выстрели перепрошитой каморой» - an overclocked shot (a plain
-## one nothing); «Конспект» slows those within 5 m; «Поставь перепрошитый модуль» -
-## an augment taken overclocked; «Зачисти три комнаты подряд на психозе 60+» (§8яу.41).
+## §8яу.23: «Выстрели с прошитой карточкой» - an overclocked shot too (a plain
+## one nothing); «Конспект» slows those within 5 m; «Возьми прошитую карточку» -
+## one overclocked in the drum too; «Зачисти три комнаты подряд на психозе 60+» (§8яу.41).
 func test_the_teacher_s_lessons() -> bool:
 	_stage([&"chain"])
 	MetaStore.set_steps(&"notebook", 2)
 	var director := RunDirector.new()
 	director.run = RunState.new()
 	director.run.upgrades[TeacherTasks.KONSPEKT] = 1
-	var teacher := TeacherTasks.new()
+	var teacher := TEACHER_RUN.new()
 	add_node(teacher)
-	teacher.setup(director, _player)
+	teacher.setup(director, _player, director.plan)
 	teacher.bind_drum(_controller)
 	teacher.set(&"_active", [TeacherTasks.LESSON_CURSED, TeacherTasks.LESSON_PSY40, TeacherTasks.TEST_BOSS70] as Array[StringName])
-	check_eq(TeacherTasks.task(TeacherTasks.LESSON_CURSED)["text"], "Выстрели перепрошитой каморой", "§8яу.23 the lesson's words")
-	check_eq(TeacherTasks.task(TeacherTasks.LESSON_PSY40)["text"], "Поставь перепрошитый модуль", "§8яу.23 the second's")
-	check_eq(TeacherTasks.task(TeacherTasks.TEST_BOSS70)["text"], "Зачисти три комнаты подряд на психозе 60+", "§8яу.41 the test's (was 70+)")
+	check_eq(TeacherTasks.text_of(TeacherTasks.LESSON_CURSED), "Выстрели с прошитой карточкой", "§8яу.23 the lesson's words")
+	check_eq(TeacherTasks.text_of(TeacherTasks.LESSON_PSY40), "Возьми прошитую карточку", "§8яу.23 the second's")
+	check_eq(TeacherTasks.text_of(TeacherTasks.TEST_BOSS70), "Зачисти три комнаты подряд на психозе 60+", "§8яу.41 the test's (was 70+)")
 	var near := _creep(Vector3(0.0, 0.0, -4.5))
 	var far := _creep(Vector3(0.0, 0.0, -6.0))
 	await physics_frames(2)
 	_controller.drum.hammer = 1
-	_controller.strike_shot()
+	_controller.loop_shot()
 	check(not MetaStore.tasks_done().has(TeacherTasks.LESSON_CURSED), "§8яу.23 a plain shot: not the lesson")
 	_controller.drum.overclock(&"chain")
 	_controller.advance(_controller.cooldown_left() + 0.01)
 	_controller.drum.hammer = 1
-	_controller.strike_shot()
+	_controller.loop_shot()
 	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_CURSED), "§8яу.23 an overclocked shot: the lesson done")
 	check(near.is_slowed() and not far.is_slowed(), "§8яу.23 «Конспект»: within 5 m slowed, 6 m off not")
-	director.augment_taken.emit(&"chain", [] as Array[StringName], 2, &"")
-	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_PSY40), "§8яу.23 an overclocked augment taken: done")
-	Events.tier_room_started.emit({"fight": true, "type": TierPlan.FIGHT})
+	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
+	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_PSY40), "§8яяг.14 an overclocked one in the drum at the next room's door: done")
 	_controller.set_psychosis_total(65.0)
 	for room in 2:
 		Events.room_cleared.emit()
-		Events.tier_room_started.emit({"fight": true, "type": TierPlan.FIGHT})
+		Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
 	check(not MetaStore.tasks_done().has(TeacherTasks.TEST_BOSS70), "two rooms at 60+: not yet")
 	_controller.set_psychosis_total(55.0)
 	Events.room_cleared.emit()
 	_controller.set_psychosis_total(80.0)
 	for room in 2:
-		Events.tier_room_started.emit({"fight": true, "type": TierPlan.FIGHT})
+		Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
 		Events.room_cleared.emit()
 	check(not MetaStore.tasks_done().has(TeacherTasks.TEST_BOSS70), "one under 60 between: counted anew")
-	Events.tier_room_started.emit({"fight": true, "type": TierPlan.FIGHT})
+	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
 	Events.room_cleared.emit()
 	check(MetaStore.tasks_done().has(TeacherTasks.TEST_BOSS70), "§8яу.41 three rooms in a row at 60+: done")
+	director.free()
+	return true
+
+
+## Rules §8яяг.14: with one chamber a run the lesson «Возьми прошитую карточку» counts a chamber a card overclocked.
+func test_the_lesson_of_a_chamber_a_card_overclocked() -> bool:
+	_stage([])
+	MetaStore.set_steps(&"notebook", 2)
+	var director := RunDirector.new()
+	director.run = RunState.new()
+	var teacher := TEACHER_RUN.new()
+	add_node(teacher)
+	teacher.setup(director, _player, director.plan)
+	teacher.bind_drum(_controller)
+	teacher.begin_run()
+	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
+	check(not MetaStore.tasks_done().has(TeacherTasks.LESSON_PSY40), "control: a plain chamber")
+	check(Upgrades.PSYCH_CARDS.overload(_controller.drum) >= 0, "control: a card overclocks it")
+	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
+	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_PSY40), "the lesson done")
+	director.free()
+	return true
+
+
+## The lessons by a flashed taking of the drum, nothing overclocked: the next room's door counts the taking, a shot the
+## drum pays for counts itself, and «Конспект» slows by it those within 5 m.
+func test_the_lessons_of_a_flashed_taking() -> bool:
+	_stage([&"chain"])
+	MetaStore.set_steps(&"notebook", 2)
+	var director := RunDirector.new()
+	director.run = RunState.new()
+	director.run.upgrades[TeacherTasks.KONSPEKT] = 1
+	var teacher := TEACHER_RUN.new()
+	add_node(teacher)
+	teacher.setup(director, _player, director.plan)
+	teacher.bind_drum(_controller)
+	teacher.begin_run()
+	var near := _creep(Vector3(0.0, 0.0, -4.5))
+	var far := _creep(Vector3(0.0, 0.0, -6.0))
+	await physics_frames(2)
+	_controller.drum.hammer = 1
+	_controller.loop_shot()
+	check(not near.is_slowed(), "a clean drum's shot: no «Конспект»")
+	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
+	var done := MetaStore.tasks_done()
+	check(not done.has(TeacherTasks.LESSON_CURSED) and not done.has(TeacherTasks.LESSON_PSY40), "control: a clean drum, neither")
+	check(_controller.drum.flash(&"chain") and not _controller.drum.has_overclocked(), "control: flashed, not overclocked")
+	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
+	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_PSY40), "a flashed one in the drum at the next room's door: done")
+	check(not MetaStore.tasks_done().has(TeacherTasks.LESSON_CURSED), "the shot's lesson waits for a shot")
+	_controller.advance(_controller.cooldown_left() + 0.01)
+	_controller.drum.hammer = 1
+	_controller.loop_shot()
+	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_CURSED), "a shot the drum pays for: done")
+	check(near.is_slowed() and not far.is_slowed(), "«Конспект» by it: within 5 m slowed, 6 m off not")
 	director.free()
 	return true

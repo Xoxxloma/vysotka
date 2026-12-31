@@ -1,17 +1,18 @@
-## Rules §8яд (the author's task 25, section 10): puts a health bar
-## (EnemyHealthBar) on every enemy that comes into the tree, once it is ready -
-## the bosses none, a warm-up's build none (task 27, §8: EnemyWarmup's enemies
-## under the shelter's floor showed their bars through it after «Продолжить»).
-## Made by GameHud: the bars are where a HUD is.
+## §8яд: puts a health bar (EnemyHealthBar) and the stun mark on every enemy once it is ready; bosses get
+## no bar, and a warm-up's build none (its enemies under the shelter floor showed bars through it).
+## Made by GameHud: the bars live where a HUD is.
 class_name EnemyBars
 extends Node
 
 const NODE_NAME := "EnemyBars"
+const STUN_MARK := preload("res://art/stun_mark.gd")
 
 
 func _ready() -> void:
+	STUN_MARK.tuned(&"fx/stun_mark")  # in F1 from the fight's start
+	EnemyHealthBar.warm()
 	get_tree().node_added.connect(_on_node_added)
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		_adopt(node)
 
 
@@ -29,11 +30,14 @@ func _on_node_added(node: Node) -> void:
 		node.ready.connect(_adopt.bind(node), CONNECT_ONE_SHOT)
 
 
-## After the enemy's own ready (its Health, its guards): its bar, next frame's start.
+## After the enemy's own ready (its Health, its guards): its bar, next frame's start. By its id: one freed in the
+## same frame is no argument a deferred call can carry.
 func _adopt(node: Node) -> void:
-	_attach.call_deferred(node)
+	_attach.call_deferred(node.get_instance_id())
 
 
-func _attach(node: Node) -> void:
-	if is_instance_valid(node) and node.is_inside_tree() and node is Enemy and not EnemyWarmup.is_warmup(node):
-		EnemyHealthBar.attach(node as Enemy)
+func _attach(id: int) -> void:
+	var enemy := instance_from_id(id) as Enemy
+	if enemy != null and enemy.is_inside_tree() and not EnemyWarmup.is_warmup(enemy):
+		EnemyHealthBar.attach(enemy)
+		STUN_MARK.attach(enemy)

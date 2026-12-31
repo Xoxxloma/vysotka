@@ -1,5 +1,4 @@
-## Rules §8б.17 (task 44.4, the author 10 Dec: «вноси всё, что запланировано»):
-## scrap for a boss's phases - each phase of the Trio or the Brigade crossed and its
+## Rules §8б.17: scrap for a boss's phases - each phase of the Trio or the Brigade crossed and its
 ## fall reward/scrap_boss_phase 25 (tier 2 ×t2/scrap 1.5: 38, half up), three a
 ## fight; at once and kept (the meta's scrap as it comes); the psychosis multiplier
 ## and so «Навар» not on it, «Старьёвщик» on it; «ЛОМ +25» as a room's; the tier's
@@ -10,10 +9,9 @@ extends TestCase
 const SOURCE := &"test_boss_scrap44"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const META := "user://test_boss_scrap44_meta.cfg"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
-
-func pinned() -> Dictionary:
-	return {&"meta/perks": 0.0}.merged(OLD_PSYCHOSIS)
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -30,8 +28,6 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(TierRewards.SOURCE)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
 	DirAccess.remove_absolute(META)
 	MetaStore.path = ""
 	if Events.caption_requested.is_connected(_on_caption):
@@ -53,12 +49,7 @@ func _build(tier: int = 1) -> void:
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
-	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 2.0)
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)
 	_knob(&"boss/intro", 0.0)
@@ -68,7 +59,7 @@ func _build(tier: int = 1) -> void:
 	MetaPerks.open_tier(2)
 	var arena := Arena.new()
 	add_node(arena)
-	var player := CharacterBody3D.new()
+	var player := HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100000.0
@@ -81,9 +72,9 @@ func _build(tier: int = 1) -> void:
 	_director = RunDirector.new()
 	add_node(_director)
 	var scenes: Dictionary[StringName, PackedScene] = {}
-	for role: StringName in [&"creep", &"brute", &"support", &"shooter", LevelTable.JUMPER, LevelTable.KAMIKAZE]:
+	for role: StringName in [&"creep", &"brute", &"support", &"shooter", Roles.JUMPER, Roles.KAMIKAZE]:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
-	scenes[RunDirector.BOSS] = load(RunDirector.BOSS_SCENE_PATH) as PackedScene
+	scenes[RunDirector.BOSS] = load(Roles.BOSS_SCENE) as PackedScene
 	_director.setup(arena, player, _waves, scenes)
 	_drum = DrumController.new()
 	add_node(_drum)
@@ -98,15 +89,15 @@ func _build(tier: int = 1) -> void:
 	await physics_frames(3)
 	if tier == 2:
 		# At its boss: the Brigade's room is started by it.
-		_director.call(&"_enter_tier", 2, true)
+		_director.services.rooms.enter_tier(2, true)
 		await physics_frames(5)
 		return
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	for room in range(1, plan.size() + 1):
-		if plan.type_of(room) == TierPlan.BOSS:
+		if plan.type_of(room) == Tiers.BOSS:
 			_director.run.room = room
 			break
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(5)
 
 
@@ -128,7 +119,7 @@ func test_the_number_comes_from_the_rules() -> bool:
 
 func test_the_trio_s_phases_and_fall_25_each_no_psychosis_multiplier() -> bool:
 	await _build()
-	check_eq(_director.room_type(), TierPlan.BOSS, "control: the boss's room")
+	check_eq(_director.room_type(), Tiers.BOSS, "control: the boss's room")
 	var boss := _boss_of(Boss) as Boss
 	check(boss != null, "control: the Trio there")
 	if boss == null:
@@ -137,12 +128,12 @@ func test_the_trio_s_phases_and_fall_25_each_no_psychosis_multiplier() -> bool:
 	_drum.set_psychosis_total(75.0)
 	var run_before := _director.run.scrap
 	var meta_before := MetaStore.scrap()
-	boss.call(&"_enter_phase", 2)
+	boss.turns.enter_phase(2)
 	await physics_frames(1)
 	check_eq(_director.run.scrap - run_before, 25, "§8б.17 phase 2: 25 at once")
 	check_eq(MetaStore.scrap() - meta_before, 25, "§8б.17 kept as it comes: the meta's scrap now (a death after keeps it)")
 	check(_captions.has("ЛОМ +25"), "§8б.17 «ЛОМ +25» as a room's: %s" % [_captions])
-	boss.call(&"_enter_phase", 3)
+	boss.turns.enter_phase(3)
 	await physics_frames(1)
 	Events.boss_fell.emit(boss)
 	await physics_frames(2)
@@ -182,7 +173,7 @@ func test_the_scavenger_on_it_its_caption_the_payout() -> bool:
 		return true
 	Tuning.add_modifier(SOURCE, &"reward/scavenger", Tuning.Op.SET, 0.2)
 	var before := _director.run.scrap
-	boss.call(&"_enter_phase", 2)
+	boss.turns.enter_phase(2)
 	await physics_frames(1)
 	check_eq(_director.run.scrap - before, 30, "§8б.17 «Старьёвщик» on it: 25 + 20 %")
 	check(_captions.has("ЛОМ +25"), "the caption the payout's")

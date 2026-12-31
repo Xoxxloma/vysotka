@@ -1,12 +1,6 @@
-## §8яр.1 (task 40.7, the author on the snitch's landing: «если слева от него
-## лестница вниз — она выглядит ужаснейше»; the lead's Meshy flight, 7a10351e,
-## «площадку ставь вровень с полом, пролёт уходит вниз, в полу вырез»): a room's
-## well - its layout's meta WELL_META, a Rect2 in its x, z. The floor's look cut
-## round it: the Floor block's mesh hidden, the floor in pieces round the well
-## in its own material (world-mapped: no seam); its body whole (the well is the
-## room's kit's obstacle: nobody walks or falls in; rules 2.13 of task 41 - a
-## dash over a hole - untouched: no hole to the game). The well's
-## walls and bottom dark concrete DEPTH down - the flight's steps go down into it.
+## A room's well (§8яр.1): its layout's meta WELL_META, a Rect2 in its x, z. The floor's look is cut round it
+## (the floor's body stays whole: the well is a kit's obstacle, no hole to the game - nobody falls or dashes
+## over it); its walls and bottom dark concrete DEPTH down, the flight's steps going down into it.
 extends RefCounted
 
 const WELL_META := &"floor_well"

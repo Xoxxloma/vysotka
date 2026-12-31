@@ -1,55 +1,21 @@
-## The recorded sounds of task 11 (rules §13): the files of game/audio/sfx
-## (copies of assets/audio, its SOURCES.csv), played by AudioDirector on the
-## events of §13.8.
-## - Variants (§13.3): a sound of several files plays one at random, never the
-##   same twice running, its pitch within `audio/variant_pitch` and its
-##   loudness within `audio/variant_db`.
-## - Limits (§13.4): no more than LIMITS of a sound at once; more are not played.
-## - Position (§13.7): the sounds of enemies sound where they are, the
-##   listener on the hero turned as the camera looks.
-## - The drum's shot (§13.5): the other sounds dip `audio/drum_duck_db` for
-##   `audio/drum_duck_sec`.
-## - The cursed chamber next (§13.8) had a quiet loop: gone with it (§8яу.1, task
-##   50); its files (cursed_next) and the unsealing's (cursed_unseal) unplayed.
-## - Task 47.7 (QA's list, rules §13.4 by the lead): the enemies' sounds by id
-##   (ENEMY: audio/enemy_sfx.gd) - an id whose file is not there is silent (a
-##   stand-in where the list names one), its files found as they come
-##   (<id>_01.wav to _06); the positional voices by group (GROUPS), the frequent
-##   never cutting the rare - the per-sound limits within them; looped sounds on
-##   their owners (start_loop), ended by stop_loop, the owner's death or its going.
-## - The author's mix (§13.4, 47.7): a windup or a step under its blow and
-##   none farther than `audio/far_m` from the hero; an enemy's id at most once in
-##   `audio/merge_sec` (at once they merge); short of voices the lowest priority gives
-##   way (EnemySfx.priority_of); the ambience's loops `audio/amb_fight_db` under a
-##   fight, `audio/amb_calm_db` out of one.
-## - Task 48.2 (the author: «звуки комнат слишком громкие», «очень много однообразных
-##   звуков по типу щелчков»): each sound's default level by its class
-##   (audio/sfx_levels.gd, written by tools/audio/levels.py from its files'
-##   loudness); the steps' pitch within `steps/pitch`; the hero's hurt (KEPT) never
-##   dipped under a shot, its voice never taken by a later sound.
-## - Task 49.P1 (the author: «музыку нужно чуть громче, эффекты боя чуть тише»): the
-##   fight's sounds (LEVEL_TABLE.FIGHT: blows, deaths, the drum, windups, telegraphs,
-##   steps, the fight's loops - not the interface, the ambience, the shelter's)
-##   `audio/fight_db` under their level; the hero's hurt (KEPT) not, over the music.
-## With the Dummy driver (headless) no voice starts, the books are kept: which
-## voice is busy and till when (as AudioDirector does).
+## The recorded sounds of game/audio/sfx on the events of §13.8 (AudioDirector): variants (§13.3), limits and voice
+## groups by priority (§13.4), position (§13.7), the dip under the drum's shot (§13.5), looped sounds on their owners,
+## the room's ambience; each sound's level by its class (SfxLevels). With the Dummy driver only the books are kept.
 class_name SfxPlayer
 extends Node
 
-## Task 49.P1: a KEPT sound (the hero's hurt) started, `seconds` long - the music dips
-## under it (AudioDirector -> MusicDirector.duck).
-signal kept_played(id: StringName, seconds: float)
+## A KEPT sound (the hero's hurt) started - the music dips under it (AudioDirector -> MusicDirector.duck).
+signal kept_played(id: StringName)
 
 const DIR := "res://audio/sfx"
 ## id -> [group folder, bus, positional, level (linear, the `sfx/<id>` knob's default)];
-## its files whatever of <id>_01.wav to _06 lie there (47.7, the lead: the author's
-## replacements came in other numbers).
+## its files whatever of <id>_01.wav to _06 lie there (the numbers may have gaps).
 const SOUNDS: Dictionary[StringName, Array] = {
 	&"fist_swing": ["hero", AudioBuses.HERO, false, 0.5],
 	&"fist_hit": ["hero", AudioBuses.HERO, false, 1.0],
 	&"strike_uncharged": ["hero", AudioBuses.HERO, false, 0.9],
 	&"dash": ["hero", AudioBuses.HERO, false, 0.55],
-	# Rules §8г.14: the click of his appearance at the dash's end.
+	# §8г.14: the click of his appearance at the dash's end.
 	&"dash_appear": ["hero", AudioBuses.HERO, false, 0.55],
 	&"hurt": ["hero", AudioBuses.HERO, false, 0.9],
 	# Quieter than the rest (§13.8).
@@ -60,7 +26,7 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"q_spin": ["drum", AudioBuses.HERO, false, 0.7],
 	&"cursed_next": ["drum", AudioBuses.HERO, false, 0.18],
 	&"cursed_shot": ["drum", AudioBuses.HERO, false, 1.0],
-	# Rules §8яб.8 (task 23): each active chamber's own shot (tools/sfx/p23_recipe.json).
+	# §8яб.8: each active chamber's own shot (tools/sfx/p23_recipe.json).
 	&"lunge_shot": ["drum", AudioBuses.HERO, false, 0.9],
 	&"jam_shot": ["drum", AudioBuses.HERO, false, 0.8],
 	&"bolt_shot": ["drum", AudioBuses.HERO, false, 0.9],
@@ -70,8 +36,8 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"canister_shot": ["drum", AudioBuses.HERO, false, 0.9],
 	&"ram_shot": ["drum", AudioBuses.HERO, false, 1.0],
 	&"coupling_shot": ["drum", AudioBuses.HERO, false, 0.9],
-	# Rules §8яу.32 (task 50): «Гиперболоид»'s beam; «Гарпун»'s shot, and its cable taut and reeled in
-	# as the hook pulls (drum/reach_casts.gd).
+	# §8яу.32: the rail's beam; the harpoon's shot, and its cable taut and reeled in as the hook pulls
+	# (drum/reach_casts.gd).
 	&"rail_shot": ["drum", AudioBuses.HERO, false, 0.9],
 	&"harpoon_shot": ["drum", AudioBuses.HERO, false, 0.9],
 	&"harpoon_pull": ["drum", AudioBuses.HERO, false, 0.9],
@@ -80,32 +46,35 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"shooter_burst": ["enemies", AudioBuses.ENEMIES, true, 0.7],
 	&"brute_armor_hit": ["enemies", AudioBuses.ENEMIES, true, 0.9],
 	&"brute_armor_break": ["enemies", AudioBuses.ENEMIES, true, 1.0],
-	# Rules §8ял.2 (task 31.1): the hero in a welder's beam sizzles (tools/sfx/p31_recipe.json).
+	# §8ял.2: the hero in a welder's beam sizzles (tools/sfx/p31_recipe.json).
 	&"welder_sizzle": ["enemies", AudioBuses.ENEMIES, true, 0.6],
-	# Task 33.12a (rules §8ян.11): the kamikaze's blast, its own - not «Синтез»'s (tools/sfx/p33_recipe.json).
+	# §8ян.11: the kamikaze's blast, its own - not the synthesis core's (tools/sfx/p33_recipe.json).
 	&"kamikaze_blast": ["enemies", AudioBuses.ENEMIES, true, 1.0],
-	# Task 35.6 (rules §8яп.5): the shooter's bottle - its glass, its fire's whoosh (tools/sfx/p35_recipe.json).
+	# §8яп.5: the shooter's bottle - its glass, its fire's whoosh (tools/sfx/p35_recipe.json).
 	&"bottle_break": ["enemies", AudioBuses.ENEMIES, true, 0.85],
 }
-## Rules §13.4: at once no more than this many of a sound (47.7: the enemies'
-## frequent ones too).
+## §13.4: at once no more than this many of a sound (the enemies' frequent ones too).
 const LIMITS: Dictionary[StringName, int] = {
 	&"creep_death": 4, &"fist_hit": 3, &"shooter_burst": 2, &"welder_sizzle": 2,
 	&"creep_windup": 2, &"creep_lunge": 2, &"creep_hit": 3, &"enemy_rise": 3, &"metal_knock": 2,
 	&"brute_step": 2, &"rivet_hit": 3, &"chain_lash": 2, &"wet_steps": 1, &"knife_hit": 3,
 	&"entry_knock": 2, &"phantom_appear": 2, &"enemy_stun": 3, &"copy_hit": 3,
+	&"corps_windup": 2, &"corps_lunge": 2, &"corps_hit": 3, &"corps_death": 4, &"department_death": 4, &"violin_hit": 3, &"piano_step": 2,
 }
-## Task 47.7: the enemies' sounds waiting for their files (EnemySfx).
+## The enemies' sounds waiting for their files (EnemySfx).
 const ENEMY := preload("res://audio/enemy_sfx.gd")
-## Task 47.7b: the hero's, the drum's, the world's, the interface's, the psychosis'
+## The hero's, the drum's, the world's, the interface's, the psychosis'
 ## and the ambience's (MoreSfx).
 const MORE := preload("res://audio/more_sfx.gd")
-## §13.4 (the lead, 47.7b): a room's ambience comes in and goes out over this long.
+## §13.4: a room's ambience comes in and goes out over this long.
 const AMBIENCE_FADE := 1.0
-## Rules §13.4 (47.7, the lead): the positional voices by group - the spawns'
+## §13.4: the positional voices by group - the spawns'
 ## marks, the enemies' blows, the deaths, the bosses' voices - each at most this
 ## many at once; short of voices the lowest priority gives way (_pick_voice).
-const GROUPS: Dictionary[StringName, int] = {&"marks": 4, &"blows": 10, &"deaths": 6, &"bosses": 6}
+const GROUPS: Dictionary[StringName, int] = {&"marks": 2, &"blows": 5, &"deaths": 4, &"things": 3, &"bosses": 6}
+## The enemies and the things together, a boss apart: so many voices of them at once, the least important gives way.
+const CROWD_VOICES := 6
+const CROWD := &"crowd"
 ## The positional sounds of SOUNDS by group (ENEMY's name their own).
 const GROUP_OF: Dictionary[StringName, StringName] = {
 	&"spawn_mark": &"marks", &"creep_death": &"deaths", &"brute_armor_break": &"deaths", &"kamikaze_blast": &"deaths",
@@ -119,14 +88,16 @@ const VARIANTS_MAX := 6
 ## The drum's shots: the others dip under them (§13.5).
 const SHOTS: Array[StringName] = [
 	&"shot_wave", &"cursed_shot", &"lunge_shot", &"jam_shot", &"bolt_shot", &"casing_shot",
-	&"synth_shot", &"synth_blast", &"canister_shot", &"ram_shot", &"coupling_shot",
-	&"rail_shot", &"harpoon_shot", &"harpoon_pull",
+	&"synth_throw", &"synth_shot", &"synth_blast", &"canister_shot", &"canister_burst", &"ram_shot", &"coupling_shot",
+	&"rail_shot", &"harpoon_shot", &"harpoon_pull", &"harpoon_tug",
 ]
 const FLAT_VOICES := 12
 ## GROUPS' voices in all.
-const SPACE_VOICES := 26
-## Positional voices: full within UNIT_SIZE metres of the hero, gone past MAX_DISTANCE.
-const UNIT_SIZE := 9.0
+const SPACE_VOICES := 20
+## Positional voices: at their level within UNIT_SIZE metres of the hero (a boss's - his hall is wide - within
+## BOSS_UNIT_SIZE), quieter farther, gone past MAX_DISTANCE.
+const UNIT_SIZE := 5.0
+const BOSS_UNIT_SIZE := 9.0
 const MAX_DISTANCE := 45.0
 const TUNING: Dictionary[StringName, float] = {
 	&"audio/variant_pitch": 0.05,
@@ -135,18 +106,21 @@ const TUNING: Dictionary[StringName, float] = {
 	&"audio/drum_duck_db": -9.0,
 	&"audio/merge_sec": 0.08,
 	&"audio/far_m": 12.0,
-	## Task 48.2 (the lead): the rooms' ambience 7 dB under what it was.
+	## The rooms' ambience under a fight and out of one.
 	&"audio/amb_fight_db": -25.0,
 	&"audio/amb_calm_db": -17.0,
-	## Task 48.2 (the lead): a step's pitch within ±6 % (the others' audio/variant_pitch).
+	## A step's pitch within ±6 % (the others' audio/variant_pitch).
 	&"steps/pitch": 0.06,
-	## Task 49.P1 (the lead): the fight's sounds this much under their level (fight_db()).
-	&"audio/fight_db": -2.0,
+	## The fight's sounds this much under their level (fight_db()).
+	&"audio/fight_db": -4.0,
+	## An enemy's or a thing's sound again within `repeat_sec`: so much quieter each time, `repeat_max_db` at most.
+	&"audio/repeat_sec": 0.5,
+	&"audio/repeat_db": -3.0,
+	&"audio/repeat_max_db": -9.0,
 }
-## Task 48.2 (tools/audio/levels.py): each sound's default level by its class.
+## Each sound's default level by its class (written by tools/audio/levels.py).
 const LEVEL_TABLE := preload("res://audio/sfx_levels.gd")
-## Task 48.2 (the lead: the author never heard his hurt): the sounds no shot dips and
-## whose voice no later sound takes.
+## The sounds no shot dips and whose voice no later sound takes: the hero's hurt must always be heard.
 const KEPT: Array[StringName] = [&"hurt"]
 
 var _streams: Dictionary[StringName, Array] = {}
@@ -176,43 +150,48 @@ var _loops: Array[Dictionary] = []
 ## Per voice: its sound's priority and voice group (§13.4, the positional ones').
 var _priority: Array[int] = []
 var _group_of: Array[StringName] = []
-## When an enemy's id last started (unscaled seconds): at once they merge.
+## When an id last started (unscaled seconds): an enemy's at once merge (_merges), one soon after is quieter.
 var _last_at: Dictionary[StringName, float] = {}
+## How many times in a row it came within `audio/repeat_sec`.
+var _repeats: Dictionary[StringName, int] = {}
 ## A fight on (AudioDirector's, the drum's combat): the ambience's loops under it.
 var _fight: bool = false
 ## The ambience's loops: id -> {player, fade (0..1), out (fading away)}.
 var _ambience: Dictionary[StringName, Dictionary] = {}
+## The seconds the loops going now go out over.
+var _ambience_out: float = AMBIENCE_FADE
+## The hero the listener rides: the group read once and again on a change (§11.2).
+var _heroes: GroupList
 
 
 func _ready() -> void:
 	name = "SfxPlayer"
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
 	for key: StringName in TUNING:
 		tune(key)
 	for id: StringName in SOUNDS:
 		level(id)
-	_silent = AudioServer.get_driver_name() == AudioDirector.SILENT_DRIVER
+	_silent = AudioServer.get_driver_name() == AudioBuses.SILENT_DRIVER
 	AudioBuses.ensure()
 	_rng.randomize()
 	for id: StringName in SOUNDS:
-		_streams[id] = _load(id)
+		_streams[id] = files_of(id)
 	# The enemies' sounds there are now; their knobs come with their files.
 	for table: Dictionary in [ENEMY.SOUNDS, MORE.SOUNDS]:
 		for id: StringName in table:
-			_streams[id] = _load(id)
+			_streams[id] = files_of(id)
 			if not _streams[id].is_empty():
 				level(id)
-	for i in FLAT_VOICES:
+	for i: int in FLAT_VOICES:
 		var voice := AudioStreamPlayer.new()
 		voice.name = "Flat%d" % i
 		add_child(voice)
 		_flat.append(voice)
-	for i in SPACE_VOICES:
+	for i: int in SPACE_VOICES:
 		var voice := AudioStreamPlayer3D.new()
 		voice.name = "Space%d" % i
-		voice.unit_size = UNIT_SIZE
-		voice.max_distance = MAX_DISTANCE
-		voice.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		_place_voice(voice)
 		add_child(voice)
 		_space.append(voice)
 	for i in FLAT_VOICES + SPACE_VOICES:
@@ -240,11 +219,11 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
-	for voice in _flat:
+	for voice: AudioStreamPlayer in _flat:
 		voice.stop()
-	for voice in _space:
+	for voice: AudioStreamPlayer3D in _space:
 		voice.stop()
-	for loop in _loops:
+	for loop: Dictionary in _loops:
 		var player := (loop["player"] as WeakRef).get_ref() as Node
 		if player != null:
 			player.queue_free()
@@ -257,10 +236,15 @@ func tune(key: StringName) -> float:
 
 ## The level of a sound, 0-1 (`sfx/<id>`).
 func level(id: StringName) -> float:
+	return level_of(id)
+
+
+## The same for a sound that plays past this player (a scene of the story).
+static func level_of(id: StringName) -> float:
 	return Tuning.f(StringName("sfx/%s" % id), float(LEVEL_TABLE.LEVELS.get(id, entry(id)[4])))
 
 
-## Task 49.P1: `id`'s step under its level (dB) - `audio/fight_db` for a fight's
+## `id`'s step under its level (dB) - `audio/fight_db` for a fight's
 ## sound (LEVEL_TABLE.FIGHT), none for the rest and for KEPT.
 func fight_db(id: StringName) -> float:
 	return tune(&"audio/fight_db") if LEVEL_TABLE.FIGHT.has(id) and not KEPT.has(id) else 0.0
@@ -274,8 +258,7 @@ func heard_db(id: StringName) -> float:
 
 ## A sound's row: [group folder, variants, bus, positional, level, voice group,
 ## the id of its files] - SOUNDS' or ENEMY's (an enemy's: VARIANTS_MAX files
-## looked for, or the files of the sound it borrows - the hero's or, task 54,
-## another enemy's); [] for none.
+## looked for, or the files of the sound it borrows - the hero's or another enemy's); [] for none.
 static func entry(id: StringName) -> Array:
 	if SOUNDS.has(id):
 		var own: Array = SOUNDS[id]
@@ -321,7 +304,7 @@ func play_count(id: StringName) -> int:
 ## Voices of `id` sounding now (with the silent driver: that would be sounding).
 func playing(id: StringName) -> int:
 	var count := 0
-	for index in _sound_of.size():
+	for index: int in _sound_of.size():
 		if _sound_of[index] == id and _busy(index):
 			count += 1
 	return count
@@ -339,76 +322,127 @@ func is_ducking() -> bool:
 
 ## Plays `id`: a variant of it, at `at` for a positional one (where it is
 ## heard from); the others dip under a shot of the drum. False when it has no
-## file (its stand-in played, if it has one), is muted or is at its limit.
+## file, is muted or is at its limit.
 func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	var streams := streams_of(id)
 	if streams.is_empty():
-		var stand_in: StringName = ENEMY.STAND_INS.get(id, &"")
-		return play(stand_in, at) if stand_in != &"" else false
+		return false
 	var row := entry(id)
+	var placed: bool = row[3]
+	var group: StringName = row[5]
+	var bus: StringName = row[2]
 	var gain := level(id)
-	if gain <= 0.001:
+	if gain <= 0.001 or not _may_start(id, placed, at):
 		return false
-	if LIMITS.has(id) and playing(id) >= LIMITS[id]:
-		return false
-	var frame := Engine.get_process_frames()
-	if not row[3] and _last_frame.get(id, -1) == frame:
-		return false
-	# §13.4 (the author's mix): an enemy's id at once merges into one; a windup or a
-	# step far from the hero is not heard.
-	var merges := ENEMY.SOUNDS.has(id) or MORE.SOUNDS.has(id)
-	if merges and _clock - _last_at.get(id, -INF) < tune(&"audio/merge_sec"):
-		return false
-	if ENEMY.WINDUP_OF.has(id) and at != Vector3.INF and at.distance_to(_listener.global_position) > tune(&"audio/far_m"):
-		return false
-	var positional: bool = row[3] and at != Vector3.INF
-	var priority := ENEMY.priority_of(id, row[5])
-	var index := _pick_voice(positional, row[5], priority)
+	var positional := placed and at != Vector3.INF
+	var priority := ENEMY.priority_of(id, group)
+	var index := _pick_voice(positional, group, priority)
 	if index < 0:
 		return false
-	_last_frame[id] = frame
-	if merges:
-		_last_at[id] = _clock
+	_last_frame[id] = Engine.get_process_frames()
+	var again := _repeat_db(id, group, priority)
+	_last_at[id] = _clock
 	var variant := _pick_variant(id, streams.size())
 	var stream: AudioStream = streams[variant]
 	var spread := tune(&"audio/variant_db")
-	var db := linear_to_db(gain) + fight_db(id) + _rng.randf_range(-spread, spread)
+	var db := linear_to_db(gain) + fight_db(id) + again + _rng.randf_range(-spread, spread)
 	var pitch := 1.0 + _rng.randf_range(-1.0, 1.0) * tune(&"steps/pitch" if String(id).begins_with("step_") else &"audio/variant_pitch")
-	_next_order += 1
-	_order[index] = _next_order
-	_sound_of[index] = id
-	_priority[index] = priority
-	_group_of[index] = row[5] if GROUPS.has(row[5]) else &"blows"
-	_base_db[index] = db
+	_take_voice(index, id, priority, group, db)
 	var ducked := SHOTS.has(id)
 	if ducked:
 		_duck_left = tune(&"audio/drum_duck_sec")
 	var dip := tune(&"audio/drum_duck_db") if _duck_left > 0.0 and not ducked and not KEPT.has(id) else 0.0
 	_counts[id] = play_count(id) + 1
 	if positional:
-		var voice := _space[index - FLAT_VOICES]
-		voice.stream = stream
-		voice.bus = row[2]
-		voice.volume_db = db + dip
-		voice.pitch_scale = pitch
-		voice.global_position = at
-		if not _silent:
-			voice.play()
+		_start_space(index, stream, bus, db + dip, pitch, at)
 	else:
-		var voice := _flat[index]
-		voice.stream = stream
-		voice.bus = row[2]
-		voice.volume_db = db + dip
-		voice.pitch_scale = pitch
-		if not _silent:
-			voice.play()
+		_start_flat(index, stream, bus, db + dip, pitch)
 	_ends_at[index] = _clock + stream.get_length() / pitch
 	_last = {"id": id, "variant": variant, "pitch": pitch, "db": db, "voice": index, "positional": positional}
 	if ducked:
 		_apply_duck(true)
 	if KEPT.has(id):
-		kept_played.emit(id, stream.get_length() / pitch)
+		kept_played.emit(id)
 	return true
+
+
+## A positional voice's falling off with the distance; its sound as bright however quiet it is (the engine's
+## filter takes the highs off by the voice's gain, a near quiet sound's too).
+func _place_voice(voice: AudioStreamPlayer3D) -> void:
+	voice.unit_size = UNIT_SIZE
+	voice.max_distance = MAX_DISTANCE
+	voice.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	voice.attenuation_filter_db = 0.0
+
+
+## A positional voice at `db`, no louder near: the engine lifts a sound nearer than unit_size by the same law it
+## dims a farther one by (13 dB at 2 m of 9), up to max_db.
+func _set_space_db(voice: AudioStreamPlayer3D, db: float) -> void:
+	voice.volume_db = db
+	voice.max_db = db
+
+
+## The same enemy's, boss's or thing's sound again within `audio/repeat_sec`: `audio/repeat_db` for each in a row.
+## None for a warning and a hit on the hero: each of them is heard.
+func _repeat_db(id: StringName, group: StringName, priority: int) -> float:
+	if group == &"" or priority == ENEMY.TOLD or ENEMY.is_warning(id):
+		return 0.0
+	var since: float = _clock - _last_at.get(id, -INF)
+	_repeats[id] = _repeats.get(id, 0) + 1 if since < tune(&"audio/repeat_sec") else 0
+	return maxf(tune(&"audio/repeat_db") * _repeats[id], tune(&"audio/repeat_max_db"))
+
+
+## False when `id` may not start now: at its LIMITS, already started this frame (a flat one),
+## merged into the same enemy sound just before, or a windup too far from the hero.
+func _may_start(id: StringName, placed: bool, at: Vector3) -> bool:
+	if LIMITS.has(id) and playing(id) >= LIMITS[id]:
+		return false
+	if not placed and _last_frame.get(id, -1) == Engine.get_process_frames():
+		return false
+	# §13.4: an enemy's id at once merges into one; a windup or a
+	# step far from the hero is not heard.
+	if _merges(id) and _clock - _last_at.get(id, -INF) < tune(&"audio/merge_sec"):
+		return false
+	if ENEMY.WINDUP_OF.has(id) and at != Vector3.INF and at.distance_to(_listener.global_position) > tune(&"audio/far_m"):
+		return false
+	return true
+
+
+## True for an enemy's sound (§13.4): the same one at once is heard as one.
+func _merges(id: StringName) -> bool:
+	return ENEMY.SOUNDS.has(id) or MORE.SOUNDS.has(id)
+
+
+## Voice `index` is `id`'s now: the newest, of its priority, group and own level.
+func _take_voice(index: int, id: StringName, priority: int, group: StringName, db: float) -> void:
+	_next_order += 1
+	_order[index] = _next_order
+	_sound_of[index] = id
+	_priority[index] = priority
+	_group_of[index] = group if GROUPS.has(group) else &"blows"
+	_base_db[index] = db
+
+
+func _start_flat(index: int, stream: AudioStream, bus: StringName, db: float, pitch: float) -> void:
+	var voice := _flat[index]
+	voice.stream = stream
+	voice.bus = bus
+	voice.volume_db = db
+	voice.pitch_scale = pitch
+	if not _silent:
+		voice.play()
+
+
+func _start_space(index: int, stream: AudioStream, bus: StringName, db: float, pitch: float, at: Vector3) -> void:
+	var voice := _space[index - FLAT_VOICES]
+	voice.stream = stream
+	voice.bus = bus
+	voice.unit_size = BOSS_UNIT_SIZE if _group_of[index] == ENEMY.BOSSES else UNIT_SIZE
+	_set_space_db(voice, db)
+	voice.pitch_scale = pitch
+	voice.global_position = at
+	if not _silent:
+		voice.play()
 
 
 ## The last sound started: {id, variant, pitch, db (its own, before a dip),
@@ -439,26 +473,30 @@ func _pick_variant(id: StringName, count: int) -> int:
 
 ## A voice for a sound: a flat one - a free one, else the one started longest ago.
 ## A positional one of `group` (the blows' by default) at `priority` (§13.4): its
-## group at its GROUPS' many takes its own group's lowest and oldest, if no higher;
+## group at its GROUPS' many takes its own group's lowest and oldest, if no higher; the crowd at CROWD_VOICES its;
 ## else a free voice; else the lowest and oldest of all, if no higher; -1: none,
 ## the sound gives way.
 func _pick_voice(positional: bool, group: StringName = &"", priority: int = 3) -> int:
 	if positional:
 		var own: StringName = group if GROUPS.has(group) else &"blows"
 		var held := 0
-		for index in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
-			if _busy(index) and _group_of[index] == own:
-				held += 1
+		var crowd := 0
+		for index: int in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
+			if _busy(index):
+				held += int(_group_of[index] == own)
+				crowd += int(_group_of[index] != ENEMY.BOSSES)
 		if held >= GROUPS[own]:
 			return _lowest(priority, own)
-		for index in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
+		if own != ENEMY.BOSSES and crowd >= CROWD_VOICES:
+			return _lowest(priority, CROWD)
+		for index: int in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
 			if not _busy(index):
 				return index
 		return _lowest(priority, &"")
 	# A flat one: a free voice, else the oldest - not a KEPT one's while another is there.
 	var oldest := -1
 	var oldest_of_all := 0
-	for index in FLAT_VOICES:
+	for index: int in FLAT_VOICES:
 		if not _busy(index):
 			return index
 		if _order[index] < _order[oldest_of_all]:
@@ -468,12 +506,14 @@ func _pick_voice(positional: bool, group: StringName = &"", priority: int = 3) -
 	return oldest if oldest != -1 else oldest_of_all
 
 
-## The busy positional voice (of `group`, &"" any) of the lowest priority and the
+## The busy positional voice (of `group`; CROWD: any but a boss's; &"" any) of the lowest priority and the
 ## oldest among those - if its priority is no higher than `priority`; else -1.
 func _lowest(priority: int, group: StringName) -> int:
 	var found := -1
-	for index in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
-		if not _busy(index) or (group != &"" and _group_of[index] != group):
+	for index: int in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
+		var own := _group_of[index]
+		var asked := own != ENEMY.BOSSES if group == CROWD else group == &"" or own == group
+		if not _busy(index) or not asked:
 			continue
 		if found < 0 or _priority[index] < _priority[found] or (_priority[index] == _priority[found] and _order[index] < _order[found]):
 			found = index
@@ -485,20 +525,21 @@ func set_fight(on: bool) -> void:
 	_fight = on
 
 
-## Task 47.7b (the lead): the room's ambience - `ids` loop (a variant at random each
-## time), the others go; each comes in and goes out over AMBIENCE_FADE. An id with no
+## The room's ambience - `ids` loop (a variant at random each
+## time), the others go; each comes in over AMBIENCE_FADE and goes out over `out_sec`. An id with no
 ## file is left out.
-func set_ambience(ids: Array[StringName]) -> void:
+func set_ambience(ids: Array[StringName], out_sec: float = AMBIENCE_FADE) -> void:
+	_ambience_out = maxf(out_sec, 0.01)
 	for id in _ambience:
 		_ambience[id]["out"] = not ids.has(id)
-	for id in ids:
+	for id: StringName in ids:
 		var streams := streams_of(id)
 		if _ambience.has(id) or streams.is_empty():
 			continue
 		var player := AudioStreamPlayer.new()
 		player.name = "Ambience_%s" % id
 		player.bus = entry(id)[2]
-		player.stream = _looped_stream(streams[_rng.randi_range(0, streams.size() - 1)])
+		player.stream = looped(streams[_rng.randi_range(0, streams.size() - 1)])
 		player.volume_db = -80.0
 		add_child(player)
 		if not _silent:
@@ -518,13 +559,13 @@ func ambience() -> Array[StringName]:
 
 
 ## The ambience's loops at their level, `audio/amb_fight_db` or `audio/amb_calm_db`
-## under it, faded in or out over AMBIENCE_FADE; one faded out goes.
+## under it, faded in (AMBIENCE_FADE) or out (set_ambience's `out_sec`); one faded out goes.
 func _duck_ambience(delta: float = 0.0) -> void:
 	var dip := tune(&"audio/amb_fight_db") if _fight else tune(&"audio/amb_calm_db")
-	for id in _ambience.keys():
+	for id: StringName in _ambience.keys():
 		var one: Dictionary = _ambience[id]
-		var step := delta / AMBIENCE_FADE
-		one["fade"] = clampf(float(one["fade"]) + (-step if one["out"] else step), 0.0, 1.0)
+		var step := -delta / _ambience_out if one["out"] else delta / AMBIENCE_FADE
+		one["fade"] = clampf(float(one["fade"]) + step, 0.0, 1.0)
 		var player := one["player"] as AudioStreamPlayer
 		if one["out"] and float(one["fade"]) <= 0.0:
 			player.queue_free()
@@ -544,18 +585,20 @@ func _busy(index: int) -> bool:
 ## The voices sounding that are no shot dip (or come back).
 func _apply_duck(on: bool) -> void:
 	var dip := tune(&"audio/drum_duck_db") if on else 0.0
-	for index in _sound_of.size():
+	for index: int in _sound_of.size():
 		if SHOTS.has(_sound_of[index]) or KEPT.has(_sound_of[index]) or not _busy(index):
 			continue
-		var voice: Node = _flat[index] if index < FLAT_VOICES else _space[index - FLAT_VOICES]
-		voice.set(&"volume_db", _base_db[index] + dip)
+		if index < FLAT_VOICES:
+			_flat[index].volume_db = _base_db[index] + dip
+		else:
+			_set_space_db(_space[index - FLAT_VOICES], _base_db[index] + dip)
 
 
 ## The listener on the hero, turned as the camera looks: left and right as on screen.
 func _follow_hero() -> void:
 	if not is_inside_tree():
 		return
-	var hero := get_tree().get_first_node_in_group(&"player") as Node3D
+	var hero := _heroes.first() as Node3D
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
 	if hero == null:
 		return
@@ -563,8 +606,9 @@ func _follow_hero() -> void:
 	_listener.global_transform = Transform3D(basis, hero.global_position)
 
 
-func _load(id: StringName) -> Array:
-	var out: Array = []
+## The recordings of `id` that are there.
+static func files_of(id: StringName) -> Array[AudioStream]:
+	var out: Array[AudioStream] = []
 	for path in paths_of(id):
 		if ResourceLoader.exists(path):
 			var stream := load(path) as AudioStream
@@ -573,7 +617,7 @@ func _load(id: StringName) -> Array:
 	return out
 
 
-## Task 47.7: plays `id` looped on `owner` - it follows it and goes with it; the
+## Plays `id` looped on `owner` - it follows it and goes with it; the
 ## same id on the same owner once. False with no file, muted, LOOP_LIMIT of it on
 ## or LOOP_VOICES in all.
 func start_loop(id: StringName, owner: Node3D) -> bool:
@@ -586,12 +630,10 @@ func start_loop(id: StringName, owner: Node3D) -> bool:
 		return false
 	var player := AudioStreamPlayer3D.new()
 	player.name = "Loop_%s" % id
-	player.stream = _looped_stream(streams[0])
+	player.stream = looped(streams[0])
 	player.bus = entry(id)[2]
-	player.volume_db = linear_to_db(gain) + fight_db(id)
-	player.unit_size = UNIT_SIZE
-	player.max_distance = MAX_DISTANCE
-	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	_place_voice(player)
+	_set_space_db(player, linear_to_db(gain) + fight_db(id))
 	owner.add_child(player)
 	if not _silent:
 		player.play()
@@ -602,7 +644,7 @@ func start_loop(id: StringName, owner: Node3D) -> bool:
 
 ## Stops the loop `id` on `owner` (&"" every one of its).
 func stop_loop(id: StringName, owner: Node3D) -> void:
-	for loop in _loops:
+	for loop: Dictionary in _loops:
 		if (loop["owner"] as WeakRef).get_ref() == owner and (id == &"" or loop["id"] == id):
 			var player := (loop["player"] as WeakRef).get_ref() as Node
 			if player != null:
@@ -630,16 +672,8 @@ func _drop_ended_loops() -> void:
 		return not loop.get("stopped", false) and player != null and not player.is_queued_for_deletion() and (loop["owner"] as WeakRef).get_ref() != null)
 
 
-## The loop's stream: its file set to loop over the whole of it.
-func _looped(id: StringName) -> AudioStream:
-	var streams := streams_of(id)
-	if streams.is_empty():
-		return null
-	return _looped_stream(streams[0])
-
-
 ## A copy of `stream` looped over the whole of it.
-func _looped_stream(stream: AudioStream) -> AudioStream:
+static func looped(stream: AudioStream) -> AudioStream:
 	var wav := stream as AudioStreamWAV
 	if wav == null:
 		return stream

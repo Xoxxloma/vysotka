@@ -1,38 +1,38 @@
-## Rules §8яс.17-23 (task 63.2; the author: «мне нужно сделать по 2-3 забега каждым
-## типом … генерить карточки так чтобы я собирал один тип»): a run of one style.
-## «Стиль забега» kept in the player's settings, fixed in a run at the shelter's
-## door (before the first room without it); then every choice of upgrades (gifts
-## too) and of augmentations holds only its cards and the neutral ones, the
-## crossings only with it in their pair - two of its own open them; it leads from
-## the first choice; the run's record says it in its header. «Любой» as before.
+## Rules §8яс.17-24: a run of one style - «Стиль забега» kept in the settings, fixed at the shelter's door;
+## every choice of upgrades, gifts and augmentations holds only its cards, the neutral ones and its crossings;
+## the record says it in its header. «Любой» as before.
 extends TestCase
 
 const SOURCE := &"test_style_runs63"
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 ## The choices a style's check counts over (the rules: 200).
 const DRAWS := 200
 ## A simulated run's choices; DRAWS / CHOICES runs.
 const CHOICES := 10
-## The teacher's three perks, each of a style (STYLE_OF): in the bag as a run has them.
+## The teacher's three perks, each of a style (CardMarks.PERK_STYLES): in the bag as a run has them.
 const PERKS: Array[StringName] = [&"shpargalka", &"otlichnik", &"konspekt"]
 const SETTINGS_FILE := "user://test_style_runs63.cfg"
 const META_PRESETS := preload("res://run/meta_presets.gd")
+const RunStyleButton := preload("res://ui/run_style_button.gd")
 
 var _director: RunDirector
 
 
 ## What the run director is to the log (test_run_summary36's few signals).
 class DirectorStub:
-	extends Node
+	extends "res://run/run_live.gd"
 
-	signal room_started(info: Dictionary)
-	signal run_ended(summary: Dictionary)
+	signal run_ended(summary: RunSummary)
 	signal restart_requested(run_seed: int)
-	signal install_offered(module_id: StringName)
-	signal state_changed(state: int)
 
-	var run: RunState
+
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
+func pinned() -> Dictionary:
+	return {&"meta/unlock_stage": 4.0}
 
 
 func cleanup() -> void:
@@ -45,7 +45,7 @@ func cleanup() -> void:
 
 ## Step 2 of the styles (the new cards, the crossings), the marks on.
 func _step2() -> void:
-	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
+	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	Tuning.add_modifier(SOURCE, Styles.KEY, Tuning.Op.SET, 1.0)
 
 
@@ -118,7 +118,7 @@ func test_the_choice_is_kept() -> bool:
 ## §8яс.17: the button cycles «любой» → the four → «любой», its words the player's
 ## names; mid-run another than the run's says «со следующего забега».
 func test_the_button_cycles_the_styles() -> bool:
-	var button: Button = (load("res://ui/run_style_button.gd") as GDScript).new()
+	var button := RunStyleButton.new()
 	add_node(button)
 	check_eq(button.text, "Стиль забега: любой", "§8яс.17 «любой» first")
 	var seen: Array[String] = []
@@ -127,11 +127,11 @@ func test_the_button_cycles_the_styles() -> bool:
 		seen.append(button.text)
 	check_eq(seen, ["Стиль забега: Тяжеловес", "Стиль забега: Проныра", "Стиль забега: Стрелок", "Стиль забега: Любитель хрома", "Стиль забега: любой"], "§8яс.17 each press the next, after the last «любой»")
 	button.emit_signal(&"pressed")
-	button.set(&"run", _run(Styles.SHOOTER))
-	button.call(&"refresh")
+	button.run = _run(Styles.SHOOTER)
+	button.refresh()
 	check_eq(button.text, "Стиль забега: Тяжеловес (со следующего забега)", "§8яс.17 mid-run in a shooter's run: from the next")
-	button.set(&"run", _run(Styles.HEAVY))
-	button.call(&"refresh")
+	button.run = _run(Styles.HEAVY)
+	button.refresh()
 	check_eq(button.text, "Стиль забега: Тяжеловес", "the run's own: no more words")
 	return true
 
@@ -162,35 +162,12 @@ func test_the_gifts_of_one_style() -> bool:
 	return true
 
 
-## §8яс.18: the augmentations' choices (Styles.modules_only) - none of another
-## style, an active one and a passive one still (§8б.8); `styles/only_modules` 0
-## as ever.
-func test_the_augments_of_one_style() -> bool:
-	_step2()
-	var drum := Drum.new()
-	for style: StringName in Styles.ORDER:
-		var run := _run(style)
-		var wrong: Array[String] = []
-		for seed_value in DRAWS:
-			var ids := Augments.draw_offer(drum, _rng(seed_value), 3, [], Styles.leading(run), Styles.leading_slots(run), 0.0, [], Styles.modules_only(run))
-			for id in ids:
-				if not _foreign(id, style).is_empty():
-					wrong.append(_foreign(id, style))
-			check(ids.any(func(id: StringName) -> bool: return not ModuleDb.is_passive(id)) and ids.any(func(id: StringName) -> bool: return ModuleDb.is_passive(id)), "§8б.8 %s: an active and a passive: %s" % [style, ids])
-		check_eq(wrong, [] as Array[String], "§8яс.18 %s: no augmentation of another style in %d" % [style, DRAWS])
-	var run := _run(Styles.AGILE)
-	Tuning.add_modifier(SOURCE, Styles.ONLY_MODULES_KEY, Tuning.Op.SET, 0.0)
-	check_eq(Styles.modules_only(run), &"", "§8яс.18 styles/only_modules 0: the drum's choices as ever")
-	return true
-
-
-## §8яс.19-20: the chosen style leads from the first choice («Заявка» not held
-## back); its crossings open with two of its own.
+## §8яс.19-20: the chosen style leads from the first choice; its crossings open with
+## two of its own.
 func test_it_leads_and_opens_its_crossings() -> bool:
 	_step2()
 	var run := _run(Styles.AGILE)
 	check_eq(Styles.leading(run), Styles.AGILE, "§8яс.19 leads before its first card")
-	check(not Styles.held_back(run).has(Styles.REQUEST), "«Заявка» may come at once")
 	check_eq(Styles.open_crossings(run), [] as Array[StringName], "no card: none open")
 	_take(run, &"reflex")
 	check_eq(Styles.open_crossings(run), [] as Array[StringName], "one: none open")
@@ -208,33 +185,30 @@ func test_it_leads_and_opens_its_crossings() -> bool:
 
 
 ## §8яс.22: «любой» - as before: no leading style before the first card, a crossing
-## at 2 + 2, held_back as before, the drum's choices roll for roll; the cards of
+## at 2 + 2, held_back as before; the cards of
 ## all four styles come.
 func test_any_style_as_before() -> bool:
 	_step2()
 	var run := _run(&"")
+	run.chamber = &"wave"
 	check_eq(Styles.leading(run), &"", "§8яс.3 none before the first card")
-	check_eq(Styles.held_back(run), [Styles.REQUEST] as Array[StringName], "«Заявка» held back")
+	check_eq(Styles.held_back(run), [&"overload"] as Array[StringName], "nothing held back but «Перепрошивка», of tier 2 (rules §8яяд.5)")
 	for id: StringName in [&"karepin", &"windup", &"reflex"]:
 		_take(run, id)
 	check(not Styles.open_crossings(run).has(&"dash_ram"), "§8яс.11 2 + 1: none open")
 	_take(run, &"synapse")
 	check(Styles.open_crossings(run).has(&"dash_ram"), "§8яс.11 2 + 2: «Наскок» open")
 	check(not Styles.open_crossings(run).has(&"spark"), "§8яс.11 not a pair without two shooter's")
-	check(Styles.held_back(run).is_empty(), "nothing held back with a style leading")
-	var drum := Drum.new()
-	for seed_value in 30:
-		check_eq(Augments.draw_offer(drum, _rng(seed_value), 3, [], Styles.leading(run), 1, 0.0, [], Styles.modules_only(run)),
-			Augments.draw_offer(drum, _rng(seed_value), 3, [], Styles.leading(run)), "§8яс.22 the augmentations as before (seed %d)" % seed_value)
+	run.level = 2  # The first tier holds the taken ones back (§8яь.3, test_first_tier_cards).
+	check_eq(Styles.held_back(run), [] as Array[StringName], "nor with a style leading")
 	var drawn := _draw_runs(&"")
 	for style: StringName in Styles.ORDER:
 		check(int(drawn["styles"].get(style, 0)) > 0, "§8яс.22 «любой»: %s's cards come (%d)" % [style, drawn["styles"].get(style, 0)])
 	return true
 
 
-## A real director with its room (no shelter: run/basement 0, lay_meta before room 1).
+## A real director with its room (rules §8л.1: the purchases laid at the shelter's door, before room 1).
 func _stage() -> void:
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	var arena := Arena.new()
 	add_node(arena)
@@ -254,18 +228,20 @@ func _stage() -> void:
 	_director.setup(arena, player, waves, scenes)
 
 
-## §8яс.17: the director fixes the chosen style in a run before its first room
-## (no shelter: run/basement 0); a new run takes the choice as it is then.
+## §8яс.17: the director fixes the chosen style in a run before its first room (as it leaves the
+## shelter, §8з.3); a new run takes the choice as it is then.
 func test_the_director_fixes_it_for_the_run() -> bool:
 	_stage()
 	Settings.set_run_style(Styles.PSYCH)
 	_director.begin(4242)
 	await physics_frames(2)
+	await RunSteps.out_of_basement(_director)
 	check_eq(_director.run.style_only, Styles.PSYCH, "§8яс.17 the run of «Любитель хрома»")
 	Settings.set_run_style(Styles.HEAVY)
 	check_eq(_director.run.style_only, Styles.PSYCH, "§8яс.17 chosen mid-run: this run's stays")
 	_director.begin(4243)
 	await physics_frames(2)
+	await RunSteps.out_of_basement(_director)
 	check_eq(_director.run.style_only, Styles.HEAVY, "§8яс.17 the next run's the new one")
 	return true
 
@@ -287,7 +263,7 @@ func test_the_record_says_the_style() -> bool:
 		rng.seed = 4242
 		controller.setup(rng)
 		run_log.setup(director, controller, player)
-		director.room_started.emit({"level": 1, "room": 1, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight", "choice": false, "layout": &"open", "waves": 2})
+		director.room_started.emit(Contracts.room({"level": 1, "room": 1, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight", "choice": false, "layout": &"open", "waves": 2}))
 		await physics_frames(1)
 		check_eq(str(run_log.snapshot()["header"].get("run_style", "-")), String(style), "§8яс.21 the header's run_style «%s»" % style)
 		run_log.free()
@@ -300,7 +276,7 @@ func _save(steps: Dictionary) -> void:
 		MetaStore.set_steps(id, int(steps[id]))
 
 
-## §8яс.24 (task 63.2б): a run of one style - its purchases «средняя прокачка»
+## §8яс.24: a run of one style - its purchases «средняя прокачка»
 ## whatever the save holds, every teacher's perk open; the save's file untouched;
 ## the header's meta_preset says so. Two saves - one preset.
 func test_a_style_run_buys_the_preset() -> bool:
@@ -314,11 +290,16 @@ func test_a_style_run_buys_the_preset() -> bool:
 		Settings.set_run_style(Styles.SHOOTER)
 		_director.begin(6300 + save.size())
 		await physics_frames(2)
+		await RunSteps.out_of_basement(_director)
 		check_eq(MetaStore.all_steps(), wanted, "§8яс.24 the preset's purchases over the save %s" % [save])
 		check_eq(MetaPerks.steps_acting(&"health"), 4, "«Здоровье» 4 acts")
 		check_eq(MetaPerks.steps_acting(&"reroll"), 0, "nothing of tier 2 («Переброс»)")
+		# The middle preset gives the second wind too.
+		check_eq(MetaPerks.steps_acting(&"second_wind"), 1, "80.2 «Вторая попытка» 1 acts, tier 2's one row")
+		check_eq((_director.ctx.hero as Player).revive.lives, 1, "80.2 «средняя»: the hero leaves with one life")
+		check_near(MetaPerks.revive_share_now(), 0.25, "80.2 no «Живучесть»: he stands up with 25 %")
 		check_eq(META_PRESETS.name_now(), META_PRESETS.STYLE_RUN_NAME, "§8яс.24 the header's meta_preset: «средняя»")
-		check_eq(_director._run_perks.size(), TeacherTasks.PERKS.size(), "every teacher's perk open")
+		check_eq(_director.services.purchases.run_perks.size(), TeacherTasks.PERKS.size(), "every teacher's perk open")
 		var file := ConfigFile.new()
 		file.load(MetaStore.file())
 		for id: StringName in save:
@@ -333,12 +314,14 @@ func test_any_style_buys_the_save() -> bool:
 	Settings.set_run_style(Styles.HEAVY)
 	_director.begin(6310)
 	await physics_frames(2)
+	await RunSteps.out_of_basement(_director)
 	check(MetaStore.preset_on(), "control: a heavyweight's run on the preset")
-	_director._talks_part._start_basement()
+	_director.services.talks.start_basement()
 	check(not MetaStore.preset_on(), "§8яс.24 the shelter: the save's again")
 	Settings.set_run_style(&"")
 	_director.begin(6311)
 	await physics_frames(2)
+	await RunSteps.out_of_basement(_director)
 	check(not MetaStore.preset_on(), "§8яс.24 «любой»: no preset")
 	check_eq(MetaStore.all_steps(), {&"health": 1, &"fists": 3} as Dictionary[StringName, int], "the save's purchases")
 	check(META_PRESETS.name_now() != META_PRESETS.STYLE_RUN_NAME, "the header's meta_preset not «средняя»")

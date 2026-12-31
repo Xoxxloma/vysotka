@@ -1,0 +1,209 @@
+## Tier 3's roles for the one composer (TierComposer; rules §8ях.3, §8ях.11а): «Отдел»'s clerks the mass, the
+## typist the line, the Nomenklatura man, the shredder, the courier and the copier the specials; the institution's
+## own rules are hooks. «Пневмопочта» (Tiers.VENT) keeps tier 2's workers (TierDef.force_of).
+class_name OfficeForce
+extends TierComposer
+
+## The tier whose roles it gives out (Roles.of_tier, Roles.may_be_elite: §8ях.3 an elite only the typist,
+## the shredder, the Nomenklatura man, each its own trait, §8ях.11а).
+const TIER := 3
+
+## The clerks of the bundles: a shredder's wave holds this many, «Архив» swaps this many of every twice as many.
+const SIZE := 3
+const TUNING: Dictionary[StringName, float] = {
+	## Clerks a wave at most, each a single.
+	&"t3/dept_max": 9.0,
+	&"t3/dept_share": 0.2,
+	&"t3/typist_share": 0.2,
+	&"t3/typist_room": 0.08,
+	&"t3/typist_room_dept": 0.25,
+	&"t3/typist_max": 4.0,
+	&"t3/typist_room_max": 10.0,
+	&"t3/kinds_min": 3.0,
+	&"t3/mix_nomen": 1.2,
+	&"t3/mix_shredder": 1.0,
+	&"t3/mix_courier": 1.0,
+	&"t3/mix_copier": 0.6,
+	&"t3/nomen_max": 3.0,
+	&"t3/shredder_max": 4.0,
+	&"t3/courier_max": 4.0,
+	&"t3/copier_max": 3.0,
+	&"t3/dense_room": 0.2,
+	&"t3/dense_count": 1.5,
+}
+## The open floor the Nomenklatura man needs (§8ях.3), metres.
+const OPEN_FLOOR := Vector2(10.0, 8.0)
+## The typists' and the dense room not before this fighting room.
+const TYPIST_ROOM_FROM := 2
+## The kind of a room (room_kind()).
+const PLAIN := &"plain"
+const TYPISTS := &"typists"
+const DENSE := &"dense"
+
+
+## The room's typists' kind (TYPISTS): its clerks' share, its typists, their cap a wave (room_kind()).
+var crowd: bool = false
+## The shredders and the Nomenklatura men of the room together at most (`red_max`).
+var red_max: int = 3
+
+
+func _init() -> void:
+	tier = TIER
+	mass = Roles.DEPARTMENT
+	mass_cap = &"t3/dept_max"
+	mass_share = &"t3/dept_share"
+	line = Roles.TYPIST
+	line_share = &"t3/typist_share"
+	line_cap = &"t3/typist_max"
+	line_elites = true
+	first_one = Roles.NOMENKLATURA
+	kinds_min = &"t3/kinds_min"
+	tuning = TUNING
+
+
+## True when the Nomenklatura man fits `layout`: open floor, no corridor.
+static func open_floor(place: RoomLayout) -> bool:
+	return floor_open(place, OPEN_FLOOR)
+
+
+## True when the courier has a ring to run (no corridor).
+static func ring(place: RoomLayout) -> bool:
+	return place == null or not String(place.id).contains("corridor")
+
+
+static func knob(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+## The room's kind - the typists' room (`t3/typist_room`), the dense room
+## (`t3/dense_room`, not with a decree), else plain; from room TYPIST_ROOM_FROM. One roll.
+static func room_kind(at: int, draw: RandomNumberGenerator, decree: bool = false) -> StringName:
+	var roll := draw.randf()
+	if at < TYPIST_ROOM_FROM:
+		return PLAIN
+	var typists := knob(&"t3/typist_room")
+	if roll < typists:
+		return TYPISTS
+	if not decree and roll < typists + knob(&"t3/dense_room"):
+		return DENSE
+	return PLAIN
+
+
+## The room's kind by its one roll; a crowded one (the typists', the dense) for the music and TypistGate.
+func _begin(decree: bool) -> void:
+	kind = room_kind(ordinal, rng, decree)
+	crowded = kind != PLAIN
+	red_max = roundi(Tiers.knob("red_max", TIER))
+	crowd = kind == TYPISTS
+
+
+## The typists' room: its own typists' cap a wave.
+func _line_cap() -> StringName:
+	return &"t3/typist_room_max" if crowd else line_cap
+
+
+## The typists' room: «Отдел» its own share.
+func _mass_share() -> float:
+	return knob(&"t3/typist_room_dept" if crowd else mass_share)
+
+
+## The typists' room: every ordinary slot a typist where the wave has room.
+func _line_count(total: int) -> int:
+	return total if crowd else super(total)
+
+
+## The Nomenklatura man only on open floor, the courier only where he has a ring.
+func _floor_lets(role: StringName, _elite: bool) -> bool:
+	if role == Roles.NOMENKLATURA:
+		return open_floor(layout)
+	return role != Roles.COURIER or ring(layout)
+
+
+## The shredders and the Nomenklatura men no more than `red_max` together.
+func _room_lets(role: StringName) -> bool:
+	var red: int = counts.get(Roles.SHREDDER, 0) + counts.get(Roles.NOMENKLATURA, 0)
+	return not ((role == Roles.SHREDDER or role == Roles.NOMENKLATURA) and red >= red_max)
+
+
+## «Архив» on its path, then the bundles.
+func _before_cap(waves: Array[Array], path: StringName) -> void:
+	if path == Tiers.FLATS:
+		for wave: Array in waves:
+			_archive(wave)
+	_bundle(waves)
+
+
+## The dense room.
+func _after_cap(waves: Array[Array]) -> void:
+	if kind == DENSE:
+		_thicken(waves, knob(&"t3/dense_count"))
+
+
+## «Архив»: three of every six clerks of a wave - a typist and a courier (a
+## typist where the courier may not come); none where the wave has its typists
+## (`t3/typist_max`).
+func _archive(wave: Array) -> void:
+	var clerks := _of(wave, Roles.DEPARTMENT)
+	var trades := clerks.size() / (SIZE * 2)
+	var typists := _line_in(wave)
+	for index in trades:
+		var courier: bool = fits(Roles.COURIER)
+		var needed := 1 if courier else 2
+		if typists + needed > line_max:
+			return
+		for remove in SIZE:
+			var last: WaveSlot = clerks.pop_back()
+			_erase(wave, last)
+		wave.append(WaveSlot.new(Roles.TYPIST))
+		wave.append(WaveSlot.new(Roles.COURIER if courier else Roles.TYPIST))
+		typists += needed
+		if courier:
+			add(Roles.COURIER)
+
+
+## The bundles: the copier in the heavy one's wave; a typist in every
+## courier's wave; three clerks of «Отдел» (SIZE) in every shredder's wave.
+static func _bundle(waves: Array[Array]) -> void:
+	var heavy_wave := -1
+	for index in waves.size():
+		if not _of(waves[index], Roles.NOMENKLATURA).is_empty():
+			heavy_wave = index
+			break
+	if heavy_wave >= 0:
+		for index in waves.size():
+			if index == heavy_wave:
+				continue
+			for copier: WaveSlot in _of(waves[index], Roles.COPIER):
+				_erase(waves[index], copier)
+				waves[heavy_wave].append(copier)
+	for wave: Array in waves:
+		if not _of(wave, Roles.COURIER).is_empty() and _of(wave, Roles.TYPIST).is_empty():
+			var clerks := _of(wave, Roles.DEPARTMENT)
+			if not clerks.is_empty():
+				(clerks[0] as WaveSlot).role = Roles.TYPIST
+			else:
+				wave.append(WaveSlot.new(Roles.TYPIST))
+		if not _of(wave, Roles.SHREDDER).is_empty():
+			while _of(wave, Roles.DEPARTMENT).size() < SIZE:
+				wave.append(WaveSlot.new(Roles.DEPARTMENT))
+
+
+## The dense room: each wave `times` as many - its own ordinary roles
+## once more in their order (the clerks too, cut to `t3/dept_max` before), no
+## copier over the room's limit; never an elite.
+func _thicken(waves: Array[Array], times: float) -> void:
+	if times <= 1.0:
+		return
+	for wave: Array in waves:
+		var wanted := roundi(float(wave.size()) * (times - 1.0))
+		var added: Array[WaveSlot] = []
+		for slot: WaveSlot in wave.duplicate():
+			if added.size() >= wanted:
+				break
+			if slot.elite:
+				continue
+			if slot.role == Roles.COPIER and counts.get(Roles.COPIER, 0) >= most(Roles.COPIER, ordinal):
+				continue
+			added.append(WaveSlot.new(slot.role))
+			add(slot.role)
+		wave.append_array(added)

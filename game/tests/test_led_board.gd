@@ -1,9 +1,6 @@
-## Rules §8е.1-2, 5 (task 13б): the Housekeeper's LED boards in the rooms and the
-## rooms' light. A board: its line of 7 dots PITCH apart, 1.5-3 m long, its signs
-## all in its dot font, its amber pool on the floor; the hero's reaction first;
-## its line breaking up at 40+. A room: 1-2 boards (the corridors' 2 when their
-## walls give room), one over the door of its north wall; its blue light down to
-## BLUE_DIM, two plain lamps over its middle on free floor.
+## Rules §8е.1-2, 5: the Housekeeper's LED boards - a dot line in its dot font, an amber pool, the hero's
+## reaction first, breaking up at high psychosis; 1-2 boards a room, one over its north door; the room's
+## blue light down to BLUE_DIM, two plain lamps over its middle on free floor.
 extends TestCase
 
 const PLACES: Array[StringName] = [&"kitchen_v2", &"corridor_kitchen", &"pillar_hall_v2", &"gallery_v2", &"corridor_t", &"corridor_l", &"hall", &"tech_floor", &"vent_ducts", &"vent_box"]
@@ -12,7 +9,7 @@ const PLACES: Array[StringName] = [&"kitchen_v2", &"corridor_kitchen", &"pillar_
 func test_its_dot_font_and_its_line() -> bool:
 	var texts: Array[String] = []
 	texts.append_array(LedBoard.notices_text())
-	texts.append(Strings.of(LedBoard.INTRUDER) % [1, 4])
+	texts.append(Strings.fill(LedBoard.INTRUDER, {"floor": 1, "room": 4}))
 	texts.append("ЭВАКУАЦИЯ — ЧЕРЕЗ КРЫШУ")
 	for text in texts:
 		for index in text.length():
@@ -33,13 +30,52 @@ func test_the_reaction_first_and_its_glitch() -> bool:
 	board.intruder(1, 4)
 	add_node(board)
 	await seconds(LedBoard.START_EMPTY + 0.2)
-	check_eq(board.shown, Strings.of(LedBoard.INTRUDER) % [1, 4], "§8е.2 the hero's reaction first")
+	check_eq(board.shown, Strings.fill(LedBoard.INTRUDER, {"floor": 1, "room": 4}), "§8е.2 the hero's reaction first")
 	check(not board.is_glitching(), "steady under 40")
 	board.level_override = 1
 	await frames(2)
 	check(board.is_glitching(), "§8е.1 at 40+ its line breaks up")
 	check(board.pool != null and board.pool.light_color.is_equal_approx(NeonLook.AMBER), "its pool amber")
 	check(board.pool.global_basis.z.y > 0.9, "§8е.5 its pool down on the floor: %s" % board.pool.global_basis.z)
+	return true
+
+
+## Rules §8яю.2: a beaten boss's last word is read before the line that waits for its end, whichever came first.
+func test_a_last_word_is_read_before_the_line_after_it() -> bool:
+	for word_first: bool in [true, false]:
+		var board := LedBoard.new()
+		add_node(board)
+		var came: Array[bool] = []
+		board.after_shown.connect(func() -> void: came.append(true))
+		if word_first:
+			board.last_word("ПЛАН", 0.1)
+			board.show_after("ТРЕВОГА", 0.1)
+			check(came.is_empty(), "the line waits")
+		else:
+			board.show_after("ТРЕВОГА", 0.1)
+			check(came.size() == 1 and board.shown == "ТРЕВОГА", "with no last word: at once")
+			board.last_word("ПЛАН", 0.1)
+		await seconds(LedBoard.tuned(&"led/last_word_sec") - 0.3)
+		check_eq(board.shown, "ПЛАН", "the last word stands its time")
+		await seconds(0.6)
+		check(board.shown == "ТРЕВОГА" and board.still, "then the line after it, still: %s" % board.shown)
+		await seconds(LedBoard.tuned(&"led/last_word_sec"))
+		check_eq(board.shown, "ТРЕВОГА", "and it stays")
+		board.queue_free()
+	return true
+
+
+func test_a_last_word_wider_than_the_board_runs_to_its_last_sign() -> bool:
+	var board := LedBoard.new()
+	add_node(board)
+	var word := "ПРИЁМ ".repeat(5)
+	board.last_word(word, 0.1)
+	board.show_after("ТРЕВОГА", 0.1)
+	check(board.still_runs(), "control: it runs")
+	await seconds(word.length() / LedBoard.CHARS_PER_SEC - 0.3)
+	check_eq(board.shown, word, "its last sign not in yet")
+	await seconds(0.6)
+	check_eq(board.shown, "ТРЕВОГА", "all of it was on the board")
 	return true
 
 
@@ -59,7 +95,7 @@ func test_a_rooms_boards_and_its_light() -> bool:
 			for node in tree.get_nodes_in_group(LedBoard.GROUP):
 				if arena.is_ancestor_of(node):
 					boards.append(node as LedBoard)
-			# R-76: none in the ducts and the chamber, one on the technical floor.
+			# None in the ducts and the chamber, one on the technical floor.
 			if layout.themes.has(&"vent"):
 				check_eq(boards.size(), 0, "R-76 %s: no board in the ventilation" % label)
 			elif layout.themes.has(&"tech"):
@@ -76,7 +112,7 @@ func test_a_rooms_boards_and_its_light() -> bool:
 			if north_door and not boards.is_empty():
 				check(boards.any(func(board: LedBoard) -> bool: return is_equal_approx(board.position.y, LedBoard.OVER_DOOR_HEIGHT)), "§8е.1 %s: one over its door" % label)
 			# §8е.5: the blue down, two plain lamps over the middle on free floor.
-			var look := arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomLook.LOOK_NAME))
+			var look := arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomKit.LOOK_NAME))
 			for index in RoomLook.lamp_spots(layout).size():
 				var lamp := look.get_node_or_null(NodePath("CentreLamp%d" % index)) as SpotLight3D
 				check(lamp != null, "§8е.5 %s: centre lamp %d" % [label, index])
@@ -85,7 +121,7 @@ func test_a_rooms_boards_and_its_light() -> bool:
 				var foot := Vector2(lamp.position.x, lamp.position.z)
 				check(not layout.obstacles.any(func(rect: Rect2) -> bool: return rect.has_point(foot)), "%s: lamp %d over free floor" % [label, index])
 				check(absf(lamp.light_color.h - NeonLook.AMBER.h) > 0.02 or lamp.light_color.s < 0.2, "a plain lamp, not the neon")
-				# Q-34: not on the figures' layer.
+				# Not on the figures' layer.
 				check(lamp.light_cull_mask & (1 << (CharacterVisual.CHARACTER_LAYER - 1)) == 0, "Q-34 %s: lamp %d lights no figure" % [label, index])
 			arena.queue_free()
 			await physics_frames(1)

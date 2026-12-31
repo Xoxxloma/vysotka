@@ -1,0 +1,88 @@
+## Tier 4's hazards (docs/levels/tier4.md §1.0 «Опасности Театра»): the one place of the t4/* knobs, and the palace's
+## look of tier 1's shared hazards (EnvTarget rules unchanged; no chute hatches here) - models from art/props/palace_<name>/ or
+## stand-ins (palace_stand_ins.gd). The palace's dress (TierDress) gives each its model on a tier 4 place. No class_name: preload it.
+extends RefCounted
+
+## The one place of the defaults of tier 4's hazards (tier4.md §1.0; F1).
+const TUNING: Dictionary[StringName, float] = {
+	## The chandelier: the first of a fight's starts to fall this long after the fight begins (its first wave),
+	## the next this long after the last; warned this long; its blow to everyone in its circle but the hero
+	## (the press's rule, §8с.12); at most this many lie at once (the oldest beyond goes dark).
+	&"t4/chandelier_first": 15.0,
+	&"t4/chandelier_gap": 12.0,
+	&"t4/chandelier_warn": 1.0,
+	&"t4/chandelier_damage": 35.0,
+	&"t4/chandelier_max": 4.0,
+	## The fly batten: every period a red strip on the floor for `warn`, then it
+	## falls - `damage` to everyone on the strip (not the hero) - and lies `down`
+	## seconds a wall, then goes up.
+	&"t4/batten_period": 8.0,
+	&"t4/batten_warn": 0.8,
+	&"t4/batten_damage": 30.0,
+	&"t4/batten_down": 1.5,
+	## The stage's traps and the hold's lifts: shut, warned (a red edge), open - a
+	## pit for a flung enemy, a wall for the hero.
+	&"t4/trap_shut": 6.0,
+	&"t4/trap_warn": 0.6,
+	&"t4/trap_open": 3.0,
+	## Somebody on it: it waits this long past its warning, then skips the cycle (its edge out, shut a new t4/trap_shut).
+	&"t4/trap_hold": 2.0,
+}
+const PANEL := "palace_panel_switch"
+const GRILLE := "palace_cooling_grille"
+const CRATE := "palace_fireworks_crate"
+## The model each kind wears on tier 4.
+const MODELS: Dictionary[StringName, String] = {
+	RoomLayout.HAZARD_PANEL: PANEL, RoomLayout.HAZARD_PIPE: GRILLE, RoomLayout.HAZARD_BARREL: CRATE,
+}
+## Each one's body (x, height, depth facing the room) and how high it stands (tier4.md §3).
+const LOOKS: Dictionary[String, Array] = {
+	PANEL: [Vector3(1.2, 2.4, 0.4), 0.0],
+	GRILLE: [Vector3(1.0, 1.4, 0.3), 0.2],
+	CRATE: [Vector3(0.8, 0.6, 0.6), 0.0],
+}
+## The crate's stencil (strings.csv): its text's key, its look - a worn light grey, no signal colour.
+const STENCIL_KEY := &"CAPTION_T4_SALUTE"
+const STENCIL_COLOR := Color(0.72, 0.71, 0.67)
+const STENCIL_PIXEL := 0.0016
+const STAND_INS := preload("res://rooms/palace/palace_stand_ins.gd")
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+## The model `kind`'s hazard wears on tier 4; "" for its own.
+static func model_of(kind: StringName) -> String:
+	return MODELS.get(kind, "")
+
+
+## [size, lift] of `model` on tier 4; [] for none of these.
+static func look_of(model: String) -> Array:
+	return LOOKS.get(model, [])
+
+
+## The body of a model of these with no file: Godot's boxes; null for one with a
+## file or none of these.
+static func stand_in(model: String, size: Vector3) -> Node3D:
+	if not LOOKS.has(model) or PropModels.scene_of(model) != null:
+		return null
+	return STAND_INS.make(model, size)
+
+
+## The crate's stencil on its front (the EnvTarget's body, its first child: it
+## goes with the body as the crate blows up).
+static func stencil(target: EnvTarget) -> void:
+	if target.get_child_count() == 0:
+		return
+	var body := target.get_child(0) as Node3D
+	var size: Vector3 = look_of(CRATE)[0]
+	var label := Label3D.new()
+	label.name = "Stencil"
+	label.text = Strings.world(STENCIL_KEY)
+	label.font_size = 32
+	label.pixel_size = STENCIL_PIXEL
+	label.modulate = STENCIL_COLOR
+	label.outline_size = 0
+	label.position = Vector3(0.0, size.y * 0.45, size.z * 0.5 + 0.012)
+	body.add_child(label)

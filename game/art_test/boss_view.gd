@@ -1,19 +1,6 @@
-## The boss Triple-Faced (rules §7а) shown to the author: the live boss of the
-## game (enemies/boss.tscn - her BossLook, her clips, her tools, her change and
-## her fall, all as the game has them) in a lit studio, with the hero beside her
-## for the scale. It goes round her three personas: each stands, walks and does
-## her blows with her tool; the cleaner is hit and shocked; the change of §7а.7
-## to the next; at the end the finale. What the author asks to change goes into
-## BossLook and Boss, and shows here and in the game at once. Not a part of the
-## game: nothing leads here, the export leaves art_test/* out.
-##
-## Keys: Space pause, Right the next step, C the camera (closer / the head close
-## up / the game's / the right hand / the left hand / the back), the mouse with
-## its left button turns the camera round her, the wheel nearer and further, R
-## turns it slowly round her, S slow motion, P a frame for the author's notes
-## (.logs/boss_view/, not in Git), Esc quit. Command line (after `--`):
-## shots=<folder> saves the frames of one round into the folder and quits (run
-## with --fixed-fps 30).
+## The boss Triple-Faced (rules §7а) in a lit studio: the game's live boss (enemies/boss.tscn, her look, clips,
+## tools, change and fall as the game has them) with the hero for scale, round her three personas, the change of
+## §7а.7 and the finale. Not a part of the game: nothing leads here, the export leaves art_test/* out.
 extends Node3D
 
 const ArtGlb := preload("res://art_test/art_glb.gd")
@@ -21,7 +8,7 @@ const BOSS_SCENE := preload("res://enemies/boss.tscn")
 
 const HERO_GLB := "assets/characters/hero/fixed.glb"
 const HERO_HEIGHT := 1.8
-## The order of the round, and each persona's blows with what the author reads in them.
+## The order of the round, and each persona's blows with their captions.
 const ORDER: Array[StringName] = [Boss.COOK, Boss.CLEANER, Boss.CONCIERGE]
 const BLOWS: Dictionary[StringName, Array] = {
 	Boss.CONCIERGE: [[Boss.KEYS, "ключи-бумеранг — туда и обратно"], [Boss.WHISTLE, "свисток — крипы из дверей"],
@@ -76,6 +63,8 @@ var _shot_times: Array = []
 var _shot_count: int = 0
 
 
+## Command line (after `--`): shots=<folder> saves the frames of one round into the folder and quits (run with
+## --fixed-fps 30).
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for argument in OS.get_cmdline_user_args():
@@ -233,8 +222,7 @@ func _next_step() -> void:
 	match String(step["kind"]):
 		"walk":
 			if look != null:
-				# Rules §8г.22: her persona's own walk (BossLook.set_persona), the
-				# old one only for a model without it.
+				# Rules §8г.22: her persona's own walk (BossLook.set_persona); WALK_CLIP for a model without it.
 				var walk: String = look.walk_animation if look.animation_player.has_animation(look.walk_animation) else WALK_CLIP
 				look.play_action(walk, float(step["sec"]))
 		"blow":
@@ -315,7 +303,7 @@ func _save_shot() -> void:
 	_shot_count += 1
 
 
-## A frame for the author's notes: .logs/boss_view/ in the repository (not in Git).
+## Key P: a frame for notes, into the repository's untracked folder below.
 func _save_frame_for_author() -> void:
 	await RenderingServer.frame_post_draw
 	var folder := ArtGlb.repo_root().path_join(".logs/boss_view")
@@ -325,6 +313,8 @@ func _save_frame_for_author() -> void:
 	_subcaption.text = "кадр сохранён: " + path
 
 
+## Keys: Space pause, Right the next step, C the camera (VIEWS), the left mouse button turns the camera round her,
+## the wheel nearer and further, R turns it slowly round her, S slow motion, P a frame for notes, Esc quit.
 func _unhandled_input(event: InputEvent) -> void:
 	var motion := event as InputEventMouseMotion
 	if motion != null and motion.button_mask & MOUSE_BUTTON_MASK_LEFT:

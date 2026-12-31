@@ -1,9 +1,6 @@
-## The jumper's model (the author's choice 5, assets/characters/jumper, the lead
-## after ab1fd27): the capsule and its springs give way to the model with its
-## Meshy clips; it hops on Jump_Run; its leap is Basic_Jump from the take-off to
-## the landing, the clip's own rise taken off so the game's arc is its height;
-## stuck after the landing, the clip's crouch and rise; its picture keeps none
-## of the hero's teal and the glitch's violet.
+## The jumper's model with its Meshy clips: it hops on Jump_Run; its leap is Basic_Jump with the clip's
+## own rise taken off (the game's arc is its height); stuck after the landing, the clip's crouch and rise;
+## none of the hero's teal.
 extends TestCase
 
 const JUMPER_SCENE := preload("res://enemies/jumper.tscn")

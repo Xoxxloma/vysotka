@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dhxyd3r0ayo4j"
-path="res://.godot/imported/model_0.jpg-777efec4ad996a1fefbd46196ea2bf70.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-777efec4ad996a1fefbd46196ea2bf70.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "81279a614441f8fabed35e183bb43ad5"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/loudspeaker/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-777efec4ad996a1fefbd46196ea2bf70.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-777efec4ad996a1fefbd46196ea2bf70.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

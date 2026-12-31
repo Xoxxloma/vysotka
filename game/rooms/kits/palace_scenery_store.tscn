@@ -1,0 +1,54 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="PalaceSceneryStore" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(4.6, 2.1)
+break_class = &"cover"
+
+[node name="Flatp" type="Node3D" parent="."]
+transform = Transform3D(0.99452, 0, 0.10453, 0, 1, 0, -0.10453, 0, 0.99452, -0.991, 0, -0.155)
+script = ExtResource("2_item")
+prop = "palace_scenery_flat"
+size = Vector3(2.47, 3, 1.54)
+
+[node name="Flatp2" type="Node3D" parent="."]
+transform = Transform3D(0.98481, 0, -0.17365, 0, 1, 0, 0.17365, 0, 0.98481, 0.95, 0, -0.077)
+script = ExtResource("2_item")
+prop = "palace_scenery_flat"
+size = Vector3(2.47, 3, 1.54)
+
+[node name="Cweight" type="Node3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.65, 0, 0.578)
+script = ExtResource("2_item")
+prop = "palace_counterweights"
+size = Vector3(0.944, 1.92, 0.416)
+
+[node name="Case" type="Node3D" parent="."]
+transform = Transform3D(0.97815, 0, 0.20791, 0, 1, 0, -0.20791, 0, 0.97815, 0.55, 0, 0.628)
+script = ExtResource("2_item")
+prop = "palace_flight_case"
+size = Vector3(1, 0.54, 0.65)
+color = Color(1, 0.86, 0.68, 1)
+light_energy = 1.3
+light_reach = 3.4
+
+[node name="Case2" type="Node3D" parent="."]
+transform = Transform3D(0.99027, 0, -0.13917, 0, 1, 0, 0.13917, 0, 0.99027, 0.6, 0.54, 0.62)
+script = ExtResource("2_item")
+prop = "palace_flight_case"
+size = Vector3(1, 0.54, 0.65)
+
+[node name="Trunk" type="Node3D" parent="."]
+transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, 1.75, 0, 0.653)
+script = ExtResource("2_item")
+prop = "cable_trunk"
+size = Vector3(0.55, 0.56, 0.6)
+
+[node name="Foot" type="Node3D" parent="."]
+transform = Transform3D(0.99027, 0, 0.13917, 0, 1, 0, -0.13917, 0, 0.99027, -0.55, 0, 0.723)
+script = ExtResource("2_item")
+prop = "palace_footlights"
+size = Vector3(2, 0.43, 0.38)

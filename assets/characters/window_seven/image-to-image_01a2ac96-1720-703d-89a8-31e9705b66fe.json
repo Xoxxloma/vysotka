@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac96-1720-703d-89a8-31e9705b66fe",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The same person from the reference as a clean model sheet picture. Keep her exactly: about sixty-five, wrinkled tired face, grey hair pulled back, plain off-white blouse, a grey shawl lying close over the shoulders, black belt, long straight brown skirt, black shoes. Changes: remove the screen, the steel frame, the backpack, all cables and all sensors, her face is clean skin; the book is gone. Full body from head to feet, straight front view at eye level, standing straight in a relaxed A-pose, both arms straight and held well away from the body, both hands empty and open with well separated fingers, legs slightly apart with a clear gap between the feet. Nothing held, no furniture, no loose cables, no lights, no glow. Plain flat light grey background, even soft lighting, no dramatic shadows, no floor, no outline around the character, no text. Same face, same art style, same clean flat materials.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798191857441,
+  "started_at": 1798191857450,
+  "finished_at": 1798191870952,
+  "expires_at": 1798451070952,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac96-1720-703d-89a8-31e9705b66fe_0.png?Expires=1798451070&Signature=dpZGKK-uLoLDeRzSre-y~cP--4KQkpEh7e1Ux7-ACjpx2PMFYwAWgt3~6iGMEt6okEGmG3GrwZjDJyafoYIeKzGRDisdSxN6~wu10pYp3KL-Td-lW1Jf-tFe2xNySp3qMVY9HIGQLqKVlpjY0YWNw-xdQMyaO~Hs6c2AU82oveWUbBTcYibweK95ulnzSIlR2EdEtEk0bAcYixfv-cwbM8U6kbrBX4QsbDOLuhS5C7R9uu2yIWUZ9pCYiu7W4Bvp45GmxpDaYZh6Q~XDp6pBgXWbmGYv-pCInO-viZg7S4snAD~LUTtHHAwNhc2HC4i0YtsxGJHxifhgxvYfcIaNdw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

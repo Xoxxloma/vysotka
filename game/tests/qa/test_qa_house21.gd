@@ -1,17 +1,8 @@
-## Acceptance, rules 8ts with the critic's 8ts.7 (task 21, idea 8, D-065; game-developer's
-## 3d28f2d, dc97338, d176640): the house remembers.
-## 7 (changes 2): a path answered at 60 %+ of the window's choices on its tier (2 at least); a
-##   module at 40 %+ of the chosen modules' shots and 10 at least; «Импульс Гарина» never counted.
-## 2: at most house/max_answers 3 answers a run; none without memory; house/enabled 0 - none.
-## 7: the path's answer - the favoured path's door shut at the tier's first fork.
-## Mutations (the lead): an answer with the path under 60 %; «Импульс» counted toward a module's
-## guard; more than 3 answers in a run.
-## The code by name: HouseMemory (answers(tiers, brigade), path_answer, module_answer; the save's
-## section house: runs [{paths {tier: {path: n}}, shots {module: n}}], trio_head, brigade_form).
+## Acceptance, rules 8ts (8ts.7): the house remembers - a path answered at 60 %+ of its tier's choices (2 at
+## least), no guard against the run's one chamber however often it fired (8yayag.7),
+## at most house/max_answers answers a run; the favoured path's door shut at the tier's first fork.
 extends "res://tests/qa/qa_base.gd"
 
-const PATH_SHARE := 0.6
-const MODULE_MIN := 10
 const MAX_ANSWERS := 3
 
 
@@ -29,11 +20,11 @@ func _done() -> void:
 
 ## The window's runs as `records` (each {"paths": {"1": {...}}, "shots": {...}}).
 func _remember(records: Array) -> void:
-	MetaStore.set_house_value("runs", records)
+	MetaStore.set_section_value(HouseMemory.SECTION, "runs", records)
 
 
-func _answers(tiers: int = 2, brigade: bool = true) -> Array:
-	return (HouseMemory as Script).call(&"answers", tiers, brigade)
+func _answers(tiers: int = 2) -> Array:
+	return HouseMemory.answers(tiers, TierDef.boss_within(HouseMemory.last_boss(), tiers))
 
 
 static func _kinds(answers: Array) -> Array[String]:
@@ -43,7 +34,7 @@ static func _kinds(answers: Array) -> Array[String]:
 	return out
 
 
-## 7: the path - 2 of 4 (50 %) no answer; 3 of 5 (60 %) the answer, that path (M1).
+## 7: the path - 2 of 4 (50 %) no answer; 3 of 5 (60 %) the answer, that path.
 func test_a_path_answered_from_60_percent() -> bool:
 	_fresh()
 	_remember([{"paths": {"1": {"vent": 1, "flats": 1}}}, {"paths": {"1": {"vent": 1, "stairs": 1}}}])
@@ -62,40 +53,28 @@ func test_a_path_answered_from_60_percent() -> bool:
 	return true
 
 
-## 1, 7: the module - «Импульс Гарина» (wave) never counted: 30 of it and 10 of «Помеха» - the
-## stun answered (100 % of the chosen); 9 of the stun - none (under 10) (M2).
-func test_the_impulse_never_counts_toward_a_guard() -> bool:
+## §8яяг.7: a run has one chamber - the house keeps no guard against it, whichever it was and however much it fired.
+func test_no_guard_against_the_runs_chamber() -> bool:
 	_fresh()
-	_remember([{"shots": {"wave": 30, "stun": 10}}])
-	var guard := ""
-	for answer: Dictionary in _answers():
-		if String(answer.get("kind", "")) == "guard":
-			guard = String(answer.get("module", ""))
-	check_eq(guard, "stun", "§8ц.1, §8ц.7 (M2) «Импульс» not counted: 10 of «Помеха» against 30 of it - the stun answered")
-	_remember([{"shots": {"wave": 60}}])
-	check(not _kinds(_answers()).has("guard"), "§8ц.1 «Импульс» alone: no guard")
-	_remember([{"shots": {"stun": 9}}])
-	check(not _kinds(_answers()).has("guard"), "§8ц.7 9 shots of the stun (under 10): no guard")
-	_remember([{"shots": {"stun": 10, "chain": 16}}])
-	var answered := ""
-	for answer: Dictionary in _answers():
-		if String(answer.get("kind", "")) == "guard":
-			answered = String(answer.get("module", ""))
-	check_eq(answered, "chain", "§8ц.7 the most fired at 40 %%+ (16 of 26): the chain")
+	for chamber in ModuleDb.start_chambers():
+		_remember([{"shots": {String(chamber): 60}}])
+		check(_answers().is_empty(), "§8яяг.7 60 shots of `%s`: no answer: %s" % [chamber, _answers()])
 	_done()
 	return true
 
 
 ## 2: everything remembered - at most 3 answers; nothing remembered - none; house/enabled 0 -
-## none (M3).
+## none.
 func test_at_most_three_answers() -> bool:
 	_fresh()
-	_remember([{"paths": {"1": {"vent": 3}, "2": {"flats": 3}}, "shots": {"stun": 12}}])
-	MetaStore.set_house_value("trio_head", "cook")
-	MetaStore.set_house_value("brigade_form", "line")
+	_remember([{"paths": {"1": {"vent": 3}, "2": {"flats": 3}}, "shots": {"chain": 12}, "boss": "brigade"}])
+	MetaStore.set_section_value(HouseMemory.SECTION, "brigade_form", "line")
 	var answers := _answers()
 	check_eq(answers.size(), MAX_ANSWERS, "§8ц.2 (M3) everything remembered: 3 answers, no more: %s" % [_kinds(answers)])
-	MetaStore.house_wipe()
+	knob(&"house/max_answers", 2.0)
+	check_eq(_kinds(_answers()), ["path", "path"] as Array[String], "§8ц.2 two at most: the paths, the boss's past the cap")
+	unknob(&"house/max_answers")
+	MetaStore.wipe_section(HouseMemory.SECTION)
 	check(_answers().is_empty(), "§8ц.2 no memory: no answer")
 	_remember([{"paths": {"1": {"vent": 3}}}])
 	knob(&"house/enabled", 0.0)
@@ -108,7 +87,7 @@ func test_at_most_three_answers() -> bool:
 func test_the_favoured_path_shut_at_the_first_fork() -> bool:
 	_fresh()
 	_remember([{"paths": {"1": {"vent": 3}}}])
-	await start_main(22001, {&"run/structure": 1.0, &"house/enabled": 1.0, &"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0})
+	await start_main(22001, {&"house/enabled": 1.0, &"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0})
 	no_hit_stop()
 	var fork_seen := false
 	for room in 8:
@@ -116,6 +95,7 @@ func test_the_favoured_path_shut_at_the_first_fork() -> bool:
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(60.0)
 		await physics_frames(5)
+		RunSteps.answer_finds(director)
 		var paths: Array[Door] = []
 		var vent: Door = null
 		for door in arena.get_doors():
@@ -123,11 +103,11 @@ func test_the_favoured_path_shut_at_the_first_fork() -> bool:
 				paths.append(door)
 				if door.kind == Door.KIND_VENT:
 					vent = door
-		# The first fork where the vent is (game-developer: «где он есть»).
+		# The first fork where the vent is.
 		if paths.size() >= 2 and vent != null:
 			fork_seen = true
 			for door in paths:
-				var locked := bool(door.call(&"is_locked")) if door.has_method(&"is_locked") else false
+				var locked := door.is_locked()
 				if door == vent:
 					check(locked, "§8ц.7 the vent (answered) shut at the first fork it is at")
 				else:

@@ -1,9 +1,6 @@
-## Rules §8г.7 (task 12, the author: «пластины отдельно да», «с ржавчиной»;
-## R-63: five): the brute's armour is five steel plates of their own model on
-## its bones - the chest and the belly on its spine, the pads on its arms, the
-## bracer on its left forearm (none on the right: the piston); a blow of the
-## fists flashes them; broken, they leave its bones, fly as wreckage, lie, and
-## are gone in 3-4 s. The sheen that stood in for them is gone (§8г.8).
+## Rules §8г.7, §8г.8: the brute's armour is five steel plates of their own model on its bones (none on the right forearm: the piston);
+## a fists' blow flashes them; broken, they leave its bones, fly as wreckage, lie, and are gone in 3-4 s. Steel by its
+## glints, never a fill (§8г.7), its cracks (§8яд.5) steady: nothing on them blinks.
 extends TestCase
 
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
@@ -17,9 +14,6 @@ func cleanup() -> void:
 
 
 func _brute() -> Brute:
-	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET))
-	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
-	Guards.new_run()
 	var brute := BRUTE_SCENE.instantiate() as Brute
 	brute.setup(null, null)
 	brute.position = Vector3(0.0, 0.0, -3.0)
@@ -68,7 +62,6 @@ func test_a_blow_flashes_them_and_broken_they_fly_and_go() -> bool:
 	var plates: Array = armor.plates()
 	_hit(brute, 4.0, HitInfo.KIND_MELEE)
 	check(armor.is_flashing(), "a blow of the fists: the plates flash")
-	check(armor.is_word_shown(), "«БРОНЯ» stays")
 	await seconds(Guards.FLASH_SEC + 0.1)
 	check(not armor.is_flashing(), "and back")
 	var model := SkinShell.look_of(brute).model if SkinShell.look_of(brute) != null else null
@@ -80,7 +73,92 @@ func test_a_blow_flashes_them_and_broken_they_fly_and_go() -> bool:
 	check_eq(flown.size(), plates.size(), "§8г.7 every plate off its bones, flying, seen")
 	if model != null:
 		check(is_instance_valid(model) and SkinShell.look_of(brute).model == model, "§8г.7 the brute stays in its own model")
-	await seconds(BruteArmor.FLY_SEC)
+	await seconds(3.5)
 	check(plates.all(func(plate: Variant) -> bool: return not is_instance_valid(plate) or not (plate as Node3D).is_visible_in_tree()), "§8г.7 the wreckage gone in 3-4 s")
-	check_eq(armor.flying(), 0, "nothing left flying")
 	return true
+
+
+## The rim and the steel's light go by the plates' normals: without them a plate is one flat grey patch.
+func test_the_plates_have_their_normals() -> bool:
+	var brute := _brute()
+	await frames(BruteArmor.MODEL_WAIT_FRAMES + 4)
+	for plate in brute.armor().plates():
+		for mesh in _meshes(plate):
+			for surface: int in mesh.mesh.get_surface_count():
+				var normals: Variant = mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_NORMAL]
+				check(normals is PackedVector3Array, "%s has its normals" % plate.name)
+				if normals is PackedVector3Array:
+					var bad := Array(normals as PackedVector3Array).filter(func(normal: Vector3) -> bool: return absf(normal.length() - 1.0) > 0.05)
+					check(bad.is_empty(), "%s: every normal of length 1, not so %d" % [plate.name, bad.size()])
+	return true
+
+
+## Two see-through sheets over one plate at one priority swap from frame to frame: whatever lies over the steel (the
+## flash, the cracks of each stage) is drawn after its rim, on him and on the floor.
+func test_the_cracks_never_blink_through_the_rim() -> bool:
+	var brute := _brute()
+	await frames(BruteArmor.MODEL_WAIT_FRAMES + 4)
+	var armor := brute.armor()
+	var plates := armor.plates()
+	_check_over_the_rim(plates, "", false)
+	_hit(brute, 0.1, HitInfo.KIND_MELEE)
+	check(armor.is_flashing(), "control: the plates flash")
+	_check_over_the_rim(plates, "the flash", true)
+	for stage: int in [1, 2]:
+		while armor.is_intact() and armor.crack_stage() < stage:
+			_hit(brute, 0.1, HitInfo.KIND_MELEE)
+		await seconds(Guards.FLASH_SEC + 0.1)
+		check_eq(armor.crack_stage(), stage, "control: cracked")
+		_check_over_the_rim(plates, "the cracks %d" % stage, true)
+	_hit(brute, 0.1, HitInfo.KIND_DRUM, &"wave")
+	check(not armor.is_intact(), "control: broken")
+	_check_over_the_rim(plates, "the wreckage's cracks", true)
+	return true
+
+
+## On him the armour is as light as its rim (told from his dark body); on the floor it is dark steel, light at its edges.
+func test_off_him_a_plate_is_dark_steel_with_a_light_edge() -> bool:
+	var brute := _brute()
+	await frames(BruteArmor.MODEL_WAIT_FRAMES + 4)
+	var plates := brute.armor().plates()
+	for mesh in _all_meshes(plates):
+		check_near(_fill(mesh), 1.0, "worn: light all over", 0.001)
+	_hit(brute, 0.1, HitInfo.KIND_DRUM, &"wave")
+	for mesh in _all_meshes(plates):
+		check_near(_fill(mesh), 0.0, "off him: light at the edges alone", 0.001)
+	return true
+
+
+func _meshes(plate: Node3D) -> Array[MeshInstance3D]:
+	var found: Array[MeshInstance3D] = []
+	found.assign(plate.find_children("*", "MeshInstance3D", true, false))
+	if plate is MeshInstance3D:
+		found.append(plate as MeshInstance3D)
+	return found
+
+
+func _all_meshes(plates: Array[Node3D]) -> Array[MeshInstance3D]:
+	var found: Array[MeshInstance3D] = []
+	for plate in plates:
+		found.append_array(_meshes(plate))
+	return found
+
+
+func _rim_of(mesh: MeshInstance3D) -> ShaderMaterial:
+	return mesh.get_active_material(0).next_pass as ShaderMaterial
+
+
+func _fill(mesh: MeshInstance3D) -> float:
+	var fill: Variant = _rim_of(mesh).get_shader_parameter(&"fill")
+	if fill is float:
+		return fill
+	return -1.0
+
+
+func _check_over_the_rim(plates: Array[Node3D], what: String, covered: bool) -> void:
+	for mesh in _all_meshes(plates):
+		var rim := _rim_of(mesh)
+		check(rim != null, "%s has its rim" % mesh.name)
+		check_eq(mesh.material_overlay != null, covered, "control: %s over %s" % [what, mesh.name])
+		if rim != null and mesh.material_overlay != null:
+			check(mesh.material_overlay.render_priority > rim.render_priority, "%s drawn after the rim on %s" % [what, mesh.name])

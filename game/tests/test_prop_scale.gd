@@ -1,8 +1,6 @@
-## Rules §8г.1 (task 12): the props larger - `props/scale` times the knob of
-## their category (furniture, appliances, junk); not the walls, columns,
-## ducts, mains, stage, nor the litter; the hazards with their bodies and
-## reach; a room reads the knobs when it is made. The rules' 1.3 came with the
-## islands (§8г.2-5); the ventilation's places hold their rules grown too.
+## §8г.1: the props larger - `props/scale` times their category's knob (furniture, appliances, junk); not walls,
+## columns, ducts, mains, stage or litter; hazards with their bodies and reach; a room reads the knobs when made;
+## the ventilation's places hold their rules grown (§8г.2-5).
 extends TestCase
 
 const SOURCE := &"test_prop_scale"
@@ -36,8 +34,8 @@ func test_the_knobs_and_the_categories() -> bool:
 			if item.get("kind") == "model":
 				check(PropScale.MODELS.has(String(item["model"])), "%s: the model %s has its category" % [id, item["model"]])
 		for kind in layout.obstacle_kinds:
-			if String(kind).begins_with(ObstacleLook.THINGS_PREFIX):
-				for name in String(kind).trim_prefix(ObstacleLook.THINGS_PREFIX).split(","):
+			if String(kind).begins_with(PropScale.THINGS_PREFIX):
+				for name in String(kind).trim_prefix(PropScale.THINGS_PREFIX).split(","):
 					if name != "":
 						check(PropScale.MODELS.has(name), "%s: the prop %s has its category" % [id, name])
 	_grown(RULES_SCALE)
@@ -121,12 +119,12 @@ func test_a_kit_grows_but_its_litter() -> bool:
 func test_a_hazard_grows_with_its_reach() -> bool:
 	_grown(1.0)
 	var plain := EnvTarget.new()
-	plain.kind = EnvTarget.KIND_BARREL
+	plain.kind = RoomLayout.HAZARD_BARREL
 	plain.point = Vector2(0.0, 0.0)
 	add_node(plain)
 	_grown(RULES_SCALE)
 	var grown := EnvTarget.new()
-	grown.kind = EnvTarget.KIND_BARREL
+	grown.kind = RoomLayout.HAZARD_BARREL
 	grown.point = Vector2(4.0, 0.0)
 	add_node(grown)
 	await frames(1)
@@ -162,7 +160,7 @@ func test_the_ventilation_holds_its_rules_grown() -> bool:
 					check(gap < 0.5 or gap >= 1.6, "%s: %s leaves no trap to a wall: %.2f" % [label, layout.obstacle_kind(index), gap])
 			for index in layout.entry_points.size():
 				var at := layout.entry_points[index]
-				check(layout.is_free(at + layout.inward_normal(at) * EntryPoint.DEPTH, 0.45), "%s: the floor before %s free" % [label, at])
+				check(layout.is_free(at + layout.inward_normal(at) * EntryPoints.DEPTH, 0.45), "%s: the floor before %s free" % [label, at])
 			for at in layout.barrels:
 				check(layout.is_free(at, 0.5), "%s: the barrel %s off the things" % [label, at])
 			var nav := RoomNav.new(layout)

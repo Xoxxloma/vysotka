@@ -1,0 +1,16 @@
+{
+  "id": "01a29a46-e78f-75bc-83ed-4d0297e1759a",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "The Conductor, the boss of the palace level, the master of the orchestra of the endless gala evening, a resident of a Soviet megablock in the year 2091. A very tall gaunt conductor in a long black tailcoat with tails to the floor, a narrow pale face, red glowing eyes, white gloves. Four long thin mechanical arms grow from his back, each holding a long baton with a red glowing tip, conducting different sections at once. He stands on a small round dark marble podium with a muted gilt rim. Elite augmentations: neat, expensive, heavy Soviet engineering of the AI era, dark steel and graphite with muted antique gilt trim, never bright gold, never brass yellow. Clothes black, graphite and cold grey; no burgundy, no purple, no blue. Full body, a boss, much larger than a man, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no logos, no state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797884668039,
+  "started_at": 1797884668050,
+  "finished_at": 1797884699093,
+  "expires_at": 1798143899093,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a29a46-e78f-75bc-83ed-4d0297e1759a_0.png?Expires=1798143899&Signature=Zjoqk2C3yrxkFZjfPcTtshm2CPWJ3nfaVil4nxtc1nMvDtGxIwTPsxE09AHr~Y6HRxQqyBgGn18qjgePaPnuy9a7fRQJOlOYCrKLCSqTqPJbCStgodBgjHKbzvs3pB~xMbRV0P~RaoNurUKjIMSWUNhF33mJ8sPRys24RmmxLKGPZAREoHHaotW1eaqLBoXDAKyVaKr7FYWeaXUOgZjMTtY6fNhelflv-3W2qkRqRpoemQnnP4MjAF-Rmh-bFqfFANoONWXkC7h9gTOvO7YVu2urgG-MxlRUoK41~cyehNRz0h6yd8-3xTQmmoo27j74fveV3qaqP-O3uYs-3EaGyg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

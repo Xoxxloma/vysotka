@@ -1,16 +1,13 @@
-## Task 48.8 (the author on build task-48: «если выходишь из разговора, второй раз
-## в него зайти нельзя, это неправильно; так работает с соседями например»): out
-## of any talk and back in it - a neighbour, the stray thing, the three in the
-## shelter. A neighbour left at his deals («Уйти»): E by him again - a greeting
-## (not his meeting talk again) and his deals again; his deal taken: E again - his
-## short line, no deals, nothing given twice. The E that shut his talk opens no
-## other. The foreman: no talk while his man fights the hero, back after it. The
-## three: a talk left before its last line opens again from its start; heard to
-## its end, the next one.
+## Rules §8ш.8: out of any talk and back in it - a neighbour (a greeting and his deals again; after a deal his
+## short line, nothing given twice), the stray thing, the foreman after his man's fight, the three (a talk
+## left before its end opens again from its start). The E that shut a talk opens no other.
 extends TestCase
 
 const SOURCE := &"test_talk_again48"
+const NOTE_OFFER := preload("res://run/director/note_offer.gd")
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -44,7 +41,6 @@ func _in_the_event(event: StringName, tier: int, seed: int) -> Resident:
 	_knob(&"tier/event_rooms", 1.0)
 	_knob(&"run/tiers", float(tier))
 	_knob(&"run/start_tier", float(tier))
-	_knob(&"drum/preset", float(DrumPresets.LOOP))
 	_knob(&"wave/spawn_telegraph", 0.0)
 	MetaPerks.open_tier(tier)
 	var found := seed
@@ -52,7 +48,7 @@ func _in_the_event(event: StringName, tier: int, seed: int) -> Resident:
 		var plan := TierPlan.build(tried, tier)
 		var has := false
 		for index in plan.size():
-			has = has or plan.type_of(index + 1) == TierPlan.EVENT
+			has = has or plan.type_of(index + 1) == Tiers.EVENT
 		if has:
 			found = tried
 			break
@@ -61,22 +57,25 @@ func _in_the_event(event: StringName, tier: int, seed: int) -> Resident:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	if _director.on_stairs():
+		RunSteps.answer_finds(_director)
 		_director.basement_talk().exit_asked.emit()
-		await physics_frames(4)
+		await RunSteps.room_built(_director)
 	var room := 0
-	for index in _director.run.tier.size():
-		if _director.run.tier.type_of(index + 1) == TierPlan.EVENT:
+	for index in _director.plan().size():
+		if _director.plan().type_of(index + 1) == Tiers.EVENT:
 			room = index + 1
 	check(room >= 4, "control: tier %d's event room: %d" % [tier, room])
 	_director.run.room = room
 	_director.next_event = event
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	var who := _director.resident()
 	if who != null:
-		var player: Node3D = _scene.get(&"player")
-		player.call(&"teleport", who.global_position + Vector3(0.0, 0.0, 1.4))
+		var player: Player = _scene.get(&"player")
+		player.teleport(who.global_position + Vector3(0.0, 0.0, 1.4))
 		await physics_frames(3)
 	return who
 
@@ -89,7 +88,7 @@ func _tap(action: StringName) -> void:
 
 
 func _screen() -> EventChoiceScreen:
-	return (_scene.get(&"overlay") as RunOverlay).event_choice
+	return ((_scene.get(&"overlay") as RunOverlay).screen(EVENT_OFFER.KIND) as EventChoiceScreen)
 
 
 ## E by him, then E through his lines till his deals' screen opens (true) or the
@@ -99,7 +98,7 @@ func _talk_to_deals() -> bool:
 	for step in 40:
 		if _screen().is_open():
 			return true
-		var talk := _director.resident_talk()
+		var talk := _resident_talk()
 		if talk == null:
 			return false
 		await physics_frames(6)
@@ -113,7 +112,7 @@ func _talk_to_deals() -> bool:
 ## shown, E shuts it, no deals' screen. Returns the line said ("" none).
 func _again() -> String:
 	await _tap(&"interact")
-	var talk := _director.resident_talk()
+	var talk := _resident_talk()
 	check(talk != null, "§48.8 E by him again: a talk")
 	if talk == null:
 		return ""
@@ -122,7 +121,7 @@ func _again() -> String:
 	await _typed(talk)
 	await _tap(&"interact")
 	await physics_frames(4)
-	check(_director.resident_talk() == null, "E shut it - and opened no other")
+	check(_resident_talk() == null, "E shut it - and opened no other")
 	check(not _screen().is_open(), "no deals' screen")
 	return said
 
@@ -160,7 +159,7 @@ func _esc_on_the_screen() -> void:
 
 
 func test_a_neighbour_left_at_his_deals_is_talked_to_again_and_gives_once() -> bool:
-	# Task 37.1: his meeting talk the first time (the pin's 0 is a greeting at once).
+	# His meeting talk the first time (the pin's 0 is a greeting at once).
 	_knob(&"event/meeting_talks", 1.0)
 	var who := await _in_the_event(ResidentEvents.MOONSHINE, 1, 4801)
 	check(who != null, "control: the moonshiner")
@@ -171,7 +170,7 @@ func test_a_neighbour_left_at_his_deals_is_talked_to_again_and_gives_once() -> b
 	var hp := health.hp
 	check(await _talk_to_deals(), "control: E - his talk, then his deals")
 	await _esc_on_the_screen()
-	check(not _screen().is_open() and _director.resident_talk() == null, "control: «Уйти» (Esc) - out of the talk")
+	check(not _screen().is_open() and _resident_talk() == null, "control: «Уйти» (Esc) - out of the talk")
 	await physics_frames(3)
 	var hint := who.get_node_or_null(^"Hint") as Label3D
 	check(hint != null and hint.visible, "§48.8 «E — поговорить» over him still")
@@ -179,7 +178,7 @@ func test_a_neighbour_left_at_his_deals_is_talked_to_again_and_gives_once() -> b
 	check_near(health.hp, hp, "control: «Уйти» took nothing", 0.01)
 	# Back to him: a greeting and his deal (LINE_2), not the meeting talk again.
 	await _tap(&"interact")
-	var talk := _director.resident_talk()
+	var talk := _resident_talk()
 	check(talk != null, "§48.8 E by him again: his talk opens")
 	if talk != null:
 		check(not talk.lines.has(Strings.of(&"EVENT_MOONSHINE_TALK_1")), "not his meeting talk again: %s" % [talk.lines])
@@ -196,16 +195,16 @@ func test_a_neighbour_left_at_his_deals_is_talked_to_again_and_gives_once() -> b
 	check_near(health.hp - hp, 40.0, "§8ш.3 +40 health", 0.01)
 	check_eq(who.deal, &"opt_1", "his deal given")
 	# His line after the deal - E shuts it; the same E opens no other talk.
-	check(_director.resident_talk() != null, "control: his line after the deal")
-	await _typed(_director.resident_talk())
+	check(_resident_talk() != null, "control: his line after the deal")
+	await _typed(_resident_talk())
 	await _tap(&"interact")
 	await physics_frames(4)
-	check(_director.resident_talk() == null, "§48.8 the E that shut his line opened no other talk")
+	check(_resident_talk() == null, "§48.8 the E that shut his line opened no other talk")
 	# Back again: his short line, no deals; nothing given twice.
 	var said := await _again()
 	check(not said.is_empty() and said != Strings.of(&"EVENT_MOONSHINE_LINE_2"), "§48.8 his short line, not his deal: %s" % said)
 	check_near(health.hp - hp, 40.0, "§48.8 the drink given once", 0.01)
-	check(not _director.choose_event(&"opt_1"), "§48.8 his deal never twice")
+	check(not _director.services.events.choose_event(&"opt_1"), "§48.8 his deal never twice")
 	said = await _again()
 	check(not said.is_empty(), "§48.8 and again")
 	var log: RunLog = _scene.get(&"run_log")
@@ -226,37 +225,38 @@ func test_the_stray_thing_examined_again_gives_no_second_note() -> bool:
 	var psychosis := drum.psychosis_accumulated()
 	check(_screen().choose(&"opt_1"), "touched")
 	await physics_frames(3)
-	var real := func() -> Array: return tree.get_nodes_in_group(NotePickup.GROUP).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
+	var real := func() -> Array: return tree.get_nodes_in_group(Groups.NOTE_PICKUPS).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
 	var first: Array = real.call()
 	check_eq(first.size(), 1, "control: a note from reality, once")
 	var ids := first.map(func(node: Node) -> int: return node.get_instance_id())
-	check_near(drum.psychosis_accumulated() - psychosis, 10.0, "control: psychosis +10", 0.01)
+	# Its deal its thing's own (the jacket's psychosis, the drip's, the notebook's gift).
+	check(thing.deal == &"opt_1", "control: its deal taken")
 	# Its line after the touch (it waits for the leak), shut; then the thing again.
 	await seconds(ResidentTalk.AFTER_SEC + 0.8)
-	check(_director.resident_talk() == null, "control: its line over")
+	check(_resident_talk() == null, "control: its line over")
 	var hint := thing.get_node_or_null(^"Hint") as Label3D
 	# The note at its foot answers E first: taken, no talk.
-	var player: Node3D = _scene.get(&"player")
+	var player: Player = _scene.get(&"player")
 	var note: NotePickup = first[0] as NotePickup if not first.is_empty() else null
 	if note != null:
-		player.call(&"teleport", note.global_position + Vector3(0.0, 0.0, 0.3))
+		player.teleport(note.global_position + Vector3(0.0, 0.0, 0.3))
 		await physics_frames(3)
 		check(note.is_hint_visible(), "control: the note's hint")
 		check(hint != null and not hint.visible, "§48.8 one hint at a time: the note's")
 		await _tap(&"interact")
 		check(not is_instance_valid(note) or note.is_queued_for_deletion() or not note.is_inside_tree(), "control: E took the note")
-		check(_director.resident_talk() == null, "§48.8 E by the note: the note, no talk")
-		# §8ч.1 (48.6): the note opens at once, the world still; E shuts it after its
+		check(_resident_talk() == null, "§48.8 E by the note: the note, no talk")
+		# §8ч.1: the note opens at once, the world still; E shuts it after its
 		# first moment - and that E opens no talk either.
-		var reader := (_scene.get(&"overlay") as RunOverlay).note_reader
-		check(reader != null and bool(reader.call(&"is_open")), "control: the note open (48.6)")
+		var reader := (_scene.get(&"overlay") as RunOverlay).screen(NOTE_OFFER.KIND)
+		check(reader != null and reader.is_open(), "control: the note open (48.6)")
 		await seconds(0.4)
 		await _event(&"interact")
 		await physics_frames(4)
-		check(reader == null or not bool(reader.call(&"is_open")), "control: E shut the note")
+		check(reader == null or not reader.is_open(), "control: E shut the note")
 		check(not tree.paused, "control: the world goes on")
-		check(_director.resident_talk() == null, "§48.8 the E that shut the note opened no talk")
-		player.call(&"teleport", thing.global_position + Vector3(0.0, 0.0, 1.4))
+		check(_resident_talk() == null, "§48.8 the E that shut the note opened no talk")
+		player.teleport(thing.global_position + Vector3(0.0, 0.0, 1.4))
 		await physics_frames(3)
 	check(hint != null and hint.visible and hint.text.contains("осмотреть"), "§48.8 «E — осмотреть» over it still")
 	var said := await _again()
@@ -274,16 +274,18 @@ func test_no_talk_with_the_foreman_while_his_man_fights() -> bool:
 		return true
 	check(await _talk_to_deals(), "control: his deals")
 	check(_screen().choose(&"opt_1"), "the competition")
-	var talk := _director.resident_talk()
+	var talk := _resident_talk()
 	if talk != null:
 		talk.end()
 	await physics_frames(3)
 	check_eq(_director.state, RunDirector.State.FIGHT, "control: the fight")
 	check(not who.can_talk() and not who.seen(), "§48.8 no talk, no hint while his man fights")
 	await _tap(&"interact")
-	check(_director.resident_talk() == null, "§48.8 E by him in the fight: nothing")
+	check(_resident_talk() == null, "§48.8 E by him in the fight: nothing")
 	var offered: Array[StringName] = []
-	_director.upgrade_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.UPGRADE_CHOICE:
+			offered.assign(offer.options()))
 	var waves := _scene.get(&"waves") as WaveDirector
 	for step in 200:
 		await physics_frames(2)
@@ -302,11 +304,11 @@ func test_no_talk_with_the_foreman_while_his_man_fights() -> bool:
 			break
 	check_eq(_director.state, RunDirector.State.CHOOSE, "control: won, the choice")
 	if not offered.is_empty():
-		_director.take_upgrade(offered[0])
+		_director.services.rewards.take_upgrade(offered[0])
 	tree.paused = false
 	await physics_frames(3)
-	var player: Node3D = _scene.get(&"player")
-	player.call(&"teleport", who.global_position + Vector3(0.0, 0.0, 1.4))
+	var player: Player = _scene.get(&"player")
+	player.teleport(who.global_position + Vector3(0.0, 0.0, 1.4))
 	await physics_frames(3)
 	check(who.can_talk(), "§48.8 after the fight he can be talked to again")
 	var said := await _again()
@@ -330,11 +332,15 @@ func _esc() -> void:
 
 func test_a_talk_of_the_three_left_before_its_end_opens_again() -> bool:
 	_knob(&"run/basement", 1.0)
+	# §8н.9: the three are in the shelter after the first return - a save with one.
+	MetaStore.add_story_return()
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 4804)
 	_scene = MAIN_SCENE.instantiate()
 	add_node(_scene)
 	await frames(5)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	check(_director.in_basement(), "control: the basement")
 	var teacher: BasementAlly = null
 	for ally in _director.get_allies():
@@ -344,8 +350,8 @@ func test_a_talk_of_the_three_left_before_its_end_opens_again() -> bool:
 	if teacher == null:
 		return true
 	var talk := _director.basement_talk()
-	var player: Node3D = _scene.get(&"player")
-	player.call(&"teleport", teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
+	var player: Player = _scene.get(&"player")
+	player.teleport(teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
 	await physics_frames(3)
 	check(talk.hint_ally() == teacher, "control: his hint")
 	await _tap(&"interact")
@@ -406,3 +412,13 @@ func _keys(lines: Array) -> Array[String]:
 	for line: Dictionary in lines:
 		out.append(String(line.get("text", "")))
 	return out
+
+
+## The resident's talk going on (the stage's; null outside it).
+func _resident_talk() -> ResidentTalk:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.resident_talk() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

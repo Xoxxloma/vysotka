@@ -1,36 +1,27 @@
-## Rules §8яо.1, task 34.1 («Манекен», `decoy`): an aimed chamber - the first press
-## aims (its circle the decoy's reach, decoy/radius 8 m), the second sets the hero's
-## grey projection at the aim (Decoy). For decoy/sec 4 s the enemies within 8 m of
-## it have it for their target (the melee strike it - it takes nothing; the
-## shooters aim at it), those past 8 m the hero; the bosses never; one whose target
-## is not the hero is let be; then it breaks up and they have the hero again. Its
-## look: the hero's model, every surface the projection's grey - no teal, red or violet.
+## Rules §8яо.1, «Манекен» (Decoy): F sets the hero's grey projection at the cursor (§8ящ). For
+## decoy/sec the enemies near it target it (bosses never), then it breaks up and they turn to the
+## hero again. Its look: the hero's model in the projection's grey, no teal or red.
 extends TestCase
 
 const SOURCE := &"test_decoy34"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SHOOTER_SCENE := preload("res://enemies/shooter.tscn")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
 var _effects: ModuleEffects
-var _strike: Strike
 var _struck: int = 0
 
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 	super()
 
 
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumController.numbers_of = -99
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(Vector3(0.0, 0.0, -1.0))
@@ -45,7 +36,6 @@ func _stage() -> void:
 	_controller.combat_active = true
 	_controller.install(1, &"decoy")
 	_controller.drum.hammer = 1
-	_strike = _player.find_child("Strike", true, false) as Strike
 
 
 func _enemy(scene: PackedScene, at: Vector3, target: Node3D) -> Enemy:
@@ -56,18 +46,12 @@ func _enemy(scene: PackedScene, at: Vector3, target: Node3D) -> Enemy:
 	return enemy
 
 
-## Aimed and set: the decoy that stands.
+## Set by F (§8ящ: at the cursor at once, no aim on RMB): the decoy that stands.
 func _set_decoy() -> Decoy:
-	_strike.press()
-	await physics_frames(2)
-	check(_strike.is_aiming(), "§8яо.1 the first press: the aim open")
-	var marker: Variant = _effects.get(&"_marker")
-	if marker is Node3D:
-		check_near((marker as Node3D).global_transform.basis.get_scale().x, 8.0, "§8яо.1 its circle the decoy's reach, 8 m", 0.05)
-	_strike.press()
+	check(_controller.fire(), "§8ящ.2 F fires «Манекен»")
 	await physics_frames(2)
 	var found := _player.get_tree().get_nodes_in_group(Decoy.GROUP)
-	check_eq(found.size(), 1, "§8яо.1 the second press: the projection stands")
+	check_eq(found.size(), 1, "§8яо.1 the projection stands")
 	return found[0] as Decoy if not found.is_empty() else null
 
 

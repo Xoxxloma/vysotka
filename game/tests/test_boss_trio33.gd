@@ -1,10 +1,5 @@
-## Rules §8ян.8 (task 33.10, the author after the Brigade: «камни, которые
-## падают с потолка, должны исчезать достаточно быстро; пятна кипятка должны
-## быть больше; черпак в руке сделать больше — касается только черпака»): the
-## cleaner's collapse chunk lies 2 s, then crumbles to dust in 0.3 s (no body,
-## no block); the cook's boiling puddles 1.5 m, their steam as thick; her ladle
-## x boss/cook/ladle_scale 1.5 and not she nor her other tools; the visible
-## ladle never reaches past its blows' telegraphs.
+## Rules §8ян.8: the cleaner's collapse chunk lies 2 s, then crumbles to dust; the cook's boiling puddles 1.5 m with as thick steam;
+## her ladle scaled by boss/cook/ladle_scale (not she nor her other tools) and never past its blows' telegraphs.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -23,7 +18,7 @@ var _taken: Dictionary = {}
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	for group: StringName in [WaterPuddle.GROUP, BossChunk.GROUP, BossKnife.KNIFE_GROUP]:
+	for group: StringName in [WaterPuddle.GROUP, FallingChunk.GROUP, BossKnife.KNIFE_GROUP]:
 		if tree != null:
 			for node in tree.get_nodes_in_group(group):
 				node.queue_free()
@@ -42,7 +37,7 @@ func _begin() -> Boss:
 	layout.size = Vector2(24.0, 18.0)
 	layout.player_spawn = Vector2(HERO.x, HERO.z)
 	layout.entry_points = PackedVector2Array([Vector2(-12.0, 0.0), Vector2(12.0, 0.0)])
-	layout.entry_kinds = [EntryPoint.KIND_DOOR, EntryPoint.KIND_DOOR] as Array[StringName]
+	layout.entry_kinds = [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_DOOR] as Array[StringName]
 	_arena = Arena.new()
 	_arena.layout = layout
 	add_node(_arena)
@@ -94,7 +89,7 @@ static func _length(tool: Node3D) -> float:
 
 ## The ladle's point farthest from her middle on the floor, now.
 static func _far(boss: Boss, tool: Node3D) -> Vector3:
-	var here := Enemy.flat(boss.global_position)
+	var here := Flat.of(boss.global_position)
 	var best := here
 	for corner in _corners(tool):
 		var flat := Vector3(corner.x, 0.0, corner.z)
@@ -104,7 +99,7 @@ static func _far(boss: Boss, tool: Node3D) -> Vector3:
 
 
 func _ladle(boss: Boss) -> Node3D:
-	return (boss.get(&"_tools") as Dictionary).get(Boss.COOK) as Node3D
+	return boss.figure.tools.get(Boss.COOK)
 
 
 func test_the_numbers() -> bool:
@@ -112,7 +107,7 @@ func test_the_numbers() -> bool:
 	check_near(boss.tune(&"boss/cleaner/collapse_block"), 2.0, "§8ян.8 a chunk lies 2 s (was 5)")
 	check_near(boss.tune(&"boss/cook/boil_puddle_radius"), 1.5, "§8ян.8 the boiling puddles 1.5 m (was 1.0)")
 	check_near(boss.tune(&"boss/cook/ladle_scale"), 1.5, "§8ян.8 the ladle x1.5")
-	check_near(BossChunk.CRUMBLE_SEC, 0.3, "§8ян.8 then to dust in 0.3 s")
+	check_near(FallingChunk.CRUMBLE_SEC, 0.3, "§8ян.8 then to dust in 0.3 s")
 	return true
 
 
@@ -121,7 +116,7 @@ func test_the_numbers() -> bool:
 func test_a_chunk_crumbles_after_2_s() -> bool:
 	var boss: Boss = await _begin()
 	var block := boss.tune(&"boss/cleaner/collapse_block")
-	var chunk := BossChunk.new().setup(boss, Vector3(5.0, 0.0, -4.0), 0.2, 0.0, 0.8, block)
+	var chunk := FallingChunk.new().setup(boss, Vector3(5.0, 0.0, -4.0), 0.2, 0.0, 0.8, block)
 	_arena.add_child(chunk)
 	var waited := 0.0
 	while waited < 1.0 and not chunk.is_lying():
@@ -134,10 +129,10 @@ func test_a_chunk_crumbles_after_2_s() -> bool:
 	await _run(0.2)
 	check(not chunk.is_lying() and chunk.is_crumbling(), "§8ян.8 crumbling after %.1f s" % block)
 	check(_arena.layout.blocks.is_empty(), "§8ян.8 no block once it crumbles")
-	check(not chunk.is_in_group(BossChunk.GROUP), "out of the chunks at once")
+	check(not chunk.is_in_group(FallingChunk.GROUP), "out of the chunks at once")
 	var body := chunk.get_node_or_null(^"Body")
 	check(body == null or body.is_queued_for_deletion(), "its body gone")
-	await _run(BossChunk.CRUMBLE_SEC)
+	await _run(FallingChunk.CRUMBLE_SEC)
 	var piece := chunk.get_node_or_null(^"Piece") as Node3D
 	check(piece == null or not piece.visible, "§8ян.8 the heap gone to dust in 0.3 s")
 	await _run(1.0)
@@ -146,7 +141,7 @@ func test_a_chunk_crumbles_after_2_s() -> bool:
 
 
 ## The cook's boiling water leaves puddles of 1.5 m, their steam spread over
-## them and as thick a square metre as over the old 1.0 m ones (§7а.12: thrown,
+## them and as thick a square metre as over 1.0 m ones (§7а.12: thrown,
 ## they fall `boil_warn` after her throw).
 func test_the_boiling_puddles_are_1_5_m() -> bool:
 	var boss: Boss = await _begin()
@@ -163,18 +158,20 @@ func test_the_boiling_puddles_are_1_5_m() -> bool:
 		check(steam != null, "its steam")
 		if steam != null:
 			check_near(steam.emission_box_extents.x, puddle.radius * 0.6, "the steam over the whole of it", 0.001)
-			check(steam.amount >= roundi(14.0 * 1.5 * 1.5) - 1, "§8ян.8 as thick as over 1 m: %d puffs" % steam.amount)
+			var small := WaterPuddle.new().setup(null, puddle.centre, 1.0, 1.0).burns(1.0, 1.0, &"test")
+			add_node(small)
+			var thin := (small.get_node(^"Steam") as CPUParticles3D).amount
+			check(steam.amount >= roundi(thin * 1.5 * 1.5) - 1, "§8ян.8 as thick as over 1 m: %d puffs against %d" % [steam.amount, thin])
 	return true
 
 
-## Her ladle 1.5 times as long as at ladle_scale 1, held at its handle's end as
-## ever; she, her mop and her keys as they were.
+## Her ladle ladle_scale times as long as at 1, held at its handle's end; she, her mop and her keys unscaled.
 func test_the_ladle_x1_5_and_not_she() -> bool:
 	_knob(&"boss/cook/ladle_scale", 1.0)
 	var plain: Boss = await _begin()
 	plain.become(Boss.COOK)
 	await physics_frames(3)
-	var tools: Dictionary = plain.get(&"_tools")
+	var tools: Dictionary = plain.figure.tools
 	var ladle_before := _length(tools[Boss.COOK])
 	var others_before := {Boss.CLEANER: _length(tools[Boss.CLEANER]), Boss.CONCIERGE: _length(tools[Boss.CONCIERGE])}
 	var her_before := plain.look.model_scale if plain.look != null else 0.0
@@ -187,7 +184,7 @@ func test_the_ladle_x1_5_and_not_she() -> bool:
 	var boss: Boss = await _begin()
 	boss.become(Boss.COOK)
 	await physics_frames(3)
-	tools = boss.get(&"_tools")
+	tools = boss.figure.tools
 	var ladle := _length(tools[Boss.COOK])
 	check_near(ladle / maxf(ladle_before, 0.001), 1.5, "§8ян.8 the ladle x1.5: %.2f m against %.2f" % [ladle, ladle_before], 0.03)
 	for who: StringName in others_before:
@@ -204,12 +201,8 @@ func test_the_ladle_x1_5_and_not_she() -> bool:
 	return true
 
 
-## The visible ladle never past its blows (§8ян.8: the blows reach as far as
-## the new ladle): its farthest point through the series and the blow from
-## above inside the series' arc's reach (ladle_range + her body, grown to it:
-## 1.9) and the circle's far edge (her body + twice slam_radius). (The blow
-## from above lands as the ladle comes down - before it, the old ladle's too:
-## the lead's to judge, not this size's.)
+## The visible ladle never past its blows (§8ян.8: the blows reach as far as the ladle): its farthest point through the series and
+## the blow from above inside the arc's reach (ladle_range + her body) and the circle's far edge (her body + twice slam_radius).
 func test_the_ladle_s_end_inside_its_telegraphs() -> bool:
 	var boss: Boss = await _begin()
 	var hero := AT + Vector3(0.0, 0.0, boss.body_radius + 1.2)
@@ -233,7 +226,7 @@ func test_the_ladle_s_end_inside_its_telegraphs() -> bool:
 		_player.global_position = hero
 		_player.health.heal(1000.0)
 		var far := _far(boss, tool)
-		farthest = maxf(farthest, far.distance_to(Enemy.flat(boss.global_position)))
+		farthest = maxf(farthest, far.distance_to(Flat.of(boss.global_position)))
 		if at_slam == Vector3.INF and float(_taken.get(Boss.SLAM_TAG, 0.0)) > slammed:
 			at_slam = far
 			slammed = float(_taken[Boss.SLAM_TAG])
@@ -245,12 +238,8 @@ func test_the_ladle_s_end_inside_its_telegraphs() -> bool:
 	return true
 
 
-## 33.10b (the lead on 33.10's finding: the blow from above landed while the
-## ladle was still up - 4.1 m off its circle, the clip bringing it down at her
-## right): her windup plays her clip from the ladle's rise to its touch of the
-## floor (BossLook.SLAM_CLIP) in its 0.5 s, held through the stuck window, her
-## model turned meanwhile - at the blow's hit the ladle lies on the floor in its
-## circle; in the windup it was up; the model back as the window ends.
+## Her slam windup plays her clip from the ladle's rise to its touch of the floor (BossLook.SLAM_CLIP), held through the stuck window,
+## her model turned meanwhile - at the hit the ladle lies on the floor in its circle; the model back as the window ends.
 func test_the_blow_from_above_lands_with_the_ladle() -> bool:
 	var boss: Boss = await _begin()
 	var hero := AT + Vector3(0.0, 0.0, boss.body_radius + 1.2)
@@ -278,7 +267,7 @@ func test_the_blow_from_above_lands_with_the_ladle() -> bool:
 			if corner.y < lowest.y:
 				lowest = corner
 		if float(_taken.get(Boss.SLAM_TAG, 0.0)) > 0.0:
-			at_hit = {"low": lowest.y - boss.global_position.y, "at": Vector3(lowest.x, 0.0, lowest.z), "centre": boss.call(&"_slam_centre")}
+			at_hit = {"low": lowest.y - boss.global_position.y, "at": Vector3(lowest.x, 0.0, lowest.z), "centre": boss.ladle.slam_centre(boss.aim())}
 		else:
 			var top := -INF
 			for corner in _corners(tool):

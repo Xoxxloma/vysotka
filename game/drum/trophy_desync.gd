@@ -1,42 +1,10 @@
-## Rules §8яф.18 (task 56; the author: «добавить по 4 трофею каждому боссу чтобы
-## закрыть локальные дыры», «психоз это же и есть любитель хрома»): «Рассинхрон»'s
-## book - the Trio's fourth trophy, the branch of the overclocked shot. Which
-## modules' last shot was an overclocked one (shot(): Events.drum_fired - the one
-## that adds psychosis: an overclocked chamber's or a module overclocked always),
-## which blows are such a shot's (is_hot(): its own, its blast, its burning on, its
-## repeat by «Дублёр»; «Рикошет»'s by the last shot fired), and the enemies it put
-## out of sync with their seconds left (mark(): again is its seconds again, never
-## stronger). Trophies owns one and does the rest: the knobs, the added blow, the
-## record. For the look: all(), left().
+## Rules §8яф.18: «Рассинхрон»'s book, the Trio's fourth trophy: the enemies out of sync with their seconds left (mark()).
+## Trophies owns one and does the knobs, the blow, the record.
 class_name TrophyDesync
 extends RefCounted
 
 ## The enemies out of sync: instance id -> seconds left.
 var _out: Dictionary[int, float] = {}
-## A module's last shot was an overclocked one (its id, the tag of its blows).
-var _hot: Dictionary[StringName, bool] = {}
-## The last shot fired was an overclocked one («Рикошет» repeats it under its own tag).
-var _last_hot: bool = false
-
-
-## A shot of the drum (Events.drum_fired's `result`): a module's - remembered as
-## overclocked or plain; a misfire, a passive's: nothing.
-func shot(result: Dictionary) -> void:
-	if result.get("outcome", &"") != Drum.OUT_MODULE:
-		return
-	var id: StringName = result.get("module", ModuleDb.NONE)
-	_last_hot = bool(result.get("overclocked", false)) or ModuleDb.always_overclocked(id)
-	_hot[id] = _last_hot
-
-
-## True for a blow of an overclocked shot's: a module's blow (the drum's kind) of a
-## module whose last shot was overclocked. A chamber that deals no damage has none.
-func is_hot(hit: HitInfo) -> bool:
-	if hit == null or hit.kind != HitInfo.KIND_DRUM:
-		return false
-	if hit.tag == ShooterEffects.RICOCHET_TAG:
-		return _last_hot
-	return bool(_hot.get(hit.tag, false))
 
 
 ## True while `enemy` is out of sync.
@@ -78,11 +46,9 @@ func advance(delta: float) -> void:
 			_out.erase(id)
 
 
-## Nobody out of sync, no shot remembered (a door, a new run).
+## Nobody out of sync (a door, a new run).
 func clear() -> void:
 	_out.clear()
-	_hot.clear()
-	_last_hot = false
 
 
 ## The enemy of instance `id` still there: alive and in the tree; null gone.

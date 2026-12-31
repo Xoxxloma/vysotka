@@ -1,6 +1,4 @@
-## Acceptance, rules 8ш.8 (task 48.8, the author on build task-48: «если выходишь из разговора, второй
-## раз в него зайти нельзя, это неправильно; так работает с соседями например»; game-developer's
-## 81c063b4, the rules 35a42680): any talk can be entered again.
+## Acceptance, rules §8ш.8: any talk can be entered again (leaving a talk never shuts the way back into it).
 ## - «E — поговорить» and the name over a resident stay after a talk.
 ## - Left by «Уйти», E again: one greeting of his (not the meeting talk again) and his deals again; every
 ##   choice in the run's record.
@@ -11,14 +9,15 @@
 ## - The three: a topic left before its end (Esc) is not heard - the next «Поговорить» starts it from
 ##   its first line; heard to its choice line, the next one.
 ## Real keys: E (interact), Esc (a key event), the deals' screen by its own keys.
-## The code by name: RunDirector next_event, resident(), resident_talk(), basement_talk(),
+## The code by name: RunDirector next_event, resident(), basement_talk(), StoryDirector resident_talk(),
 ## talking_ally(); Resident "Hint"/"Name" (Label3D), can_talk(); ResidentTalk lines, line(),
-## is_running(), is_typing(); RunOverlay event_choice (EventChoiceScreen is_open(), choose(id)).
+## is_running(), is_typing(); RunOverlay's deals' screen (EventChoiceScreen is_open(), choose(id)).
 extends "res://tests/qa/qa_base.gd"
 
-const EVENT_ROOM := {&"tier/event_rooms": 1.0, &"run/structure": 1.0, &"wave/spawn_telegraph": 0.0, &"event/meeting_talks": 1.0, &"drum/preset": 7.0}
+const EVENT_ROOM := {&"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0, &"event/meeting_talks": 1.0}
 ## The snitch's second deal: scrap now (a gift to count), a wave more in the next fight.
 const GIFT := &"opt_2"
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 
 
 func _done() -> void:
@@ -29,7 +28,7 @@ func _done() -> void:
 
 
 func _screen() -> EventChoiceScreen:
-	return overlay.event_choice
+	return (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen)
 
 
 ## A run of tier `tier` in its event room with `event` (through the director, 8ш).
@@ -45,7 +44,7 @@ func _in_the_event(event: StringName, tier: int, first_seed: int) -> Resident:
 		var plan := TierPlan.build(tried, tier)
 		var has := false
 		for index in plan.size():
-			has = has or plan.type_of(index + 1) == TierPlan.EVENT
+			has = has or plan.type_of(index + 1) == Tiers.EVENT
 		if has:
 			found = tried
 			break
@@ -53,16 +52,17 @@ func _in_the_event(event: StringName, tier: int, first_seed: int) -> Resident:
 	no_hit_stop()
 	await physics_frames(4)
 	if director.on_stairs():
+		RunSteps.answer_finds(director)
 		director.basement_talk().exit_asked.emit()
-		await physics_frames(4)
+		await room_built()
 	var room := 0
-	for index in director.run.tier.size():
-		if director.run.tier.type_of(index + 1) == TierPlan.EVENT:
+	for index in director.plan().size():
+		if director.plan().type_of(index + 1) == Tiers.EVENT:
 			room = index + 1
 	check(room >= 4, "control: tier %d's event room: %d" % [tier, room])
 	director.run.room = room
 	director.next_event = event
-	director.call(&"_start_tier_room")
+	director.start_room()
 	await physics_frames(3)
 	var who := director.resident()
 	if who != null:
@@ -79,7 +79,7 @@ func _to_his_deals(first_tap: bool = true) -> bool:
 	for step in 40:
 		if _screen().is_open():
 			return true
-		if director.resident_talk() == null:
+		if _resident_talk() == null:
 			return false
 		await physics_frames(6)
 		if _screen().is_open():
@@ -105,11 +105,11 @@ func _resident_choices() -> Array:
 func _shut_opens_no_new(what: String) -> void:
 	hold(&"interact")
 	await physics_frames(2)
-	check(director.resident_talk() == null, "control: E shut %s" % what)
+	check(_resident_talk() == null, "control: E shut %s" % what)
 	for frame in 8:
 		await physics_frames(1)
-		check(director.resident_talk() == null and not _screen().is_open(), "§8ш.8 the E that shut %s opens no new talk (frame %d)" % [what, frame])
-		if director.resident_talk() != null:
+		check(_resident_talk() == null and not _screen().is_open(), "§8ш.8 the E that shut %s opens no new talk (frame %d)" % [what, frame])
+		if _resident_talk() != null:
 			break
 	release(&"interact")
 
@@ -138,7 +138,7 @@ func test_a_neighbour_left_and_back_then_his_gift_once() -> bool:
 	for turn in 3:
 		await tap(&"interact")
 		await physics_frames(2)
-		var talk := director.resident_talk()
+		var talk := _resident_talk()
 		check(talk != null, "§8ш.8 E by him: his talk opens (%d)" % (turn + 1))
 		if talk != null and turn > 0:
 			check(not talk.lines.has(meeting), "§8ш.8 not his meeting talk again: %s" % [talk.lines])
@@ -152,7 +152,7 @@ func test_a_neighbour_left_and_back_then_his_gift_once() -> bool:
 			break
 		await press_key(KEY_ESCAPE)
 		await physics_frames(3)
-		check(not _screen().is_open() and director.resident_talk() == null, "control: «Уйти» (Esc on his deals) - out of the talk (%d)" % (turn + 1))
+		check(not _screen().is_open() and _resident_talk() == null, "control: «Уйти» (Esc on his deals) - out of the talk (%d)" % (turn + 1))
 		check(not tree.paused, "control: Esc on his deals opens no pause")
 		check_eq(_labels_shown(who), [true, true], "§8ш.8 «E — поговорить» and his name over him after «Уйти» (%d)" % (turn + 1))
 		await physics_frames(3)
@@ -165,8 +165,9 @@ func test_a_neighbour_left_and_back_then_his_gift_once() -> bool:
 	await physics_frames(3)
 	var gift := director.run.scrap - scrap
 	check(gift > 0, "control: his gift, +%d scrap" % gift)
-	for step in 30:
-		var talk := director.resident_talk()
+	# Till his line after the deal is typed (60 signs a second).
+	for step in 100:
+		var talk := _resident_talk()
 		if talk == null:
 			break
 		if not talk.is_typing():
@@ -177,7 +178,7 @@ func test_a_neighbour_left_and_back_then_his_gift_once() -> bool:
 	for again in 2:
 		await tap(&"interact")
 		await physics_frames(3)
-		var talk := director.resident_talk()
+		var talk := _resident_talk()
 		check(talk != null, "§8ш.8 his deal taken, E again: his short line (%d)" % (again + 1))
 		if talk != null:
 			var short := String(talk.line())
@@ -192,7 +193,7 @@ func test_a_neighbour_left_and_back_then_his_gift_once() -> bool:
 			await physics_frames(3)
 		check(not _screen().is_open(), "§8ш.8 no deals after his deal (%d)" % (again + 1))
 		check_eq(director.run.scrap - scrap, gift, "§8ш.8 the gift never twice (%d)" % (again + 1))
-	check(not director.choose_event(GIFT), "§8ш.8 his deal never twice")
+	check(not director.services.events.choose_event(GIFT), "§8ш.8 his deal never twice")
 	var gifts := _resident_choices().filter(func(choice: String) -> bool: return choice == String(GIFT))
 	check_eq(gifts.size(), 1, "§8ш.4 the record: his deal once")
 	await _done()
@@ -210,7 +211,7 @@ func test_the_foreman_quiet_while_his_man_fights() -> bool:
 	check(await _to_his_deals(), "control: his deals")
 	check(_screen().choose(&"opt_1"), "control: the competition")
 	for step in 60:
-		if director.resident_talk() == null or director.state == RunDirector.State.FIGHT:
+		if _resident_talk() == null or director.state == RunDirector.State.FIGHT:
 			break
 		await tap(&"interact")
 		await physics_frames(3)
@@ -223,8 +224,8 @@ func test_the_foreman_quiet_while_his_man_fights() -> bool:
 	check(not _labels_shown(who)[0], "§8ш.8 no «E — поговорить» over him while his man fights")
 	await tap(&"interact")
 	await physics_frames(3)
-	check(director.resident_talk() == null, "§8ш.8 E by him in the fight: no talk")
-	# §8яц.3 (task 59, «Норма»): his man's shield in front always stands again - clear_room's blow from the
+	check(_resident_talk() == null, "§8ш.8 E by him in the fight: no talk")
+	# §8яц.3 («Норма»): his man's shield in front always stands again - clear_room's blow from the
 	# front takes nothing; his man is felled past it (true damage), the subject here is the talk after.
 	var until_down := clock.now + 40.0
 	while director.state == RunDirector.State.FIGHT and clock.now < until_down:
@@ -238,9 +239,9 @@ func test_the_foreman_quiet_while_his_man_fights() -> bool:
 	while clock.now < until and director.state == RunDirector.State.FIGHT:
 		await physics_frames(1)
 	if director.state == RunDirector.State.CHOOSE:
-		var offered: Array = director.get(&"_upgrade_offer")
+		var offered: Array = director.services.rewards.offered_upgrades()
 		if not offered.is_empty():
-			director.take_upgrade(offered[0])
+			director.services.rewards.take_upgrade(offered[0])
 	tree.paused = false
 	await physics_frames(3)
 	place_player(who.global_position + Vector3(0.0, 0.0, 1.4))
@@ -248,7 +249,7 @@ func test_the_foreman_quiet_while_his_man_fights() -> bool:
 	check(_labels_shown(who)[0], "§8ш.8 after the fight his hint again")
 	await tap(&"interact")
 	await physics_frames(3)
-	var talk := director.resident_talk()
+	var talk := _resident_talk()
 	check(talk != null, "§8ш.8 after the fight E talks to him again")
 	if talk != null:
 		check(String(talk.line()) != Strings.of(&"EVENT_FOREMAN_AFTER_1"), "§8ш.8 his short line, not the competition's start again: «%s»" % talk.line())
@@ -266,7 +267,7 @@ func test_a_topic_of_the_three_left_before_its_end_starts_over() -> bool:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.add_scrap(30)
 	MetaStore.add_story_return()
-	await start_main(4884, {&"run/basement": 1.0, &"story/intro": 0.0, &"run/structure": 1.0})
+	await start_shelter(4884, {&"run/basement": 1.0, &"story/intro": 0.0})
 	await physics_frames(5)
 	var teacher: BasementAlly = null
 	for ally in director.get_allies():
@@ -306,3 +307,13 @@ func test_a_topic_of_the_three_left_before_its_end_starts_over() -> bool:
 		await press_key(KEY_ESCAPE)
 	await _done()
 	return true
+
+
+## The resident's talk going on (the stage's; null outside it).
+func _resident_talk() -> ResidentTalk:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.resident_talk() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

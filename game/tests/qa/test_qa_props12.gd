@@ -1,15 +1,6 @@
-## Acceptance, rules 8g.1 (task 12, 78ea5df; game-developer2's 8778418): the props
-## bigger. `props/scale` (the rules' 1.3; 1.0 till the islands, the lead) and per
-## category - furniture, appliances, junk (`props/scale_furniture`, `_appliance`,
-## `_junk`, 1). Not the hero, the enemies, the walls, the doors (R-55: the columns and
-## the corridors' inner walls are walls); not the small litter (papers, shards,
-## stains). Hazards and covers are props: they grow with their bodies. The knobs act
-## from the next room; collision and navigation follow (R-55: at other values than the
-## defaults - the ways to the doors and from the enemies' ways in).
-##
-## The code: PropScale (game/rooms/prop_scale.gd), RoomLayout.obstacle_scale(i).
-## (game-developer2's 8778418.) (The default 1.3 and the
-## islands' gaps: with the islands' commit.)
+## Acceptance, rules 8g.1: the props bigger by `props/scale` and per category (`props/scale_furniture`,
+## `_appliance`, `_junk`); not the hero, the enemies, the walls (columns and inner walls too), the doors or the small
+## litter; hazards and covers grow with their bodies; the knobs act from the next room, ways kept open.
 extends "res://tests/qa/qa_base.gd"
 
 ## Kinds of obstacles that are no props (walls, columns, ducts, mains, scaffolding,
@@ -47,7 +38,7 @@ func _template_obstacles(layout: RoomLayout) -> Array[int]:
 
 
 func _footprint(name: String) -> Rect2:
-	return (load(CATALOG) as GDScript).call(&"footprint", name)
+	return Assemblies.footprint(name)
 
 
 func _layouts(knobs: Dictionary) -> Dictionary:
@@ -61,8 +52,8 @@ func _layouts(knobs: Dictionary) -> Dictionary:
 
 ## 1: at props/scale 1.3 every prop's footprint is 1.3 times the one at 1.0, each
 ## side; the walls, columns, ducts, doors, the room and the litter (decals, floor
-## patches) the same. The floor's wear of tier 1's tiled places (the author 11 Dec,
-## RoomTemplates.FLOOR_WEAR) lies on the open floor, which moves as the props grow:
+## patches) the same. The floor's wear of tier 1's tiled places (RoomTemplates.HOUSE_DRESS.FLOOR_WEAR)
+## RoomTemplates.HOUSE_DRESS.FLOOR_WEAR) lies on the open floor, which moves as the props grow:
 ## its patches by its bounds at both scales - none grown (_check_patches).
 func test_the_props_grow_1_3_and_nothing_else() -> bool:
 	await start_main(12101)
@@ -93,7 +84,7 @@ func test_the_props_grow_1_3_and_nothing_else() -> bool:
 		var decals_a: Array = a.get(&"decals") if a.get(&"decals") != null else []
 		var decals_b: Array = b.get(&"decals") if b.get(&"decals") != null else []
 		check_eq(decals_b, decals_a, "§8g.1 %s: the stains (decals) keep their size" % id)
-		if RoomTemplates.FLOOR_WEAR.applies(a, id):
+		if RoomTemplates.HOUSE_DRESS.FLOOR_WEAR.applies(a, id):
 			worn += 1
 			sensitive = _check_patches(id, a, b) or sensitive
 		else:
@@ -119,7 +110,7 @@ func test_the_props_grow_1_3_and_nothing_else() -> bool:
 ## within its PATCH_SIZE_MAX and of a surface the place's passport names - none grown x1.3 with the props; true
 ## when a patch at 1.0 is over PATCH_SIZE_MAX / 1.3 on a side (a growth would show).
 func _check_patches(id: StringName, a: RoomLayout, b: RoomLayout) -> bool:
-	var wear: Script = RoomTemplates.FLOOR_WEAR
+	var wear: Script = RoomTemplates.HOUSE_DRESS.FLOOR_WEAR
 	var most: int = wear.PATCHES_MAX
 	var size_max: Vector2 = wear.PATCH_SIZE_MAX
 	var surfaces: Array = PlaceRooms.passport(id).get("patches", [])
@@ -284,9 +275,7 @@ func _hazard_bodies() -> Dictionary:
 	return out
 
 
-## 1 ([РЕШЕНИЕ]): the hazards are props - at 1.3 a hazard's body is 1.3 times the one
-## at 1.0, in the same room. (Its threshold of 6 m/s with 1.3 the default: the hazards'
-## suites, with the islands' commit.)
+## 1: the hazards are props - at 1.3 a hazard's body is 1.3 times the one at 1.0, in the same room.
 func test_the_hazards_grow_with_their_bodies() -> bool:
 	await start_main(12105, {&"env/count_min": 4.0, &"env/count_max": 4.0})
 	await stage()
@@ -310,9 +299,9 @@ func test_the_hazards_grow_with_their_bodies() -> bool:
 
 ## 1: the knob acts from the next room. Set in a fight (as the F1 panel does), the room
 ## the hero is in stays; the next room's props are grown, their bodies where their
-## footprints are, the ways to its doors and from its enemies' ways in open (R-55).
+## footprints are, the ways to its doors and from its enemies' ways in open.
 func test_the_knob_acts_from_the_next_room() -> bool:
-	await start_main(12104, {&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0})
+	await start_main(12104, {&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0})
 	no_hit_stop()
 	await physics_frames(3)
 	var before: Array[Rect2] = arena.layout.obstacles.duplicate()
@@ -323,6 +312,7 @@ func test_the_knob_acts_from_the_next_room() -> bool:
 		await clear_room(150.0)
 	await physics_frames(5)
 	var kind := &""
+	RunSteps.answer_finds(director)
 	for door_kind: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_FLATS", "KIND_VENT"]:
 		var map := (Door as Script).get_script_constant_map()
 		if map.has(door_kind) and door_of(map[door_kind]) != null:
@@ -357,8 +347,57 @@ func test_the_knob_acts_from_the_next_room() -> bool:
 	for door in arena.get_doors():
 		var path: PackedVector3Array = arena.nav.find_path(player.global_position, door.global_position)
 		check(not path.is_empty(), "§8g.1/R-55 at 1.6 a way to the door %s" % door.kind)
-	for entry: EntryPoint in EntryPoints.of(arena):
+	for entry: EntryPoint in EntryPoint.all_of(arena):
 		var path: PackedVector3Array = arena.nav.find_path(entry.global_position, player.global_position)
 		check(not path.is_empty(), "§8g.1/R-55 at 1.6 a way from the enemies' way in at %s" % entry.global_position)
 	await finish()
+	return true
+
+
+## The free stretch of `layout`'s wall at its wall kit `kit` (a decor item): between the nearest ends of the
+## wall's mounts (neon, posters, signs) either side of it; -1 when the kit is not on a wall or not bounded.
+static func _free_at_kit(layout: RoomLayout, kit: String) -> float:
+	for item: Dictionary in layout.decor:
+		var kind: String = item.get("kind", "")
+		var kit_name: String = item.get("kit", "")
+		if kind != "kit" or kit_name != kit:
+			continue
+		var at: Vector2 = item["at"]
+		var low := -INF
+		var high := INF
+		for mount: Dictionary in layout.mounts:
+			var inward: Vector2 = mount["inward"]
+			var along := Vector2(absf(inward.y), absf(inward.x))
+			var centre: Vector2 = mount["at"]
+			# The mount's wall the kit's: the kit hangs on it, within 0.1 m.
+			if absf((centre - at).dot(inward)) > 0.1:
+				continue
+			var width: float = mount["width"]
+			var half := width * 0.5
+			var t := (centre - at).dot(along)
+			if t < 0.0:
+				low = maxf(low, t + half)
+			else:
+				high = minf(high, t - half)
+		if is_finite(low) and is_finite(high):
+			return high - low
+	return -1.0
+
+
+## 1: the knobs act from the next room - the wall's things too. The stretch of a wall the neon and the posters
+## leave to a wall kit (the shaft room's electrical cabinet) follows its size at the knob: narrower at
+## props/scale 1.0 than at the default 1.3, by about the kit's own 0.3 of its width, and the default's again after,
+## whatever was built before (Q-46 in docs/qa/acceptance.md: a width kept from the first room's knob).
+func test_the_wall_things_follow_the_knob_from_the_next_room() -> bool:
+	var room := &"t2_shaft_room"
+	var kit := "electrical"
+	var before := _free_at_kit(RoomTemplates.make(room, false, AssemblyPicks.new(), 0), kit)
+	knob(&"props/scale", 1.0)
+	var small := _free_at_kit(RoomTemplates.make(room, false, AssemblyPicks.new(), 0), kit)
+	unknob(&"props/scale")
+	var after := _free_at_kit(RoomTemplates.make(room, false, AssemblyPicks.new(), 0), kit)
+	check(before > 0.0 and small > 0.0, "control: the %s's stretch bounded by mounts in %s: %.2f, %.2f" % [kit, room, before, small])
+	# At 1.3 the kit is 1.3 times its width at 1.0: the stretch shorter by 0.3 / 1.3 of it at 1.3 at least.
+	check(small < before - 0.5, "§8g.1 at props/scale 1.0 the %s's stretch of its wall narrower than at 1.3: %.2f, %.2f" % [kit, small, before])
+	check_near(after, before, "§8g.1 back at the default the %s's stretch as before (no room's knob kept)" % kit, 0.001)
 	return true

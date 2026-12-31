@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac79-6893-7633-bf7b-50a8021a47e4",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A smooth middle-aged male official, an office worker of the year 2091 who lives in the upper floors of a giant cyberpunk tower block ruled by an AI, not hostile. He is a man copied once too often: the left half of his face and his whole left arm are a half-printed translucent white hologram with thin horizontal scan lines, the edge between flesh and hologram is ragged like a print running out of toner. A thick ribbon cable is plugged into his temple. Neat grey suit, an empty badge on the chest, a polite tired smile. The advanced implants are the first thing seen: large, expensive, precise, clearly readable from far away, their small lights flat cold neutral white. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir cyberpunk game art. Cold near-monochrome grey-blue world; clothes in muted greys, off-white, black and faded brown. No red anywhere, no teal or cyan, no blue glow, no purple, no gold, no yellow. No outline and no rim light around the character. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no numbers, no emblems, no stars.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798189967747,
+  "started_at": 1798189967756,
+  "finished_at": 1798189996768,
+  "expires_at": 1798449196768,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac79-6893-7633-bf7b-50a8021a47e4_0.png?Expires=1798449196&Signature=UPiE-obxW48J3UHYLQmnruA8bo-Gbn7pS0JKeamxoHPqeUgYDGbTvqw75AYsilyy1dBA2gtrSYAvYT4TcY4Wd2FZIsHi25MyTA-74VbRuMFzbWAEsHeiGVAngQEa2A5J1BaOltL252eDtc8bfvq-0zKRaJosd98Tl2wxEPCf5QfQ61AtuKoThkENmSyfPYwVP07kpcgGlUBBqgC1qKjdttjayKQek0FIOpZ8HtR3NFJh7GR38gxpbP27NK5x8k~CHtwLc7x9qs9c4oMQPD54lMilhs1DOtyH0rwYIsZ1~s0-FTZSgGeE-KgHcrh75ogJmjBVi150PMUmWIVD-DyX3Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

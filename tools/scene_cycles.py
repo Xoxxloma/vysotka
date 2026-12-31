@@ -16,7 +16,7 @@ A preload of a scene or a resource in a script is a cycle when that resource lea
 back to the script.
     python tools/scene_cycles.py [--root <project folder>]
 Exit 0 with «SCENE CYCLES 0», else 1 with a «CYCLE <script> preloads <a> -> ... ->
-<script>» line each. Guarded by game/tests/test_scene_cycles47.gd.
+<script>» line each. Guarded by tools/tests/test_scene_cycles.py.
 """
 import os
 import re

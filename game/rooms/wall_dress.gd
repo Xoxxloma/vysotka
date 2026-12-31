@@ -1,21 +1,6 @@
-## The author (11 Dec, the polish backlog: «больше вещей на верхней части стен —
-## полки, трубы, провода, плакаты: её видно с камеры»; «можно действительно
-## немного подгрузить»): tier 1's places hang more on their walls, by their
-## passports' kits (WALL_KITS of their kits):
-## - along the free runs of the side walls and the inner walls' side faces
-##   (RoomMounts: clear of the doorways, the ways in, the hazards on the wall,
-##   the cold tubes, the shaft and what is tall against it) pipes and wires,
-##   shelves, stands, portraits - where nothing stands under the run, or the
-##   high ones (LOW_OF) over what stands lower; at most FILL of a run. The north
-##   walls (the camera's) stay the lit poster's, the paper posters' and the
-##   neon's (§8е.6в, PosterLook: a north wall first), and the run with most of
-##   the ad hologram's spots stays whole (Hologram.spots_on). They cut the mounts
-##   made after (RoomMounts.NOT_NEON);
-## - along the top of the room's north, east and west walls a run of pipes and
-##   wires (TOP), over all of that, broken at the doorways, the ways in, the shaft.
-## By the room's seed and each wall's place as the plain room has it, so a
-## mirrored room hangs the mirror of the plain one's (its mounts mirrored).
-## Not a class (tools/code_rules_classes.txt): RoomTemplates.WALL_DRESS.
+## Tier 1's places hang more on their walls (the top of the walls reads from the camera): their passports'
+## kits along the free runs of the side walls (RoomMounts) and a run of pipes along the top (TOP). The north
+## walls stay the posters' and neon's (§8е.6в); seeded per wall, so a mirror hangs the mirror. RoomTemplates.WALL_DRESS.
 extends RefCounted
 
 ## The wall kits a place hangs (each cuts the mounts: RoomMounts.NOT_NEON).
@@ -164,16 +149,16 @@ static func _chance(key: Array) -> float:
 
 
 ## The widest mount with a spot of the ad hologram (PosterLook.hologram_spot's,
-## Hologram.spots_on - their count is no mirror's: by the width), a tie to the
+## RoomMounts.hologram_spots - their count is no mirror's: by the width), a tie to the
 ## first as the plain room has them; {} none.
 static func _hologram_keep(layout: RoomLayout, mounts: Array, flip: float) -> Dictionary:
-	var holes := PlaceLook.floor_holes(layout)
-	var doors := PlaceLook.doorways(layout)
+	var holes := PlaceKit.floor_holes(layout)
+	var doors := PlaceKit.doorways(layout)
 	var best: Dictionary = {}
 	var widest := 0.0
 	var best_key := ""
 	for mount: Dictionary in mounts:
-		if Hologram.spots_on(layout, mount, holes, doors).is_empty():
+		if RoomMounts.hologram_spots(layout, mount, holes, doors).is_empty():
 			continue
 		var width := snappedf(float(mount["width"]), 0.01)
 		var key := str(_key(mount, flip))

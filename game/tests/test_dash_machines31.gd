@@ -1,11 +1,6 @@
-## Task 31.4 (rules §8ял.4: question 40's answer (в) in the author's words after
-## task-30 - «рывок по-прежнему не проходит сквозь проп (пробовал через станок)»):
-## the dash passes everything but the walls and the columns, the workshops'
-## machines and their fittings too (task 32, T3: the knob player/dash_through and
-## its other values gone; its default 3 the rule); his run as before; the pit's
-## rail and the roof's edge as ever (§2.13). A dash ended inside a machine takes
-## him out of it - ahead past the machines he passes when there is room, never
-## over the pit.
+## Rules §8ял.4 (в): the dash passes all but walls and columns, machines and fittings too; his
+## run is stopped; the pit's rail and the roof's edge hold (§2.13). Ended inside a machine,
+## he steps out ahead when there is room, never over the pit.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -77,9 +72,9 @@ func _world_bodies(node: Node, out: Array[CollisionObject3D]) -> Array[Collision
 ## odd fighting place.
 func _tier2_rooms() -> Array[RoomLayout]:
 	var ids: Array[StringName] = []
-	for path: StringName in TierPlan.PATHS:
+	for path: StringName in Tiers.PATHS:
 		ids.append_array(TierPlan.pool(path, 2))
-	ids.append(StringName(RoomTemplates.T2_PREFIX + String(RoomTemplates.TIER_REST)))
+	ids.append(StringName(PlaceKit.T2_PREFIX + String(PlaceKit.TIER_REST)))
 	ids.append(RoomTemplates.TIER2_BOSS)
 	var out: Array[RoomLayout] = []
 	for id in ids:
@@ -136,7 +131,7 @@ func test_every_body_of_tier_2_but_walls_and_columns_is_passed() -> bool:
 
 
 ## The free start and landing of a dash across obstacle `index` of `arena`'s
-## room along its thin side (QA's: from 1 m short, both points clear): [from,
+## room along its thin side (from 1 m short, both points clear): [from,
 ## direction, far edge along it]; [] when the room gives none.
 func _across(arena: Arena, player: Player, index: int) -> Array:
 	var rect := arena.layout.obstacles[index]
@@ -176,10 +171,9 @@ static func _crosses(rect: Rect2, from: Vector2, to: Vector2) -> bool:
 	return false
 
 
-## QA's real-room case (31.4, ahead of the commit: store_aisle and locker_row
-## stopped him): across every thing but a wall or a column of tier 2's rooms,
-## from 1 m short along its thin side, both ends clear - he ends past it, in no
-## body (a thing deeper than the dash: the step out takes him on ahead, never back).
+## Across every thing but a wall or a column of tier 2's rooms, from 1 m short along its
+## thin side, both ends clear: he ends past it, in no body (a thing deeper than the dash:
+## the step out takes him on ahead, never back).
 func test_the_dash_crosses_every_thing_of_tier_2() -> bool:
 	var tried := 0
 	var by_kind := {}
@@ -216,7 +210,7 @@ func test_the_dash_through_a_lathe() -> bool:
 	var block := Kit.block_of("cnc_lathe")
 	check(block.x > 1.0 and block.y > 0.5, "control: the lathe's block %s" % block)
 	var lathe := Rect2(Vector2(-block.x * 0.5, 1.6), block)
-	var arena := _room([[lathe, StringName(PlaceRooms.KIT_PREFIX + "cnc_lathe"), Kit.break_class_of("cnc_lathe")]])
+	var arena := _room([[lathe, StringName(PropScale.KIT_PREFIX + "cnc_lathe"), Kit.break_class_of("cnc_lathe")]])
 	check_eq(arena.layout.obstacle_break(0), RoomLayout.BREAK_BEARING, "control: the lathe is a bearing thing")
 	var player := _player(START)
 	var at := await _dash(player, Vector3.FORWARD)
@@ -233,7 +227,7 @@ func test_the_dash_through_a_lathe() -> bool:
 func test_a_dash_ended_inside_machines_takes_him_out_ahead() -> bool:
 	var block := Kit.block_of("cnc_lathe")
 	var depth := block.y
-	var kind := StringName(PlaceRooms.KIT_PREFIX + "cnc_lathe")
+	var kind := StringName(PropScale.KIT_PREFIX + "cnc_lathe")
 	var things := []
 	# Rows from z 2.0 up north, each `depth` deep, 0.05 apart.
 	for i in 3:
@@ -253,7 +247,7 @@ func test_a_dash_ended_inside_machines_takes_him_out_ahead() -> bool:
 ## at its edge the dash ends inside: out of it, never over the pit.
 func test_the_pit_as_ever() -> bool:
 	var shaft := Rect2(-1.5, -3.0, 3.0, 3.0)
-	var arena := _room([[Rect2(-1.0, 0.0, 2.0, 2.4), StringName(PlaceRooms.KIT_PREFIX + "cnc_lathe"), RoomLayout.BREAK_BEARING]], shaft)
+	var arena := _room([[Rect2(-1.0, 0.0, 2.0, 2.4), StringName(PropScale.KIT_PREFIX + "cnc_lathe"), RoomLayout.BREAK_BEARING]], shaft)
 	var player := _player(Vector3(0.0, 0.0, 4.5))
 	var at := await _dash(player, Vector3.FORWARD)
 	check(not arena.over_pit(at, Player.BODY_RADIUS), "§2.13 out of the machine, not over the pit: %s" % at.snappedf(0.01))

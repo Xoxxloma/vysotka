@@ -1,25 +1,6 @@
-## One of the three in the basement (rules §8и, D-052; docs/story.md) as the
-## hero sees it: the teacher at his desk on his chair, the engineer standing at
-## his bench, the doctor on a crate turned over by the car's seat. One script for
-## the three, each scene its data (game/allies/<who>.tscn).
-##
-## The basement's place of an ally (game-developer2's BasementAlly) holds it as
-## its "Look" and turns it: at work it looks along +Z of this node. work() (also
-## on its own from the start) plays its work clips; talk(hero) drops the work and
-## turns it to the hero, following him - the engineer all of him, a seated one
-## his spine, neck and head (AllyLook), his hips where they sit; work() again
-## when the talk is over.
-##
-## Its seat is its own: a prop model under it (the teacher's chair, the doctor's
-## crate), scaled so that its top is where the figure sits (AllyLook.seat_top: a
-## seat as high as its legs, or the seated clips', which the seat is fitted to).
-## A body as wide as it stands in the hero's way (Layers.WORLD).
-##
-## §8к.6 (task 16): no outline; each one in the warm pool of its own lamp
-## (ally_lamp.gd) - the teacher's desk's own office lamp, the engineer's work
-## lamp over his bench, the doctor's over the car's seats - put by its place,
-## not by numbers of the room: its bulb where lamp_offset says in this node's
-## space (the room's places move each one with its furniture as one).
+## One of the three in the basement as the hero sees it (§8и, §8к.6: no outline, its own lamp):
+## one script, each scene its data. BasementAlly holds it as its "Look"; it works at +Z of this node,
+## turns to the hero in a talk, sits on its own seat prop and blocks the way (Layers.WORLD).
 class_name AllyFigure
 extends Node3D
 
@@ -212,7 +193,7 @@ func _item_near(item_name: String, at: Vector3) -> Node3D:
 	if item_name.is_empty() or not is_inside_tree():
 		return null
 	var room: Node = get_parent()
-	while room != null and not room.has_method(&"get_doors"):
+	while room != null and room is not Arena:
 		room = room.get_parent()
 	if room == null:
 		room = get_parent()
@@ -233,11 +214,11 @@ func _build_seat() -> Node3D:
 	holder.position = seat_offset
 	holder.rotation.y = deg_to_rad(seat_yaw)
 	add_child(holder)
-	var scene := ObstacleLook.scene_of(seat_model)
+	var scene := PropModels.scene_of(seat_model)
 	var top := look.seat_top() if look != null else 0.0
 	if scene == null or top <= 0.0:
 		return holder
-	var box := ObstacleLook.bounds_of(seat_model)
+	var box := PropModels.bounds_of(seat_model)
 	var scale := top / maxf(box.size.y * seat_surface, 0.001)
 	var prop := scene.instantiate() as Node3D
 	prop.name = "Prop"
@@ -266,10 +247,10 @@ func _build_seat() -> Node3D:
 
 ## What it works on, on the floor (work_prop): a prop as tall as work_prop_height.
 func _add_work_prop() -> void:
-	var scene := ObstacleLook.scene_of(work_prop)
+	var scene := PropModels.scene_of(work_prop)
 	if scene == null:
 		return
-	var box := ObstacleLook.bounds_of(work_prop)
+	var box := PropModels.bounds_of(work_prop)
 	var scale := work_prop_height / maxf(box.size.y, 0.001)
 	var prop := scene.instantiate() as Node3D
 	prop.name = "WorkProp"

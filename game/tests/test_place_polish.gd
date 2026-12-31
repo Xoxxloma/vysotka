@@ -1,11 +1,6 @@
-## The author's finds of 2 December (task 10, the polish backlog, the lead's
-## §8в.16в), every place straight and mirrored and the boss's arena:
-## - a covering of the floor (linoleum, parquet, concrete) never lies over a
-##   hole of it - a chute hatch, a drop, the shaft; a patch laid right over a
-##   hole on purpose is cut round it;
-## - the things of a wall (pipes, wires, notices) never lie over a doorway;
-##   the low things of the floor at a flat's door stay;
-## - an open door of the run stands dark, not the white of its lit panel.
+## §8в.16в every place straight and mirrored and the boss's arena: a floor covering never lies over a hole (a patch
+## laid over one on purpose is cut round it); wall things never over a doorway (a flat door's low floor things
+## stay); an open door of the run stands dark, not the white of its lit panel.
 extends TestCase
 
 ## Points of a hole tried, this far apart.
@@ -17,8 +12,8 @@ const PROBE_STEP := 0.2
 func _covered(arena: Arena, look: Node) -> int:
 	var covered := 0
 	var holes: Array[Rect2] = []
-	for hole in PlaceLook.floor_holes(arena.layout):
-		holes.append(hole.grow(-PlaceLook.HOLE_MARGIN))
+	for hole in PlaceKit.floor_holes(arena.layout):
+		holes.append(hole.grow(-PlaceKit.HOLE_MARGIN))
 	var triangles: Array[PackedVector2Array] = []
 	for patch in look.find_children("FloorPatch*", "", false, false):
 		for node in patch.find_children("*", "MeshInstance3D", true, false):
@@ -49,7 +44,7 @@ func _dressed(layout: RoomLayout) -> Array:
 	arena.layout = layout
 	add_node(arena)
 	await physics_frames(1)
-	return [arena, arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomLook.LOOK_NAME))]
+	return [arena, arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomKit.LOOK_NAME))]
 
 
 func test_no_covering_over_a_hole_in_any_place() -> bool:
@@ -67,7 +62,7 @@ func test_no_covering_over_a_hole_in_any_place() -> bool:
 			check(look != null, "%s dressed" % id)
 			if look == null:
 				continue
-			if not PlaceLook.floor_holes(arena.layout).is_empty():
+			if not PlaceKit.floor_holes(arena.layout).is_empty():
 				rooms_with_holes += 1
 			var covered := _covered(arena, look)
 			check_eq(covered, 0, "the author: no covering over a hole of %s%s" % [id, " (mirrored)" if mirrored else ""])
@@ -103,7 +98,7 @@ func test_a_patch_over_a_hole_is_cut_round_it() -> bool:
 
 ## How many visible things of the wall kits under `look` reach into a doorway.
 func _in_doorways(layout: RoomLayout, look: Node3D) -> int:
-	var openings := PlaceLook.doorways(layout)
+	var openings := PlaceKit.doorways(layout)
 	var found := 0
 	for child in look.get_children():
 		var kit := child as Kit
@@ -133,7 +128,7 @@ func test_no_thing_of_a_wall_over_a_doorway() -> bool:
 			var look: Node3D = built[1]
 			if look == null:
 				continue
-			doors += PlaceLook.doorways(arena.layout).size()
+			doors += PlaceKit.doorways(arena.layout).size()
 			check_eq(_in_doorways(arena.layout, look), 0, "the author: no pipes over a doorway of %s%s" % [id, " (mirrored)" if mirrored else ""])
 			arena.queue_free()
 			await physics_frames(1)
@@ -142,7 +137,7 @@ func test_no_thing_of_a_wall_over_a_doorway() -> bool:
 
 
 func test_an_open_door_stands_dark() -> bool:
-	if not RoomLook.available() or ObstacleLook.scene_of(DoorLook.MODELS[0]) == null:
+	if not RoomLook.available() or PropModels.scene_of(DoorLook.MODELS[0]) == null:
 		check(true, "no art in this clone: the lit panel as before")
 		return true
 	var built: Array = await _dressed(RoomTemplates.make(PlaceRooms.KITCHEN, false))
@@ -158,7 +153,7 @@ func test_an_open_door_stands_dark() -> bool:
 	for kind: StringName in [Door.KIND_NEXT, Door.KIND_FIGHT, Door.KIND_REST]:
 		door.open(kind, "ДАЛЬШЕ")
 		await frames(2)
-		# §8б.19 (47.4): a doorway cut through the wall shows its way beyond - lit, not white.
+		# §8б.19: a doorway cut through the wall shows its way beyond - lit, not white.
 		check(not look.is_shut() and (look.is_dark() or look.shows_beyond()), "the author: open (%s) - dark, not white" % kind)
 		var dark := look.get_node(^"Dark") as MeshInstance3D
 		var colour := ((dark.mesh as QuadMesh).material as StandardMaterial3D).albedo_color

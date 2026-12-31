@@ -1,12 +1,10 @@
-## Task 27, §9: the card index - every enemy's card listed in the archive's order;
-## a met one its title, text and picture, one not met «Наблюдений нет», no text,
-## its picture a dark silhouette; the notes no picture. The picture (the lead, 11
-## Dec, by the author's word): a met card's the concept its model was made from
-## (res://art/enemy_cards/<role>.png), the house's core's (no concept) and every
-## silhouette its model rendered (EnemyPortraits: from its scene, so a new enemy
-## with a card gets one by itself). Headless nothing is rendered (a null
-## picture, at once).
+## The card index: every enemy's card in the archive's order; a met one its title, text and concept picture
+## (res://art/enemy_cards/<role>.png), one not met «Наблюдений нет», no text, its model's dark silhouette; the
+## core's card its model rendered (EnemyPortraits). Headless nothing is rendered.
 extends TestCase
+
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
+const KIT := preload("res://ui/perk_shop_kit.gd")
 
 ## The concepts' height at most (tools/art/enemy_cards.py: brought down, never up).
 const CONCEPT_HEIGHT := 640
@@ -52,8 +50,8 @@ func test_every_card_has_a_scene_to_render() -> bool:
 
 
 ## Every card but the core's has its concept: not over CONCEPT_HEIGHT, its edges
-## clear (the plate's rim shows round it - the elite's red), its middle solid; the
-## phantom's in the glitch's violet (the creep's concept, psychosis's copy).
+## clear (the plate's rim shows round it - the elite's red), its middle solid; no
+## violet in the phantom's (art bible §2: psychosis is the white static).
 func test_every_met_card_has_its_concept() -> bool:
 	for role in Archive.CARDS:
 		var path := EnemyPortraits.CONCEPTS % role
@@ -71,19 +69,21 @@ func test_every_met_card_has_its_concept() -> bool:
 		check(image.get_pixel(0, h / 2).a < 0.05 and image.get_pixel(w / 2, 0).a < 0.05, "%s: its edges clear" % role)
 		check(image.get_pixel(w / 2, h / 2).a > 0.99, "%s: its middle solid" % role)
 		if role == &"phantom":
-			var mean := _mean(image)
-			check(mean.b > mean.r and mean.r > mean.g, "the phantom's in violet: %s" % mean)
+			check(_violet(image) < 0.01, "no violet in the phantom's: %.3f of it" % _violet(image))
 	return true
 
 
-func _mean(image: Image) -> Color:
-	var sum := Color(0.0, 0.0, 0.0, 0.0)
+## The share of `image` seen as violet: a clear colour between the blue and the red (a red line's soft edge has a few).
+func _violet(image: Image) -> float:
 	var count := 0
-	for y in range(0, image.get_height(), 8):
-		for x in range(0, image.get_width(), 8):
-			sum += image.get_pixel(x, y)
-			count += 1
-	return sum / float(count)
+	var all := 0
+	for y in range(0, image.get_height(), 4):
+		for x in range(0, image.get_width(), 4):
+			var pixel := image.get_pixel(x, y)
+			all += 1
+			if pixel.a > 0.5 and pixel.v > 0.15 and pixel.s > 0.35 and pixel.h > 0.7 and pixel.h < 0.92:
+				count += 1
+	return float(count) / float(all)
 
 
 func test_the_card_tab_shows_a_picture_a_silhouette_when_unmet() -> bool:
@@ -94,12 +94,12 @@ func test_the_card_tab_shows_a_picture_a_silhouette_when_unmet() -> bool:
 		{"id": "house_core", "title": "Ядро", "text": "Текст.", "read": true, "met": true},
 	]
 	var notes: Array[Dictionary] = [{"id": "1", "title": "Записка 1", "text": "Текст записки.", "read": true}]
-	screen.open({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": [], "pages": [],
-		"notes": notes, "notes_total": 24, "cards": cards, "cards_total": 18})
+	screen.show_offer(ALLY_OFFER.new({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": [], "pages": [],
+		"notes": notes, "notes_total": 24, "cards": cards, "cards_total": 18}))
 	await frames(1)
-	screen.show_tab(PerkShopScreen.TAB_CARDS)
+	screen.show_tab(KIT.TAB_CARDS)
 	await frames(1)
-	check(screen.get_text().contains(Strings.of(&"ARCHIVE_CARDS_COUNT") % [2, 18]), "§9 the count the met ones': %s" % screen.get_text())
+	check(screen.get_text().contains(Strings.fill(&"ARCHIVE_CARDS_COUNT", {"met": 2, "all": 18})), "§9 the count the met ones': %s" % screen.get_text())
 	screen.archive_button("hero").grab_focus()
 	await frames(1)
 	var picture := screen.find_child("ItemPicture", true, false) as Control
@@ -118,18 +118,18 @@ func test_the_card_tab_shows_a_picture_a_silhouette_when_unmet() -> bool:
 	screen.archive_button("creep").grab_focus()
 	await frames(1)
 	check(screen.archive_text().begins_with(Strings.of(Archive.UNKNOWN_TITLE)), "«%s», no text: %s" % [Strings.of(Archive.UNKNOWN_TITLE), screen.archive_text()])
-	check_eq(screen.picture_rim(), PerkShopScreen.PICTURE_EDGE, "§9 an unmet card's plate its plain rim")
+	check_eq(screen.picture_rim(), KIT.PICTURE_EDGE, "§9 an unmet card's plate its plain rim")
 	screen.close()
-	# The elite's plate rimmed gold once met (the lead: its mark in the game).
+	# The elite's plate rimmed gold once met (its mark in the game).
 	var elite := add_node(PerkShopScreen.new()) as PerkShopScreen
 	var elites: Array[Dictionary] = [
 		{"id": "elite", "title": "Элита", "text": "Текст.", "read": true, "met": true},
 		{"id": "brute", "title": Strings.of(Archive.UNKNOWN_TITLE), "text": "", "read": true, "met": false},
 	]
-	elite.open({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": [], "pages": [],
-		"notes": [], "notes_total": 24, "cards": elites, "cards_total": 18})
+	elite.show_offer(ALLY_OFFER.new({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": [], "pages": [],
+		"notes": [], "notes_total": 24, "cards": elites, "cards_total": 18}))
 	await frames(1)
-	elite.show_tab(PerkShopScreen.TAB_CARDS)
+	elite.show_tab(KIT.TAB_CARDS)
 	await frames(1)
 	elite.archive_button("elite").grab_focus()
 	await frames(1)
@@ -139,11 +139,11 @@ func test_the_card_tab_shows_a_picture_a_silhouette_when_unmet() -> bool:
 	check_eq(EnemyPortraits.SCALE_OF.get(&"elite", &""), &"brute", "§9 the elite drawn at the brute's scale (bigger)")
 	elite.close()
 	screen = add_node(PerkShopScreen.new()) as PerkShopScreen
-	screen.open({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": [], "pages": [],
-		"notes": notes, "notes_total": 24, "cards": cards, "cards_total": 18})
+	screen.show_offer(ALLY_OFFER.new({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": [], "pages": [],
+		"notes": notes, "notes_total": 24, "cards": cards, "cards_total": 18}))
 	await frames(1)
 	picture = screen.find_child("ItemPicture", true, false) as Control
-	screen.show_tab(PerkShopScreen.TAB_NOTES)
+	screen.show_tab(KIT.TAB_NOTES)
 	await frames(1)
 	screen.archive_button("1").grab_focus()
 	await frames(1)

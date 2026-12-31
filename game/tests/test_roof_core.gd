@@ -1,9 +1,6 @@
-## Rules §8ф.3 with the critic's §8ф.7 (task 21, idea 6, slice B): the core and
-## its antennas, its beam. Nothing hurts the core while an antenna stands (a
-## grey flash, «НЕТ УРОНА»); an antenna takes the fists x0.5 and an enemy thrown
-## or flung into it 100; 25 s after the last fell two rise again with half
-## their health; the beam strikes only after its telegraph, the hero and the
-## enemies once a sweep, never the antennas; the dash goes through it.
+## §8ф.3 with §8ф.7 the core and its antennas, its beam: nothing hurts the core while an antenna stands (a grey flash,
+## «НЕТ УРОНА»); an antenna takes the fists x0.5 and a flung enemy 100; two rise again 25 s after the last fell; the
+## beam strikes only after its telegraph, the hero once a sweep, never antennas or enemies (§7.4); the dash goes through.
 extends TestCase
 
 const SOURCE := &"test_roof_core"
@@ -11,6 +8,9 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const CORE_SCENE := preload("res://enemies/house_core.tscn")
 const ANTENNA_SCENE := preload("res://enemies/roof_antenna.tscn")
+const LADDER := preload("res://drum/psychosis_ladder.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const SHOVE_CARDS := preload("res://run/shove_cards.gd")
 
 var _arena: Arena
 var _player: Player
@@ -109,20 +109,24 @@ func test_an_antenna_takes_half_a_fist_and_a_hundred_from_a_flung_enemy() -> boo
 	check_near(antenna.health.hp, 390.0, "§8ф.7 a fist x0.5")
 	antenna.hurtbox.take_hit(HitInfo.make(20.0, HitInfo.KIND_DRUM, _player))
 	check_near(antenna.health.hp, 370.0, "the drum as on anyone")
-	# A creep thrown into it.
-	var thrown := _creep(Vector3(-3.0, 0.0, 0.0))
-	await physics_frames(3)
-	thrown.throw_along(Vector3.RIGHT)
-	await seconds(0.6)
-	check_near(antenna.health.hp, 270.0, "§8ф.7 a thrown enemy: 100")
-	# A creep flung into it, past the shaft's speed.
+	# A creep flung into it, past the shaft's speed: stunned, it does not walk against its flight.
 	var flung := _creep(Vector3(0.0, 0.0, 2.2))
 	await physics_frames(3)
+	flung.stun(1.0)
 	flung.apply_knockback(Vector3(0.0, 0.0, -14.0))
 	await seconds(0.5)
-	check_near(antenna.health.hp, 170.0, "§8ф.7 a flung enemy: 100, once")
+	check_near(antenna.health.hp, 270.0, "§8ф.7 a flung enemy: 100, once")
 	check(antenna.global_position.distance_to(Vector3.ZERO) < 0.05, "§8ф.3 never moved")
-	check(not antenna.can_be_grabbed(), "never grabbed")
+	return true
+
+
+## «Чапаев»'s blow of a body flying by is no crash: what it says.
+func test_a_blow_of_one_flying_by_is_no_ram() -> bool:
+	_roof(Vector3(-2.0, 0.0, 5.0), [Vector2(0.0, 0.0)] as Array[Vector2])
+	await physics_frames(3)
+	var antenna := _core.antennas[0]
+	antenna.hurtbox.take_hit(HitInfo.make(40.0, HitInfo.KIND_THROW, _player, Vector3.RIGHT, 8.0, SHOVE_CARDS.CHAPAEV))
+	check_near(antenna.health.max_hp - antenna.health.hp, 40.0, "40, not a ram's 100")
 	return true
 
 
@@ -186,7 +190,8 @@ func test_the_dash_goes_through_the_beam() -> bool:
 	return true
 
 
-func test_the_beam_hurts_enemies_but_not_the_antennas() -> bool:
+## An enemy's attack spares enemies - the core's beam too (§8ф.7's «лучом можно бить врагов» undone).
+func test_the_beam_spares_enemies_and_the_antennas() -> bool:
 	_roof(Vector3(-8.0, 0.0, 6.0), [Vector2(1.5, -2.0)] as Array[Vector2])
 	await physics_frames(3)
 	Tuning.add_modifier(SOURCE, &"creep/hp", Tuning.Op.SET, 500.0)
@@ -197,6 +202,32 @@ func test_the_beam_hurts_enemies_but_not_the_antennas() -> bool:
 	beam.setup(_core, _core.global_position, -0.7, PI * 0.5)
 	add_node(beam)
 	await seconds(4.3)
-	check_near(creep.health.max_hp - creep.health.hp, 30.0, "§8ф.7 the beam hurts enemies: 30", 0.01)
-	check_near(antenna.health.hp, antenna.health.max_hp, "not its antennas", 0.01)
+	check_near(creep.health.hp, creep.health.max_hp, "task 110: the beam hurts no enemy", 0.01)
+	check_near(antenna.health.hp, antenna.health.max_hp, "nor its antennas", 0.01)
+	return true
+
+
+## §8яу.39, §8яу.42: «Злые» - the enemies' damage ×ladder/angry, the boss himself too: the
+## core's beam among them, as it strikes (the step come in its telegraph counts).
+## Was red on 0d75a520: the beam struck its roof/beam_damage as read when it was built.
+func test_the_beam_strikes_angry() -> bool:
+	# The game's ladder (psychosis/ladder on): this file's legacy pins hold it off.
+	Tuning.add_modifier(SOURCE, &"psychosis/ladder", Tuning.Op.SET, 1.0)
+	_roof(Vector3(0.0, 0.0, -1.9))
+	var holder := Node.new()
+	add_node(holder)
+	var rig := Stage.add_drum(holder, _player)
+	LoopDrum.start(rig.drum)
+	await physics_frames(3)
+	var hp := _player.health.hp
+	var beam := RoofBeam.new()
+	beam.setup(_core, _core.global_position, -0.5, PI * 0.5)
+	add_node(beam)
+	await seconds(0.3)
+	rig.drum.set_psychosis_total(Psychosis.threshold(Psychosis.SWAP) + 5.0)
+	await physics_frames(2)
+	check_eq(LADDER.now(), Psychosis.SWAP, "§8яу.39 the ladder on «Злые» in the beam's telegraph")
+	await seconds(3.9)
+	var expected := Tuning.f(&"roof/beam_damage", HouseCore.TUNING[&"roof/beam_damage"]) * LADDER.tuned(&"ladder/angry")
+	check_near(hp - _player.health.hp, expected, "§8яу.42 the beam ×«Злые», once", 0.01)
 	return true

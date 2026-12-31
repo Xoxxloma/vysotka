@@ -1,14 +1,6 @@
-## Tier 2, No. 51 (tier2.md §6, the lead): the shift's big plan board over the
-## Brigade's arena - not generated: the plan board's model (No. 50) PLAN_SCALE
-## times its file with its dots DOT_SCALE times a board's (the whole board scaled), so
-## the model is MODEL_SCALE (x2.5) of its file and «ПЛАН N %» (HUD_PLAN, the
-## foreman's board's) stands still in its panel, letters DOT_SCALE times the wall's.
-## It hangs by two cables from the unseen ceiling at the north wall beside the
-## door, over the north-west lathe (AssemblyHall.SHIFT_BOARD): from the game's
-## camera it covers the wall behind it, never the floor (the lead: no dissolve),
-## and stands beside the wall's board over the door, not on it. Brigade tells it
-## the plan, «ДОСРОЧНО» and the plan failed; the wall's board keeps the events
-## and its own slogans between them (Brigade._plan_board).
+## The shift's big plan board over the Brigade's arena (tier2.md §6): the plan board's model MODEL_SCALE of
+## its file, «ПЛАН N %» standing still in its panel, hung by two cables beside the north door so it covers the
+## wall, never the floor. Brigade tells it the plan, «ДОСРОЧНО» and the plan failed (its PlanBoards).
 class_name ShiftBoard
 extends LedBoard
 
@@ -33,7 +25,7 @@ static func hang(look: Node3D, at: Vector2, low: float) -> ShiftBoard:
 	board.plan_scale = SCALE
 	board.seed = 51
 	board.scale = Vector3.ONE * DOT_SCALE
-	var box := ObstacleLook.bounds_of(PLAN_MODEL)
+	var box := PropModels.bounds_of(PLAN_MODEL)
 	# Its middle (the panel's, its origin) so its case's bottom is at `low`.
 	var under := (PLAN_PANEL.get_center().y - box.position.y) * MODEL_SCALE
 	board.position = Vector3(at.x, low + under, at.y)
@@ -50,7 +42,7 @@ func _ready() -> void:
 ## Two cables from its case's top corners straight up (its own space: the board
 ## scaled DOT_SCALE, the case MODEL_SCALE of its file).
 func _hang_cables() -> void:
-	var box := ObstacleLook.bounds_of(PLAN_MODEL)
+	var box := PropModels.bounds_of(PLAN_MODEL)
 	if box.size == Vector3.ONE:
 		return
 	var material := StandardMaterial3D.new()

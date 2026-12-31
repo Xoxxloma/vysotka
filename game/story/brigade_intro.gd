@@ -1,17 +1,8 @@
-## Rules §8у.7 (task 21, idea 5): the Brigade's entrance - as the Trio's short
-## one (§8о.4). Its wall's board lights «БРИГАДА КОММУНИСТИЧЕСКОГО ТРУДА · ПЛАН НА
-## СМЕНУ: ПОСТОРОННИЙ», the foreman says one line in the dialogue window (the
-## plate «Бригадир», no portrait: none is made): the first meeting ([talks]
-## foreman/met - «Новая игра» wipes it) its first line, about FIRST_SEC; the
-## next ones a line of the others at random, never the same twice running,
-## SHORT_SEC. While it lasts the Brigade stands (Brigade.held: no formation, no
-## plan) and the hero has no control. E: the rest of the line, then the fight;
-## E held HOLD_SEC: the fight at once. RunDirector makes it as the Brigade
-## comes in (boss2/intro 1; TestCase 0).
+## Rules §8у.7: the Brigade's entrance, as the Trio's short one (§8о.4) - the wall's
+## board lights up and the foreman says one line while the Brigade stands and the
+## hero has no control; E finishes the line, E held skips.
 class_name BrigadeIntro
-extends Node
-
-signal finished(skipped: bool)
+extends BossEntrance
 
 const WHO := &"foreman"
 const MET_KEY := "met"
@@ -22,6 +13,7 @@ const ENTRY := &"LED_BRIGADE_ENTRY"
 const FIRST_SEC := 6.0
 const SHORT_SEC := 2.5
 const HOLD_SEC := 1.0
+const SPOKEN := preload("res://text/spoken.gd")
 ## Typed as the talks (§8н.14).
 const CHARS_PER_SEC := 60.0
 
@@ -31,11 +23,13 @@ var first: bool = false
 ## The line said (a key).
 var key: StringName = &""
 var skipped: bool = false
-var _player: Node
-var _running: bool = false
+## §8ц.9-10: `key` is about the last fight or the Brigade's note.
+var _of_memory: bool = false
 var _age: float = 0.0
 var _typed: float = 0.0
 var _held_e: float = 0.0
+## The talk's windows, made at the first read (_talk_panels).
+var _panels: GroupList
 
 
 ## The foreman's lines, in order.
@@ -43,27 +37,34 @@ static func lines() -> Array[StringName]:
 	return LedBoard.numbered(LINES)
 
 
-func start(p_brigade: Brigade, player: Node) -> void:
+## The run's call: its entrance as it comes in (its body the call's).
+func play(cue: STAGE_CUE) -> void:
+	start(cue.actor as Brigade, cue.hero, cue.line)
+
+
+## Starts it for the hero `player`; `memory` - the foreman's line about the last fight or the note (§8ц.9-10), &"" one
+## of his own. The meeting line he has not said yet stays for the next time.
+func start(p_brigade: Brigade, player: Node, memory: StringName = &"") -> void:
 	brigade = p_brigade
 	_player = player
-	first = MetaStore.talk_value(WHO, MET_KEY) == 0
-	key = _choose()
-	MetaStore.set_talk_value(WHO, MET_KEY, 1)
+	_of_memory = memory != &""
+	first = MetaStore.talk_value(WHO, MET_KEY) == 0 and not _of_memory
+	key = memory if _of_memory else _choose()
+	if not _of_memory:
+		MetaStore.set_talk_value(WHO, MET_KEY, 1)
 	_running = true
 	brigade.held = true
 	_hold_hero(true)
-	var board: LedBoard = brigade.call(&"_board")
+	var board := brigade.wall_board()
 	if board != null:
-		board.show_still(Strings.of(ENTRY))
+		board.show_still(Strings.world(ENTRY))
 	_show()
 
 
-func is_running() -> bool:
-	return _running
-
-
-## Its length: the first meeting's, the next ones'.
+## Its length: the first meeting's, the next ones'; a line about the last fight is read to its end.
 func seconds() -> float:
+	if _of_memory:
+		return SPOKEN.seconds(Strings.of(key), SHORT_SEC)
 	return FIRST_SEC if first else SHORT_SEC
 
 
@@ -80,16 +81,7 @@ func _choose() -> StringName:
 	if first or all.size() == 1:
 		MetaStore.set_talk_value(WHO, LAST_KEY, 0)
 		return all[0]
-	var last := MetaStore.talk_value(WHO, LAST_KEY, 0)
-	var pool: Array[int] = []
-	for index in range(1, all.size()):
-		if index != last:
-			pool.append(index)
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	var at := pool[rng.randi_range(0, pool.size() - 1)]
-	MetaStore.set_talk_value(WHO, LAST_KEY, at)
-	return all[at]
+	return SPOKEN.next(all.slice(1), WHO, LAST_KEY)
 
 
 func _process(delta: float) -> void:
@@ -98,7 +90,7 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(brigade) or not brigade.is_active():
 		_end(true)
 		return
-	# A long frame (a room just built) no step of it.
+	# A long frame (a room just built) is no step of it.
 	_age += minf(delta, 0.1)
 	if is_typing():
 		_typed = minf(_typed + delta * CHARS_PER_SEC, float(Strings.of(key).length()))
@@ -121,7 +113,7 @@ func _process(delta: float) -> void:
 
 
 func _show() -> void:
-	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):
+	for panel in _talk_panels():
 		(panel as TalkPanel).show_speaker(WHO, Strings.of(TITLE), Strings.of(key), int(_typed) if is_typing() else -1, "", Palette.DANGER)
 
 
@@ -131,12 +123,14 @@ func _end(was_skipped: bool) -> void:
 	_running = false
 	if is_instance_valid(brigade):
 		brigade.held = false
-	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):
+	for panel in _talk_panels():
 		(panel as TalkPanel).close()
 	_hold_hero(false)
 	finished.emit(was_skipped)
 
 
-func _hold_hero(hold: bool) -> void:
-	if _player != null and is_instance_valid(_player) and &"control_enabled" in _player:
-		_player.set(&"control_enabled", not hold)
+## The talk's windows (their group kept for the tick's reads: engineering §11.2); made at the first.
+func _talk_panels() -> Array[Node]:
+	if _panels == null:
+		_panels = GroupList.new(get_tree(), TalkPanel.GROUP)
+	return _panels.nodes()

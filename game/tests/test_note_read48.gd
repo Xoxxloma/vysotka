@@ -1,14 +1,12 @@
-## Task 48.6 (the author: «если находишь записку — её можно сразу читать»; changes
-## design.md §8ч.1 «Читать — в убежище»): a note picked up opens at once - its title
-## and text - and still goes into the teacher's notebook, read; E, Esc or A close
-## it, not in its first LOCK_SEC (the E that picked it up). The lead's check: picked
-## up with enemies alive and the run's clock going, the world stands still while it
-## is open and goes on after it with no jump; the key that closed it reaches
-## nothing else (a second note at his feet stays), Esc never opens the pause.
+## §8ч.1: a note picked up opens at once (title and text) and still goes into the notebook, read; E, Esc or A
+## close it, not in its first LOCK_SEC. The world stands still while it is open and goes on with no jump;
+## the closing key reaches nothing else (a second note stays), Esc never opens the pause.
 extends TestCase
 
 const SOURCE := &"test_note_read48"
 const NoteReader := preload("res://ui/note_reader.gd")
+const NOTE_OFFER := preload("res://run/director/note_offer.gd")
+const SCREEN := Vector2i(1600, 900)
 
 var _scene: Node
 var _director: RunDirector
@@ -35,15 +33,15 @@ func _main() -> void:
 	# The room's first wave in: enemies alive, the run's clock going.
 	for i in 900:
 		await physics_frames(1)
-		if i > 30 and not tree.get_nodes_in_group(&"enemies").is_empty():
+		if i > 30 and not tree.get_nodes_in_group(Groups.ENEMIES).is_empty():
 			break
 
 
 ## Note `note` laid at the hero's feet by the director (as a cleared room lays one).
 func _lay(note: int, offset: Vector3 = Vector3.ZERO) -> NotePickup:
-	_director.get(&"_talks_part").call(&"_lay_note", note, _player.global_position + offset)
+	_director.services.talks.call(&"_lay_note", note, _player.global_position + offset)
 	await physics_frames(1)
-	var notes: Array[Node] = tree.get_nodes_in_group(NotePickup.GROUP)
+	var notes: Array[Node] = tree.get_nodes_in_group(Groups.NOTE_PICKUPS)
 	return notes[-1] as NotePickup if not notes.is_empty() else null
 
 
@@ -74,15 +72,37 @@ func _pick() -> void:
 	await frames(1)
 
 
+## Every note whole in its window: nothing off the screen, no «[TODO]», nothing to scroll.
+func test_every_note_fits_the_window() -> bool:
+	var port := SubViewport.new()
+	port.size = SCREEN
+	add_node(port)
+	var reader := NoteReader.new()
+	port.add_child(reader)
+	await frames(1)
+	var notes: Array[int] = Archive.NOTES_REAL.duplicate()
+	for tier in range(1, Tiers.MOST + 1):
+		notes.append_array(Archive.notes_of_tier(tier))
+	for note in notes:
+		check(reader.show_offer(NOTE_OFFER.new(note)), "note %d opens" % note)
+		await frames(2)
+		var plate := (reader.find_child("Panel", true, false) as Control).get_global_rect()
+		check(Rect2(Vector2.ZERO, Vector2(SCREEN)).encloses(plate), "§8ч.1 note %d whole in %s: %s" % [note, SCREEN, plate])
+		check(not reader.get_text().contains("[TODO]"), "§8ч.5 note %d: no [TODO]" % note)
+		reader.close()
+		await frames(NoteReader.HOLD_FRAMES + 2)
+	return true
+
+
 func test_a_note_read_at_once_the_world_still() -> bool:
 	await _main()
 	var reader := _reader()
 	check(reader != null, "48.6 the overlay has the note's window")
 	if reader == null:
 		return true
-	var enemies: Array[Node] = tree.get_nodes_in_group(&"enemies")
+	var enemies: Array[Node] = tree.get_nodes_in_group(Groups.ENEMIES)
 	check(not enemies.is_empty(), "control: enemies alive in the room")
-	var note := Archive.NOTES_TIER_1[2]
+	var note := TierDef.HOUSE_NOTES[2]
 	var pickup := await _lay(note)
 	check(pickup != null, "control: the note at his feet")
 	await _pick()
@@ -104,14 +124,14 @@ func test_a_note_read_at_once_the_world_still() -> bool:
 		if is_instance_valid(enemies[index]):
 			check((enemies[index] as Node3D).global_position.is_equal_approx(where[index]), "48.6 an enemy stands while it is open")
 	# A second note at his feet: the E that closes this one must not take it.
-	var second := await _lay(Archive.NOTES_TIER_1[3], Vector3(0.3, 0.0, 0.0))
+	var second := await _lay(TierDef.HOUSE_NOTES[3], Vector3(0.3, 0.0, 0.0))
 	check(second != null, "control: a second note at his feet")
 	await _tap(&"interact")
 	check(not reader.is_open(), "48.6 E shuts it")
 	check(Archive.is_note_read(note), "48.6 read: no dot in the notebook")
 	await physics_frames(4)
 	check(not tree.paused, "48.6 the world goes on")
-	check(is_instance_valid(second) and not second.is_queued_for_deletion() and not Archive.notes_found().has(Archive.NOTES_TIER_1[3]), "48.6 the E that shut it took nothing else")
+	check(is_instance_valid(second) and not second.is_queued_for_deletion() and not Archive.notes_found().has(TierDef.HOUSE_NOTES[3]), "48.6 the E that shut it took nothing else")
 	# On with no jump: the clock as the time goes.
 	var from := _director.elapsed
 	await seconds(0.5)
@@ -126,7 +146,7 @@ func test_not_in_its_first_moment_esc_and_a_shut_it_no_pause() -> bool:
 	if reader == null:
 		check(false, "48.6 the overlay has the note's window")
 		return true
-	await _lay(Archive.NOTES_TIER_1[4])
+	await _lay(TierDef.HOUSE_NOTES[4])
 	await _pick()
 	check(reader.is_open(), "control: open")
 	await _tap(&"interact")
@@ -137,7 +157,7 @@ func test_not_in_its_first_moment_esc_and_a_shut_it_no_pause() -> bool:
 	await physics_frames(4)
 	check(not PauseOverlay.is_menu_open(tree), "48.6 Esc shuts the note, no pause menu")
 	check(not tree.paused, "48.6 the world goes on after Esc")
-	await _lay(Archive.NOTES_TIER_1[5])
+	await _lay(TierDef.HOUSE_NOTES[5])
 	await _pick()
 	check(reader.is_open(), "control: open again")
 	await seconds(NoteReader.LOCK_SEC)

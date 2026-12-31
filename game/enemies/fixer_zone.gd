@@ -1,15 +1,6 @@
-## Rules §8т.1 with the critic's §8т.7 (task 21, idea 4): the fixer's zone of
-## interference - a circle of `fixer/zone_radius` 3 m on the floor where the
-## hero stood. First its telegraph, `fixer/zone_warn` 0.5 s: the red outline and
-## fill of every telegraph (danger is red). Then the field for `fixer/zone_sec`
-## 5 s: its red outline and a dark grey haze inside (not violet: violet is the
-## psychosis's alone) - the hero in it walks `fixer/slow` 30 % slower (a Tuning
-## modifier on player/speed while he is in any field; his dash is the dash's
-## own speed, as ever). cancel() takes it away (a blow on its fixer in the warning).
-## §8т.8 (the critic's play review, game-developer2's): the field reads unlike a
-## blow's outline - a dense grey haze (light enough on tier 2's dark floor) with
-## the ripple of interference over it: RIPPLES thin grey rings running from the
-## middle out, out of step, flickering (plain materials: no shader of its own).
+## The fixer's zone of interference (§8т.1, §8т.7): a `fixer/zone_radius` circle where the hero stood; a red telegraph
+## `fixer/zone_warn`, then a field `fixer/zone_sec` slowing his walk `fixer/slow` (not his dash). The field reads
+## unlike a blow's outline (§8т.8): a dense grey haze with RIPPLES rings, no violet (psychosis's alone).
 class_name FixerZone
 extends Node3D
 
@@ -37,14 +28,15 @@ var _mark: Telegraph
 var _haze: MeshInstance3D
 var _ripples: Array[MeshInstance3D] = []
 var _time: float = 0.0
+## The hero (Groups.PLAYER, kept: engineering §11.2).
+var _heroes: GroupList
 
 ## The zones the hero stands in now (instance ids): the slow is on while any.
 static var _holding: Dictionary[int, bool] = {}
 static var _applied: bool = false
 
 
-## Rules §8т.8 (task 21, the author): the hero in a field now - the drum jammed
-## (DrumController.is_jammed: no recharge, a shot a misfire). The fixer's alone.
+## The hero in a field now (§8т.8): the drum jammed (DrumController.is_jammed: no recharge, a shot a misfire).
 static func holds_hero() -> bool:
 	return not _holding.is_empty() or jammed_by_copy()
 
@@ -84,6 +76,7 @@ static func make(at: Vector3) -> FixerZone:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
 	_mark = Telegraph.new()
 	_mark.name = "Mark"
 	add_child(_mark)
@@ -103,7 +96,7 @@ func _ready() -> void:
 	_haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_haze.visible = false
 	add_child(_haze)
-	for index in RIPPLES:
+	for index: int in RIPPLES:
 		var ring := TorusMesh.new()
 		ring.inner_radius = maxf(radius - RIPPLE_WIDTH, 0.01)
 		ring.outer_radius = radius
@@ -157,7 +150,7 @@ func _process(delta: float) -> void:
 	if phase != Phase.FIELD:
 		return
 	_time += delta
-	for index in _ripples.size():
+	for index: int in _ripples.size():
 		var share := fposmod(_time / RIPPLE_SEC + float(index) / float(_ripples.size()), 1.0)
 		var grown := lerpf(0.12, 1.0, share)
 		var ripple := _ripples[index]
@@ -179,14 +172,14 @@ func _physics_process(delta: float) -> void:
 	if phase == Phase.WARN and left <= 0.0:
 		phase = Phase.FIELD
 		left = tuned(&"fixer/zone_sec")
-		# Task 47.7 (No. 72): its interference's hum while it stands (gone with it).
+		# Its interference's hum while it stands (gone with it).
 		Events.sfx_loop.emit(&"fixer_zone_loop", self, true)
 		_show()
 	elif phase == Phase.FIELD and left <= 0.0:
 		cancel()
 		return
 	var id := get_instance_id()
-	var hero := get_tree().get_first_node_in_group(&"player") as Node3D
+	var hero := _heroes.first() as Node3D
 	if phase == Phase.FIELD and hero != null and covers(hero.global_position):
 		_holding[id] = true
 	else:
@@ -203,10 +196,10 @@ func _show() -> void:
 		# The field: its outline, the haze inside, the ripple over it.
 		_mark.show_circle(centre, radius, 0.0)
 		_haze.visible = true
-	# §8т.8 (the lead): the field's red outline over its haze - red (danger), not
-	# pink under the grey. The telegraph is top_level: its node lifts all of it.
+	# §8т.8: the field's red outline over its haze, so it stays red, not pink under the grey. The telegraph
+	# is top_level: its node lifts all of it.
 	_mark.global_position = Vector3(0.0, HAZE_HEIGHT + OUTLINE_OVER if phase == Phase.FIELD else 0.0, 0.0)
-	for ripple in _ripples:
+	for ripple: MeshInstance3D in _ripples:
 		ripple.visible = phase == Phase.FIELD
 
 
@@ -227,8 +220,3 @@ static func reset() -> void:
 	_holding.clear()
 	_applied = false
 	Tuning.remove_modifiers(SOURCE)
-
-
-## The hero is slowed by a field now.
-static func slowing() -> bool:
-	return not _holding.is_empty()

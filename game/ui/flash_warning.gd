@@ -1,11 +1,6 @@
-## The flash warning (rules §8н.5, task 19): at the first start, before the main
-## menu - the game has blinking light and sharp visual glitches. «Продолжить» on
-## to the menu, «Настройки → Доступность» to that section (then the menu). Shown
-## once (Settings.flash_seen(), the owner marks it); after that only from the
-## settings, by a button of «Доступность».
-##
-## Mouse, keyboard (↑/↓ or ←/→, Enter) and gamepad (the stick, A). Esc and B do
-## nothing: the warning is read and answered.
+## The flash warning (§8н.5): shown once before the main menu at the first start (Settings.flash_seen()),
+## then only from the settings' «Доступность». «Продолжить» goes on to the menu, «Настройки → Доступность»
+## to that section; Esc and B do nothing - the warning is read and answered.
 class_name FlashWarning
 extends CanvasLayer
 
@@ -14,6 +9,8 @@ signal continued
 ## «Настройки → Доступность».
 signal access_requested
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const GROUP := &"flash_warning"
 const LAYER := 97
 const WIDTH := 900.0
@@ -66,7 +63,7 @@ func open_access() -> void:
 		access_requested.emit()
 
 
-## Its buttons in order: "Continue", "Access".
+## Its buttons in order: continue, access.
 func buttons() -> Array[Button]:
 	return [_continue, _access]
 
@@ -86,16 +83,7 @@ func _build_ui() -> void:
 	_root.name = "Root"
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
-	var dim := ColorRect.new()
-	dim.name = "Dim"
-	dim.color = Color(0.0, 0.0, 0.0, 1.0)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.add_child(dim)
-	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(centre)
+	var centre := UiStyle.modal_centre(_root, Color(0.0, 0.0, 0.0, 1.0))
 	var column := VBoxContainer.new()
 	column.name = "Column"
 	column.custom_minimum_size.x = WIDTH
@@ -133,7 +121,7 @@ func _button(node_name: String, key: StringName, action: Callable) -> Button:
 	button.name = node_name
 	button.text = tr(key)
 	button.custom_minimum_size = Vector2(340.0, 56.0)
-	SettingsScreen.style_button(button, UiStyle.FONT_HEADING)
+	PAUSE_KIT.style_button(button, UiStyle.FONT_HEADING)
 	button.pressed.connect(action)
 	# Rules §8э.2: the mouse never steals the focus from the stick.
 	UiFocus.hover(button)

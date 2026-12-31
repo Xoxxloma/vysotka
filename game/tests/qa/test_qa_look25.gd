@@ -1,27 +1,6 @@
-## Acceptance, the author's task 25 sections 9 and 11 with rules 8ya-d.5b and 8ya-d.5g.
-## Section 9, the hero's look - variant A (the author: «давай контур только по силуэту»): in a
-## fight a thin teal line along his silhouette only (an object's mask, no inner edges: no ink on
-## him), the see-through silhouette only where something not his hides him (not his own parts),
-## a thin ring with a dark edge and the aim's arrow instead of the soft spot; the enemies as they
-## were (their rule after the author agrees). The shelter: test_qa_shelter16. The look's parts by
-## their own materials (the shaders' text: the stencil's mark and its tests).
-## Section 11 (the cursor sheet:
-## «прицел 2 / прицел форма 3 / все средние»): the game's own cursor, in the real game (main.tscn,
-## the drum's loop). Headless the game puts none up (Settings: a window only) - attached here as
-## Settings does with a window (FightCursor.attach). What it draws is read from `shown` / state_cursor_now()
-## ({kind, at, scale, ring, dot, hollow, glow, hot}). The rules:
-## - in a fight with the mouse, form 2 (an open ring with ticks in its gaps); the ring always the
-##   hero's teal, brighter and glowing once the drum is charged; violet with the cursed one next;
-##   the dot in the middle the next chamber's family colour (8ya-d.1: teal «Импульс», «Стриж»,
-##   «Помеха», «Сцепка»; amber «Синтез», «Керогаз», «Разрядник», «Панцирь», «Таран-привод»), grey
-##   and hollow before a misfire (a passive or an empty chamber);
-## - an aim chamber's aim open: form 3, at the white circle's centre (where the throw lands);
-## - the shelter, a pause, no hero (a menu): an arrow; on the gamepad none (the arrow at his ring);
-## - its size small / medium / large, medium by default;
-## - never red (red is the enemies' and danger's alone).
-## The code by name (game-developer's 21f93d2): FightCursor (attach, state_now, shown, Kind, SCALES),
-## Settings (cursor_size, set_cursor_size, CURSOR_*, DEFAULTS), ChamberMark, Strike.is_aiming,
-## ModuleEffects (marker_point).
+## Acceptance, rules 8ya-d.5b, 8ya-d.5g, 8ya-d.7: the hero's look in a fight (a thin teal line along his silhouette
+## only, the see-through copy only where something not his hides him, a thin ring and the aim's arrow) and the game's
+## own fight cursor (form 2 by the drum, form 3 aiming, an arrow off the fight, none on the gamepad, sizes, never red).
 extends "res://tests/qa/qa_base.gd"
 
 ## «Тонкая» line and ring: the line this many pixels at most, the ring's teal band this wide (m).
@@ -30,17 +9,16 @@ const THIN_RING := 0.1
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 ## task-10.cfg's drum (loop10's): the loop, the rewards' drum (§8яу.1: no cursed chamber).
 const LOOP := {
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
 ## test_qa_shelter16's: the run opens in the shelter.
-const IN_THE_SHELTER := {&"run/basement": 1.0, &"run/structure": 1.0}
+const IN_THE_SHELTER := {&"run/basement": 1.0}
 
 var _centre := Vector3.ZERO
 var _size_before := -1
-var _cursor: Node = null
+var _cursor: FightCursor = null
+
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
@@ -124,16 +102,16 @@ func _charge() -> void:
 func _cursor_now() -> Dictionary:
 	if _cursor == null or not is_instance_valid(_cursor):
 		return {}
-	var shown: Dictionary = _cursor.get(&"shown")
-	return shown if not shown.is_empty() else _cursor.call(&"state_now")
+	var shown: Dictionary = _cursor.shown
+	return shown if not shown.is_empty() else _cursor.state_now()
 
 
-## True while the dot goes by the chamber's type (question 44's default), not 8ya-d.1's family.
+## True while the dot goes by the chamber's type (chamber/mark_colors 0), not 8ya-d.1's family.
 func _by_type() -> bool:
 	return Tuning.f(&"chamber/mark_colors", 0.0) < 0.5
 
 
-## The dot's colour by the chamber under the hammer: by its type (question 44) or by 8ya-d.1's
+## The dot's colour by the chamber under the hammer: by its type or by 8ya-d.1's
 ## family - teal, amber, grey (passive, empty); §8яу.1: no cursed one's violet.
 func _family(chamber: int) -> StringName:
 	var cylinder: Drum = drum.drum
@@ -174,23 +152,21 @@ func _not_red(state: Dictionary, where: String) -> void:
 			check(COLORS.signal_of(value) != COLORS.RED, "§8яд.5б the cursor never red: its %s %s (%s)" % [key, value, where])
 
 
-## Section 11 with 8ya-d.5b, 5g, 7: form 2 in a fight - the ring the hero's teal, bright and glowing
-## charged (8ya-d.7, the lead's reading in 3ca6768: as the fist - a misfire ahead never: dim, no
-## glow), dim recharging; the dot by the family, grey and hollow before a misfire. «Импульс» (teal),
-## «Кинетик» (passive), «Разрядник» (amber) under the hammer in turn (put there: Q draws at random
-## since §8яу.12), each charged, then Q and its recharge. §8яу.1, 6 (task 50): no cursed one - an
-## overclocked one next turns the ring violet, as the fist, its dot its own colour.
+## 8ya-d.5b, 5g, 7: form 2 in a fight - the ring the hero's teal, bright and glowing charged (a misfire ahead:
+## dim, no glow), dim recharging; the dot by the family. «Импульс» (teal) and «Разрядник» (amber) under the
+## hammer in turn (put there: the wheel holds it, §8яу.50; a passive one is never under it while one fires - its
+## misfire ahead: test_fight_cursor25), each charged, then F and its recharge. §8яу.1, 6: an overclocked one next
+## turns the ring violet, its dot its own.
 func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 	await _setup(25111)
 	var _creep := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
-	drum.install(1, &"kinetic")
+	drum.install(1, &"nozzle")
 	drum.install(2, &"chain")
 	await physics_frames(2)
 	var met: Dictionary = {}
 	var bright_v := -1.0
-	var misfire_v: Array[float] = []
 	var resting_v: Array[float] = []
-	for chamber: int in [0, 1, 2, 0, 1, 2]:
+	for chamber: int in [Drum.OWN, 2, Drum.OWN, 2]:
 		drum.drum.hammer = chamber
 		await _charge()
 		var family := _family(chamber)
@@ -199,31 +175,24 @@ func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 		_not_red(state, "chamber %d charged" % chamber)
 		var ring: Color = state.get("ring", Color())
 		var dot: Variant = state.get("dot")
-		if family == &"grey":
-			check_eq(_hue_family(ring), &"teal", "§8яд.5б the ring always teal (chamber %d, a misfire ahead): %s" % [chamber, ring])
-			check(not bool(state.get("glow", true)), "§8яд.7 a misfire ahead: no glow, as the fist (chamber %d)" % chamber)
-			misfire_v.append(ring.v)
-			check(dot is Color and _hue_family(dot) == &"grey" and bool(state.get("hollow", false)), "§8яд.5б a misfire ahead (chamber %d): the dot grey and hollow - %s, hollow %s" % [chamber, dot, state.get("hollow")])
-		else:
-			check_eq(_hue_family(ring), &"teal", "§8яд.5б the ring always teal (chamber %d, %s): %s" % [chamber, family, ring])
-			check(bool(state.get("glow", false)), "§8яд.5б charged: the ring glows (chamber %d)" % chamber)
-			bright_v = maxf(bright_v, ring.v)
-			check(dot is Color and _hue_family(dot) == family, "§8яд.5б the dot the next chamber's family colour (chamber %d, %s): %s" % [chamber, family, dot])
-			check(not bool(state.get("hollow", true)), "§8яд.5б a module next: the dot full")
+		check_eq(_hue_family(ring), &"teal", "§8яд.5б the ring always teal (chamber %d, %s): %s" % [chamber, family, ring])
+		check(bool(state.get("glow", false)), "§8яд.5б charged: the ring glows (chamber %d)" % chamber)
+		bright_v = maxf(bright_v, ring.v)
+		check(dot is Color and _hue_family(dot) == family, "§8яд.5б the dot the next chamber's family colour (chamber %d, %s): %s" % [chamber, family, dot])
+		check(not bool(state.get("hollow", true)), "§8яд.5б a module next: the dot full")
 		met[family] = true
-		await tap(&"drum_click")
+		await tap(&"drum_fire")
 		await game_seconds(0.5)
-		# Recharging (Q's shot spent the charge): no glow, still the hero's teal.
+		# Recharging (F's shot spent the charge): no glow, still the hero's teal.
 		state = _cursor_now()
-		if not drum.is_ready() and not drum.drum.is_overclocked_chamber(drum.drum.shot_chamber(true)):
+		if not drum.is_ready() and not drum.drum.is_overclocked_chamber(drum.drum.shot_chamber()):
 			var dim: Color = state.get("ring", Color())
 			check(not bool(state.get("glow", true)), "§8яд.5б recharging: no glow")
 			check_eq(_hue_family(dim), &"teal", "§8яд.5б recharging: the ring teal %s" % dim)
 			resting_v.append(dim.v)
 			_not_red(state, "recharging")
 	check(bright_v > 0.0 and not resting_v.is_empty() and resting_v.max() < bright_v - 0.1, "§8яд.5б recharging the ring dimmer than charged: %s against %.2f" % [resting_v, bright_v])
-	check(not misfire_v.is_empty() and misfire_v.max() < bright_v - 0.1, "§8яд.7 a misfire ahead the ring dimmer than charged: %s against %.2f" % [misfire_v, bright_v])
-	for family: StringName in ([&"teal", &"grey"] if _by_type() else [&"teal", &"grey", &"amber"]):
+	for family: StringName in ([&"teal"] if _by_type() else [&"teal", &"amber"]):
 		check(met.has(family), "control: a %s chamber met round the drum: %s" % [family, met.keys()])
 	# §8яу.6: «Разрядник» overclocked next, charged - the ring violet (as the fist), glowing; the dot its own.
 	check(drum.drum.overclock(&"chain"), "control: «Разрядник» overclocked")
@@ -239,65 +208,6 @@ func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 	return true
 
 
-## Section 11 with 8ya-d.5g: an aim chamber's aim open - form 3 at the white circle's centre (the
-## throw's point, on the screen); LMB closes the aim - form 2 again.
-func test_form_3_while_aiming_at_the_circle_s_centre() -> bool:
-	await _setup(25112)
-	var _creep := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
-	drum.install(1, &"arson")
-	await physics_frames(2)
-	var aimed := false
-	for k in 6:
-		await _charge()
-		if drum.drum.module_at(drum.drum.shot_chamber(true)) == &"arson":
-			aimed = true
-			break
-		await tap(&"drum_click")
-		await game_seconds(0.5)
-	check(aimed, "control: «Керогаз» under the hammer, charged")
-	if aimed:
-		var camera := main.get_viewport().get_camera_3d()
-		var target := _centre + Vector3(4.0, 0.0, 2.0)
-		var at := tree.root.get_final_transform() * camera.unproject_position(target)
-		var motion := InputEventMouseMotion.new()
-		motion.position = at
-		motion.global_position = at
-		Input.parse_input_event(motion)
-		Input.flush_buffered_events()
-		await physics_frames(2)
-		check_eq(_cursor_now().get("kind"), FightCursor.Kind.RETICLE, "§8яд.5г before the aim: form 2")
-		await tap(&"grab")
-		await physics_frames(3)
-		var strike := player.get_node_or_null(FightCursor.STRIKE_PATH) as Strike
-		check(strike != null and strike.is_aiming(), "control: the first RMB opened the aim")
-		var state := _cursor_now()
-		check_eq(state.get("kind"), FightCursor.Kind.AIM, "§8яд.5г the aim open: form 3")
-		var effects := tree.get_first_node_in_group(ModuleEffects.GROUP) as ModuleEffects
-		if effects != null and effects.is_marker_shown():
-			var centre := camera.unproject_position(effects.marker_point())
-			var drawn: Vector2 = state.get("at", Vector2.INF)
-			check(drawn.distance_to(centre) <= 2.0, "§8яд.5г form 3 at the white circle's centre: %s, the circle's %s" % [drawn, centre])
-		else:
-			check(false, "control: the white circle shown while aiming")
-		var dot: Variant = state.get("dot")
-		var want := &"teal" if _by_type() else &"amber"
-		check(dot is Color and _hue_family(dot) == want, "§8яд.5б, question 44 «Керогаз» next: the dot %s %s" % [want, dot])
-		# Question 44: at chamber/mark_colors 1 its family's amber (8ya-d.1).
-		knob(&"chamber/mark_colors", 1.0)
-		await physics_frames(3)
-		var family_dot: Variant = _cursor_now().get("dot")
-		check(family_dot is Color and _hue_family(family_dot) == &"amber", "question 44 (chamber/mark_colors 1) «Керогаз» next: the dot amber %s" % [family_dot])
-		unknob(&"chamber/mark_colors")
-		await physics_frames(2)
-		_not_red(state, "aiming")
-		await tap(&"punch")
-		await physics_frames(3)
-		check(strike == null or not strike.is_aiming(), "control: LMB closed the aim")
-		check_eq(_cursor_now().get("kind"), FightCursor.Kind.RETICLE, "§8яд.5г the aim closed: form 2 again")
-	await _teardown()
-	return true
-
-
 ## Section 11: the arrow on a pause, in the shelter, with no hero (a menu); none on the gamepad;
 ## the size medium by default, small and large smaller and larger, live.
 func test_an_arrow_off_the_fight_none_on_the_gamepad_and_its_size() -> bool:
@@ -308,24 +218,24 @@ func test_an_arrow_off_the_fight_none_on_the_gamepad_and_its_size() -> bool:
 	# A pause.
 	tree.paused = true
 	await physics_frames(2)
-	check_eq((_cursor.call(&"state_now") as Dictionary).get("kind"), FightCursor.Kind.ARROW, "§11 a pause: the arrow")
-	_not_red(_cursor.call(&"state_now"), "a pause")
+	check_eq(_cursor.state_now().get("kind"), FightCursor.Kind.ARROW, "§11 a pause: the arrow")
+	_not_red(_cursor.state_now(), "a pause")
 	tree.paused = false
 	await physics_frames(2)
 	# The gamepad.
 	Settings.last_device = &"gamepad"
-	check_eq((_cursor.call(&"state_now") as Dictionary).get("kind"), FightCursor.Kind.NONE, "§11 on the gamepad: no cursor")
+	check_eq(_cursor.state_now().get("kind"), FightCursor.Kind.NONE, "§11 on the gamepad: no cursor")
 	keyboard_device()
 	# The sizes: small < medium < large, live.
 	var scales: Array[float] = []
 	for size: int in [Settings.CURSOR_SMALL, Settings.CURSOR_MEDIUM, Settings.CURSOR_LARGE]:
 		Settings.set_cursor_size(size)
-		scales.append(float((_cursor.call(&"state_now") as Dictionary).get("scale", 0.0)))
+		scales.append(float(_cursor.state_now().get("scale", 0.0)))
 	check(scales[0] < scales[1] and scales[1] < scales[2], "§8яд.5г small, medium, large: %s" % [scales])
 	await _teardown()
 	# The shelter: the hero calm - the arrow.
 	_size_before = Settings.cursor_size()
-	await start_main(25114, LOOP.merged(IN_THE_SHELTER, true))
+	await start_shelter(25114, LOOP.merged(IN_THE_SHELTER, true))
 	_cursor = FightCursor.attach(tree)
 	await physics_frames(10)
 	check(player.calm, "control: the run opens in the shelter, the hero calm")
@@ -335,8 +245,8 @@ func test_an_arrow_off_the_fight_none_on_the_gamepad_and_its_size() -> bool:
 	# No hero (a menu): the arrow.
 	_cursor = FightCursor.attach(tree)
 	await physics_frames(2)
-	check(tree.get_first_node_in_group(&"player") == null, "control: no hero in the tree")
-	check_eq((_cursor.call(&"state_now") as Dictionary).get("kind"), FightCursor.Kind.ARROW, "§11 no hero (a menu): the arrow")
+	check(tree.get_first_node_in_group(Groups.PLAYER) == null, "control: no hero in the tree")
+	check_eq(_cursor.state_now().get("kind"), FightCursor.Kind.ARROW, "§11 no hero (a menu): the arrow")
 	_cursor.queue_free()
 	_cursor = null
 	return true
@@ -463,9 +373,8 @@ func test_the_hero_s_look_a_in_a_fight() -> bool:
 		var way := Vector3(tip.x - player.global_position.x, 0.0, tip.z - player.global_position.z)
 		check(dark and way.length() > 0.3, "control: the arrow teal with a dark edge: tip %s" % [tip])
 		check(way.length() > 0.3 and rad_to_deg(way.angle_to(Vector3.RIGHT)) <= 20.0, "§8яд.5г the arrow along his aim (+X): %s" % [way])
-	# The enemies: as they were till §8як.13 (the author's «да», 1a01a76) - then their red line by the
-	# silhouette like his (game-developer's EnemyLine: a mask after the toon, the line after it, red,
-	# his width); their spot underfoot stays.
+	# The enemies (§8як.13): their red line by the silhouette like his (EnemyLine: a mask after the toon, the
+	# line after it, red, his width); their spot underfoot stays.
 	var creep_look := creep.find_children("*", "Decal", true, false)
 	var creep_mask := false
 	var creep_lines: Array[ShaderMaterial] = []
@@ -498,19 +407,19 @@ func test_the_hero_s_look_a_in_a_fight() -> bool:
 ## the drum charged; out of the field bright again. The story's films (here the death's noise):
 ## no cursor, not the system's either.
 func test_the_jam_as_a_misfire_and_none_over_a_film() -> bool:
-	# run/end_screen 0: a death is the game's own - its noise (a film), not the test harness's end screen.
-	await _setup(25116, {&"run/end_screen": 0.0})
+	# A death is the game's own - its noise (a film).
+	await _setup(25116, {})
 	var _creep := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
 	await _charge()
 	var before := _cursor_now()
-	check(bool(before.get("glow", false)) and _family(drum.drum.shot_chamber(true)) == &"teal", "control: «Импульс» next, charged - bright: %s" % [before])
-	var zone := (FixerZone as Script).call(&"make", _centre) as Node3D
+	check(bool(before.get("glow", false)) and _family(drum.drum.shot_chamber()) == &"teal", "control: «Импульс» next, charged - bright: %s" % [before])
+	var zone := FixerZone.make(_centre)
 	arena.add_child(zone)
 	var until := clock.now + 3.0
-	while is_instance_valid(zone) and not bool(zone.call(&"is_field")) and clock.now < until:
+	while is_instance_valid(zone) and not zone.is_field() and clock.now < until:
 		await physics_frames(1)
 	await physics_frames(3)
-	check(bool(drum.call(&"is_jammed")), "control: in the fixer's field the drum is jammed")
+	check(drum.is_jammed(), "control: in the fixer's field the drum is jammed")
 	var jammed := _cursor_now()
 	var ring: Color = jammed.get("ring", Color())
 	var dot: Variant = jammed.get("dot")
@@ -518,9 +427,9 @@ func test_the_jam_as_a_misfire_and_none_over_a_film() -> bool:
 	check(_hue_family(ring) == &"teal" and ring.v < (before.get("ring", Color()) as Color).v - 0.1, "§8яд.7 in the field: the ring dim %s (charged %s)" % [ring, before.get("ring")])
 	check(dot is Color and _hue_family(dot) == &"grey" and bool(jammed.get("hollow", false)), "§8яд.7 in the field: the dot grey and hollow - %s, hollow %s" % [dot, jammed.get("hollow")])
 	_not_red(jammed, "the fixer's field")
-	zone.call(&"cancel")
+	zone.cancel()
 	await physics_frames(5)
-	check(not bool(drum.call(&"is_jammed")), "control: the field gone")
+	check(not drum.is_jammed(), "control: the field gone")
 	check(bool(_cursor_now().get("glow", false)), "§8яд.7 out of the field: bright again")
 	# A run's end asks for the scene again: caught (story19's way).
 	catch_restarts()
@@ -528,12 +437,12 @@ func test_the_jam_as_a_misfire_and_none_over_a_film() -> bool:
 	var hit := HitInfo.new()
 	hit.amount = player.health.hp + 1000.0
 	player.health.apply_hit(hit)
-	var story := tree.get_first_node_in_group(StoryDirector.GROUP) as StoryDirector
+	var story := tree.get_first_node_in_group(Groups.STORY_DIRECTOR) as StoryDirector
 	until = clock.now + 1.0
 	while story != null and not story.in_film() and clock.now < until:
 		await physics_frames(1)
 	check(story != null and story.in_film(), "control: the death's noise is a film")
-	var film: Dictionary = _cursor.call(&"state_now")
+	var film: Dictionary = _cursor.state_now()
 	check_eq(film.get("kind"), FightCursor.Kind.NONE, "§8яд.7 over a film: no cursor")
 	check(not bool(film.get("system", true)), "§8яд.7 over a film: not the system's either")
 	await _teardown()

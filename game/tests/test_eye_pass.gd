@@ -1,14 +1,12 @@
-## Rules §8в.16г, the eye's pass before the playtest (game-developer, 819f32d):
-## the blindness 0.85 dark with the hero showing through; the fists' halo of
-## 0.35 m flaring as the drum is charged, the steel's lighter; the screen's
-## stripes at 70+ half as thick and the glitches halved in the boss's room;
-## the line of a shot off the boss's name. (Phase 3 after the first turn of
-## phase 2: test_boss.)
+## Rules §8в.16г, the eye's pass: the blindness dark with the hero showing through; the fists' halo flaring as
+## the drum is charged, the steel's lighter; the screen's stripes at 70+ thinner and the glitches halved in the
+## boss's room; the line of a shot off the boss's name. (Phase 3 after phase 2's first turn: test_boss.)
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const SOURCE := &"test_eye_pass"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _camera: Camera3D
@@ -17,8 +15,6 @@ var _camera: Camera3D
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
 
 
 ## The hero at the origin, a camera over him looking down as the game's does.
@@ -35,9 +31,6 @@ func _scene() -> void:
 
 func test_the_fists_halo_and_its_flare() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	await _scene()
 	var holder := Node.new()
 	add_node(holder)
@@ -54,7 +47,7 @@ func test_the_fists_halo_and_its_flare() -> bool:
 		check_near(quad.size.x * 0.5, DrumLoop.HALO_RADIUS, "§8в.16г a halo of 0.35 m", 0.001)
 		check(quad.material is StandardMaterial3D and (quad.material as StandardMaterial3D).billboard_mode == BaseMaterial3D.BILLBOARD_ENABLED, "facing the camera")
 	check_near(DrumLoop.HALO_RADIUS, 0.35, "the rule's 0.35 m", 0.0001)
-	rig.drum.strike_shot()
+	rig.drum.loop_shot()
 	await frames(1)
 	check(not rig.loop.is_flaring(), "control: charging")
 	rig.drum.advance(rig.drum.cooldown_left() + 0.01)
@@ -72,7 +65,7 @@ func test_the_stripes_thinner_and_halved_at_the_boss() -> bool:
 	var psychosis := PsychosisLoop.new()
 	add_node(psychosis)
 	await frames(1)
-	var knob := psychosis.tune(&"psychosis/screen_glitch")
+	var knob := Psychosis.screen_glitch()
 	check_near(psychosis.strength(), knob, "no boss: the knob", 0.0001)
 	var boss := BOSS_SCENE.instantiate() as Boss
 	add_node(boss)
@@ -105,7 +98,7 @@ func test_the_line_of_a_shot_off_the_boss_s_name() -> bool:
 	var hero := caption.hero_share()
 	check(hero < 0.0 or absf(share - hero) >= ShotCaption.KEEP_OFF, "and off the hero: %.2f / %.2f" % [share, hero])
 	check(ShotCaption.PLACES.has(share), "one of its places")
-	var label := caption.get_label()
+	var label := caption.get_node(^"Line") as Label
 	check(absf((label.position.y + label.size.y * 0.5) / caption.size.y - share) < 0.01, "laid out there")
 	boss.global_position = Vector3(0.0, 0.0, 60.0)
 	await frames(2)

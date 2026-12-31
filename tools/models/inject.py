@@ -2,7 +2,7 @@
   python inject.py <original fixed.glb> <stage dir with props.glb, spec.json> <out glb>
 spec.json:
   meshes: names of mesh nodes in props.glb to add, skinned to the original skin
-          (joints remapped by bone name), their flat materials copied;
+          (joints remapped by bone name), their materials copied (flat, or with a PNG picture);
   body:   optional, the name of the edited body mesh in props.glb - it replaces
           the original Mesh_0's primitive (material 0 kept);
   body_material_overrides: optional {mesh name: "body+emissive"} - a mesh of
@@ -44,6 +44,10 @@ def main(original, stage, out):
             "baseColorFactor": pbr.get("baseColorFactor", [1, 1, 1, 1]),
             "metallicFactor": pbr.get("metallicFactor", 0.0),
             "roughnessFactor": pbr.get("roughnessFactor", 0.8)}}
+        # A screen's own picture.
+        if "baseColorTexture" in pbr:
+            image = p.j["images"][p.j["textures"][pbr["baseColorTexture"]["index"]]["source"]]
+            copy["pbrMetallicRoughness"]["baseColorTexture"] = {"index": g.add_image_png(p.view_bytes(image["bufferView"]), m["name"])}
         material_cache[m["name"]] = g.add_material(copy)
         return material_cache[m["name"]]
 

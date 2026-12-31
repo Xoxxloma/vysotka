@@ -1,0 +1,16 @@
+{
+  "id": "01a299a1-3183-75ca-a0fa-eedf0bf051bb",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A dark marble fireplace with a muted gilt mantel and a flat hologram emitter grate instead of logs from the palace level of a Soviet megablock in the year 2091, dark wood, dark marble, grey steel, muted antique gilt trim (dull, low saturation), new and expensive, well kept. Any screen is flat cold neutral white with no picture, no blue tint; any machine light is dim amber. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797873808091,
+  "started_at": 1797873808100,
+  "finished_at": 1797873833977,
+  "expires_at": 1798133033977,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299a1-3183-75ca-a0fa-eedf0bf051bb_0.png?Expires=1798133033&Signature=XFO-Bx078YepJxU3VRIKCud5-V0lYmZutsFaXvqbNi8g8VpNaxtj~GJFu3C5ESymaYXZauH-KC7Z73PnTh7vDvn5Tfv8X7-bPcEa-6MK2mmWYKh7uAeXgkhOEhwmFZ0O-0zfCuvdbI5i-m-JLYvpxESSJm2Ubsd5okrxgBblb9dNfxPMXpsXFPRDOVPwpvIQAAyLLp5~SuuHt5O~fmkGdR4fNR-R9VJymuQdKt-7evHTKgRX1EqkP282cF9llKHlGd0ke9vN~Mx-epeMOsddXeN~ivUy9RkRbALyO7S0Lj3R7ZCIe0qULcF68HnG0c~nU2TdGUUJX32ewNVCM5NtcQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

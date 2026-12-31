@@ -1,15 +1,8 @@
-## The install screen: opens when the player picks a module up (the director's
-## install_offered) and the game stands still. It shows the module, the six
-## module chambers as buttons, the limit of the level, and "to scrap" / "leave".
-## Every choice is a call of the director: install(chamber), scrap(), leave().
-##
-## Works on pause. Mouse, keys (1-6 a chamber, X scrap, Esc leave) and a gamepad
-## (focus and confirm). The keys are read in _input, ahead of the pause menu.
-## The director is any node with that contract, so the screen does not depend
-## on the class of the run director.
-## Rules: docs/features/drum-brawl/design.md, sections 8.11-8.13.
+## The install screen (§8.11-§8.13), with the game paused - the module, the chambers as buttons, the level's limit,
+## scrap / leave; each choice an answer of the run's install offer (its drum, its guard), shut as the run closes it.
+## Keys are read in _input, ahead of the pause menu. The HUD stays seen under it.
 class_name InstallScreen
-extends Control
+extends OfferScreen
 
 const PANEL_WIDTH := 900.0
 const CHAMBER_SIZE := Vector2(270.0, 96.0)
@@ -17,16 +10,14 @@ const TITLE := &"INSTALL_TITLE"
 const STRONG_TEXT := &"INSTALL_STRONG"
 const HANDMADE_TEXT := &"INSTALL_HANDMADE"
 const GAIN_TEXT := &"INSTALL_GAIN"
-## Rules §8яа.8а (task 22): «психоз за выстрел: +%d».
+## §8яа.8а: «психоз за выстрел: +%d».
 const SHOT_PSY_TEXT := &"INSTALL_SHOT_PSY"
 const EMPTY_TEXT := &"INSTALL_EMPTY"
 const REPLACE_TEXT := &"INSTALL_REPLACE"
 const BASE_AFTER_TEXT := &"INSTALL_BASE_AFTER"
 const TAKEN_TEXT := &"INSTALL_TAKEN"
-## The line of the rules (section 8.11), with the installs made on the level.
+## The line of the rules (§8.11), with the installs made on the level.
 const LIMIT_TEXT := &"INSTALL_LIMIT"
-## Under the limit: how many elites (who may drop a module) the level still has.
-const ELITES_TEXT := &"INSTALL_ELITES"
 const SCRAP_TEXT := &"INSTALL_SCRAP"
 const LEAVE_TEXT := &"INSTALL_LEAVE"
 const KEYS_TEXT := &"INSTALL_KEYS"
@@ -35,9 +26,14 @@ const CHAMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 const CHAMBER_PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6]
 const SCRAP_KEY := KEY_X
 const LEAVE_ACTION := &"pause"
+const INSTALL_OFFER := preload("res://run/director/install_offer.gd")
+const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
+const LINES := preload("res://drum/module_lines.gd")
 
-var _director: Node
-var _controller: DrumController
+## The offer shown (null while shut), the drum its module goes into, the house's guard (§8ц.8).
+var _offer: INSTALL_OFFER
+var _drum: Drum
+var _house_guard: StringName = &""
 var _module: StringName = &""
 
 var _panel: PanelContainer
@@ -48,7 +44,6 @@ var _traits: Label
 ## Rules §8ц.8: the house's guard's grey line.
 var _guard: Label
 var _limit: Label
-var _elites: Label
 var _chambers: Array[Button] = []
 var _scrap: Button
 var _leave: Button
@@ -69,10 +64,10 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	# Rules §8э.1-2 (task 21): B leaves it too, the pad's X scraps it.
+	# §8э.1-2: B leaves it too, the pad's X scraps it.
 	if event.is_action_pressed(LEAVE_ACTION) or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		leave()
+		back()
 		return
 	if event.is_action_pressed(&"ui_scrap"):
 		get_viewport().set_input_as_handled()
@@ -100,24 +95,34 @@ func _input(event: InputEvent) -> void:
 		scrap()
 
 
-## The node that offers modules and takes the answer: signal
-## install_offered(module_id), methods install(chamber) -> bool, scrap(),
-## leave() and is_install_used() -> bool. With state_changed and
-## offered_module() the screen also closes when the offer ends without it
-## (a restart, somebody else answering the director).
-func bind(director: Node) -> void:
-	_director = director
-	if director == null:
-		return
-	if director.has_signal(&"install_offered"):
-		director.connect(&"install_offered", open)
-	if director.has_signal(&"state_changed") and director.has_method(&"offered_module"):
-		director.connect(&"state_changed", _on_director_state_changed)
+## Takes the install offer (its drum, its guard; the run closes it as the choice is made, whoever made it): its first
+## module shown. Another kind is not this screen's.
+func show_offer(offer: Offer) -> bool:
+	var install := offer as INSTALL_OFFER
+	if install == null or install.modules.is_empty() or install.drum == null:
+		return false
+	_take(install)
+	open(install.modules[0])
+	return true
 
 
-## The drum the module goes into.
-func bind_drum(controller: DrumController) -> void:
-	_controller = controller
+## The offer and its drum held; its closing shuts the screen.
+func _take(offer: INSTALL_OFFER) -> void:
+	_offer = offer
+	_drum = offer.drum
+	_house_guard = offer.house_guard
+	offer.closed.connect(_on_offer_closed.bind(offer))
+
+
+## The run closed `offer` (the choice made, whoever made it): shut, unless a newer one is shown.
+func _on_offer_closed(offer: INSTALL_OFFER) -> void:
+	if offer == _offer:
+		close()
+
+
+## The HUD stays seen under it.
+func covers() -> bool:
+	return false
 
 
 ## Shows the screen for `module_id`.
@@ -132,17 +137,16 @@ func open(module_id: StringName) -> void:
 	_name.add_theme_color_override(&"font_color", color)
 	_panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(color))
 	_category.text = ModuleDb.category_title(def.category)
-	_effect.text = def.text
+	_category.visible = not _category.text.is_empty()
+	_effect.text = LINES.augment_line(module_id)
 	_traits.text = traits_text(def)
 	_redraw_keys()
-	# Rules §8ц.8 (task 21): the house's guard against this module - a grey line.
+	# §8ц.8: the house's guard against this module - a grey line.
 	var guard := guard_line(module_id)
 	_guard.visible = not guard.is_empty()
 	_guard.text = guard
-	_limit.text = Strings.of(LIMIT_TEXT) % (1 if _install_used() else 0)
-	var ahead := elites_ahead()
-	_elites.visible = ahead >= 0
-	_elites.text = Strings.of(ELITES_TEXT) % maxi(ahead, 0)
+	# The run keeps no «used» install of its own (the dial shows it): the line says none.
+	_limit.text = Strings.of(LIMIT_TEXT) % 0
 	visible = true
 	for chamber in _chambers.size():
 		var button := _chambers[chamber]
@@ -152,12 +156,11 @@ func open(module_id: StringName) -> void:
 
 
 func close() -> void:
-	visible = false
+	_offer = null
 	_module = &""
-
-
-func is_open() -> bool:
-	return visible
+	if visible:
+		visible = false
+		_shut_hold()
 
 
 ## The module on offer; empty when the screen is closed.
@@ -167,13 +170,13 @@ func offered() -> StringName:
 
 ## True when the offered module may go into `chamber` (0..5).
 func can_choose(chamber: int) -> bool:
-	return visible and is_instance_valid(_controller) and _controller.can_install(chamber, _module)
+	return visible and _drum != null and _drum.can_install(chamber, _module)
 
 
 ## Installs the offered module into `chamber` (0..5). False when the drum or the
-## director does not take it: the screen stays open.
+## run does not take it: the screen stays open.
 func choose(chamber: int) -> bool:
-	if not can_choose(chamber) or not _ask(&"install", [chamber]):
+	if not can_choose(chamber) or _offer == null or not _offer.install(_module, chamber):
 		return false
 	close()
 	return true
@@ -183,50 +186,51 @@ func choose(chamber: int) -> bool:
 func scrap() -> void:
 	if not visible:
 		return
-	_ask(&"scrap", [])
+	if _offer != null:
+		_offer.scrap()
 	close()
 
 
-## Closes the screen; the module stays on the floor.
+## Esc, the pad's B: leave.
+func back() -> void:
+	leave()
+
+
+## Leaves it: a module of the tier is not carried (§8а.11) - leaving it is its scrap.
 func leave() -> void:
-	if not visible:
-		return
-	_ask(&"leave", [])
-	close()
+	scrap()
 
 
 ## What the button of `chamber` says: empty or whose place is taken, and the
 ## psychosis base the drum would have with the module there.
 func chamber_text(chamber: int) -> String:
-	if not is_instance_valid(_controller):
+	if _drum == null:
 		return Strings.of(EMPTY_TEXT) % (chamber + 1)
-	var current := _controller.drum.module_at(chamber)
-	if not _controller.can_install(chamber, _module):
+	var current := _drum.module_at(chamber)
+	if not _drum.can_install(chamber, _module):
 		var held := ModuleDb.get_def(current)
-		return Strings.of(TAKEN_TEXT) % [chamber + 1, held.title if held != null else tr(&"CHAMBER_EMPTY")]
+		return Strings.fill(TAKEN_TEXT, {"chamber": chamber + 1, "module": held.title if held != null else tr(&"CHAMBER_EMPTY")})
 	var head := Strings.of(EMPTY_TEXT) % (chamber + 1)
 	var held_def := ModuleDb.get_def(current)
 	if held_def != null:
-		head = Strings.of(REPLACE_TEXT) % [chamber + 1, held_def.title]
+		head = Strings.fill(REPLACE_TEXT, {"chamber": chamber + 1, "module": held_def.title})
 	# §8яа.8а: no base with the floor - no line of it.
-	if PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5:
-		return head
-	return "%s\n%s" % [head, Strings.of(BASE_AFTER_TEXT) % roundi(base_after(chamber))]
+	return head
 
 
 ## The psychosis base of the drum with the offered module in `chamber`.
 func base_after(chamber: int) -> float:
-	if not is_instance_valid(_controller):
+	if _drum == null:
 		return 0.0
 	var ids: Array[StringName] = []
 	for index in Drum.MODULE_CHAMBERS:
-		var id := _module if index == chamber else _controller.drum.module_at(index)
+		var id := _module if index == chamber else _drum.module_at(index)
 		if id != ModuleDb.NONE:
 			ids.append(id)
 	return Psychosis.base(ids)
 
 
-## "strong: +10 % misfire", "handmade" and the base the module brings, in one line.
+## The module's traits (strong, handmade) and the base it brings, in one line.
 static func traits_text(def: ModuleDef) -> String:
 	var parts := PackedStringArray()
 	if def.strong:
@@ -234,14 +238,10 @@ static func traits_text(def: ModuleDef) -> String:
 		parts.append(Strings.of(STRONG_TEXT) % roundi(tax * 100.0))
 	if def.handmade:
 		parts.append(Strings.of(HANDMADE_TEXT))
-	# Rules §8яа.8а (task 22) with §8яу.7 (task 50): with the floor no base and a
-	# plain shot no psychosis - only one overclocked always («Синтез») says its own.
-	if PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5:
-		if ModuleDb.always_overclocked(def.id):
-			parts.append(Strings.of(SHOT_PSY_TEXT) % roundi(PsychosisLoop.tuned(&"psychosis/overclock_shot")))
-		return "  ·  ".join(parts)
-	var ids: Array[StringName] = [def.id]
-	parts.append(Strings.of(GAIN_TEXT) % roundi(Psychosis.base(ids)))
+	# Rules §8яа.8а with §8яу.7: with the floor no base and a plain shot no psychosis -
+	# only one overclocked always («Синтез») says its own.
+	if ModuleDb.always_overclocked(def.id):
+		parts.append(Strings.of(SHOT_PSY_TEXT) % roundi(DrumController.overclock_price()))
 	return "  ·  ".join(parts)
 
 
@@ -262,17 +262,13 @@ func get_leave_button() -> Button:
 	return _leave
 
 
-## §8ц.8: the grey line of the house's guard when this run guards against
-## `module_id` (HOUSE_GUARD_CARD_<MODULE>, its share); "" none.
+## §8ц.8: the grey line of the house's guard when the offer's run guards against `module_id`; "" none (the rewards'
+## cards' formula).
 func guard_line(module_id: StringName) -> String:
-	if _director == null or not _director.has_method(&"house_guard"):
-		return ""
-	if StringName(_director.call(&"house_guard")) != module_id:
-		return ""
-	return Strings.of(StringName("HOUSE_GUARD_CARD_" + String(module_id).to_upper())) % roundi(HouseMemory.tuned(&"house/guard_share") * 100.0)
+	return REWARD_CARDS.guard_line(module_id, _house_guard)
 
 
-## Rules §8э.3 (task 21): the keys' line by the device of the last input.
+## §8э.3: the keys' line by the device of the last input.
 func keys_line() -> String:
 	return UiFocus.keys(KEYS_TEXT)
 
@@ -301,60 +297,15 @@ func _default_focus() -> Button:
 	for chamber in _chambers.size():
 		if not can_choose(chamber):
 			continue
-		if _controller.drum.module_at(chamber) == ModuleDb.NONE:
+		if _drum.module_at(chamber) == ModuleDb.NONE:
 			return _chambers[chamber]
 		if first == null:
 			first = _chambers[chamber]
 	return first if first != null else _leave
 
 
-func _on_director_state_changed(_state: Variant) -> void:
-	if not visible or not is_instance_valid(_director):
-		return
-	var still: Variant = _director.call(&"offered_module")
-	if still is StringName and (still as StringName) == &"":
-		close()
-
-
-## How many elites the level still has ahead, as the director counts them
-## (elites_ahead()); -1 when the director does not say, and the line is hidden.
-func elites_ahead() -> int:
-	if not is_instance_valid(_director) or not _director.has_method(&"elites_ahead"):
-		return -1
-	var ahead: Variant = _director.call(&"elites_ahead")
-	return ahead if ahead is int else -1
-
-
-func _install_used() -> bool:
-	if not is_instance_valid(_director) or not _director.has_method(&"is_install_used"):
-		return false
-	var used: Variant = _director.call(&"is_install_used")
-	return used is bool and used
-
-
-## Calls the director. True unless it answered false.
-func _ask(method: StringName, arguments: Array) -> bool:
-	if not is_instance_valid(_director) or not _director.has_method(method):
-		push_error("InstallScreen: the director has no %s()" % method)
-		return false
-	var answer: Variant = _director.callv(method, arguments)
-	return answer is not bool or answer
-
-
 func _build_ui() -> void:
-	var dim := ColorRect.new()
-	dim.name = "Dim"
-	dim.color = UiStyle.COLOR_DIM
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# Clicks beside the panel go nowhere: the game is on pause.
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(dim)
-
-	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(centre)
-
+	var centre := UiStyle.modal_centre(self)
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
 	_panel.custom_minimum_size.x = PANEL_WIDTH
@@ -364,33 +315,28 @@ func _build_ui() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 12)
 	margin.add_child(column)
+	_build_module(column)
+	_build_chambers(column)
+	_limit = _centred(column, "Limit", "", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
+	_limit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_build_actions(column)
+	_keys_label = _centred(column, "Keys", keys_line(), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 
-	var title := UiStyle.label(Strings.of(TITLE), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(title)
-	_name = UiStyle.label("", UiStyle.FONT_TITLE)
-	_name.name = "ModuleName"
-	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_name)
-	_category = UiStyle.label("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
-	_category.name = "Category"
-	_category.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_category)
-	_effect = UiStyle.label("", UiStyle.FONT_BODY)
-	_effect.name = "Effect"
-	_effect.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+## The module on offer: its name, category, effect, traits and the house's guard.
+func _build_module(column: VBoxContainer) -> void:
+	_centred(column, "", Strings.of(TITLE), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_name = _centred(column, "ModuleName", "", UiStyle.FONT_TITLE)
+	_category = _centred(column, "Category", "", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
+	_effect = _centred(column, "Effect", "", UiStyle.FONT_BODY)
 	_effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_effect)
-	_traits = UiStyle.label("", UiStyle.FONT_BODY, UiStyle.COLOR_ACCENT)
-	_traits.name = "Traits"
-	_traits.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_traits)
-	_guard = UiStyle.label("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
-	_guard.name = "HouseGuard"
-	_guard.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_traits = _centred(column, "Traits", "", UiStyle.FONT_BODY, UiStyle.COLOR_ACCENT)
+	_guard = _centred(column, "HouseGuard", "", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
 	_guard.visible = false
-	column.add_child(_guard)
 
+
+## The module chambers to install into, three in a row.
+func _build_chambers(column: VBoxContainer) -> void:
 	var grid := GridContainer.new()
 	grid.name = "Chambers"
 	grid.columns = 3
@@ -405,17 +351,9 @@ func _build_ui() -> void:
 		grid.add_child(button)
 		_chambers.append(button)
 
-	_limit = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
-	_limit.name = "Limit"
-	_limit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_limit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_limit)
-	_elites = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
-	_elites.name = "ElitesAhead"
-	_elites.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_elites.visible = false
-	column.add_child(_elites)
 
+## Scrap the module or leave it.
+func _build_actions(column: VBoxContainer) -> void:
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override(&"separation", 24)
@@ -429,11 +367,15 @@ func _build_ui() -> void:
 	_leave.pressed.connect(leave)
 	actions.add_child(_leave)
 
-	var keys := UiStyle.label(keys_line(), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
-	keys.name = "Keys"
-	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(keys)
-	_keys_label = keys
+
+## A centred label under `column`, named `node_name` ("" keeps the engine's name).
+func _centred(column: VBoxContainer, node_name: String, text: String, font_size: int, color: Color = UiStyle.COLOR_TEXT) -> Label:
+	var label := UiStyle.label(text, font_size, color)
+	if not node_name.is_empty():
+		label.name = node_name
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(label)
+	return label
 
 
 func _button(text: String, minimum: Vector2) -> Button:

@@ -1,14 +1,6 @@
-## A discharge over the whole screen (ModuleEffects.discharge_screen; the cursed
-## chamber's shot before §8яу.1, rules §3а «Ощущение выстрела»): a flash of static
-## at the edges of the screen for EDGE_SEC and a short warp of the screen for
-## WARP_SEC (a wave, and two grey ghosts of the frame shifted aside — no red or
-## blue fringe). The name stays till QA's tests move (task 50). Static: the look
-## of a glitch (art bible, §2; task 57, was violet). Nothing is drawn otherwise.
-## Rules §8яб.3 (the lead's reading for game-developer2): it obeys the screen's
-## glitches of the settings (§8н.4, `psychosis/screen_glitch`) - «полные» (1) as
-## it was, «слабые» (0.5) half as strong, «выкл» (0) none: no warp, no flicker
-## (the cursed shot's still white frame is PsychosisLoop.tear's). An
-## accessibility setting: the photosensitive turn it off.
+## A full-screen discharge (ModuleEffects.discharge_screen, §3а «Ощущение выстрела»): static at the screen's
+## edges for EDGE_SEC and a short warp with two grey ghosts for WARP_SEC - static is the glitch's look (art
+## bible §2). Scaled by the settings' screen glitches (§8яб.3, §8н.4): off for the photosensitive.
 class_name CursedFlash
 extends CanvasLayer
 
@@ -17,6 +9,8 @@ const WARP_SEC := 0.3
 ## The static's white (its light grain; its black Palette.GLITCH_DEEP).
 const COLOR_EDGE := Palette.GLITCH
 const STATIC := preload("res://art/static_look.gd")
+## The discharge whose flash it is: it joins its group.
+const DISCHARGE := preload("res://drum/screen_discharge.gd")
 
 const SHADER := """
 shader_type canvas_item;
@@ -76,7 +70,7 @@ func _ready() -> void:
 	_rect.material = _material
 	_rect.visible = false
 	add_child(_rect)
-	add_to_group(ModuleEffects.SCREEN_FLASH)
+	add_to_group(DISCHARGE.SCREEN_FLASH)
 
 
 func _process(delta: float) -> void:
@@ -109,7 +103,7 @@ func flash() -> void:
 
 ## The screen's glitches of the settings (§8н.4): 1 «полные», 0.5 «слабые», 0 «выкл».
 static func glitch_scale() -> float:
-	return maxf(Tuning.f(&"psychosis/screen_glitch", PsychosisLoop.TUNING[&"psychosis/screen_glitch"]), 0.0)
+	return Psychosis.screen_glitch()
 
 
 func is_flashing() -> bool:

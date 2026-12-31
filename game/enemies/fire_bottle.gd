@@ -1,10 +1,6 @@
-## The shooter's fire bottle in flight (rules §7, D-040). Thrown at where the
-## target will be, it flies `shooter/bottle_flight` along an arc over the covers
-## while a circle of `shooter/bottle_radius` fills on the floor there (its
-## telegraph, red: a danger). Landing, it deals `shooter/bottle_damage` to
-## everyone in the circle (enemies too while `enemy/friendly_fire` is on) and
-## leaves a FirePuddle. Once thrown, it lands whatever becomes of the shooter;
-## it goes out with the room (outside a room, with its shooter).
+## The shooter's fire bottle in flight (§7, D-040): arcs over covers for shooter/bottle_flight to where the
+## target will be while a red circle of shooter/bottle_radius fills there; lands for shooter/bottle_damage on the
+## hero alone (§7.4) and leaves a FirePuddle. It outlives its shooter and goes out with the room.
 class_name FireBottle
 extends Node3D
 
@@ -14,12 +10,12 @@ const GROUP := &"fire_bottles"
 ## The top of the arc over the higher of its ends.
 const ARC_HEIGHT := 2.5
 const TIME_EPSILON := 0.00001
-## Dark glass with a burning rag: the rag is a danger, in its red. With the art,
-## the bottle is the model bottle_bomb (task 4), BOTTLE_HEIGHT tall, spinning.
+## Dark glass with a burning rag, the rag red (a danger). With the art, the model bottle_bomb, BOTTLE_HEIGHT
+## tall, spinning.
 const COLOR_GLASS := Color(0.16, 0.2, 0.18)
 const MODEL := "bottle_bomb"
 const BOTTLE_HEIGHT := 0.42
-## §8яп.5 (35.6): its look in flight, as it breaks, over its puddle.
+## §8яп.5: its look in flight, as it breaks, over its puddle.
 const BOTTLE_LOOK := preload("res://enemies/bottle_look.gd")
 const SPIN := 9.0
 
@@ -71,9 +67,9 @@ func _ready() -> void:
 	_glass.top_level = true
 	_glass.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_glass)
-	var scene := ObstacleLook.scene_of(MODEL)
+	var scene := PropModels.scene_of(MODEL)
 	if scene != null:
-		var box := ObstacleLook.bounds_of(MODEL)
+		var box := PropModels.bounds_of(MODEL)
 		var scale := BOTTLE_HEIGHT / maxf(box.size.y, 0.001)
 		var model := scene.instantiate() as Node3D
 		model.scale = Vector3.ONE * scale
@@ -134,13 +130,12 @@ func land() -> void:
 		return
 	var by: Node = source if is_instance_valid(source) else null
 	for box in FirePuddle.victims(get_world_3d(), landing, radius, outline):
-		box.take_hit(HitInfo.make(Shooter.tuned(&"shooter/bottle_damage") * Enemy.damage_scale_of(by), HitInfo.KIND_AREA, by, Vector3.ZERO, 0.0, BOTTLE_TAG))
+		box.take_hit(HitInfo.make(Shooter.tuned(&"shooter/bottle_damage") * Enemy.damage_scale_of(by), HitInfo.KIND_AREA, by, Vector3.ZERO, 0.0, BOTTLE_TAG).afar())
 	var puddle := FirePuddle.new().setup(by, landing, outline, radius, _room if is_instance_valid(_room) else null)
 	var parent := get_parent()
 	if parent != null:
 		parent.add_child(puddle)
-		# The glass flies in shards and the fire flares (task 4: an effect, no model);
-		# §8яп.5: a warm flash, a small fireball, the scorch, its sound.
+		# Shards and a flare, an effect with no model; §8яп.5: a warm flash, a small fireball, the scorch, its sound.
 		BottleBurst.at_point(landing, parent)
 		BOTTLE_LOOK.landing(parent, landing, radius, Shooter.tuned(&"shooter/puddle_sec"))
 	else:

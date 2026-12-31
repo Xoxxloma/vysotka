@@ -1,42 +1,31 @@
-## Acceptance, rules 8н.3 with 8б.22 and 10.9 (task 47.3, the author of 11 December: «на
-## паузе меню должно быть достаточно чистым», «управление вынести в отдельный блок меню»,
-## «показывать текущую прокачку… оформить карточки красиво»; game-developer-3's eb61d786 over
-## dev1's 08a11d8c): a clean pause and its two screens.
-## - The pause: Продолжить · Прокачка · Управление · Как это работает · Настройки · Выйти в меню (and the room's
-##   decree) - no controls' words, no list of what was taken.
-## - «Прокачка»: every card the run has taken - its poster when it has one, the same card with
-##   no picture when it has none (the author: «постеры пока не делаем»), «×N» on one taken
-##   again; the drum's chambers; the styles' counts.
-## - «Управление»: the keys of the device (its words as get_controls_text(); Q and R, F and E
-##   by the drum - test_qa_host); on a gamepad the pause's own line its buttons alone.
-## - No white words and no signal colour (red, teal, violet - the art bible) on the pause or
-##   its screens: the game's inks. Nor the allies' gold (the lead's 25fc96f4, §8н.3: the
-##   headings and the focus a muted ochre, Palette.UI_HEAD, its saturation under 0.6 - not
-##   Palette.ALLY): neither on the words, nor on the buttons' focus frames, nor on the plates'
-##   panels (their rim and fill; test_qa_colors scans the pause closed) - but the teacher's
-##   tasks and his perk's note, his gold (§8л.12; the lead's word on ebbd23e7).
-## - The gamepad: the focus; B back to the pause, the focus on the screen's button. Esc too.
-## The code by name (the lead's list of 11 December): PauseOverlay buttons() Resume, Build,
-## Controls, Settings, ToMenu; open_build/open_controls, is_build_open/is_controls_open,
-## build_screen/controls_screen, get_controls_text, get_taken_text; BuildScreen card_ids,
-## card_button, card_poster, chambers, get_text; ControlsScreen key_names, get_text.
+## Acceptance, rules 8н.3 with 8б.22 and 10.9: a clean pause and its two screens - «Прокачка» (every taken card,
+## its poster or none, its level's marks §8яь.1, the chambers, the styles' counts) and «Управление» (the device's
+## keys); no white words, no signal colour or the allies' gold (§8л.12: the teacher's keep his); the gamepad.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-## §8яч.6 (task 62.3): «Как это работает» after «Управление» - six buttons.
+## A card's level marks (ui/level_pips.gd, its «Pips» node's marks()).
+const LEVEL_PIPS := preload("res://ui/level_pips.gd")
+const PIP_WORDS := preload("res://tests/stubs/pip_words.gd")
+## §8яч.6: «Как это работает» after «Управление» - six buttons.
 const BUTTONS: Array[String] = ["Resume", "Build", "Controls", "Help", "Settings", "ToMenu"]
 const TEXTS: Array[String] = ["Продолжить", "Прокачка", "Управление", "Как это работает", "Настройки", "Выйти в меню"]
 const POSTERS := "res://art/ui/posters/"
-## A word this light and this grey reads white (the author: «без белого шрифта»); the cream
-## of the pause's words is warmer than this.
+## A word this light and this grey reads white; the cream of the pause's words is warmer than this.
 const WHITE_SAT := 0.1
 const WHITE_VALUE := 0.75
 ## The actions the controls' lines name (strings.csv PAUSE_CONTROLS_*).
 const ACTIONS: Array[String] = ["движение", "прицел", "удар", "рывок", "захват"]
-## No decree in the room: the pause's buttons alone (its decree is §8н.3's own and none of 47.3's).
+## No decree in the room: the pause's buttons alone (its decree is §8н.3's own).
 const NO_DECREE := {&"decree/enabled": 0.0}
 
 var pause: PauseOverlay
+
+
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
+func pinned() -> Dictionary:
+	return super().merged({&"meta/unlock_stage": 4.0})
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
@@ -57,14 +46,14 @@ func _button(name: String) -> Button:
 ## The cards of the catalog the screen may show: the upgrades and the styles' cards.
 static func _cards() -> Array[StringName]:
 	var out: Array[StringName] = []
-	for id: StringName in Upgrades.ALL + StyleCards.all_ids():
+	for id: StringName in StyleCards.offered_ids(1) + StyleCards.all_ids():
 		if not out.has(id):
 			out.append(id)
 	return out
 
 
 static func _title(id: StringName) -> String:
-	return String(Upgrades.card(id).get("title", id))
+	return String(Upgrades.card(null, id).get("title", id))
 
 
 static func _has_poster(id: StringName) -> bool:
@@ -103,11 +92,11 @@ static func _wrong_inks(root: Node) -> PackedStringArray:
 			words = (control as Button).text
 			for key: StringName in [&"font_color", &"font_focus_color", &"font_hover_color"]:
 				inks.append(control.get_theme_color(key))
-			# The focus frame of a button, a card's too (§8н.3, 25fc96f4: the muted ochre, not gold).
+			# The focus frame of a button, a card's too (§8н.3: the muted ochre, not gold).
 			var focus := control.get_theme_stylebox(&"focus") as StyleBoxFlat
 			if focus != null and COLORS.signal_of(focus.border_color) in [COLORS.RED, COLORS.TEAL, COLORS.VIOLET, COLORS.GOLD]:
 				out.append("%s's focus frame: %s %s" % [control.name, focus.border_color.to_html(false), COLORS.signal_of(focus.border_color)])
-		# A plate's panel - its rim and its fill (§8н.3, 25fc96f4: the panels' rim the muted ochre, no gold).
+		# A plate's panel - its rim and its fill (§8н.3: the panels' rim the muted ochre, no gold).
 		if control is PanelContainer or control is Panel:
 			var panel := control.get_theme_stylebox(&"panel") as StyleBoxFlat
 			if panel != null:
@@ -117,7 +106,7 @@ static func _wrong_inks(root: Node) -> PackedStringArray:
 						out.append("%s's panel %s: %s %s" % [control.name, part[0], colour.to_html(false), COLORS.signal_of(colour)])
 		if words.strip_edges().is_empty():
 			continue
-		# §8л.12 (the lead after 25fc96f4): the teacher's tasks and his perk's note keep his gold.
+		# §8л.12: the teacher's tasks and his perk's note keep his gold.
 		var teachers := control is Label and (String(control.name) == "Tasks" or words.contains(Strings.of(&"CARD_TEACHER")))
 		for ink in inks:
 			var what := ""
@@ -165,7 +154,7 @@ func test_the_pause_is_clean() -> bool:
 
 
 ## 2: «Прокачка» by a click - every card taken, its poster where the game has one, the card
-## with no picture where not, «×2» on the one taken twice and on no other; the drum's
+## with no picture where not, ●●○ on the one taken twice, ●○○ on the others (§8яь.1); the drum's
 ## chambers; the styles' counts; Esc back to the pause, the focus on «Прокачка».
 func test_the_build_shows_every_taken_card() -> bool:
 	await _setup(47302)
@@ -176,8 +165,9 @@ func test_the_build_shows_every_taken_card() -> bool:
 			with_poster.append(id)
 		elif not _has_poster(id) and without.size() < 2:
 			without.append(id)
-	# Task 53: every card of the catalog has its poster - the card with no picture is checked while the catalog has one.
-	check(with_poster.size() == 2 and (without.size() == 2 or _cards().all(func(id: StringName) -> bool: return _has_poster(id))), "control: cards with posters %s and without %s" % [with_poster, without])
+	# The cards with no picture are checked while the catalog has any: two of them, or the one it has.
+	var undrawn := _cards().filter(func(id: StringName) -> bool: return not _has_poster(id)).size()
+	check(with_poster.size() == 2 and without.size() == mini(undrawn, 2), "control: cards with posters %s and without %s" % [with_poster, without])
 	var taken := {}
 	for id in with_poster + without:
 		taken[id] = 1
@@ -212,24 +202,24 @@ func test_the_build_shows_every_taken_card() -> bool:
 			check(poster == null and card.find_child("Art", true, false) == null, "§8н.3 (47.3) «%s» has no poster: the card with no picture" % _title(id))
 		var words := Array(visible_texts(card))
 		check(words.has(_title(id)), "§8н.3 (47.3) the card «%s» names itself: %s" % [_title(id), words])
-		var times := "×%d" % int(taken[id])
-		if int(taken[id]) > 1:
-			check(words.has(times), "§8н.3, §8б.22 (47.3) «%s» taken twice: «%s» on it: %s" % [_title(id), times, words])
-		else:
-			check(not words.any(func(w: String) -> bool: return w.begins_with("×")), "§8н.3 (47.3) «%s» taken once: no «×»: %s" % [_title(id), words])
+		# §8яь.1: a card taken again is its level - its marks, ●●○ at 2, ●○○ at 1; no «×N».
+		var pips := card.find_child("Pips", true, false) as LEVEL_PIPS
+		var marks := PIP_WORDS.of(pips)
+		check_eq(marks, "●●○" if int(taken[id]) > 1 else "●○○", "§8н.3, §8яь.1 «%s» taken %d: its level's marks" % [_title(id), int(taken[id])])
+		check(not words.any(func(w: String) -> bool: return w.begins_with("×")), "§8яь.1 «%s»: no «×N»: %s" % [_title(id), words])
 	# The drum's chambers, each its module, in order.
 	var chambers: Array = build.chambers()
-	var expected_ids: Array = []
-	for i in drum.drum.chamber_count():
-		expected_ids.append(drum.drum.module_at(i))
-	check_eq(chambers.map(func(row: Array) -> StringName: return row[1]), expected_ids, "§8н.3 (47.3) the drum's chambers on «Прокачка»")
+	var expected_ids: Array = [drum.drum.own_chamber()]
+	for slot in drum.drum.slots():
+		expected_ids.append(slot.module)
+	check_eq(chambers.map(func(row: Array) -> StringName: return row[1]), expected_ids, "§8н.3 (47.3), §8яяг.2 the run's chamber, then the drum's places on «Прокачка»")
 	# The styles: each its count of the cards taken.
 	if Styles.on():
 		var counts := Styles.count((director.get(&"run") as RunState).cards_taken)
 		var text := build.get_text()
 		for style: StringName in Styles.ORDER:
-			var said := "%s %d" % [Styles.NAMES[style], int(counts.get(style, 0))]
-			check(text.contains(said), "§8н.3 (47.3) the style «%s» and its count: «%s» in %s" % [Styles.NAMES[style], said, text.split("\n").slice(0, 6)])
+			var said := "%s %d" % [Styles.name_of(style), int(counts.get(style, 0))]
+			check(text.contains(said), "§8н.3 (47.3) the style «%s» and its count: «%s» in %s" % [Styles.name_of(style), said, text.split("\n").slice(0, 6)])
 	# Esc: back to the pause, the focus on «Прокачка».
 	await press_key(KEY_ESCAPE)
 	await frames(2)
@@ -265,16 +255,15 @@ func test_the_controls_screen() -> bool:
 	await press_pad(JOY_BUTTON_DPAD_DOWN)
 	await frames(2)
 	var pad_text := pause.get_controls_text()
-	check(pause.is_gamepad(), "control: the pause knows the gamepad now")
+	check(Settings.is_gamepad(), "control: the game knows the gamepad now")
 	check(pad_text.contains("B или Start — продолжить"), "§10.9 (47.3) on a gamepad «B или Start — продолжить»: %s" % pad_text)
 	check(not pad_text.contains("Esc") and not pad_text.contains("F11"), "§10.9 (47.3) on a gamepad no Esc, no F11: %s" % pad_text)
 	await finish()
 	return true
 
 
-## 4: no white words and no red, teal, violet or gold ones, no gold focus frame - on the
-## pause, on «Прокачка» (cards with and without posters, «×2», the chambers) and on
-## «Управление» (§8н.3 with 25fc96f4).
+## 4: no white words and no red, teal, violet or gold ones, no gold focus frame - on the pause, on
+## «Прокачка» (cards with and without posters, «×2», the chambers) and on «Управление» (§8н.3).
 func test_no_white_or_signal_words() -> bool:
 	await _setup(47304)
 	var cards := _cards()

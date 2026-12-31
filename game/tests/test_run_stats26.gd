@@ -1,18 +1,25 @@
-## Rules §8яж (A6, the author's plan 26: «урон по герою — по каждому врагу и
-## атаке, выстрелы по каморам, осечки, сорванные удары, пик психоза и дно; игроку
-## — понятно, отчего умер; те же данные — в лог») with the critic's §8яж.6: one sum
-## of RunLog's records (RunLog.end_stats) in RunDirector.summary()["stats"] and the
-## log's result["stats"]; «Добил: враг — атака», the last 10 s by who; the room's
-## hazards, the fall, the Brigade's chain and the glitch as their own rows; every
-## attack's word a key of the strings table; EndScreen with them in full, the
-## shelter's plate short and held till E / a punch / Esc.
+## §8яж, §8яж.6: one sum of RunLog's records (RunLog.end_stats) in RunDirector.summary()["stats"] and the
+## log's result; «Добил: враг — атака», the last 10 s by who; hazards, the fall, the Brigade's chain and the
+## glitch as their own rows; every attack's word a strings key; the shelter's plate short, held till E.
 extends TestCase
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const SOURCE := &"test_run_stats26"
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
+const LevelPips := preload("res://ui/level_pips.gd")
+const PIP_WORDS := preload("res://tests/stubs/pip_words.gd")
+const RunCards := preload("res://ui/run_cards.gd")
 
 var _scene: Node
 var _sources: Array[Node] = []
+
+
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
+func pinned() -> Dictionary:
+	return {&"meta/unlock_stage": 4.0}
 
 
 func cleanup() -> void:
@@ -25,9 +32,9 @@ func cleanup() -> void:
 	super()
 
 
-func _main(end_screen: float) -> void:
+func _main() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	for row: Array in [[&"run/basement", 0.0], [&"story/intro", 0.0], [&"run/end_screen", end_screen], [&"room/fade", 0.0],
+	for row: Array in [[&"run/basement", 0.0], [&"story/intro", 0.0], [&"room/fade", 0.0],
 			[&"wave/spawn_telegraph", 0.0], [&"creep/damage", 0.0]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 2026)
@@ -55,8 +62,8 @@ func _blows(brute: Enemy, creep: Enemy) -> void:
 	Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep))
 	Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep))
 	Events.player_hit.emit(HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.ZERO, 0.0, Brute.PISTON_TAG))
-	Events.player_hit.emit(HitInfo.make(30.0, HitInfo.KIND_AREA, brute, Vector3.ZERO, 0.0, Brute.CHARGE_TAG))
-	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, EnvTarget.TAGS[EnvTarget.KIND_PIPE]))
+	Events.player_hit.emit(HitInfo.make(30.0, HitInfo.KIND_AREA, brute, Vector3.ZERO, 0.0, HitInfo.TAG_CHARGE))
+	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, EnvTarget.TAGS[RoomLayout.HAZARD_PIPE]))
 	Events.player_hit.emit(HitInfo.make(25.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, Player.FALL_TAG))
 	Events.player_hit.emit(HitInfo.make(12.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, BrigadeChain.TAG))
 
@@ -71,16 +78,16 @@ func _who(stats: Dictionary, who: String) -> Dictionary:
 ## The run's results in the game: summed from the log's rooms, in the summary and
 ## the log's result; «Добил» the blow that took the last of his health.
 func test_the_results_are_the_log_s_sum_and_name_the_last_blow() -> bool:
-	await _main(1.0)
+	await _main()
 	var director: RunDirector = _scene.get(&"director")
 	var player: Player = _scene.get(&"player")
 	var run_log: RunLog = _scene.get(&"run_log")
 	var brute := _brute()
 	var creep := _creep()
 	_blows(brute, creep)
-	var ended: Array[Dictionary] = []
-	director.run_ended.connect(func(summary: Dictionary) -> void: ended.append(summary))
-	# Task 48.5: two cards taken - one twice, a style card's once (task 53: its poster too).
+	var ended: Array[RunSummary] = []
+	director.run_ended.connect(func(summary: RunSummary) -> void: ended.append(summary))
+	# Two cards taken - one twice, a style card's once.
 	director.run.upgrades[&"serum"] = 2
 	director.run.upgrades[&"keen_eye"] = 1
 	# The last blow: the brute's piston through his health (Player -> Events.player_hit).
@@ -93,9 +100,9 @@ func test_the_results_are_the_log_s_sum_and_name_the_last_blow() -> bool:
 	check_eq(ended.size(), 1, "control: the run ended")
 	if ended.is_empty():
 		return true
-	# Task 48.5: the run's cards in its summary, as taken (set before the death below).
-	check_eq(ended[0].get("cards", {}), {&"serum": 2, &"keen_eye": 1}, "48.5 the summary's cards: the run's, with their times")
-	var stats: Dictionary = ended[0].get("stats", {})
+	# The run's cards in its summary, as taken (set before the death below).
+	check_eq(ended[0].cards, {&"serum": 2, &"keen_eye": 1}, "48.5 the summary's cards: the run's, with their times")
+	var stats := ended[0].stats
 	check(not stats.is_empty(), "§8яж.1 the summary has the results")
 	var health_damage := 8.0 + 8.0 + 20.0 + 30.0 + 10.0 + 25.0 + 12.0 + 1000.0
 	# The log's own numbers: the rooms' damage_taken.
@@ -126,17 +133,6 @@ func test_the_results_are_the_log_s_sum_and_name_the_last_blow() -> bool:
 	var logged_stats: Dictionary = result.get("stats", {})
 	check_near(float(logged_stats.get("damage_total", -1.0)), float(stats["damage_total"]), "§8яж.1 the log's result has them too", 0.05)
 	check_eq(logged_stats.get("last_blow", {}), stats["last_blow"], "the same last blow")
-	# EndScreen (run/end_screen 1): «Убил» who and how, the results under it.
-	var overlay := _scene.get(&"overlay") as RunOverlay
-	await seconds(1.6)
-	check(overlay.end_screen.is_open(), "control: the end screen")
-	var text := overlay.end_screen.get_text()
-	check(text.contains("Громила — поршень"), "§8яж.6 «Убил»: who and how: %s" % text.replace("\n", " | "))
-	check(text.contains(Strings.of(RunStatsView.DAMAGE_TITLE)), "§8яж.2 «Кто бил»")
-	check(text.contains(RunStatsView.who_name({"who": "pipe_jet"})) and not text.contains("pipe_jet"), "§8яж.6 the pipe by its word")
-	check(text.contains(RunStatsView.who_name({"who": RunLog.WHO_BRIGADE})) and text.contains(RunStatsView.how_name("brigade_chain") + RunStatsView.NB + "12"), "§8яж.6 «Бригада — цепь 12»")
-	check_eq(overlay.end_screen.cards_view().ids(), [&"serum", &"keen_eye"] as Array[StringName], "48.5 the run's cards on the end screen")
-	check(text.contains(Upgrades.title_of(&"serum")), "48.5 a card's name on it")
 	return true
 
 
@@ -147,7 +143,7 @@ func test_the_shelter_plate_short_and_held_till_e() -> bool:
 	var plate := SummaryPlate.new()
 	add_node(plate)
 	await frames(1)
-	var summary := {
+	var summary := Contracts.summary({
 		"victory": false, "level": 1, "rooms_done": 3, "scrap": 40, "psychosis": 55.0, "tier": 1,
 		"stats": {
 			"last_blow": {"who": "brute", "name": "Громила", "how": "piston"},
@@ -162,7 +158,7 @@ func test_the_shelter_plate_short_and_held_till_e() -> bool:
 			"shots": {"wave": 5, "chain": 1}, "shots_total": 6, "misfires": {"empty": 2}, "misfires_total": 2,
 			"broken": {"hit": 1}, "broken_total": 1, "psychosis_peak": 86.0, "psychosis_floor": 20.0,
 		},
-	}
+	})
 	plate.show_summary(summary)
 	check_eq(plate.text(), SummaryPlate.line_of(summary), "§8н.8 its line as before")
 	var text := plate.stats_text()
@@ -184,17 +180,17 @@ func test_the_shelter_plate_short_and_held_till_e() -> bool:
 	await frames(1)
 	check(not plate.is_open(), "§8яж.4 E shuts it")
 	# No results (an old summary): as before - gone by itself.
-	plate.show_summary({"level": 1, "rooms_done": 1, "scrap": 0, "psychosis": 0.0})
+	plate.show_summary(Contracts.summary({"level": 1, "rooms_done": 1, "scrap": 0, "psychosis": 0.0}))
 	check(not plate.is_held() and plate.stats_text().is_empty() and not plate.close_hint.visible, "§8н.8 no results: the line alone")
 	return true
 
 
 ## The longest results a run of two tiers gives (the frame check's, a6_frames.gd).
-static func long_summary() -> Dictionary:
-	return {
+static func long_summary() -> RunSummary:
+	return Contracts.summary({
 		"victory": false, "level": 2, "tier": 2, "tier_name": "Цеха", "room": 5, "rooms": 7, "rooms_done": 11, "scrap": 140,
 		"psychosis": 72.0, "time_sec": 1234.0, "kills": 87, "seed": 123456, "killer": "Громила",
-		# Task 48.5: more cards than shown, long names (task 53: every card its poster).
+		# More cards than shown, long names.
 		"cards": {&"serum": 2, &"karepin": 1, &"servo": 1, &"keen_eye": 1, &"synapse": 1, &"tsiatim": 1, &"recuperator": 1,
 			&"dodge": 1, &"nanorem": 2, &"otlichnik": 1, &"execute": 1, &"damper": 1, &"second_wind": 1, &"chronotrail": 1,
 			&"tupolin": 1, &"hydraulics": 1},
@@ -216,12 +212,12 @@ static func long_summary() -> Dictionary:
 			"misfires": {"empty": 4, "tax": 2, "jammed": 1}, "misfires_total": 7,
 			"broken": {"hit": 3, "stun": 1}, "broken_total": 4, "psychosis_peak": 96.0, "psychosis_floor": 30.0,
 		},
-	}
+	})
 
 
 ## §8яж.6: the plate with the longest results ends over the house's plate in the
-## shelter (GameHud.HOUSE_LOW); the end screen's full list stays on the screen.
-func test_the_plate_over_the_house_s_the_end_screen_on_the_screen() -> bool:
+## shelter (GameHud.HOUSE_LOW).
+func test_the_plate_over_the_house_s() -> bool:
 	var plate := SummaryPlate.new()
 	add_node(plate)
 	plate.show_summary(long_summary())
@@ -230,22 +226,15 @@ func test_the_plate_over_the_house_s_the_end_screen_on_the_screen() -> bool:
 	var rect := plate.panel.get_global_rect()
 	check(rect.end.y < screen.y * GameHud.HOUSE_LOW, "§8яж.6 the plate over the house's: ends %.0f, the house's from %.0f" % [rect.end.y, screen.y * GameHud.HOUSE_LOW])
 	check(absf(rect.get_center().x - screen.x * 0.5) < 2.0 and rect.position.x >= 0.0 and rect.end.x <= screen.x, "centred, on the screen: %s of %s" % [rect, screen])
-	var end_screen := EndScreen.new()
-	add_node(end_screen)
-	end_screen.show_summary(long_summary())
-	await frames(3)
-	var panel := end_screen.get_panel().get_global_rect()
-	check(panel.position.y >= 0.0 and panel.end.y <= screen.y and panel.position.x >= 0.0 and panel.end.x <= screen.x, "§8яж the end screen's list on the screen: %s of %s" % [panel, screen])
 	return true
 
 
-## §8яж.6 (the critic's): every attack the log can name has its word - the tags of
-## the enemies that hit him, the roles' untagged blows, the kinds, the hazards, the
-## fall, the chain - so no «env_press» or «piston» shows raw.
+## §8яж.6: every attack the log can name has its word - the tags of the enemies that hit him, the roles'
+## untagged blows, the kinds, the hazards, the fall, the chain - so no «env_press» or «piston» shows raw.
 func test_every_attack_has_its_word() -> bool:
 	var hows: Array[String] = []
 	# The tags of everything that hits the hero (their scripts' *TAG constants).
-	var hitters: Array[GDScript] = [Boss, Brute, BossChunk, BossKeysThrow, BossKnife, FireBottle, FirePuddle, Fused, HouseCore,
+	var hitters: Array[GDScript] = [Boss, Brute, FallingChunk, BossKeysThrow, BossKnife, FireBottle, FirePuddle, Fused, HouseCore,
 		Kamikaze, Loader, Rivet, RoofAntenna, RoofBeam, Welder]
 	# Tags that never land on him: the shaft's and the wall's (on enemies), the brute's grab is his own row.
 	var not_on_him: Array[String] = ["shaft", "wall"]
@@ -286,7 +275,7 @@ func test_the_words_never_break() -> bool:
 	var stats := {"misfires": {"empty": 2, "jammed": 1, "unknown_reason": 4}, "misfires_total": 7}
 	var view := RunStatsView.new()
 	add_node(view)
-	view.show_stats({"victory": true, "stats": stats.merged({"who": [], "shots": {}})})
+	view.show_stats(Contracts.summary({"victory": true, "stats": stats.merged({"who": [], "shots": {}})}))
 	var shown := view.get_text()
 	check(not shown.contains(Strings.of(RunStatsView.KILLED_BY)), "a victory: no «Добил»")
 	check(shown.contains("7: "), "the misfires' count: %s" % shown.replace("\n", " | "))
@@ -294,13 +283,9 @@ func test_the_words_never_break() -> bool:
 	return true
 
 
-## Task 48.5 (the author: «карточка, которая после игры отображается, её бы тоже в
-## общем дизайне отрисовать»): the plate and the end screen in the pause's design -
-## its plate (dark, our ochre's rim), its inks alone on every word (cream, its dim,
-## UI_HEAD; no white, no signal colour); the line's place a heading and its numbers
-## tiles; the run's cards as «Прокачка» shows them - a poster's top, a frame with a
-## letter for one without, «×N» on one taken again, the most shown and «и ещё N»;
-## no cards, no «Улучшения».
+## The end plate in the pause's design: its plate (dark, ochre rim), its inks alone on every word (cream, its
+## dim, UI_HEAD; no white, no signal colour); headings and number tiles; the run's cards as «Прокачка» shows
+## them (a poster's top or a lettered frame, levels, «и ещё N»); no cards, no «Улучшения».
 func test_the_end_in_the_pause_s_design_with_the_run_s_cards() -> bool:
 	var plate := SummaryPlate.new()
 	add_node(plate)
@@ -320,15 +305,17 @@ func test_the_end_in_the_pause_s_design_with_the_run_s_cards() -> bool:
 	var serum := plate.cards.views()[0] as Control
 	var art := serum.find_child("Art", true, false) as TextureRect
 	check(art != null and art.texture is AtlasTexture and (art.texture as AtlasTexture).atlas == CardChoiceScreen.poster_of(&"serum"), "48.5 a card with a poster: its top, as «Прокачка»")
-	var times := serum.find_child("Times", true, false) as Label
-	check(times != null and times.text == "×2", "48.5 «×2» on one taken twice")
-	# Task 53: a style's card has its poster now («Глазомер») - its top as well; the
-	# frame is a card's with no picture (none in the catalog: an id outside it).
+	# The copies are levels - the one taken twice its marks ●●○, no «×2».
+	var level := serum.find_child("Pips", true, false) as LevelPips
+	check(PIP_WORDS.of(level) == "●●○", "67 the one taken twice: level 2, ●●○")
+	check(serum.find_child("Times", true, false) == null, "67 no «×2»")
+	# A style's card has its poster («Глазомер») - its top as well; the frame is a card's with no
+	# picture (none in the catalog: an id outside it).
 	var eye := (plate.cards.views()[3] as Control).find_child("Art", true, false) as TextureRect
 	check(eye != null and eye.texture is AtlasTexture and (eye.texture as AtlasTexture).atlas == CardChoiceScreen.poster_of(&"keen_eye"), "task 53: a style's card («Глазомер») its poster's top")
 	check((plate.cards.views()[3] as Control).find_child("Frame", true, false) == null, "task 53: and no frame on it")
 	check(CardChoiceScreen.poster_of(&"no_poster_card") == null, "control: a card outside the posters")
-	var bare := (plate.cards.get_script() as GDScript).call(&"card_view", &"no_poster_card", 1) as Control
+	var bare := RunCards.card_view(&"no_poster_card", 1)
 	add_node(bare)
 	check(bare.find_child("Frame", true, false) is CardFrame and bare.find_child("Art", true, false) == null, "48.5 a card with no poster: its frame")
 	for view in plate.cards.views():
@@ -337,27 +324,20 @@ func test_the_end_in_the_pause_s_design_with_the_run_s_cards() -> bool:
 		var px := name_label.get_theme_font_size(&"font_size")
 		for word in name_label.text.split(" ", false):
 			check(font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= name_label.size.x, "48.5 «%s» whole in its box" % word)
-	var end_screen := EndScreen.new()
-	add_node(end_screen)
-	end_screen.show_summary(summary)
-	await frames(2)
-	_check_design(end_screen.get_panel(), "the end screen")
-	check_eq(end_screen.cards_view().views().size(), EndScreen.CARDS_MOST, "48.5 the end screen's cards, the most shown")
 	# No cards: no «Улучшения».
-	summary["cards"] = {}
+	summary.cards = {}
 	plate.show_summary(summary)
-	end_screen.show_summary(summary)
 	await frames(1)
-	check(not plate.cards.visible and plate.cards_text().is_empty() and not end_screen.cards_view().visible, "48.5 no cards, no «Улучшения»")
+	check(not plate.cards.visible and plate.cards_text().is_empty(), "48.5 no cards, no «Улучшения»")
 	return true
 
 
 ## The pause's plate and its inks on every visible word of `panel`.
 func _check_design(panel: PanelContainer, what: String) -> void:
 	var box := panel.get_theme_stylebox(&"panel") as StyleBoxFlat
-	var pause := PauseOverlay.panel_box()
+	var pause := PAUSE_KIT.panel_box()
 	check(box != null and box.border_color.is_equal_approx(pause.border_color) and box.bg_color.is_equal_approx(pause.bg_color), "48.5 %s: the pause's plate" % what)
-	var inks: Array[Color] = [PauseOverlay.PAPER, PauseOverlay.PAPER_DIM, PauseOverlay.INK_HEAD]
+	var inks: Array[Color] = [PAUSE_KIT.PAPER, PAUSE_KIT.PAPER_DIM, PAUSE_KIT.INK_HEAD]
 	var words := 0
 	for node in panel.find_children("*", "Label", true, false):
 		var label := node as Label

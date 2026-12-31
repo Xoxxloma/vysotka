@@ -1,14 +1,10 @@
-## Rules §8яу.36-47 (task 58): the psychosis ladder - its steps at 20 / 40 / 60 / 80
-## of psychosis whole, piling up, moved by «Порог»; `psychosis/ladder` 0 as before;
-## «Резвые» (walk ×1.15 from 40), «Злые» (damage ×1.15 from 60), «Без передышки»
-## (pauses ×0.67 from 80, a phantom of every 4th killed, never of a phantom), no
-## windup shorter, the boss only «Злые»; the phantoms 1, 2, 1, 2 by waves; the
-## false zones (no damage, 3 m off a real one, none in a boss's room); the strong
-## glitches and the scrap ×1.5 from 60; the floor never at 60; «Шум» on the boards;
-## the mark 70 gone (§8яу.41); the run's log (§8яу.46). The rig as Stage.add_drum lays it.
+## §8яу.36-47 the psychosis ladder: steps at 20/40/60/80 of psychosis whole, piled, moved by «Порог» (`psychosis/ladder`
+## 0 as before); «Резвые», «Злые», «Без передышки», the boss only «Злые»; phantoms by waves; false zones; strong
+## glitches and scrap x1.5 from 60; «Шум» on the boards; the mark 70 gone (§8яу.41); the run's log (§8яу.46).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const LADDER := preload("res://drum/psychosis_ladder.gd")
 const LOG_PART := preload("res://run/run_log_ladder.gd")
@@ -17,30 +13,22 @@ const SOURCE := &"test_psychosis_ladder58"
 var _player: Player
 var _controller: DrumController
 var _loop: PsychosisLoop
-var _ladder: Node
+var _ladder: LADDER
 
 
 ## A stand-in for the room's waves: what it was asked to stand up.
-class FakeWaves extends Node3D:
+class FakeWaves extends RoomWaves:
 	var spawned: Array[Vector3] = []
+	## What spawn_at() answers: a body of its own, freed with it.
+	var body := Node3D.new()
 
 	func _ready() -> void:
-		add_to_group(WaveDirector.GROUP)
+		add_to_group(Groups.WAVE_DIRECTORS)
+		add_child(body)
 
 	func spawn_at(_scene: PackedScene, at: Vector3) -> Node3D:
 		spawned.append(at)
-		return self
-
-
-## A stand-in for the director: the room's type.
-class FakeDirector extends Node:
-	var type: StringName = TierPlan.FIGHT
-
-	func _ready() -> void:
-		add_to_group(RunDirector.GROUP)
-
-	func room_type() -> StringName:
-		return type
+		return body
 
 
 func pinned() -> Dictionary:
@@ -50,16 +38,10 @@ func pinned() -> Dictionary:
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
 
 
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"run/structure", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/start_accumulated", Tuning.Op.SET, 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -68,7 +50,7 @@ func _stage() -> void:
 	var rig := Stage.add_drum(holder, _player)
 	_controller = rig.drum
 	_loop = rig.psychosis
-	_ladder = LADDER.of(_player.get_tree())
+	_ladder = LADDER.of(_player.get_tree()) as LADDER
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	_controller.setup(rng)
@@ -78,7 +60,7 @@ func _stage() -> void:
 ## Psychosis at `total`, the ladder's step taken at once (its tick).
 func _at(total: float) -> void:
 	_controller.set_psychosis_total(total)
-	_ladder.call(&"_physics_process", 0.0)
+	_ladder._physics_process(0.0)
 
 
 func _creep(at: Vector3 = Vector3(4.0, 0.0, 0.0)) -> Enemy:
@@ -98,34 +80,34 @@ func test_the_knobs_are_the_rules() -> bool:
 		&"ladder/psych_cards": 1.05,
 	}
 	for key: StringName in knobs:
-		check_near(Tuning.default_of(key) if Tuning.has_key(key) else float(LADDER.TUNING.get(key, -1.0)), knobs[key], "§8яу.36-45 `%s`" % key, 0.0001)
+		check_near(Tuning.default_of(key) if Tuning.has_key(key) else float(LADDER.TUNING.get(key, LedBoard.TUNING.get(key, Psychosis.DEFAULTS.get(key, -1.0)))), knobs[key], "§8яу.36-45 `%s`" % key, 0.0001)
 	# §8яу.41: the mark 70 gone - its phantoms' knobs, «Мания» and «Инерция» at 60.
 	for gone: StringName in [&"psychosis/phantoms_70_min", &"psychosis/phantoms_70_max", &"psychosis/phantom_shooter"]:
 		check(not PsychosisLoop.TUNING.has(gone), "§8яу.41 no `%s`" % gone)
 	check_near(preload("res://run/psych_effects.gd").TUNING[&"mania/from"], 60.0, "§8яу.41 «Мания» (mania/from) 60")
 	check_near(Strike.TUNING[&"strike/berserk_from"], 60.0, "§8яу.41 «Инерция» from 60")
 	check_near(TeacherTasks.PSY_TEST, 60.0, "§8яу.41 the test: three rooms at 60+")
-	# §8яу.43's «the floor never at «Подмена»» undone by the author (task 60.10: «дно психоза 60»).
-	check_near(PsychosisLoop.TUNING[&"psychosis/floor_max"], LADDER.TUNING[&"psychosis/step_swap"], "task 60.10: floor_max at the step 60")
+	# §8яу.43's «the floor never at «Подмена»» is undone: the floor reaches 60.
+	check_near(PsychosisLoop.TUNING[&"psychosis/floor_max"], Psychosis.DEFAULTS[&"psychosis/step_swap"], "task 60.10: floor_max at the step 60")
 	return true
 
 
 func test_the_steps_by_psychosis_whole_piling_up() -> bool:
 	_stage()
-	check(_ladder != null and _ladder.is_in_group(LADDER.GROUP), "the ladder's node in its group")
+	check(_ladder != null and _ladder.is_in_group(Groups.PSYCHOSIS_LADDER), "the ladder's node in its group")
 	var changes: Array = []
 	_ladder.connect(&"step_changed", func(step: int, was: int) -> void: changes.append([step, was]))
 	var want := {0.0: 0, 19.0: 0, 20.0: 1, 39.0: 1, 40.0: 2, 59.0: 2, 60.0: 3, 79.0: 3, 80.0: 4, 100.0: 4}
 	for total: float in want:
 		_at(total)
-		check_eq(int(_ladder.call(&"step")), want[total], "§8яу.36 psychosis %d: step %d" % [roundi(total), want[total]])
+		check_eq(_ladder.step(), want[total], "§8яу.36 psychosis %d: step %d" % [roundi(total), want[total]])
 		check_eq(LADDER.now(), want[total], "the enemies' hooks read the same step")
 	check_eq(changes[0], [1, 0], "step_changed(1, 0) at 20")
 	# The floor in psychosis whole: a floor of 40 holds «Двоение».
 	_controller.set_psychosis_total(0.0)
 	_controller.call(&"_floor_to", 40.0)
-	_ladder.call(&"_physics_process", 0.0)
-	check_eq(int(_ladder.call(&"step")), 2, "§8яу.36 the floor 40: «Двоение» (counted from nought, the floor in it)")
+	_ladder._physics_process(0.0)
+	check_eq(_ladder.step(), 2, "§8яу.36 the floor 40: «Двоение» (counted from nought, the floor in it)")
 	return true
 
 
@@ -133,9 +115,9 @@ func test_the_threshold_perk_moves_all_four() -> bool:
 	MetaStore.set_steps(&"threshold", 2)
 	var shift := MetaPerks.threshold_shift()
 	check(shift > 0.0, "control: «Порог» bought moves the thresholds (%.0f)" % shift)
-	check_eq(LADDER.thresholds(), [20.0 + shift, 40.0 + shift, 60.0 + shift, 80.0 + shift] as Array[float], "§8яу.36 «Порог» moves all four")
-	check_eq(LADDER.step_of(20.0 + shift - 1.0), 0, "under the first moved: none")
-	check_eq(LADDER.step_of(80.0 + shift), 4, "the fourth moved")
+	check_eq(Psychosis.thresholds(), [20.0 + shift, 40.0 + shift, 60.0 + shift, 80.0 + shift] as Array[float], "§8яу.36 «Порог» moves all four")
+	check_eq(Psychosis.step_of(20.0 + shift - 1.0), 0, "under the first moved: none")
+	check_eq(Psychosis.step_of(80.0 + shift), 4, "the fourth moved")
 	return true
 
 
@@ -143,7 +125,7 @@ func test_off_as_before() -> bool:
 	Tuning.set_value(&"psychosis/ladder", 0.0)
 	_stage()
 	_at(90.0)
-	check_eq(int(_ladder.call(&"step")), 0, "§8яу.36 ladder 0: no step")
+	check_eq(_ladder.step(), 0, "§8яу.36 ladder 0: no step")
 	var creep := _creep()
 	check_near(creep.pace(), 1.0, "no «Резвые»")
 	check_near(creep.tune(&"creep/damage"), 8.0, "no «Злые»")
@@ -177,17 +159,42 @@ func test_the_enemies_by_the_steps() -> bool:
 	creep.make_elite()
 	check_near(creep.tune(&"creep/damage"), 8.0 * 1.15 * Tuning.f(&"elite/damage_scale", 1.3), "an elite: both")
 	check_near(Enemy.damage_scale_of(null), 1.15, "what an enemy leaves behind and the Brigade's: «Злые»")
-	# §8яу.42: the boss himself only «Злые».
+	# §8яу.42: the boss himself only «Злые» - the Trio, the Brigade's workers, the Host, the roof's core.
 	var boss := Boss.new()
 	boss.role = Boss.ROLE
-	check_near(LADDER.haste_of(boss), 1.0, "§8яу.42 the boss's walk as ever")
-	check_near(LADDER.rest_of(boss), 1.0, "§8яу.42 the boss's pauses as ever")
-	check_near(boss.tune(&"boss/cook/ladle_damage"), Boss.TUNING[&"boss/cook/ladle_damage"] * 1.15, "§8яу.42 the boss: «Злые»")
+	check_near(boss.tune(&"boss/cook/ladle_damage"), Boss.LADLE_PART.TUNING[&"boss/cook/ladle_damage"] * 1.15, "§8яу.42 the boss: «Злые»")
 	check_near(boss.tune(&"boss/glitch_damage"), Boss.TUNING[&"boss/glitch_damage"], "what hurts her no more for it")
-	boss.free()
-	var worker := BrigadeWorker.new()
-	check(LADDER.is_boss_body(worker) and not LADDER.is_boss_body(creep), "the Brigade's workers are the boss; a creep is not")
-	worker.free()
+	for body: Enemy in [boss, BrigadeWorker.new(), Host.new(), HouseCore.new()]:
+		check_near(body.pace(), 1.0, "§8яу.42 %s: its walk as ever" % body.role)
+		check_near(body.rest_scale(), 1.0, "§8яу.42 %s: its pauses as ever" % body.role)
+		body.free()
+	return true
+
+
+func test_the_steps_follow_their_knobs_live() -> bool:
+	_stage()
+	var creep := _creep()
+	_at(80.0)
+	Tuning.add_modifier(SOURCE, &"ladder/haste", Tuning.Op.SET, 1.3)
+	Tuning.add_modifier(SOURCE, &"ladder/angry", Tuning.Op.SET, 1.5)
+	Tuning.add_modifier(SOURCE, &"ladder/rest", Tuning.Op.SET, 0.5)
+	check_near(creep.pace(), 1.3, "§8яу.38 ladder/haste changed on the step: its walk at once")
+	check_near(creep.tune(&"creep/damage"), 8.0 * 1.5, "§8яу.39 ladder/angry: its damage at once")
+	check_near(creep.rest_scale(), 0.5, "§8яу.40 ladder/rest: its pauses at once")
+	return true
+
+
+func test_out_of_the_loop_the_enemies_as_ever() -> bool:
+	_stage()
+	var creep := _creep()
+	_at(80.0)
+	check_near(creep.pace(), 1.15, "control: «Резвые» at 80")
+	_loop.get_parent().remove_child(_loop)
+	check_near(creep.pace(), 1.0, "the ladder gone: its walk as ever")
+	check_near(creep.tune(&"creep/damage"), 8.0, "its damage as ever")
+	check_near(creep.rest_scale(), 1.0, "its pauses as ever")
+	check_near(Enemy.damage_scale_of(null), 1.0, "and the Brigade's")
+	_loop.free()
 	return true
 
 
@@ -229,7 +236,7 @@ func test_the_phantoms_one_two_by_waves() -> bool:
 		sizes.append(scenes.size())
 		check(scenes.all(func(scene: PackedScene) -> bool: return scene.resource_path == Phantom.SCENE_CREEP), "no shooter")
 	check_eq(sizes, [1, 2, 1, 2, 1] as Array[int], "§8яу.38 1, 2, 1, 2 by waves, no chance")
-	Events.tier_room_started.emit({"fight": true, "type": TierPlan.FIGHT})
+	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
 	check_eq(_loop.phantom_scenes().size(), 1, "a new room: its first wave 1")
 	_at(95.0)
 	var high: Array[int] = []
@@ -251,18 +258,16 @@ func test_glitches_and_scrap_from_60() -> bool:
 
 func test_the_false_zones() -> bool:
 	_stage()
-	var director := FakeDirector.new()
-	add_node(director)
 	_player.global_position = Vector3.ZERO
 	var creep := _creep(Vector3(12.0, 0.0, 0.0))
 	_at(70.0)
 	_ladder.call(&"_tick_lies", 7.0)
-	check(_player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP).is_empty(), "under 80: none")
+	check(_player.get_tree().get_nodes_in_group(Groups.LIE_ZONES).is_empty(), "under 80: none")
 	_at(85.0)
 	_ladder.call(&"_tick_lies", 5.9)
-	check(_player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP).is_empty(), "§8яу.40 not before its 6 s")
+	check(_player.get_tree().get_nodes_in_group(Groups.LIE_ZONES).is_empty(), "§8яу.40 not before its 6 s")
 	_ladder.call(&"_tick_lies", 0.2)
-	var zones := _player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP)
+	var zones := _player.get_tree().get_nodes_in_group(Groups.LIE_ZONES)
 	check_eq(zones.size(), 1, "§8яу.40 a false zone every 6 s")
 	var zone := zones[0] as Node3D if not zones.is_empty() else null
 	check(zone != null and zone.global_position.distance_to(_player.global_position) <= 3.01, "by the hero")
@@ -276,29 +281,29 @@ func test_the_false_zones() -> bool:
 	# Not within 3 m of a real zone: a creep's circle on the hero leaves it no place.
 	var real := creep.make_telegraph()
 	real.show_circle(Vector3.ZERO, 1.5, 0.5)
-	check(_ladder.call(&"lay_lie") == null, "§8яу.40 never within 3 m of a real zone")
+	check(_ladder.lay_lie() == null, "§8яу.40 never within 3 m of a real zone")
 	real.show_circle(Vector3(12.0, 0.0, 0.0), 1.5, 0.5)
-	var far := _ladder.call(&"lay_lie") as Node3D
+	var far := _ladder.lay_lie()
 	check(far != null, "a real zone far off: it is laid")
 	if far != null:
 		var gap := far.global_position.distance_to(Vector3(12.0, 0.0, 0.0)) - 1.5 - float(far.get(&"radius"))
 		check(gap >= 3.0 - 0.15, "§8яу.40 3 m off it: %.2f" % gap)
 	real.visible = false
 	# A boss's room: none.
-	for node in _player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP):
+	for node in _player.get_tree().get_nodes_in_group(Groups.LIE_ZONES):
 		node.free()
-	director.type = TierPlan.BOSS
+	Events.tier_room_started.emit(Contracts.room({"type": Tiers.BOSS}))
 	_ladder.call(&"_tick_lies", 7.0)
-	check(_player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP).is_empty(), "§8яу.40 none in a boss's room")
+	check(_player.get_tree().get_nodes_in_group(Groups.LIE_ZONES).is_empty(), "§8яу.40 none in a boss's room")
 	return true
 
 
 func test_the_noise_on_the_boards() -> bool:
 	_stage()
 	var line := "ВЫХОДЫ ЗАКРЫТЫ"
-	var stuttered := LADDER.stutter(line)
+	var stuttered := LedBoard.stutter(line)
 	check(stuttered != line and stuttered.length() > line.length(), "§8яу.37 a line stutters: %s" % stuttered)
-	check_eq(LADDER.stutter(line), stuttered, "the same line, the same stutter (no chance)")
+	check_eq(LedBoard.stutter(line), stuttered, "the same line, the same stutter (no chance)")
 	var board := LedBoard.new()
 	board.length = 2.0
 	add_node(board)

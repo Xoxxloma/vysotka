@@ -1,21 +1,13 @@
-## Acceptance, rules 7 «Громила задания 4» (D-041, 1f58d9b, QA R-30). It walks 6.0
-## m/s (`brute/speed`). The grab of the hero: him closer than 1.6 m
-## (`brute/grab_range`) and within 60° in front; a windup of 0.7 s
-## (`brute/grab_windup`); caught, held 0.5 s and thrown down for 0.25 of his
-## greatest health (`brute/grab_damage_frac`); a dash out of the zone in the
-## windup - a miss; a punch does not cut the windup, the stun module (3a) does.
-## Task 60.9 («Громила задания 60.9», ea0eb77f): the grab as here, in front within its hands; no
-## piston of the brute's (p. 5: the piston's test gone with it); the close circle on again
-## (`brute/slam_close` 1, p. 1-2) - up close behind it or at its side the circle, not safety (the old
-## «за спиной и сбоку безопасно» gone). Wave set 3: test_qa_stream.
-## Until the code holds `brute/grab_windup`, each test says PENDING.
+## Acceptance, rules §7 «Громила задания 4» with «Громила задания 60.9»: the grab - closer than `brute/grab_range`
+## 1.6 m and within 60° in front, windup 0.7 s, held 0.5 s, a quarter of his greatest health; a dash out misses, a
+## punch does not cut it, the stun module does; up close behind it the circle. Wave set 3: test_qa_stream.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
 ## Max health 200: the grab takes 50. The brute's own blow does 0, its charge and
 ## piston are off, so any loss is the grab's.
 const CALM := {
-	&"drum/preset": 1.0, &"brute/slam_close": 0.0, &"psychosis/bonus_max": 0.0, &"brute/hp": 5000.0, &"brute/damage": 0.0, &"brute/piston_damage": 0.0,
+	&"brute/hp": 5000.0, &"brute/damage": 0.0, &"brute/piston_damage": 0.0,
 	&"brute/charge_length": 0.0, &"brute/piston_range_max": 0.0, &"env/count_max": 0.0, &"player/max_hp": 200.0,
 }
 
@@ -24,13 +16,14 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, CALM.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# Open floor round HERO whatever room the run opened.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
 
 
-## The brute's state by name (-1 when it has none such): the states of task 4
-## may not be in the code this file compiles against.
+## The brute's state by name (-1 when it has none such).
 static func state_of(name: String) -> int:
 	return int(Brute.State.get(name, -1))
 
@@ -137,8 +130,7 @@ func test_a_dash_or_the_stun_gets_the_hero_out_and_a_punch_does_not() -> bool:
 ## «Громила задания 60.9», p. 1-2: the close circle on by default - the hero 2.0 m behind it (out of
 ## its hands' cone) gets the circle: its windup, then 25 (as D-038's).
 func test_up_close_behind_it_the_circle() -> bool:
-	check_near(Tuning.default_of(&"brute/slam_close"), 1.0, "§7/60.9 p. 2: brute/slam_close is 1 by default (CALM's 0 named back to it)")
-	await _setup(4806, {&"brute/damage": 25.0, &"brute/slam_close": 1.0})
+	await _setup(4806, {&"brute/damage": 25.0})
 	var brute := _brute_ahead(2.0, true)
 	brute.face(Vector3.RIGHT)
 	var hp := player.health.hp

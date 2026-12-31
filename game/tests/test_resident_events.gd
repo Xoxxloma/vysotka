@@ -1,17 +1,20 @@
-## Rules §8ш with the critic's §8ш.6 (task 21, idea 10, slice A): the residents'
-## event rooms. One a tier (tier/event_rooms), in place of a skirmish from room
-## 4 on; no fight, the door on open at once; the resident in his own picture
-## (task 35.7: his own model, lifted lighter than the enemies), a blow does him
-## no harm (he flinches, steps back); E: his lines, his deals on a screen chosen
-## with the keys or a gamepad, «Уйти» the last; each deal gives exactly its own
-## and a price in health never kills; the record has the event and the choice.
+## Rules §8ш, §8ш.6: the residents' event rooms - one a tier in place of a skirmish, no fight, the resident
+## in his own model (lighter than the enemies), harmless to blows; E: his lines and deals («Уйти» last), each
+## deal gives exactly its own, a price in health never kills; the record has the event and the choice.
 extends TestCase
 
 const SOURCE := &"test_resident_events"
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 
 var _scene: Node
 var _director: RunDirector
+
+
+## The deals right after the greeting (event/meeting_talks 0): the meeting talk is test_meeting_talks37's.
+func pinned() -> Dictionary:
+	return {&"event/meeting_talks": 0.0}
 
 
 func cleanup() -> void:
@@ -26,8 +29,7 @@ func cleanup() -> void:
 		Input.action_release(action)
 	if tree != null:
 		tree.paused = false
-	# The gamepad's test sends a pad's buttons: the next test's hints the keyboard's
-	# (test_ui_overlay's end screen lost «Enter» and «R» after it in a short -Filter).
+	# The gamepad's test sends a pad's buttons: the next test's hints must be the keyboard's again.
 	Settings.last_device = &"keyboard"
 	super()
 
@@ -41,33 +43,34 @@ func _in_the_event(event: StringName, seed: int) -> Resident:
 	_knob(&"tier/event_rooms", 1.0)
 	_knob(&"run/tiers", 1.0)
 	# The loop's psychosis whatever preset a test before left.
-	_knob(&"drum/preset", float(DrumPresets.LOOP))
 	(load("res://main.gd") as GDScript).set(&"pending_seed", seed)
 	_scene = MAIN_SCENE.instantiate()
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	var room := 0
-	for index in _director.run.tier.size():
-		if _director.run.tier.type_of(index + 1) == TierPlan.EVENT:
+	for index in _director.plan().size():
+		if _director.plan().type_of(index + 1) == Tiers.EVENT:
 			room = index + 1
 	check(room >= 4, "control: the plan's event room: %d" % room)
 	_director.run.room = room
 	_director.next_event = event
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	return _director.resident()
 
 
 ## Talk to him through his lines (the deals offered).
 func _talk(who: Resident) -> void:
-	var player: Node3D = _scene.get(&"player")
-	player.call(&"teleport", who.global_position + Vector3(0.0, 0.0, 1.4))
+	var player: Player = _scene.get(&"player")
+	player.teleport(who.global_position + Vector3(0.0, 0.0, 1.4))
 	await physics_frames(3)
 	who.talk_asked.emit()
 	for line in 4:
 		await physics_frames(10)
-		var talk := _director.resident_talk()
+		var talk := _resident_talk()
 		if talk == null or talk.is_waiting():
 			break
 		Input.action_press(&"interact")
@@ -87,25 +90,36 @@ func _drum() -> DrumController:
 
 func test_one_event_a_tier_from_room_four_in_place_of_a_skirmish() -> bool:
 	_knob(&"tier/event_rooms", 1.0)
-	# §8ш.7 (the critic): 500 plans a tier, exactly one each.
+	# §8ш.7: 500 plans a tier, exactly one each - but a plan of tier 1 whose skirmishes all stand in its soft
+	# rooms (§8ят: the first tier/soft_rooms fighting rooms), which has none (R-3).
 	var off := 0
+	var none := 0
+	var soft := TierPlan.SOFT_START.rooms()
 	for seed in range(1, 501):
 		for tier in [1, 2]:
 			var plan := TierPlan.build(seed, tier)
 			var events := 0
+			var ordinal := 0
+			var all_soft := true
 			for index in plan.size():
-				if plan.type_of(index + 1) == TierPlan.EVENT:
+				var type := plan.type_of(index + 1)
+				ordinal += 1 if Tiers.FIGHTING.has(type) else 0
+				all_soft = all_soft and (type != Tiers.SKIRMISH or ordinal <= soft)
+				if type == Tiers.EVENT:
 					events += 1
 					if index + 1 < 4:
 						off += 1
-			if events != 1:
+			if events == 0 and tier == 1 and all_soft:
+				none += 1
+			elif events != 1:
 				off += 1
-	check_eq(off, 0, "§8ш.7 one event a tier from room 4 in every plan (500 seeds, both tiers)")
+	check_eq(off, 0, "§8ш.7 one event a tier from room 4 in every plan but R-3's (500 seeds, both tiers)")
+	check(none > 0 and none < 100, "control: R-3's plans on tier 1: %d of 500" % none)
 	_knob(&"tier/event_rooms", 0.0)
 	for seed in range(1, 11):
 		var plan := TierPlan.build(seed, 1)
 		for index in plan.size():
-			check(plan.type_of(index + 1) != TierPlan.EVENT, "tier/event_rooms 0: none")
+			check(plan.type_of(index + 1) != Tiers.EVENT, "tier/event_rooms 0: none")
 	return true
 
 
@@ -127,7 +141,7 @@ func test_the_event_room_no_fight_its_door_open_the_resident_in_his_own_picture(
 	var who := await _in_the_event(ResidentEvents.MOONSHINE, 2501)
 	check(who != null, "§8ш.2 the resident")
 	check_eq(_director.state, RunDirector.State.CLEARED, "§8ш.1 no fight")
-	check_eq(_director.room_type(), TierPlan.EVENT, "the event room")
+	check_eq(_director.room_type(), Tiers.EVENT, "the event room")
 	var open := false
 	for door in (_scene.get(&"arena") as Arena).get_doors():
 		open = open or door.is_open()
@@ -137,14 +151,14 @@ func test_the_event_room_no_fight_its_door_open_the_resident_in_his_own_picture(
 	check(this_room.contains(Strings.of(&"ROOM_EVENT")) and not this_room.contains(Strings.of(&"ROOM_REST")), "the HUD: a resident's room, no rest: %s" % line)
 	if who == null:
 		return true
-	check(not who.is_in_group(Enemy.GROUP), "no enemy: not in the count")
+	check(not who.is_in_group(Groups.ENEMIES), "no enemy: not in the count")
 	var meshes := who.find_children("*", "MeshInstance3D", true, false)
 	check(not meshes.is_empty(), "control: his model")
 	for node in meshes:
 		var mesh := node as MeshInstance3D
 		if mesh.get_parent() != null and mesh.get_parent().name == "Thing":
 			continue
-		# Task 35.7: the things in his hands (HeldThings) their own paints.
+		# The things in his hands (HeldThings) keep their own paints.
 		var in_hand := false
 		for up in [mesh.get_parent(), mesh.get_parent().get_parent() if mesh.get_parent() != null else null]:
 			in_hand = in_hand or (up != null and String(up.name).begins_with("Held_"))
@@ -153,7 +167,7 @@ func test_the_event_room_no_fight_its_door_open_the_resident_in_his_own_picture(
 		var toon := mesh.material_override as ShaderMaterial
 		check(toon != null or ArtToon.mode == ArtToon.Mode.OFF, "§8ш.7 a toon material")
 		if toon != null:
-			# Task 35.7 (the lead: §8ш.7's grey off): his own picture, lifted over the enemies'.
+			# §8ш.7: his own picture, no grey, lifted over the enemies'.
 			var colour: Color = toon.get_shader_parameter(&"albedo_color")
 			check(colour.r > 1.2 and colour.r > colour.b, "35.7 his paint lifted, warm: %s" % colour)
 			check(bool(toon.get_shader_parameter(&"use_texture")), "35.7 his own picture")
@@ -165,13 +179,14 @@ func test_a_blow_does_him_no_harm_he_flinches_and_steps_back() -> bool:
 	if who == null:
 		failures.append("no resident")
 		return true
-	var player: Node3D = _scene.get(&"player")
-	player.call(&"teleport", who.global_position + Vector3(0.0, 0.0, 1.2))
+	var player: Player = _scene.get(&"player")
+	player.teleport(who.global_position + Vector3(0.0, 0.0, 1.2))
 	await physics_frames(2)
 	var at := who.global_position
 	var thing := who.thing_node()
 	var thing_at := thing.global_position if thing != null else Vector3.ZERO
-	check(who.name_shown() or Resident._flat(player.global_position - at).length() > Resident.SEEN_REACH, "§8ш.7 his name seen near")
+	var sign_of_him := who.get_node_or_null(^"Name") as Label3D
+	check((sign_of_him != null and sign_of_him.visible) or Resident._flat(player.global_position - at).length() > Resident.SEEN_REACH, "§8ш.7 his name seen near")
 	Events.player_swung.emit()
 	await seconds(0.4)
 	check_eq(who.flinches, 1, "§8ш.6 he flinches")
@@ -192,9 +207,9 @@ func test_moonshine_heals_40_and_adds_15_psychosis() -> bool:
 	var hp := health.hp
 	var psychosis := _drum().psychosis_accumulated()
 	await _talk(who)
-	var talk := _director.resident_talk()
+	var talk := _resident_talk()
 	check(talk != null and talk.is_waiting(), "§8ш.2 his lines over: the deals")
-	var screen := (_scene.get(&"overlay") as RunOverlay).event_choice
+	var screen := ((_scene.get(&"overlay") as RunOverlay).screen(EVENT_OFFER.KIND) as EventChoiceScreen)
 	check(screen.is_open(), "the deals' screen")
 	check_eq(screen.row_ids(), [&"opt_1", ResidentEvents.LEAVE] as Array[StringName], "§8ш.2 «Уйти» the last")
 	check(screen.choose(&"opt_1"), "drink")
@@ -213,7 +228,7 @@ func test_radio_tunes_minus_20_psychosis_for_10_health_never_killing() -> bool:
 	health.apply_hit(HitInfo.make(health.hp - 5.0, HitInfo.KIND_AREA))
 	var psychosis := _drum().psychosis_accumulated()
 	await _talk(who)
-	check((_scene.get(&"overlay") as RunOverlay).event_choice.choose(&"opt_1"), "tune")
+	check(((_scene.get(&"overlay") as RunOverlay).screen(EVENT_OFFER.KIND) as EventChoiceScreen).choose(&"opt_1"), "tune")
 	await physics_frames(2)
 	check_near(psychosis - _drum().psychosis_accumulated(), 20.0, "§8ш.6 psychosis −20", 0.01)
 	check(health.hp >= 1.0 and not health.is_dead(), "§8ш.3 the price never kills: %.1f" % health.hp)
@@ -222,12 +237,12 @@ func test_radio_tunes_minus_20_psychosis_for_10_health_never_killing() -> bool:
 
 
 func test_red_corner_minus_30_psychosis_and_a_fifth_of_the_run_s_scrap() -> bool:
-	var who := await _in_the_event(ResidentEvents.RED_CORNER, 2505)
+	var who := await _in_the_event(ResidentEvents.RED_CORNER, 2508)
 	_director.run.scrap = 50
 	_drum().add_psychosis(40.0, false)
 	var psychosis := _drum().psychosis_accumulated()
 	await _talk(who)
-	check((_scene.get(&"overlay") as RunOverlay).event_choice.choose(&"opt_1"), "read the rules")
+	check(((_scene.get(&"overlay") as RunOverlay).screen(EVENT_OFFER.KIND) as EventChoiceScreen).choose(&"opt_1"), "read the rules")
 	await physics_frames(2)
 	check_near(psychosis - _drum().psychosis_accumulated(), 30.0, "§8ш.3 psychosis −30", 0.01)
 	check_eq(_director.run.scrap, 40, "§8ш.3 the run's scrap −20 %%: 50 - 10")
@@ -239,7 +254,7 @@ func test_leave_takes_nothing_and_the_record_has_it() -> bool:
 	var health: Health = (_scene.get(&"player") as Node).get(&"health")
 	var hp := health.hp
 	await _talk(who)
-	var screen := (_scene.get(&"overlay") as RunOverlay).event_choice
+	var screen := ((_scene.get(&"overlay") as RunOverlay).screen(EVENT_OFFER.KIND) as EventChoiceScreen)
 	# Esc / B: «Уйти».
 	var cancel := InputEventAction.new()
 	cancel.action = &"ui_cancel"
@@ -262,12 +277,13 @@ func test_the_choice_by_a_gamepad_grey_rows_skipped() -> bool:
 	var screen := EventChoiceScreen.new()
 	add_node(screen)
 	await physics_frames(1)
-	screen.open("Тест", [
+	var offer := EVENT_OFFER.new("Тест", [
 		{"id": &"opt_1", "text": "первый", "on": true},
 		{"id": &"opt_2", "text": "серый", "on": false},
 	] as Array[Dictionary])
 	var chosen: Array[StringName] = []
-	screen.chosen.connect(func(id: StringName) -> void: chosen.append(id))
+	offer.chosen.connect(func(id: StringName) -> void: chosen.append(id))
+	check(screen.show_offer(offer), "the deals' offer shown")
 	check(not screen.choose(&"opt_2"), "§8ш.6 a grey row not chosen")
 	check(screen.row(&"opt_1").has_focus(), "the first row focused")
 	await physics_frames(2)
@@ -293,3 +309,13 @@ func test_the_choice_by_a_gamepad_grey_rows_skipped() -> bool:
 	check_eq(chosen, [ResidentEvents.LEAVE] as Array[StringName], "§8ш.5 A chooses")
 	tree.paused = false
 	return true
+
+
+## The resident's talk going on (the stage's; null outside it).
+func _resident_talk() -> ResidentTalk:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.resident_talk() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

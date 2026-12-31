@@ -1,11 +1,6 @@
-## Task 29, §1 (the author): the freight lift's shafts on tiers 1-2. Each is
-## square, with a frame: angle iron and a muted yellow-black band (the
-## workshops' markings, never the elite's gold). A low tube railing stands on
-## the sides that face the room, none against a wall. Guide rails and cables go
-## down the well, and the lift's lamp in it stays dark. The lead kept the
-## ventilation's torn holes (§8г.20) and the foundry's furnace pit as they were.
-## No shaft past tier 2: tiers clamp at 2 and the roof has none. Their body and
-## fall are unchanged (the author: «пусть пока умирают»); that is test_shaft's.
+## The freight lift's shafts on tiers 1-2: square, an angle-iron frame with a yellow-black band, a
+## railing on the room's sides, rails and cables down a dark well; the vent holes (§8г.20) and the
+## furnace pit stay; no shaft past tier 2 (the fall itself is test_shaft's).
 extends TestCase
 
 const SOURCE := &"test_lift_shaft29"
@@ -20,8 +15,8 @@ func cleanup() -> void:
 func _places() -> Array[StringName]:
 	var out: Array[StringName] = []
 	out.assign(RoomTemplates.IDS)
-	for path: StringName in RoomTemplates.TIER2_POOL:
-		for id: StringName in RoomTemplates.TIER2_POOL[path]:
+	for path: StringName in Tiers.def(2).pools:
+		for id: StringName in Tiers.def(2).pools[path]:
 			if not out.has(id):
 				out.append(id)
 	return out
@@ -115,5 +110,5 @@ func test_the_vents_and_the_furnace_kept_and_none_past_tier_two() -> bool:
 	check_eq(foundry.pit_look, RoomLayout.PIT_FURNACE, "the foundry's pit kept a furnace")
 	check(not RoofRoom.make().has_shaft(), "the roof: no shaft")
 	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 5.0)
-	check_eq(Tiers.count(), 2, "no tier past 2: none with shafts")
+	check_eq(Tiers.count(), Tiers.MOST, "no tier past the top one (task 105.4: tier 4): none with shafts")
 	return true

@@ -1,9 +1,16 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="PackedScene" path="res://enemies/creep.tscn" id="1_creep"]
 [ext_resource type="Script" path="res://enemies/phantom.gd" id="2_phantom"]
+[ext_resource type="Script" path="res://art/phantom_look.gd" id="3_look"]
 
 [node name="Creep" instance=ExtResource("1_creep")]
+
+[node name="Look" parent="Visual" index="2"]
+script = ExtResource("3_look")
+model_name = &"phantom"
+height = 2.1
+run_from = 1.9
 
 [node name="Phantom" type="Node3D" parent="."]
 script = ExtResource("2_phantom")

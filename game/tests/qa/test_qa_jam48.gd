@@ -1,14 +1,6 @@
-## Acceptance, rules 8яз (task 48.3, the author on build task-48, run 548821: «9 раунд 1 яруса слева
-## вверху ОПЯТЬ застряли враги, в 10 раз уже»; game-developer's 33363ce7, the rules 0159e3ed):
-## 1. A healer by the crowd's middle stands at the edge of the one on it and never walks into it.
-## 2. A jam of bodies: an enemy that wants to go and for 1.5 s runs into enemies' bodies, 4 m and more
-##    from the hero, passes through them; its body back once it is out. The crowd round the hero keeps
-##    its bodies as before; the boss takes no part.
-## 3. A shooter backing off with nowhere to go (a wall nearer than 1 m behind it) stands and shoots.
-## The author's room: run 548821, tier 1, room 9 - corridor_t, either mirror, its own wave, built by
-## the director: cleared, and no enemy for 6 s neither coming nearer, nor in reach, nor attacking.
-## The code by name: RunDirector run (tier rooms, tier_used, room), _start_room(); Enemy body_radius,
-## distance_to_target(), state; Shooter; Events.shooter_burst; Layers.ENEMY_BODY.
+## Acceptance, rules 8яз: a healer stands at the edge of the crowd it keeps by; an enemy jammed 1.5 s in enemies'
+## bodies 4 m and more from the hero passes through them; a shooter with a wall behind stands and shoots. And the
+## reported room (run 548821, tier 1, room 9, corridor_t) cleared with no enemy stuck for 6 s.
 extends "res://tests/qa/qa_base.gd"
 
 const AUTHOR_SEED := 548821
@@ -18,10 +10,9 @@ const AUTHOR_PLACE := &"corridor_t"
 const JAM_SEC := 1.5
 const JAM_FAR := 4.0
 const WALL_BEHIND := 1.0
-## Stuck: this long neither nearer by 0.5 m, nor in reach, nor attacking.
+## Stuck: this long neither nearer by 0.5 m, nor in the crowd round him (JAM_FAR), nor attacking.
 const STALL_SEC := 6.0
 const NEARER := 0.5
-const REACH := 2.6
 const KILL_REACH := 2.3
 const ROOM_SEC := 120.0
 ## One far enemy that attacks (in the fight, not stuck) knocked out this often: the drum's part.
@@ -29,7 +20,7 @@ const FAR_KILL_SEC := 4.0
 const ATTACKING: Array[String] = ["WINDUP", "LUNGE", "CIRCLE", "FEINT", "TELEGRAPH", "PISTON", "CHARGE_WINDUP", "CHARGE", "GRAB_WINDUP", "GRAB_HOLD", "AIM", "BURST", "RELOAD", "LEAP", "LIT", "SERIES", "RAM"]
 ## Bodies pressed into each other deeper than this: walked into.
 const PRESSED := 0.12
-const ROOM_KNOBS := {&"run/structure": 1.0, &"wave/spawn_telegraph": 0.0, &"decree/enabled": 0.0, &"house/enabled": 0.0, &"event/tour": 0.0, &"room/fade": 0.0, &"meta/shop": 0.0}
+const ROOM_KNOBS := {&"wave/spawn_telegraph": 0.0, &"decree/enabled": 0.0, &"house/enabled": 0.0, &"event/tour": 0.0, &"room/fade": 0.0}
 
 
 static func _state_name(enemy: Enemy) -> String:
@@ -63,16 +54,15 @@ func _knock_out(enemy: Enemy) -> void:
 	enemy.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE, player, Vector3.ZERO, 0.0, &"qa48"))
 
 
-## The author's room 9 of his run in `mirrored`, built by the director, its plan's own wave.
+## The reported room 9 of run 548821 in `mirrored`, built by the director, its plan's own wave.
 func _author_s_room(mirrored: bool) -> String:
-	code_defaults = true
 	await start_main(AUTHOR_SEED, ROOM_KNOBS.merged({&"player/max_hp": 100000.0}, true))
 	no_hit_stop()
 	await physics_frames(3)
 	var run := director.run
-	# The stairs' last free places but his (game-developer's sweep of 33363ce7): corridor_t in his mirror.
+	# Every place of the stairs spent but this one: corridor_t in its mirror (the pool may grow).
 	var used := {}
-	for template: StringName in [AUTHOR_PLACE, &"gallery_v2", &"corridor_l"]:
+	for template: StringName in TierPlan.pool(Tiers.STAIRS):
 		for each: bool in [false, true]:
 			if template != AUTHOR_PLACE or each != mirrored:
 				used[TierPlan.room_key(template, each)] = true
@@ -80,10 +70,10 @@ func _author_s_room(mirrored: bool) -> String:
 	run.path = &"stairs"
 	run.room = AUTHOR_ROOM
 	waves.stop()
-	director.call(&"_start_room", true)
+	director.enter_room(true)
 	await physics_frames(3)
 	var info := director.room_info()
-	return "%s %s, %s" % [info.get("template", "?"), "mirrored" if bool(info.get("mirrored", false)) else "plain", run.tier.type_of(AUTHOR_ROOM)]
+	return "%s %s, %s" % [info.template, "mirrored" if bool(info.mirrored) else "plain", director.plan().type_of(AUTHOR_ROOM)]
 
 
 ## The room fought by a hero who cannot die, standing on four open spots by turns away from the west
@@ -129,7 +119,8 @@ func _fight_it_out() -> Array:
 				continue
 			var id := enemy.get_instance_id()
 			var far := _flat(enemy).distance_to(hero)
-			var busy := ATTACKING.has(_state_name(enemy)) or far <= REACH
+			# §8яз with §7.3: round the hero (under 4 m) the crowd waits its turn for a token - no jam.
+			var busy := ATTACKING.has(_state_name(enemy)) or far < JAM_FAR
 			if enemy is Support and not (enemy as Support).is_last_in_room():
 				busy = true  # By its crowd, as its rule says (§8як.18).
 			if not watch.has(id):
@@ -145,11 +136,11 @@ func _fight_it_out() -> Array:
 	return [director.state == RunDirector.State.CLEARED, stalls, t]
 
 
-## The author's room, its mirror first (his 548821 had it): cleared, no stall.
+## The reported room, its mirror first (the run had it): cleared, no stall.
 func test_the_author_s_room_9_mirrored() -> bool:
 	var label := await _author_s_room(true)
 	print("NOTE §8яз the author's room: %s" % label)
-	check(String(director.room_info().get("template", "")) == String(AUTHOR_PLACE), "control: corridor_t: %s" % label)
+	check(String(director.room_info().template) == String(AUTHOR_PLACE), "control: corridor_t: %s" % label)
 	var got := await _fight_it_out()
 	print("NOTE §8яз %s: %s in %.1f s, stalls %s" % [label, "cleared" if bool(got[0]) else "NOT cleared", float(got[2]), got[1]])
 	check(bool(got[0]), "§8яз the author's room 9 (%s) cleared in %.0f s: left %s" % [label, ROOM_SEC, _alive().map(func(e: Enemy) -> String: return "%s@(%.1f,%.1f) %s" % [e.role, e.global_position.x, e.global_position.z, _state_name(e)])])
@@ -160,7 +151,7 @@ func test_the_author_s_room_9_mirrored() -> bool:
 
 func test_the_author_s_room_9_plain() -> bool:
 	var label := await _author_s_room(false)
-	check(String(director.room_info().get("template", "")) == String(AUTHOR_PLACE), "control: corridor_t: %s" % label)
+	check(String(director.room_info().template) == String(AUTHOR_PLACE), "control: corridor_t: %s" % label)
 	var got := await _fight_it_out()
 	print("NOTE §8яз %s: %s in %.1f s, stalls %s" % [label, "cleared" if bool(got[0]) else "NOT cleared", float(got[2]), got[1]])
 	check(bool(got[0]), "§8яз the room 9 plain (%s) cleared in %.0f s" % [label, ROOM_SEC])
@@ -169,7 +160,7 @@ func test_the_author_s_room_9_plain() -> bool:
 	return true
 
 
-## §8яз.1: two healers and the wave's last fighter (a shooter) in the stem's corner of the author's room:
+## §8яз.1: two healers and the wave's last fighter (a shooter) in the stem's corner of the reported room:
 ## the healers stand at its edge and never walk into it; it gets out of the corner (or shoots).
 func test_healers_stand_at_the_edge_of_the_one_they_keep_by() -> bool:
 	await _author_s_room(true)
@@ -186,10 +177,10 @@ func test_healers_stand_at_the_edge_of_the_one_they_keep_by() -> bool:
 	var shooter := spawn(&"shooter", at, true)
 	var healers: Array[Enemy] = [spawn(&"support", at + Vector3(0.6, 0.0, -0.5), true), spawn(&"support", at + Vector3(0.0, 0.0, -1.2), true)]
 	var shots := [0]
-	var count := func(who: Node3D) -> void:
-		if who == shooter:
+	var count := func(id: StringName, heard_at: Vector3) -> void:
+		if id == &"shooter_burst" and is_instance_valid(shooter) and heard_at.distance_to(shooter.global_position) < 0.01:
 			shots[0] += 1
-	Events.shooter_burst.connect(count)
+	Events.sfx.connect(count)
 	await physics_frames(2)
 	var from := shooter.distance_to_target()
 	var deepest := 0.0
@@ -199,8 +190,8 @@ func test_healers_stand_at_the_edge_of_the_one_they_keep_by() -> bool:
 		waited += 0.1
 		for healer in healers:
 			if is_instance_valid(healer) and is_instance_valid(shooter):
-				deepest = maxf(deepest, healer.body_radius + shooter.body_radius - Enemy.flat_distance(healer.global_position, shooter.global_position))
-	Events.shooter_burst.disconnect(count)
+				deepest = maxf(deepest, healer.body_radius + shooter.body_radius - Flat.distance(healer.global_position, shooter.global_position))
+	Events.sfx.disconnect(count)
 	var out := is_instance_valid(shooter) and shooter.distance_to_target() <= from - 2.0
 	check(deepest < PRESSED, "§8яз.1 the healers stand at its edge, never walk into it: pressed %.2f m" % deepest)
 	check(out or shots[0] > 0, "§8яз the one they keep by is not pinned: %.1f m nearer, %d bursts in 8 s" % [from - shooter.distance_to_target(), shots[0]])
@@ -298,18 +289,18 @@ func test_a_shooter_with_a_wall_behind_stands_and_shoots() -> bool:
 	var wall_cell := arena.nav.nearest_open(Vector2(0.0, -10.3))
 	var at := arena.to_global(Vector3(wall_cell.x, 0.0, wall_cell.y))
 	var hit := tree.root.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0.0, 0.8, 0.0), at + Vector3(0.0, 0.8, -WALL_BEHIND - 0.4), Layers.WORLD))
-	check(not hit.is_empty() and Enemy.flat_distance(hit["position"], at) <= WALL_BEHIND + 0.4, "control: a wall behind it within %.1f m" % (WALL_BEHIND + 0.4))
+	check(not hit.is_empty() and Flat.distance(hit["position"], at) <= WALL_BEHIND + 0.4, "control: a wall behind it within %.1f m" % (WALL_BEHIND + 0.4))
 	place_player(at + Vector3(0.0, 0.0, 4.4))
 	var shooter := spawn(&"shooter", at, true)
 	var company := arena.nav.nearest_open(Vector2(-12.0, -6.0))
 	spawn(&"creep", arena.to_global(Vector3(company.x, 0.0, company.y)))
 	var bursts := [0]
-	var count := func(who: Node3D) -> void:
-		if who == shooter:
+	var count := func(id: StringName, heard_at: Vector3) -> void:
+		if id == &"shooter_burst" and is_instance_valid(shooter) and heard_at.distance_to(shooter.global_position) < 0.01:
 			bursts[0] += 1
-	Events.shooter_burst.connect(count)
+	Events.sfx.connect(count)
 	await game_seconds(6.0)
-	Events.shooter_burst.disconnect(count)
+	Events.sfx.disconnect(count)
 	check(bursts[0] > 0, "§8яз.3 backed against the wall, %.1f m from him, it shoots within 6 s: %d bursts" % [shooter.distance_to_target(), bursts[0]])
 	await finish()
 	return true

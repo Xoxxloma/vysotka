@@ -1,17 +1,6 @@
-## Acceptance, rules 8yal.1 (task 31, the author on build task-30: «я встал за станок, и оба просто стояли,
-## ждали, пока я выйду; они должны быть агрессивнее»): an enemy that needs a straight line to the hero to
-## attack (the welder, the inspector, tier 1's shooter), without it longer than ai/no_sight_sec 1 s, goes
-## to the nearest point the hero is seen from within its band of distance; with no such point, round the
-## cover toward him. Standing and waiting behind cover - never. The plan (31.3): «герой за станком - враг
-## за 3 с получает видимость или подходит».
-## In the game (main.tscn), a room laid by hand: a machine 4 x 1.2 m, 2.2 m high, across the middle; the
-## hero standing still right behind it (no key held); the enemy hunting him straight across it, in its
-## band - the welder 5.5 m off (his beam 7 m), the inspector 5.5 m (8yal.3: 5-6 m), the shooter 9 m
-## (7-11 m) - no line between them. The line is read as the enemies' own (a ray at eye height 1 m
-## against the world's bodies). Each:
-##   - within 3 s of it on its feet: the hero seen, or it 1 m nearer him than it stood;
-##   - never longer than 1 s (and a reaction's 0.4 s) blind and standing (within 0.2 m) once on its feet.
-## Switched on by game-developer's knob (its marker); its default 1 s checked.
+## Acceptance, rules §8ял.1: an enemy that needs a straight line to attack (welder, inspector, tier 1's shooter),
+## blind longer than ai/no_sight_sec (1 s), goes to the nearest point it sees the hero from within its band, else
+## round the cover - within 3 s seen or 1 m nearer; never standing blind behind cover. On main.tscn, a room by hand.
 extends "res://tests/qa/qa_base.gd"
 
 const KNOB := &"ai/no_sight_sec"
@@ -26,7 +15,7 @@ const MACHINE := Rect2(-2.0, -0.6, 4.0, 1.2)
 const HERO := Vector3(0.0, 0.0, 1.2)
 const KNOBS := {
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
-	&"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
 ## [role, its scene, its distance from the hero across the machine].
 const CASES: Array = [
@@ -58,8 +47,7 @@ func _case(role: StringName, path: String, distance: float) -> void:
 	enemy.setup(player, arena.nav)
 	enemy.position = start
 	waves.add_child(enemy)
-	if waves.has_method(&"_track"):
-		waves.call(&"_track", enemy)
+	waves.track(enemy)
 	await physics_frames(2)
 	check(not _sees(enemy), "control: %s %.1f m off across the machine does not see the hero" % [role, distance])
 	# On its feet (a spawn's rise, if any) - its clock from then.

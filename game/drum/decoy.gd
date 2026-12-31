@@ -1,17 +1,6 @@
-## Rules §8яо.1, task 34.1 («Манекен», `decoy`; the author: «не прям манекен, а
-## копию типа рекламной, только с моделью героя и монохромную», «сама копия серая и
-## типа проекция ГГ»): an active aimed chamber (the throws' aim of task 25 -
-## ModuleEffects.THROWN_MODULES). At the aim's point the hero's projection stands:
-## his model in his pose of the shot, all grey (no teal - the hero's own -, no red,
-## no violet), see-through, a light rim, running scan lines. For `decoy/sec` 4 s
-## every enemy within `decoy/radius` 8 m of it has it for its target instead of the
-## hero: the shooters and the welders aim at it (their `target`), the melee swing
-## at it - its hurtbox on the hero's layer (Layers.PLAYER_HURTBOX: the swings, the
-## rivets and the beams find it) over a health that is never hurt. No health: it
-## stands its 4 s, then breaks up (FADE_SEC), and each enemy it held has the hero
-## again. The bosses (the Trio, the Brigade's workers, the roof's core and
-## antennas, the Host) never see it; their retinue does. One that the hero is not
-## the target of is let be.
+## Rules §8яо.1 («Манекен», `decoy`): an aimed chamber that stands the hero's grey see-through projection at the
+## aim; for `decoy/sec` every enemy within `decoy/radius` that targets the hero targets it instead (its hurtbox
+## on the hero's layer, never hurt), then it breaks up (FADE_SEC). Bosses never see it; their retinue does.
 class_name Decoy
 extends Node3D
 
@@ -20,7 +9,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"decoy/radius": 8.0,
 }
 const GROUP := &"decoys"
-## Grey: no teal, no red, no violet (the art bible's signals).
+## Grey: no teal, no red (the art bible's signals).
 const COLOR := Color(0.6, 0.62, 0.64)
 const FADE_SEC := 0.4
 ## Its body for the blows: the hero's.
@@ -40,7 +29,7 @@ void fragment() {
 	ALPHA = fade;
 }
 """
-## SHADER made once, kept (the polish tail, engineering §7).
+## SHADER made once, kept (engineering §11.1).
 static var _shader: Shader
 
 ## The enemies it turned to itself (tests).
@@ -51,6 +40,8 @@ var _hero: Node3D
 var _left: float = 0.0
 var _fading: float = -1.0
 var _material: ShaderMaterial
+## The room's enemies, kept for the tick's reads (§11.2); made at the first.
+var _enemies: GroupList
 
 
 static func tuned(key: StringName) -> float:
@@ -63,7 +54,7 @@ static func place(parent: Node, hero: Node3D, at: Vector3) -> Decoy:
 	var decoy := Decoy.new()
 	decoy.name = "Decoy"
 	decoy._hero = hero
-	var arena := parent.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) if parent.is_inside_tree() else null
+	var arena := parent.get_tree().get_first_node_in_group(Groups.ARENA) if parent.is_inside_tree() else null
 	var room := arena.get_node_or_null(^"Geometry") if arena != null else null
 	(room if room != null else parent).add_child(decoy)
 	decoy.global_position = at
@@ -72,9 +63,9 @@ static func place(parent: Node, hero: Node3D, at: Vector3) -> Decoy:
 	return decoy
 
 
-## True for one it never turns: a boss.
+## True for one it never turns (Traits.DECOY_PROOF).
 static func ignores(enemy: Enemy) -> bool:
-	return enemy is Boss or enemy is BrigadeWorker or enemy is HouseCore or enemy is RoofAntenna or enemy is Host
+	return enemy.has_trait(Traits.DECOY_PROOF)
 
 
 func _ready() -> void:
@@ -106,20 +97,22 @@ func _take() -> void:
 	if not is_inside_tree() or not is_instance_valid(_hero):
 		return
 	var reach := tuned(&"decoy/radius")
-	for node: Node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	if _enemies == null:
+		_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
+	for node: Node in _enemies.nodes():
 		var enemy := node as Enemy
 		if enemy == null or enemy.target != _hero or ignores(enemy) or enemy.health == null or enemy.health.is_dead():
 			continue
-		if Enemy.flat_distance(enemy.global_position, global_position) > reach:
+		if Flat.distance(enemy.global_position, global_position) > reach:
 			continue
 		enemy.target = self
 		AttackTokens.release(enemy)
 		held.append(enemy)
 
 
-## Its 4 s over: the hero again for the ones it held; it breaks up.
+## Its `decoy/sec` over: the hero again for the ones it held; it breaks up.
 func _end() -> void:
-	Events.sfx.emit(&"decoy_end", global_position)  # Task 47.7b, No. 28.
+	Events.sfx.emit(&"decoy_end", global_position)
 	_let_go()
 	if hurtbox != null:
 		hurtbox.set_deferred(&"monitorable", false)
@@ -155,7 +148,7 @@ func _build() -> void:
 	hurtbox.add_child(shape)
 	add_child(hurtbox)
 	_material = ShaderMaterial.new()
-	# The polish tail (engineering §7): its shader made once, not compiled on each cast.
+	# Engineering §11.1: its shader made once, not compiled on each cast.
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = SHADER

@@ -1,11 +1,6 @@
-## Task 28, §5: the shock worker on its own model (ShockLook): the model loaded at
-## 1.85 m; its clips borrowed onto its skeleton - running_lean for its run (dev1's
-## frames), lead_jab_long for its blow struck with its right hand (the
-## piston; mirrored if the clip's is the left), the loader's «stunned» for a stun
-## held at its lowest, the hero's idle_fight, hurt_body, death_knee; the creep's
-## states drive its actions. Rules §8як.14: its pack painted pure yellow (hue
-## 0.155-0.175) and its toon keeping that yellow whole by shock/yellow_hold
-## (1 by default; 0 the plain toon), no other material holding it.
+## The shock worker on its own model (ShockLook): 1.85 m; borrowed clips - running_lean, lead_jab_long struck
+## with the right hand (the piston), the loader's «stunned», the hero's idle/hurt/death - driven by the creep's
+## states. §8як.14: its pack pure yellow, its toon holding it by shock/yellow_hold, no other material holding it.
 extends TestCase
 
 const SOURCE := &"test_shock_look28"
@@ -73,13 +68,13 @@ func test_its_model_and_clips() -> bool:
 		return true
 	check(is_equal_approx(look.height, 1.85), "§3 its height 1.85 m: %.2f" % look.height)
 	for clip_name: String in [ShockLook.RUN_CLIP, ShockLook.JAB_CLIP, ShockLook.FALL_CLIP, ShockLook.IDLE_CLIP, ShockLook.HURT_CLIP, ShockLook.DEATH_CLIP]:
-		check(look.animation_player.has_animation(look._named(clip_name)), "its clip %s on its skeleton" % clip_name)
-	check_eq(look.run_animation, look._named(ShockLook.RUN_CLIP), "it runs on running_lean")
+		check(look.animation_player.has_animation(look.library_clip(clip_name)), "its clip %s on its skeleton" % clip_name)
+	check_eq(look.run_animation, look.library_clip(ShockLook.RUN_CLIP), "it runs on running_lean")
 	check(look.natural_run_speed > 3.0, "its run's own speed: %.2f m/s" % look.natural_run_speed)
 	check(look.jab_blow > 0.0, "the jab's blow found: %.2f s" % look.jab_blow)
 	check(look.fall_down > 0.0, "the fall's lowest found: %.2f s" % look.fall_down)
 	# Its blow struck with the piston: the right hand furthest out at the blow.
-	var jab := look.animation_player.get_animation(look._named(ShockLook.JAB_CLIP))
+	var jab := look.animation_player.get_animation(look.library_clip(ShockLook.JAB_CLIP))
 	check(look._reach(jab, ShockLook.HANDS[1]) > look._reach(jab, ShockLook.HANDS[0]), "the jab struck by its right hand (the piston)")
 	return true
 
@@ -98,10 +93,15 @@ func test_the_creep_s_states_play_its_actions() -> bool:
 		waited += 1
 	check(shock.state == Creep.State.WINDUP, "control: it winds up near the hero")
 	await frames(2)
-	check_eq(look.current_action(), look._named(ShockLook.JAB_CLIP), "the windup: its jab drawn back")
+	check_eq(look.current_action(), look.library_clip(ShockLook.JAB_CLIP), "the windup: its jab drawn back")
 	shock.stun(1.0)
 	await frames(3)
-	check_eq(look.current_action(), look._named(ShockLook.FALL_CLIP), "stunned: knocked down")
+	check(look.sway.swaying and look.current_action() == "", "81.5: a stun alone - it stands and sways")
+	await seconds(1.1)
+	shock.apply_knockback(Vector3(8.0, 0.0, 0.0))
+	shock.stun(1.0)
+	await frames(3)
+	check_eq(look.current_action(), look.library_clip(ShockLook.FALL_CLIP), "knocked down: falls")
 	return true
 
 

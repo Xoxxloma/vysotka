@@ -1,6 +1,4 @@
-## Rules §8ян.9, task 33.13 (the author on tier 1 with no upgrades, dead in room 8:
-## «с количеством врагов всё же немного переборщили — снизь процентов на 15»):
-## wave/count_scale 0.85 the code's (TestCase pins it to 1 for the tables' counts).
+## Rules §8ян.9: wave/count_scale 0.85 the code's (TestCase pins it to 1 for the tables' counts).
 ## The same runs on tiers 1 and 2 by the same seeds, the knob at 1 and at 0.85 (the
 ## real rooms as the director builds them, no fight): the fighting rooms' enemies
 ## 0.85 of them ± 0.03 on each tier, the elites as many, every other role than the
@@ -15,6 +13,8 @@ const MASS: Array[StringName] = [&"creep", &"shock"]
 
 var _scene: Node
 var _director: RunDirector
+## [tier, seed, the fighting room's index] -> its decree (&"" none), as _rooms() met them.
+var _decrees: Dictionary = {}
 
 
 func cleanup() -> void:
@@ -54,7 +54,9 @@ func test_the_waves_fifteen_percent_fewer_the_roles_kept() -> bool:
 				var now: Array = after[index]
 				var label := "tier %d seed %d room %d" % [tier, seed, index + 1]
 				check_eq(now.size(), was.size(), "%s: as many waves" % label)
-				check_eq(_others(now), _others(was), "§8ян.9 %s: every role but the mass as it was" % label)
+				# §8ям.12а: «Тяжёлое решение»'s heavies are counted by the wave as the cut left it - its own rule.
+				if _decrees[[tier, seed, index]] != &"heavy":
+					check_eq(_others(now), _others(was), "§8ян.9 %s: every role but the mass as it was" % label)
 				for wave_index in mini(was.size(), now.size()):
 					var old_wave: Array = was[wave_index]
 					var new_wave: Array = now[wave_index]
@@ -79,6 +81,8 @@ func test_the_waves_fifteen_percent_fewer_the_roles_kept() -> bool:
 func _rooms(tier: int, seed: int, scale: float) -> Array:
 	Tuning.remove_modifiers(SOURCE)
 	_knob(&"wave/count_scale", scale)
+	# The cut alone: a tier's base adds its rungs to the same scale (§8яю.2, test_alarm's rule).
+	_knob(&"alarm/count_step", 0.0)
 	_knob(&"run/tiers", float(tier))
 	_knob(&"run/start_tier", float(tier))
 	(load("res://main.gd") as GDScript).set(&"pending_seed", seed)
@@ -87,15 +91,16 @@ func _rooms(tier: int, seed: int, scale: float) -> Array:
 	await physics_frames(4)
 	_director = _scene.get(&"director")
 	var out: Array = []
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	for room in range(1, plan.size() + 1):
-		if not TierPlan.FIGHTING.has(plan.type_of(room)):
+		if not Tiers.FIGHTING.has(plan.type_of(room)):
 			continue
 		_director.run.room = room
-		_director.call(&"_start_tier_room")
+		_director.start_room()
 		await physics_frames(2)
-		out.append((_director.get(&"_room_waves") as Array).duplicate(true))
-		(_director.get(&"_waves") as WaveDirector).stop()
+		_decrees[[tier, seed, out.size()]] = _director.decree_id()
+		out.append((_director.services.rooms.room_waves as Array).duplicate(true))
+		(_director.ctx.waves as WaveDirector).stop()
 	_close()
 	return out
 

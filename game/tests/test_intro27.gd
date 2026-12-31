@@ -1,9 +1,5 @@
-## Task 27 §1, §3, slice 5: the intro comic (the scriptwriter's «intro_d», the
-## author's version Г of task 49.3 - story/intro_comic on; A and B removed in task
-## 32, T3; C kept till the author sees Г with its pictures) on
-## the comics' player: a new game's first start plays it over the shelter, then
-## the shelter comes up (the world and the interface back, the game running),
-## seen once a save; held E skips it into the shelter too; the main menu's
+## The intro comic («intro_d») on the comics' player: a new game's first start plays it over the
+## shelter, then the shelter comes up, once a save; held E skips it into the shelter; the main menu's
 ## «Вступление» plays it again over the menu.
 extends TestCase
 
@@ -12,7 +8,7 @@ const MAIN_SCENE := preload("res://main.tscn")
 
 func pinned() -> Dictionary:
 	# The comics on (TestCase pins them off: the old tests see no «Вступление»).
-	return {&"run/basement": 1.0, &"story/intro": 1.0, &"story/comics": 1.0, &"run/structure": 1.0, &"run/end_screen": 0.0, &"meta/shop": 0.0}
+	return {&"run/basement": 1.0, &"story/intro": 1.0, &"story/comics": 1.0}
 
 
 func cleanup() -> void:
@@ -49,7 +45,7 @@ func test_a_new_game_plays_it_then_the_shelter_once() -> bool:
 	add_node(scene)
 	await frames(5)
 	var director: RunDirector = scene.get(&"director")
-	var story := director.story()
+	var story := StoryDirector.of(tree)
 	check(await _until(func() -> bool: return story.comic != null and story.comic.is_running(), 3.0), "§3 «Новая игра»: the intro plays")
 	if story.comic == null:
 		return true
@@ -62,7 +58,7 @@ func test_a_new_game_plays_it_then_the_shelter_once() -> bool:
 	await frames(3)
 	check(not tree.paused, "§3 the game on")
 	check(director.in_basement(), "§1 it ends in the shelter")
-	var arena := director.get(&"_arena") as Node3D
+	var arena := director.ctx.arena as Node3D
 	check(arena != null and arena.visible, "the world back")
 	var overlay := scene.get(&"overlay") as CanvasLayer
 	check(overlay != null and overlay.visible, "the interface back")
@@ -73,7 +69,7 @@ func test_a_new_game_plays_it_then_the_shelter_once() -> bool:
 	var again := MAIN_SCENE.instantiate()
 	add_node(again)
 	await frames(30)
-	var second: StoryDirector = (again.get(&"director") as RunDirector).story()
+	var second: StoryDirector = again.get(&"story")
 	check(second.comic == null or not second.comic.is_running(), "§3 once a save")
 	return true
 

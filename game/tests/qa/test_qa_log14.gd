@@ -1,22 +1,22 @@
-## Acceptance, rules 8ж.6 (task 14, D-050): the run's record - each room's time and the
-## tier's; how many enemies were killed, in all and by kind; the room of the first brute;
-## the health at each room's entry and exit; how much «Нанорем» gave back, when taken.
-##
-## The code (game-developer2): RunLog's room - hp_enter, hp_exit, hp_max, kills_by_role
-## {creep, shooter, brute, support, kamikaze, jumper, boss, elite_<role>, phantom},
-## nanorem_healed (its time: duration_sec); the tier - kills_total, kills_by_role,
-## first_brute_room, first_brute_sec, nanorem_healed (its time: time_sec);
-## WaveDirector.enemy_spawned(enemy). Until the code holds "first_brute_room", PENDING.
+## Acceptance, rules 8ж.6: the run's record - each room's time and the tier's; the enemies killed, in all and by
+## kind; the room and second of the first brute; the health at each room's entry and exit; how much «Нанорем» gave
+## back. Read by RunLog's room and tier keys (hp_enter, kills_by_role, first_brute_room, nanorem_healed ...).
 extends "res://tests/qa/qa_base.gd"
 
 ## The health the hero is set to in each fighting room: below «Нанорем»'s 30 %.
 const LOW := 12.0
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 const QUIET := {
-	&"run/structure": 1.0, &"player/max_hp": 100.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
+	&"player/max_hp": 100.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"env/count_max": 0.0,
 }
+
+
+## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
+## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
+func pinned() -> Dictionary:
+	return super().merged({&"upgrade/power": 1.0})
 
 
 func _tier() -> Dictionary:
@@ -71,8 +71,8 @@ func test_the_record_of_kills_health_the_first_brute_and_the_nanorem() -> bool:
 	var all_kills := {}
 	for step in 6:
 		await physics_frames(3)
-		var info: Dictionary = director.call(&"room_info")
-		var type: StringName = info.get("type", &"")
+		var info: RoomInfo = director.room_info()
+		var type: StringName = info.type
 		var fighting := FIGHTING.has(type)
 		died.clear()
 		# His health as he came in (the record's), then low for «Нанорем» to work.
@@ -111,8 +111,9 @@ func test_the_record_of_kills_health_the_first_brute_and_the_nanorem() -> bool:
 			check_eq(int(recorded.get(k, 0)), int(kills[k]), "§8ж.6 %s: %s killed" % [label, k])
 		check_eq(_sum(recorded), _sum(kills), "§8ж.6 %s: the kills in all" % label)
 		check(float(record.get("duration_sec", -1.0)) > 0.0, "§8ж.6 %s: its time" % label)
-		# No harm in this walk: what came back between entry and exit is the nanorem's.
-		check_near(float(record.get("nanorem_healed", -1.0)), hp_exit - LOW, "§8ж.6 %s: what «Нанорем» gave back (from %.0f to %.2f)" % [label, LOW, hp_exit], 0.6)
+		# No harm in this walk: what came back between entry and exit is the nanorem's - to the record's exit, which
+		# closes as the next room begins (past the door's dark, §8ю.4), not as this test read his health.
+		check_near(float(record.get("nanorem_healed", -1.0)), float(record.get("hp_exit", -1.0)) - LOW, "§8ж.6 %s: what «Нанорем» gave back (from %.0f to %.2f)" % [label, LOW, hp_exit], 0.6)
 	tree.physics_frame.disconnect(watch)
 	check(rooms_checked >= 3, "control: fighting rooms' records checked: %d" % rooms_checked)
 	var tier := _tier()
@@ -132,6 +133,7 @@ func test_the_record_of_kills_health_the_first_brute_and_the_nanorem() -> bool:
 
 func _a_door() -> StringName:
 	var names := (Door as Script).get_script_constant_map()
+	RunSteps.answer_finds(director)
 	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_VENT", "KIND_FLATS", "KIND_REST"]:
 		if names.has(key) and door_of(names[key]) != null:
 			return names[key]

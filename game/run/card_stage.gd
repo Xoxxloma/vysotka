@@ -1,0 +1,108 @@
+## Rules §8яь.5: the opening's stage 0-4 - how high the cards may grow (stage()), from the save's wins and runs
+## (user://meta.cfg [meta], §8л.7). No class_name: preload.
+extends RefCounted
+
+const STAGE_TOP := 4
+const STAGE_KEY := &"meta/unlock_stage"
+const STAGE_TUNING: Dictionary[StringName, float] = {
+	## -1 the save's stage; 0-4 that one (a playtest's).
+	STAGE_KEY: -1.0,
+	## The runs that open stages 2, 3, 4 with no boss won.
+	&"meta/unlock_runs_2": 10.0,
+	&"meta/unlock_runs_3": 15.0,
+	&"meta/unlock_runs_4": 20.0,
+}
+## The stage a run of one style takes (§8яс.24: its purchases «средняя»).
+const STYLE_RUN_STAGE := 2
+## [meta]'s counters (MetaStore.count): the runs begun, the wins over a tier's boss.
+const RUNS := "runs"
+const WINS := "wins_t%d"
+const WINS_ROOF := "wins_roof"
+
+## The run whose stage is fixed now (begin_run); none - the save's.
+static var _run: WeakRef = null
+
+
+static func _stage_knob(key: StringName) -> float:
+	return Tuning.f(key, STAGE_TUNING[key])
+
+
+static func register_stage() -> void:
+	for key: StringName in STAGE_TUNING:
+		_stage_knob(key)
+
+
+## The cards' stage now: `meta/unlock_stage` when set (0-4), else the run's fixed at its door
+## (begin_run; a run of one style takes STYLE_RUN_STAGE, §8яс.24), else the save's. §8яь.5:
+## 0 the first run; 1 a win over the Trio; 2 over the Brigade or `meta/unlock_runs_2` runs;
+## 3 over tier 3's boss or `meta/unlock_runs_3`; 4 over tier 4's or `meta/unlock_runs_4`.
+static func stage() -> int:
+	var forced := roundi(_stage_knob(STAGE_KEY))
+	if forced >= 0:
+		return mini(forced, STAGE_TOP)
+	var run: RunState = _run.get_ref() if _run != null else null
+	if run != null and run.unlock_stage >= 0:
+		return run.unlock_stage
+	return saved_stage()
+
+
+## (§8яь.5): a save of before the counters - no `runs`, no wins - counts the bosses
+## below the tier it reached as won: tier 2 the Trio (wins_t1 1), tier 3 the Brigade too
+## (wins_t2 1). Written once (then the keys are there); the runs from 0. True when it wrote.
+static func carry_old_save() -> bool:
+	if MetaStore.has_any_count([RUNS, WINS_ROOF, WINS % 1, WINS % 2, WINS % 3, WINS % 4]):
+		return false
+	var won := {}
+	for tier in range(1, mini(MetaStore.tier_reached(), 3)):
+		won[WINS % tier] = 1
+	if won.is_empty():
+		return false
+	MetaStore.set_counts(won)
+	return true
+
+
+## The stage the save has opened for the cards: the wins, the runs (the next of the runs
+## begun) - the higher of the two.
+static func saved_stage(runs: int = -1) -> int:
+	var out := wins_stage()
+	var count := runs if runs >= 0 else MetaStore.count(RUNS)
+	for at in range(2, STAGE_TOP + 1):
+		if count >= roundi(_stage_knob(StringName("meta/unlock_runs_%d" % at))):
+			out = maxi(out, at)
+	return out
+
+
+## The stage the save's wins alone have opened: the highest tier whose boss was ever won - the Trio 1, the Brigade 2, the Kadrovik 3, tier 4's 4.
+static func wins_stage() -> int:
+	carry_old_save()
+	var out := 0
+	for tier in range(1, STAGE_TOP + 1):
+		if MetaStore.count(WINS % tier) > 0:
+			out = tier
+	return out
+
+
+## The shelter's door of `run` (once a run): one more run counted, its stage fixed;
+## `preset` (0-4) in place of the save's - §8яс.24а's «15 забегов»; -1 none.
+static func begin_run(run: RunState, preset: int = -1) -> void:
+	if run == null:
+		return
+	carry_old_save()
+	MetaStore.add_count(RUNS)
+	run.unlock_stage = STYLE_RUN_STAGE if run.style_only != &"" else saved_stage()
+	if preset >= 0:
+		run.unlock_stage = preset
+	_run = weakref(run)
+
+
+## A boss of tier `tier` down (the roof's core: `roof` true) - kept in the save.
+static func note_win(tier: int, roof: bool = false) -> void:
+	MetaStore.add_count(WINS_ROOF if roof else WINS % clampi(tier, 1, 9))
+
+
+## The run's summary (UnlockNote): the stage `run` began at and the one the next run begins
+## at - what it opened between them (a run of one style none: its stage was the preset's).
+static func summary(run: RunState) -> Dictionary:
+	var to := saved_stage(MetaStore.count(RUNS) + 1)
+	var from := run.unlock_stage if run != null and run.unlock_stage >= 0 and run.style_only == &"" else to
+	return {"unlock_from": mini(from, to), "unlock_to": to}

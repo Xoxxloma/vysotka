@@ -1,14 +1,6 @@
-## Task 28 (the lead): tier 2's props, batch A, on their models (assets/props/
-## tier2/<name>/model.glb -> art/props/<name>/model.glb; the author's notes,
-## tier2.md §4) in place of their stand-ins in the kits: each thing of a kit drawn
-## by its model, not a box; the whole inside the kit's block (its body as it was:
-## the ways of R-55 unchanged), its foot on the floor. The lathe shop: the CNC
-## lathe with its control cabinet and the robot arm on its bed; the conveyor of
-## two parts (Nos. 4 and 5: their belts one width at one height, joined with no
-## gap - fitted in Blender, tools/models/props/conveyor.py). The foundry: the
-## cupola turned with its tapping spout to the front, the mould stacks, the ladle
-## (its glued chains cut in Blender) hanging on Godot's chains of links from its
-## trunnions (PlaceLook._ladle).
+## Tier 2's props, batch A (tier2.md §4), on their models in place of the kits' stand-ins: each thing drawn by its
+## model inside the kit's block (its body and ways unchanged), on the floor - the lathe shop's CNC lathe, cabinet,
+## robot arm and two-part conveyor; the foundry's cupola, mould stacks and the ladle on chains (PlaceLook._ladle).
 extends TestCase
 
 ## The kits of the lathe shop and their things drawn by models.
@@ -22,8 +14,8 @@ const FOUNDRY: Dictionary[String, Array] = {
 	"mould_row": ["mould_row"],
 	"ladle_hoist": ["ladle_hoist"],
 }
-## Batches B and C (the lead after batch A): the lathe hall's and the foundry's
-## props in their kits - the stand-ins of the lathes the broken lathe (No. 2).
+## Batches B and C: the lathe hall's and the foundry's props in their kits - the stand-ins of the lathes the
+## broken lathe (No. 2).
 const BATCH_BC: Dictionary[String, Array] = {
 	"machine_stub": ["lathe_broken"],
 	"workbench": ["workbench"],
@@ -94,8 +86,8 @@ func _shop_on_models(shop: Dictionary[String, Array]) -> void:
 			if not drawn.has(prop):
 				continue
 			var item := drawn[prop] as KitItem
-			if ObstacleLook.scene_of(prop) == null:
-				check(not ResourceLoader.exists(ObstacleLook.model_path(prop)), "%s's model is there: it loads" % prop)
+			if PropModels.scene_of(prop) == null:
+				check(not ResourceLoader.exists(PropModels.model_path(prop)), "%s's model is there: it loads" % prop)
 				continue
 			check(item.find_children("*", "MeshInstance3D", true, false).all(func(m: Node) -> bool: return not ((m as MeshInstance3D).mesh is BoxMesh)), "%s drawn by its model, no box" % prop)
 			if kit.block == Vector2.ZERO:
@@ -110,7 +102,7 @@ func _shop_on_models(shop: Dictionary[String, Array]) -> void:
 		var whole := AABB()
 		var first := true
 		for prop: String in shop[kit_name]:
-			if drawn.has(prop) and ObstacleLook.scene_of(prop) != null:
+			if drawn.has(prop) and PropModels.scene_of(prop) != null:
 				var box := _box(kit, drawn[prop] as KitItem)
 				whole = box if first else whole.merge(box)
 				first = false
@@ -121,7 +113,7 @@ func _shop_on_models(shop: Dictionary[String, Array]) -> void:
 ## No. 17: the ladle on its model hangs on Godot's chains of links from its
 ## trunnions' tops (its points), no bucket of primitives.
 func test_the_ladle_hangs_from_its_trunnions() -> bool:
-	if ObstacleLook.scene_of(PlaceLook.LADLE_MODEL) == null:
+	if PropModels.scene_of(PlaceLook.LADLE_MODEL) == null:
 		return true
 	var kit := Kit.make("ladle_hoist", 5)
 	add_node(kit)
@@ -142,7 +134,7 @@ func test_the_ladle_hangs_from_its_trunnions() -> bool:
 
 func test_the_conveyor_s_two_parts_join() -> bool:
 	var kit := Kit.make("assembly_line", 3)
-	if kit == null or ObstacleLook.scene_of("assembly_line") == null or ObstacleLook.scene_of("conveyor_end") == null:
+	if kit == null or PropModels.scene_of("assembly_line") == null or PropModels.scene_of("conveyor_end") == null:
 		return true
 	add_node(kit)
 	await frames(1)
@@ -155,13 +147,12 @@ func test_the_conveyor_s_two_parts_join() -> bool:
 	return true
 
 
-## No. 6 and No. 55 (the lead's variant A): the press on its model - its frame
-## still, its posts outside the plate (no bodies), the die its head at HEAD_REST,
-## the ram from the head's top to the crown; no amber lamp; the beacon on its
-## crown clear glass and dark, red with its light turning while the outline is lit.
+## No. 6 and No. 55: the press on its model - its frame still, its posts outside the plate (no bodies), the
+## die its head at HEAD_REST, the ram from the head's top to the crown; no amber lamp; the beacon on its crown
+## clear glass and dark, red with its light turning while the outline is lit.
 func test_the_press_on_its_model_and_its_beacon() -> bool:
-	if ObstacleLook.scene_of(MachinePress.MODEL) == null:
-		check(not ResourceLoader.exists(ObstacleLook.model_path(MachinePress.MODEL)), "the press's model is there: it loads")
+	if PropModels.scene_of(MachinePress.MODEL) == null:
+		check(not ResourceLoader.exists(PropModels.model_path(MachinePress.MODEL)), "the press's model is there: it loads")
 		return true
 	var press := MachinePress.new().setup(Rect2(-1.0, -1.0, 2.0, 2.0), 0.0)
 	add_node(press)
@@ -193,7 +184,7 @@ func test_the_press_on_its_model_and_its_beacon() -> bool:
 
 
 func test_the_press_s_ram_follows_its_head_down() -> bool:
-	if ObstacleLook.scene_of(MachinePress.MODEL) == null:
+	if PropModels.scene_of(MachinePress.MODEL) == null:
 		return true
 	var press := MachinePress.new().setup(Rect2(-1.0, -1.0, 2.0, 2.0), 0.0)
 	add_node(press)
@@ -216,7 +207,7 @@ func test_the_press_s_ram_follows_its_head_down() -> bool:
 func test_the_housekeeper_s_things_on_their_models() -> bool:
 	for pair: Array in [["loudspeaker", "loudspeaker"], ["house_camera", "house_camera"], ["crane_bridge", "house_camera"]]:
 		var prop: String = pair[1]
-		if ObstacleLook.scene_of(prop) == null:
+		if PropModels.scene_of(prop) == null:
 			continue
 		var kit := Kit.make(pair[0], 3)
 		add_node(kit)
@@ -226,7 +217,7 @@ func test_the_housekeeper_s_things_on_their_models() -> bool:
 		if drawn.has(prop):
 			var item := drawn[prop] as KitItem
 			check(item.find_children("*", "MeshInstance3D", true, false).all(func(m: Node) -> bool: return not ((m as MeshInstance3D).mesh is BoxMesh)), "%s's %s drawn by its model" % [pair[0], prop])
-	if ObstacleLook.scene_of(LedBoard.PLAN_MODEL) != null:
+	if PropModels.scene_of(LedBoard.PLAN_MODEL) != null:
 		var board := LedBoard.new()
 		board.breakthroughs = 0
 		board.plan_case = true
@@ -243,7 +234,7 @@ func test_the_housekeeper_s_things_on_their_models() -> bool:
 		add_node(plain)
 		await frames(1)
 		check(plain.get_node_or_null(^"Case") != null and plain.get_node_or_null(^"PlanCase") == null, "tier 1's board its black case as ever")
-	if ObstacleLook.scene_of(PlaceLook.SHADE_LAMP) != null:
+	if PropModels.scene_of(PlaceLook.SHADE_LAMP) != null:
 		var shade := PlaceLook._shade(Color.WHITE)
 		add_node(shade)
 		check(shade.get_node_or_null(^"Lamp") != null and shade.get_node_or_null(^"Cone") == null, "No. 54: the shade the shop lamp's model")
@@ -254,16 +245,15 @@ func test_the_housekeeper_s_things_on_their_models() -> bool:
 	return true
 
 
-## No. 9 (for dev1's seated meat proxy): the worker's chair's points - Seat (its
-## seat's top, at about 0.4 of its height), Port (its head unit's socket, near
-## its top), Floor (its back's foot).
+## No. 9: the worker's chair's points - Seat (its seat's top, at about 0.4 of its height), Port (its head
+## unit's socket, near its top), Floor (its back's foot).
 func test_the_worker_chair_s_points() -> bool:
-	var scene := ObstacleLook.scene_of("worker_chair")
+	var scene := PropModels.scene_of("worker_chair")
 	if scene == null:
 		return true
 	var chair := scene.instantiate() as Node3D
 	add_node(chair)
-	var box := ObstacleLook.bounds_of("worker_chair")
+	var box := PropModels.bounds_of("worker_chair")
 	for name: String in ["Seat", "Port", "Floor"]:
 		check(chair.find_child(name, true, false) != null, "No. 9 its point %s" % name)
 	var seat := chair.find_child("Seat", true, false) as Node3D
@@ -286,7 +276,7 @@ func test_batches_b_and_c_on_their_models() -> bool:
 ## No. 14: the broken forklift leans on its flat wheel - one corner sunk into the
 ## floor (the floor cuts its tyre flat), the others on it or over it.
 func test_the_forklift_leans_on_its_flat_wheel() -> bool:
-	if ObstacleLook.scene_of("forklift_broken") == null:
+	if PropModels.scene_of("forklift_broken") == null:
 		return true
 	var kit := Kit.make("forklift_broken", 3)
 	add_node(kit)
@@ -303,7 +293,7 @@ func test_the_forklift_leans_on_its_flat_wheel() -> bool:
 ## No. 7: the crane's hook with its crate on its model - its rope and hook of
 ## boxes hidden, a chain of links from its block's shackle up to the bridge.
 func test_the_crane_s_hook_hangs_on_its_chain() -> bool:
-	if ObstacleLook.scene_of("crane_bridge") == null:
+	if PropModels.scene_of("crane_bridge") == null:
 		return true
 	var kit := Kit.make("crane_bridge", 5)
 	add_node(kit)
@@ -330,7 +320,7 @@ func test_the_crane_s_hook_hangs_on_its_chain() -> bool:
 ## No. 24: the chain hoist on its jib - its hook lowered HOIST_DROP under its
 ## body, a chain of links between; the hook over head height.
 func test_the_chain_hoist_s_hook_on_its_chain() -> bool:
-	if ObstacleLook.scene_of("chain_hoist") == null:
+	if PropModels.scene_of("chain_hoist") == null:
 		return true
 	var kit := Kit.make("chain_hoist", 5)
 	add_node(kit)
@@ -359,11 +349,9 @@ func test_the_chain_hoist_s_hook_on_its_chain() -> bool:
 	return true
 
 
-## Batches B and C in their rooms: the lathe hall's and the foundry's new kits
-## there, none on another, 1.3 m and more off the enemies' marks, the hero's, the
-## ways in (1.0 on a wall); R-55 (Assemblies.keeps_the_ways: flush or a full way
-## to the walls and the rest); each way in's line clear for the elite (the soak
-## bot's audit). The chain hoist over the foundry's south moulds.
+## Batches B and C in their rooms: the lathe hall's and the foundry's new kits there, none on another, 1.3 m
+## and more off the enemies', the hero's marks and the ways in (1.0 on a wall); Assemblies.keeps_the_ways; each
+## way in's line clear for the elite (the soak bot's audit). The chain hoist over the foundry's south moulds.
 func test_batches_b_and_c_in_their_rooms() -> bool:
 	for id: StringName in BC_ROOMS:
 		for mirrored: bool in [false, true]:

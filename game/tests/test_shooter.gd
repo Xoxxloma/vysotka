@@ -1,11 +1,6 @@
-## The shooter (rules §7, D-039, after the critic): it keeps 7-11 m, backs away
-## from 5 m to 7, aims only with a clear line (it steps aside to see the
-## player), a red aim line 0.8 s that follows the player, then 6 rivets 0.15 s
-## apart at 14 m/s, 5 each, the line still following but turning no faster than
-## 35° a second; a rivet stops at the first body or wall, the one the player
-## holds is a living shield, the dash goes through. Then it reloads 1.5 s and
-## hides behind a creep. The first burst 2 s after the spawn mark. Numbers are
-## the rules', not the code's.
+## The shooter (§7, D-039): keeps 7-11 m, backs off from 5 m, aims only with a clear line, a red aim line 0.8 s
+## then 6 rivets (0.15 s, 14 m/s, 5 each) turning ≤35°/s; a rivet stops at the first body or wall, a held enemy
+## is a shield, the dash goes through; reloads 1.5 s, hides behind a creep; first burst 2 s. Numbers the rules'.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -33,11 +28,6 @@ const HERO := Vector3(0.0, 0.0, 6.0)
 var _arena: Arena
 var _player: Player
 var _rivet_hits: Array[HitInfo] = []
-
-
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
-func pinned() -> Dictionary:
-	return OLD_PRESETS
 
 
 func _begin(obstacles: Array[Rect2] = []) -> void:
@@ -104,7 +94,6 @@ func test_the_numbers_are_the_rules() -> bool:
 		check_near(shooter.tune(key), RULES[key], String(key))
 	check_near(shooter.health.max_hp, 40.0, "40 hp")
 	check_eq(shooter.role, &"shooter", "its role")
-	check(shooter.can_be_grabbed(), "§7 it can be grabbed")
 	check(shooter.get_node_or_null(^"Visual/Gun") != null, "a gun in its hands: not a creep's outline")
 	_end()
 	return true
@@ -115,12 +104,12 @@ func test_it_keeps_seven_to_eleven_metres() -> bool:
 	var near := _shooter(HERO + Vector3(0.0, 0.0, -3.0))
 	var far := _shooter(HERO + Vector3(10.0, 0.0, -12.0))
 	await seconds(0.3)
-	check(Enemy.flat_distance(near.global_position, HERO) > 3.5, "§7 nearer than 5 m: it backs away")
-	check(Enemy.flat_distance(far.global_position, HERO) < Vector2(10.0, 12.0).length() - 0.5, "farther than 11 m: it comes closer")
+	check(Flat.distance(near.global_position, HERO) > 3.5, "§7 nearer than 5 m: it backs away")
+	check(Flat.distance(far.global_position, HERO) < Vector2(10.0, 12.0).length() - 0.5, "farther than 11 m: it comes closer")
 	await seconds(1.4)
-	var near_distance := Enemy.flat_distance(near.global_position, HERO)
+	var near_distance := Flat.distance(near.global_position, HERO)
 	check(near_distance >= 6.5 and near_distance <= 8.0, "backed away to about 7 m: %.2f" % near_distance)
-	var far_distance := Enemy.flat_distance(far.global_position, HERO)
+	var far_distance := Flat.distance(far.global_position, HERO)
 	check(far_distance <= 11.0, "came within 11 m: %.2f" % far_distance)
 	_end()
 	return true
@@ -244,7 +233,7 @@ func test_it_goes_round_an_obstacle_to_see_the_player() -> bool:
 		_hold_player()
 		aimed = shooter.state == Shooter.State.AIM
 	check(aimed, "§7 it came out and aims within 6 s (%.1f s)" % clock)
-	var distance := Enemy.flat_distance(shooter.global_position, HERO)
+	var distance := Flat.distance(shooter.global_position, HERO)
 	check(distance >= 6.5 and distance <= 11.2, "within its band: %.2f m" % distance)
 	check(shooter.line_is_clear(shooter.muzzle_towards_target(), _player.global_position), "with a clear line")
 	_end()
@@ -264,67 +253,6 @@ func test_a_rivet_flies_through_enemies_and_stops_at_a_wall_or_an_obstacle() -> 
 	check_near(creep.health.hp, 30.0, "§7 through the creep, unhurt")
 	check(_rivet_hits.is_empty(), "the obstacle stops it: the player behind it is not hit")
 	check(_rivets().is_empty(), "stopped")
-	_end()
-	return true
-
-
-func test_a_full_burst_kills_the_creep_in_the_hands() -> bool:
-	_begin()
-	var shooter := _shooter(HERO + Vector3(0.0, 0.0, -9.0))
-	var held := _creep(HERO + Vector3(0.0, 0.0, -1.2))
-	var shields: Array[HitInfo] = []
-	var on_hit := func(enemy: Node3D, hit: HitInfo) -> void:
-		if enemy == held:
-			shields.append(hit)
-	Events.enemy_hit.connect(on_hit)
-	await physics_frames(3)
-	while shooter.state != Shooter.State.AIM:
-		await physics_frames(1)
-		_hold_player()
-	_player.set_aim_override(Vector3.FORWARD)
-	var grab := _player.weapon_mount.get_node(^"Grab") as Grab
-	grab.try_grab()
-	await physics_frames(2)
-	check(grab.is_holding(), "control: the creep is held")
-	while shooter.state != Shooter.State.RELOAD:
-		await physics_frames(1)
-		_hold_player()
-	await seconds(1.0)
-	Events.enemy_hit.disconnect(on_hit)
-	check(not is_instance_valid(held) or held.health.is_dead(), "§7 a full burst (30) kills the creep in the hands")
-	check(not grab.is_holding(), "§2.7 and the hands are free")
-	check(_rivet_hits.is_empty(), "the player was not hit")
-	check(not shields.is_empty() and shields[0].tag == Rivet.SHIELD_TAG, "its rivets are the shield's, not friendly fire")
-	_end()
-	return true
-
-
-func test_the_creep_held_is_a_living_shield() -> bool:
-	_begin()
-	var shooter := _shooter(HERO + Vector3(0.0, 0.0, -9.0))
-	# An elite creep (60 hp): six rivets of 5 leave it alive.
-	var held := CREEP_SCENE.instantiate() as Enemy
-	held.setup(null, null)
-	held.position = HERO + Vector3(0.0, 0.0, -1.2)
-	held.make_elite()
-	add_node(held)
-	await physics_frames(3)
-	# Taken once the shooter aims: a hold breaks after 3 s (rules §2.9).
-	while shooter.state != Shooter.State.AIM:
-		await physics_frames(1)
-		_hold_player()
-	_player.set_aim_override(Vector3.FORWARD)
-	var grab := _player.weapon_mount.get_node(^"Grab") as Grab
-	grab.try_grab()
-	await physics_frames(2)
-	check(grab.is_holding(), "control: the creep is held")
-	var hp := held.health.hp
-	while shooter.state != Shooter.State.RELOAD:
-		await physics_frames(1)
-		_hold_player()
-	await seconds(1.0)
-	check(_rivet_hits.is_empty(), "§7 the player holding a creep is not hit")
-	check_near(held.health.hp, hp - 6.0 * 5.0, "the creep in his hands takes the six rivets")
 	_end()
 	return true
 
@@ -360,8 +288,8 @@ func test_it_reloads_behind_a_creep() -> bool:
 		_hold_player()
 	check_near(shooter.reload_left(), 1.5, "§7 a reload of 1.5 s", 0.05)
 	await seconds(1.3)
-	var to_shooter := Enemy.flat(shooter.global_position) - HERO
-	var to_cover := Enemy.flat(cover.global_position) - HERO
+	var to_shooter := Flat.of(shooter.global_position) - HERO
+	var to_cover := Flat.of(cover.global_position) - HERO
 	check(to_shooter.normalized().dot(to_cover.normalized()) > 0.95, "§7 it hides behind the creep: the creep is between")
 	check(to_shooter.length() > to_cover.length(), "behind, not in front")
 	_end()
@@ -381,23 +309,5 @@ func test_rivets_fly_on_after_the_shooter_dies() -> bool:
 	check(_rivet_hits.size() >= 1, "its rivet still hits")
 	if not _rivet_hits.is_empty():
 		check_eq(RunLog.attack_of(_rivet_hits[0]), "shooter_rivet", "and is filed as the shooter's in the run log")
-	_end()
-	return true
-
-
-func test_grabbed_it_drops_its_aim() -> bool:
-	_begin()
-	var shooter := _shooter(HERO + Vector3(0.0, 0.0, -2.0))
-	await physics_frames(2)
-	shooter._ready_in = 0.0
-	shooter._fleeing = false
-	shooter._enter(Shooter.State.AIM)
-	_player.set_aim_override(Vector3.FORWARD)
-	var grab := _player.weapon_mount.get_node(^"Grab") as Grab
-	grab.try_grab()
-	await physics_frames(2)
-	check(grab.is_holding(), "control: held")
-	check_eq(shooter.state, Shooter.State.MOVE, "§7 grabbed, it drops its aim")
-	check(not shooter.telegraph.visible, "and its line")
 	_end()
 	return true

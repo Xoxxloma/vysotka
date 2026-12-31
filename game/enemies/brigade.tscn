@@ -3,7 +3,9 @@
 [ext_resource type="Script" path="res://enemies/brigade.gd" id="1_script"]
 [ext_resource type="Script" path="res://core/health.gd" id="2_health"]
 
-[node name="Brigade" type="Node3D"]
+[node name="Brigade" type="CharacterBody3D"]
+collision_layer = 0
+collision_mask = 0
 script = ExtResource("1_script")
 
 [node name="Health" type="Node" parent="."]

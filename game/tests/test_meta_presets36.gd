@@ -1,11 +1,6 @@
-## Task 36.1а (the author's tasks/36.md; docs/tasks/36_plan.md): F1's presets of
-## the shelter's purchases - 0 nothing bought; 100 every step of every row made
-## and sold now; 50 those steps in the order a player buys them (the tier a row
-## opens on, the price) as many as half their prices in all pays for; no scrap
-## paid (the scrap, the tasks, the tier as they were; nothing kept as paid);
-## «вернуть свою» puts the meta file back byte for byte, one copy however many
-## presets, no file before - none again; the name of what is bought (0 / 50 /
-## 100 / свой); F1's four buttons.
+## F1's presets of the shelter's purchases: 0 nothing, 100 every step sold, 50 the steps a player
+## buys first for half the prices; no scrap paid; «вернуть свою» puts the meta file back byte for
+## byte; the name of what is bought (0 / 50 / 100 / свой) and F1's four buttons.
 extends TestCase
 
 const PRESETS := preload("res://run/meta_presets.gd")
@@ -22,8 +17,8 @@ static func _made() -> Dictionary[StringName, int]:
 	var out: Dictionary[StringName, int] = {}
 	for id: StringName in MetaPerks.DEFS:
 		var def: Array = MetaPerks.DEFS[id]
-		if bool(def[5]) and int(def[3]) > 0:
-			out[id] = int(def[3])
+		if bool(def[4]) and int(def[2]) > 0:
+			out[id] = int(def[2])
 	return out
 
 
@@ -64,7 +59,7 @@ func test_0_100_and_50() -> bool:
 	check_eq(half, full.slice(0, half.size()), "50: the first of the buying order")
 	var tier_1_cheapest := 1 << 30
 	for entry: Array in full:
-		if int(MetaPerks.DEFS[StringName(entry[0])][2]) == 1:
+		if MetaPerks.opens_on(StringName(entry[0])) == 1:
 			tier_1_cheapest = mini(tier_1_cheapest, int(entry[2]))
 	check_eq(int(full[0][2]), tier_1_cheapest, "the buying order opens on tier 1's cheapest step")
 	var tiers_rise := true
@@ -72,11 +67,11 @@ func test_0_100_and_50() -> bool:
 	var in_order := true
 	for index in full.size():
 		var entry: Array = full[index]
-		if index > 0 and int(MetaPerks.DEFS[StringName(entry[0])][2]) < int(MetaPerks.DEFS[StringName(full[index - 1][0])][2]):
+		if index > 0 and MetaPerks.opens_on(StringName(entry[0])) < MetaPerks.opens_on(StringName(full[index - 1][0])):
 			tiers_rise = false
 		in_order = in_order and int(seen.get(entry[0], 0)) + 1 == int(entry[1])
 		seen[entry[0]] = int(entry[1])
-	check(tiers_rise, "by the tier a row opens on first")
+	check(tiers_rise, "by the tier a row opens on first (its knob meta/<id>/tier where it has one, task 80.2)")
 	check(in_order, "a row's steps one after another")
 	check_eq(_steps(full), _made(), "the order holds every step (none lost)")
 	check_eq(MetaStore.all_steps(), _steps(half), "50 laid")

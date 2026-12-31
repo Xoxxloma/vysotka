@@ -1,24 +1,18 @@
-## The author (11 Dec, the polish backlog: «пол — в основном ровная плитка»; «да,
-## можно чуть больше изменить», tier 1 only): the open floor of tier 1's tiled
-## places (PlaceRooms.IDS on SURFACE_TILES - the kitchen, the hall, the gallery,
-## the three corridors) worn through - patches of parquet, linoleum and ripped
-## tiles' concrete (PlaceLook's torn pieces), two of them near the room's middle,
-## and litter between. §8г.3 holds: no patch under an island or a thing (the
-## open floor only, layout.is_free), nor at a doorway, a way in or a hazard;
-## over a hole PlaceLook cuts it (its cells). Data of the layout, by the room's
-## seed (RoomTemplates.make): the same room the same floor. Not a class
-## (tools/code_rules_classes.txt): RoomTemplates.FLOOR_WEAR.
+## The open floor of tier 1's tiled places worn through - patches of parquet, linoleum and bare concrete, two
+## near the middle, litter between - by the room's seed. §8г.3: no patch under a thing, at a doorway, a way in
+## or a hazard. Not a class: RoomTemplates.FLOOR_WEAR.
 extends RefCounted
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 const SURFACES: Array[String] = ["concrete", "linoleum", "parquet"]
-## The parquet's picture is a neutral dark grey: PlaceLook's cold lift made it
-## slate, the dark patch §8г.3 took away - warmed to worn wood ("lift" of a patch).
+## The parquet's picture is a neutral dark grey: PlaceLook's cold lift made it slate - warmed to worn wood
+## ("lift" of a patch).
 const PARQUET_LIFT := Color(2.3, 1.9, 1.5)
 ## A patch for this many square metres of the room's floor; no fewer, no more.
 const AREA_PER_PATCH := 30.0
 const PATCHES_MIN := 3
 const PATCHES_MAX := 9
-## Of them near the room's middle (the author's «особенно в центре»).
+## Of them near the room's middle.
 const MIDDLE_PATCHES := 2
 const PATCH_SIZE_MIN := Vector2(1.3, 1.1)
 const PATCH_SIZE_MAX := Vector2(2.8, 2.2)
@@ -38,7 +32,7 @@ const GRID := 0.5
 ## reach this share of its diagonal from its middle.
 const REACH := 0.6
 ## The room's own bodies: the litter keeps off these alone.
-const STRUCTURE: Array[StringName] = [CorridorTemplate.WALL, RoomTemplates.PILLAR, PlaceRooms.DUCT, PlaceRooms.DUCT_WALL, PlaceRooms.MAINS, PlaceRooms.SCAFFOLD]
+const STRUCTURE: Array[StringName] = [CorridorTemplate.WALL, PlaceKit.PILLAR, PlaceKit.DUCT, PlaceKit.DUCT_WALL, PlaceKit.MAINS, PlaceKit.SCAFFOLD]
 
 
 ## Wears `layout`'s floor when it is a tiled place of tier 1, `id` (its template:
@@ -61,7 +55,7 @@ static func lay(layout: RoomLayout, id: StringName, seed: int) -> void:
 		if near.is_empty():
 			break
 		_patch(layout, near[rng.randi_range(0, mini(5, near.size() - 1))], rng, taken)
-	_shuffle(spots, rng)
+	SHUFFLE.in_place(spots, rng)
 	for at in spots:
 		if taken.size() >= wanted:
 			break
@@ -77,7 +71,7 @@ static func lay(layout: RoomLayout, id: StringName, seed: int) -> void:
 	var ground := _litter_spots(layout)
 	var draw := RandomNumberGenerator.new()
 	draw.seed = hash([layout.id, seed, &"litter"])
-	_shuffle(ground, draw)
+	SHUFFLE.in_place(ground, draw)
 	var laid: Array[Vector2] = []
 	for at in ground:
 		if laid.size() >= litter:
@@ -97,7 +91,7 @@ static func applies(layout: RoomLayout, id: StringName) -> bool:
 static func _spots(layout: RoomLayout) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var half := layout.size * 0.5
-	var holes := PlaceLook.floor_holes(layout)
+	var holes := PlaceKit.floor_holes(layout)
 	var x := -half.x + 1.0
 	while x <= half.x - 1.0:
 		var z := -half.y + 1.0
@@ -115,7 +109,7 @@ static func _spots(layout: RoomLayout) -> Array[Vector2]:
 static func _litter_spots(layout: RoomLayout) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var half := layout.size * 0.5
-	var holes := PlaceLook.floor_holes(layout)
+	var holes := PlaceKit.floor_holes(layout)
 	var x := -half.x + 1.0
 	while x <= half.x - 1.0:
 		var z := -half.y + 1.0
@@ -181,11 +175,3 @@ static func _litter_kinds(id: StringName) -> Array[String]:
 		if LITTER.has(String(kind)):
 			out.append(String(kind))
 	return out
-
-
-static func _shuffle(items: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(items.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var keep: Variant = items[i]
-		items[i] = items[j]
-		items[j] = keep

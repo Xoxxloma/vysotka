@@ -1,12 +1,10 @@
-## Rules §8ям.11 (task 31.16): «Бег трусцой». In its room the hero standing
-## idle (slower than 0.5 m/s, doing nothing) longer than decree/jog_grace 0.5 s (31.16b)
-## takes decree/jog_dps 3 a second as a hazard's harm; a swing, a grab, a throw,
-## the strike, a shot, a stun, E - and 0.3 s after - are not idle; from 0.5 s
-## idle the floor under him warms (a dark amber) and burns red by the second,
-## a haze over it; the enemies as ever; the record: idle_damage.
+## Rules §8ям.11 «Бег трусцой»: the hero idle longer than decree/jog_grace takes decree/jog_dps as a
+## hazard's harm; acting is not idle; the floor under him warms, then burns red under a haze; the
+## enemies as ever; the record: idle_damage.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const JOG := preload("res://run/decrees/jog.gd")
 const SOURCE := &"test_jog31"
 const TICK := 1.0 / 60.0
@@ -34,7 +32,7 @@ func _knob(key: StringName, value: float) -> void:
 
 
 ## Tier 1's first room, its creeps harmless and slow to die: the decree in it.
-func _jog() -> Decree:
+func _jog() -> JOG:
 	_knob(&"run/tiers", 1.0)
 	_knob(&"creep/hp", 5000.0)
 	_knob(&"creep/damage", 0.0)
@@ -44,11 +42,12 @@ func _jog() -> Decree:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	await RunSteps.out_of_basement(_director)
 	var waited := 0
 	while _director.state != RunDirector.State.FIGHT and waited < 600:
 		await physics_frames(1)
 		waited += 1
-	return _director.start_decree(Decree.JOG)
+	return _director.start_decree(&"jog") as JOG
 
 
 func _hero() -> Player:
@@ -63,7 +62,7 @@ func test_the_numbers() -> bool:
 	check_near(JOG.IDLE_SPEED, 0.5, "§8ям.11 idle under 0.5 m/s")
 	check_near(JOG.BUSY_AFTER, 0.3, "§8ям.11 0.3 s after an act")
 	check_near(JOG.HEAT_SHARE, 0.5, "the floor warms from half the grace")
-	check(Decree.exists(Decree.JOG), "its script there")
+	check(Decree.exists(&"jog"), "its script there")
 	return true
 
 
@@ -77,7 +76,7 @@ func test_standing_burns() -> bool:
 	for enemy in get_tree_enemies():
 		creeps[enemy] = (enemy as Enemy).health.hp
 	await seconds(0.32)
-	var spot: MeshInstance3D = decree.call(&"spot")
+	var spot: MeshInstance3D = decree.spot()
 	check(spot != null and spot.visible, "§8ям.11 from 0.25 s the floor under him warms")
 	var warm := (spot.material_override as StandardMaterial3D).albedo_color
 	check(warm.r > warm.g and warm.v < 0.6, "a dark amber first: %s" % warm)
@@ -106,7 +105,7 @@ func test_running_no_harm() -> bool:
 		Input.action_release(&"move_left" if right else &"move_right")
 		Input.action_press(&"move_right" if right else &"move_left")
 		await physics_frames(1)
-		hottest = maxf(hottest, float(decree.call(&"heat")))
+		hottest = maxf(hottest, decree.heat())
 	Input.action_release(&"move_right")
 	Input.action_release(&"move_left")
 	check_near(hero.health.hp, hp, "§8ям.11 on the move: no harm", 0.001)
@@ -127,7 +126,7 @@ func test_acting_is_not_idle() -> bool:
 	return true
 
 
-## 31.16b (question 46): where he stood burning burns on decree/jog_trail_sec 2 s
+## Where he stood burning burns on decree/jog_trail_sec
 ## after he left it - not on his way off, the same harm when he comes back (busy
 ## there, swinging: the trail's own harm, not standing's); then nothing.
 func test_the_trail_burns_on_where_he_stood() -> bool:
@@ -139,7 +138,7 @@ func test_the_trail_burns_on_where_he_stood() -> bool:
 	Events.player_swung.emit()
 	hero.teleport(stood + Vector3(3.0, 0.0, 0.0))
 	await physics_frames(2)
-	var trails: Array = decree.call(&"trails")
+	var trails: Array = decree.trails()
 	check_eq(trails.size(), 1, "§8ям.11 the trail where he stood")
 	if trails.is_empty():
 		return true
@@ -160,7 +159,7 @@ func test_the_trail_burns_on_where_he_stood() -> bool:
 	for i in 3:
 		Events.player_swung.emit()
 		await seconds(0.25)
-	check((decree.call(&"trails") as Array).is_empty(), "§8ям.11 its 2 s over: gone")
+	check(decree.trails().is_empty(), "§8ям.11 its 2 s over: gone")
 	var later := hero.health.hp
 	for i in 3:
 		Events.player_swung.emit()
@@ -170,4 +169,4 @@ func test_the_trail_burns_on_where_he_stood() -> bool:
 
 
 func get_tree_enemies() -> Array[Node]:
-	return tree.get_nodes_in_group(Enemy.GROUP)
+	return tree.get_nodes_in_group(Groups.ENEMIES)

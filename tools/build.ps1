@@ -31,6 +31,14 @@
 # textures as well: the worktree's project.godot is told so, never the shared
 # folder's (its import would grow for every session).
 #
+# The import cache: a worktree is new each time, and a first import takes about a
+# quarter of an hour (the 3D world's pictures are compressed on the processor).
+# So a good -Commit build leaves its import in .tools\import_cache\<win|mac>
+# (apart: the mac one holds both formats) and the next one starts from a copy.
+# Godot itself is the key: it compares each source's and each .import's md5 with
+# the copy's records and imports anew only what differs. -NoImportCache builds
+# from nothing and leaves a fresh cache.
+#
 # Before the export tools\art_gaps.py looks for what the game asks for that its
 # game\ does not hold (a model, a clip, a prop left in assets\ only: build
 # task-28's fixer) - a gap stops the build with its name. Its python is this
@@ -60,6 +68,8 @@ param(
     # The build for people (task 49.P5, see above): Windows and/or macOS.
     [switch]$Public,
     [switch]$Mac,
+    # Import everything anew (see "The import cache" above).
+    [switch]$NoImportCache,
     # Set by the outer -Commit build: its worktree's art gaps are checked already.
     [switch]$ArtChecked
 )
@@ -173,6 +183,36 @@ function Add-PresetFeature([string]$text, [string]$name, [string]$feature) {
         return $text.Substring(0, $at) + $line + $text.Substring($at + $match.Length)
     }
     return $null
+}
+
+# The parts of game\.godot that are the import; the rest Godot makes in seconds.
+$importParts = @("imported", "editor")
+
+# Copies the import between $from and $to (folders like game\.godot): $true when all of it is there.
+function Copy-Import([string]$from, [string]$to) {
+    foreach ($part in $importParts) {
+        if (-not (Test-Path (Join-Path $from $part))) { return $false }
+        $null = & robocopy (Join-Path $from $part) (Join-Path $to $part) /E /MT:16 /NFL /NDL /NJH /NJS /NP
+        if ($LASTEXITCODE -ge 8) { return $false }
+    }
+    return $true
+}
+
+# Leaves the import of a good build in $cache, whole or not at all: gathered beside it, then renamed.
+# No cache is no failure: the next build is only longer.
+function Save-Import([string]$from, [string]$cache) {
+    $new = "$cache.new-$PID"
+    $old = "$cache.old-$PID"
+    try {
+        New-Item -ItemType Directory -Force $new | Out-Null
+        foreach ($part in $importParts) { Move-Item (Join-Path $from $part) (Join-Path $new $part) }
+        if (Test-Path $cache) { Rename-Item $cache (Split-Path -Leaf $old) }
+        Rename-Item $new (Split-Path -Leaf $cache)
+        Write-Host "[ ok ] the import is kept in $cache"
+    } catch {
+        Write-Host "[warn] the import is not kept, the next build may be longer: $_"
+    }
+    foreach ($left in @($new, $old)) { if (Test-Path $left) { Remove-Item -Recurse -Force $left -ErrorAction SilentlyContinue } }
 }
 
 # The slice (-Slice): in the worktree $dir, refuses a strings table with [TODO]
@@ -340,12 +380,23 @@ if ($Commit) {
             New-Item -ItemType Directory -Force (Split-Path -Parent $innerScript) | Out-Null
             Copy-Item $PSCommandPath $innerScript -Force
             New-Item -ItemType Junction -Path $link -Target (Join-Path $root ".tools") | Out-Null
+            $importCache = Join-Path $root (".tools\import_cache\" + $(if ($Mac) { "mac" } else { "win" }))
+            $workImport = Join-Path $work "game\.godot"
+            if (-not $NoImportCache -and (Test-Path $importCache)) {
+                if (Copy-Import $importCache $workImport) {
+                    Write-Host "[ ok ] the import starts from $importCache"
+                } else {
+                    if (Test-Path $workImport) { Remove-Item -Recurse -Force $workImport }
+                    Write-Host "[warn] $importCache is not whole: everything is imported anew"
+                }
+            }
             $inner = @("-ExecutionPolicy", "Bypass", "-File", $innerScript, "-SmokeFrames", "$SmokeFrames", "-ArtChecked")
             if ($SkipCheck) { $inner += "-SkipCheck" }
             if ($Public) { $inner += "-Public" }
             if ($Mac) { $inner += "-Mac" }
             & powershell @inner
             $innerCode = $LASTEXITCODE
+            if ($innerCode -eq 0) { Save-Import $workImport $importCache }
             New-Item -ItemType Directory -Force $buildRoot | Out-Null
             # The logs come along either way: a failed build is read from them.
             Get-ChildItem (Join-Path $work "build") -Filter "*.log" -ErrorAction SilentlyContinue |

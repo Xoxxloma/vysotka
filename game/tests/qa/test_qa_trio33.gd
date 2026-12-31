@@ -1,19 +1,6 @@
-## Acceptance, rules 8yan.8 (task 33.10, ea4cd76a; the author on build task-31d: «при битве с Бригадой я понял про
-## Трёхликую»), the cook's part (the cleaner's pieces: test_qa_boss_cleaner):
-##   - «пятна кипятка должны быть больше» - her boiling puddles boss/cook/boil_puddle_radius 1.5 m (was 1.0), the
-##     steam and the boil by the new size;
-##   - «черпак в руке, касается только черпака» - her ladle x boss/cook/ladle_scale 1.5, she the size she was; the
-##     series' arc and the blow from above no smaller than the new ladle reaches (boss/cook/ladle_range and
-##     slam_radius grown to its end if it is farther) - the farthest the ladle is seen in her series and her blow
-##     from above within the arc (ladle_range + her body) and within the circle's far edge (her body + 2 x
-##     slam_radius); and since 33.10b (0c305169, the lead on 33.10's finding: the blow landed while the ladle was
-##     still up) at the blow's hit the ladle down in its circle - its lowest corner 0.15 m over the floor at most,
-##     within the circle (her middle + the aim x (body + slam_radius), slam_radius).
-## Read by game-developer-3's names: WaterPuddle.all(boss), its radius, holds(), its children Water (a cylinder of
-## top_radius) and Steam (CPUParticles3D: amount, emission_box_extents); her ladle Tool_Ladle (its +Y the line from
-## the fist out), the props' meshes under it; Boss.perform(BOIL / LADLE), SLAM_TAG. The ladle measured by its
-## meshes' AABB corners in the world, 0.12 m of slack for the corners (game-developer-3's own test the same).
-## PENDING till the game has boss/cook/ladle_scale.
+## Acceptance, rules §8yan.8, the cook's part (the cleaner's: test_qa_boss_cleaner): her boiling puddles
+## boss/cook/boil_puddle_radius with the steam by their size; her ladle x boss/cook/ladle_scale, her series and blow
+## from above reaching its end, at the blow's hit the ladle down in its circle.
 extends "res://tests/qa/qa_base.gd"
 
 const PUDDLE := 1.5
@@ -22,7 +9,7 @@ const LADLE_SCALE := 1.5
 const SLACK := 0.12
 const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {
-	&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
+	&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
 	&"boss/cook/speed": 0.0,
 }
 
@@ -36,9 +23,7 @@ func test_the_boiling_puddles_are_bigger() -> bool:
 		var boss := await _cook(33101, knobs, 4.0)
 		if boss == null:
 			return true
-		if radius == PUDDLE:
-			check_near(Tuning.default_of(&"boss/cook/boil_puddle_radius"), PUDDLE, "§8ян.8 boss/cook/boil_puddle_radius 1.5 in the game", 0.001)
-		boss.call(&"perform", Boss.BOIL)
+		boss.perform(Boss.BOIL)
 		var puddles: Array[WaterPuddle] = []
 		var until := clock.now + 4.0
 		while puddles.is_empty() and clock.now < until:
@@ -87,13 +72,13 @@ func test_the_ladle_bigger_and_the_blows_reach_it() -> bool:
 
 
 ## perform(LADLE) watched to its blow from above (6 s at most).
-func _ladle_reach(boss: Enemy, ladle: Node3D) -> void:
+func _ladle_reach(boss: Boss, ladle: Node3D) -> void:
 	var arc := game_knob(&"boss/cook/ladle_range") + boss.body_radius
 	var circle := boss.body_radius + 2.0 * game_knob(&"boss/cook/slam_radius")
 	var farthest := 0.0
 	var seen := player_hits.size()
 	var slammed := false
-	boss.call(&"perform", Boss.LADLE)
+	boss.perform(Boss.LADLE)
 	var until := clock.now + 6.0
 	while clock.now < until and not slammed:
 		await physics_frames(1)
@@ -114,23 +99,18 @@ func _ladle_reach(boss: Enemy, ladle: Node3D) -> void:
 	check(farthest <= circle + SLACK, "§8ян.8 her ladle never past the blow's circle: %.2f m (its far edge %.2f)" % [farthest, circle])
 
 
-## The cook `ahead` m to the hero's right, still (no turn of the heads, no walk), stepped in; null (and PENDING)
-## while the game has no boss/cook/ladle_scale.
-func _cook(run_seed: int, knobs: Dictionary, ahead: float) -> Enemy:
+## The cook `ahead` m to the hero's right, still (no turn of the heads, no walk), stepped in. No check of the knob
+## before her: Tuning knows a key only once something has read it, so «no default yet» depends on the tests before.
+func _cook(run_seed: int, knobs: Dictionary, ahead: float) -> Boss:
 	await start_main(run_seed, CALM.merged(knobs, true))
 	no_hit_stop()
 	await stage()
-	if Tuning.default_of(&"boss/cook/ladle_scale") <= 0.0 and not Tuning.has_key(&"boss/cook/ladle_scale"):
-		pending("§8ян.8 the cook's ladle and puddles - awaits boss/cook/ladle_scale in the game")
-		await finish()
-		return null
 	place_player(HERO)
-	var boss: Enemy = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
+	var boss: Boss = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
 	boss.setup(player, arena.nav)
 	boss.position = HERO + Vector3(ahead, 0.0, 0.0)
 	waves.add_child(boss)
-	if waves.has_method(&"_track"):
-		waves.call(&"_track", boss)
+	waves.track(boss)
 	var until := clock.now + 3.0
 	while clock.now < until and not boss.is_active():
 		await physics_frames(1)

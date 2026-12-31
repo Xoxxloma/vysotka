@@ -1,36 +1,42 @@
-## Acceptance, rules §8яц.3 and §8яц.9 (task 59: the author on build task-58 «у передовика если соглашаешься два бага /
-## первое элитный враг в одиночку слишком просто / во вторых с него падает и карточка и аугментация»; his pick of the
-## critic's options - «Норма»). Code 5deac462 (the prize alone), 3fafbca4 («Норма»).
+## Acceptance, rules §8яц.3 and §8яц.9 («Норма»): the foreman's competition - a lone elite would be too easy, and
+## its prize is the upgrade alone, no augmentation besides.
 ## The foreman's event room of tier 2 through the director, his competition taken on his deals' screen, the drum's
 ## loop with its rewards on (an elite of the tier would drop an augmentation), the real punch key:
-## - his man: health x3 over the elite's (546 on tier 2; R-98: the rule's text 420), a shield in front from the start - a punch from the front takes
-##   nothing and «ЩИТ» shows, from behind it breaks the shield and lands; the broken shield stands again 4 s on;
+## - his man: health x3 over the elite's (546 on tier 2; the rule's text 420), a shield in front from the start - a punch from the front takes
+##   nothing and the shield rings, from behind it breaks the shield and lands; the broken shield stands again 4 s on;
 ##   «ПЛАН N %» over him a step of +10 % every 1.5 s, 110 … 160 and no further;
 ## - the fight to his fall takes all his health (three times the elite's of before), the hero punching from his back;
 ## - won: the choice of an upgrade and +40 scrap, no augmentation on the floor, none counted; the event's record
 ##   carries fight_sec, hits, hero_damage, shield_broken.
-## The code by name: RunDirector next_event, resident(), resident_talk(), choose via the overlay's
+## The code by name: RunDirector next_event, resident(), StoryDirector resident_talk(), choose via the overlay's
 ## EventChoiceScreen, get_augment_pickups(), run.augments_taken, rewards_on(), augment_due(); Shock (an Enemy,
-## facing; its Label3D "Plan"); EliteShield "Shield" (is_intact(), is_word_shown()); Events.guard_broken.
+## facing; its Label3D "Plan"); EliteShield "Shield" (is_intact()); Events.guard_broken.
 extends "res://tests/qa/qa_base.gd"
 
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
+
 const EVENT_ROOM := {
-	&"tier/event_rooms": 1.0, &"run/structure": 1.0, &"wave/spawn_telegraph": 0.0, &"event/meeting_talks": 1.0,
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"player/max_hp": 100000.0,
+	&"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0, &"event/meeting_talks": 1.0,
+	&"player/max_hp": 100000.0,
 }
 ## §8яц.3: his health x3 over the elite's; the rule's text says 420 (the elite's 140 x3), but on tier 2 an
-## elite shock-worker has 70 x t2/enemy_hp 1.3 (§8с) x elite/hp_scale 2 = 182 - the 182 of the author's task-58
-## record - x3 = 546 (R-98 to the lead). The test holds the multiplier: 546.
+## elite shock-worker has 70 x t2/enemy_hp 1.3 (§8с) x elite/hp_scale 2 = 182 - x3 = 546. The test holds
+## the multiplier: 546.
 const HEALTH := 546.0
 const SHIELD_BACK := 4.0
 const STEP_SEC := 1.5
 const PLAN_CAP := 160
 const SCRAP := 40
 const PUNCH_EVERY := 0.3
-## §8яц.3: the fight of task-58 from the author's «да» to the win.
+## §8яц.3: a recorded fight from the hero's «да» to the win.
 const TASK58_FIGHT := 4.8
 
 var _broken: Array[float] = []
+
+
+## §8яю.2: what tier 2's base (and its alarm, none on a new save) grows every enemy's health by.
+static func _tier_growth() -> float:
+	return preload("res://tests/stubs/tier_growth.gd").enemies_hp(2)
 
 
 func _on_guard_broken(_enemy: Node, kind: StringName, _cause: StringName) -> void:
@@ -58,7 +64,7 @@ func _in_the_event(event: StringName, tier: int, first_seed: int) -> Resident:
 		var plan := TierPlan.build(tried, tier)
 		var has := false
 		for index in plan.size():
-			has = has or plan.type_of(index + 1) == TierPlan.EVENT
+			has = has or plan.type_of(index + 1) == Tiers.EVENT
 		if has:
 			found = tried
 			break
@@ -66,15 +72,16 @@ func _in_the_event(event: StringName, tier: int, first_seed: int) -> Resident:
 	no_hit_stop()
 	await physics_frames(4)
 	if director.on_stairs():
+		RunSteps.answer_finds(director)
 		director.basement_talk().exit_asked.emit()
-		await physics_frames(4)
+		await room_built()
 	var room := 0
-	for index in director.run.tier.size():
-		if director.run.tier.type_of(index + 1) == TierPlan.EVENT:
+	for index in director.plan().size():
+		if director.plan().type_of(index + 1) == Tiers.EVENT:
 			room = index + 1
 	director.run.room = room
 	director.next_event = event
-	director.call(&"_start_tier_room")
+	director.start_room()
 	await physics_frames(3)
 	var who := director.resident()
 	if who != null:
@@ -88,17 +95,17 @@ func _to_the_competition() -> bool:
 	await tap(&"interact")
 	await physics_frames(2)
 	for step in 40:
-		if overlay.event_choice.is_open() or director.resident_talk() == null:
+		if (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open() or _resident_talk() == null:
 			break
 		await physics_frames(6)
-		if overlay.event_choice.is_open():
+		if (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open():
 			break
 		await tap(&"interact")
 		await physics_frames(2)
-	if not overlay.event_choice.is_open() or not overlay.event_choice.choose(&"opt_1"):
+	if not (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open() or not (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).choose(&"opt_1"):
 		return false
 	for step in 60:
-		if director.resident_talk() == null or director.state == RunDirector.State.FIGHT:
+		if _resident_talk() == null or director.state == RunDirector.State.FIGHT:
 			break
 		await tap(&"interact")
 		await physics_frames(3)
@@ -149,18 +156,22 @@ func test_his_man_in_the_norm_a_longer_fight_and_the_prize_alone() -> bool:
 	_broken = []
 	Events.guard_broken.connect(_on_guard_broken)
 	var since := clock.now
-	check_near(rival.health.max_hp, HEALTH, "§8яц.3 his health x3 over a tier-2 elite's 182: 546 (R-98: the rule's text 420)", 0.5)
+	check_near(rival.health.max_hp, HEALTH * _tier_growth(), "§8яц.3 (x the tier's rungs, §8яю.2) his health x3 over a tier-2 elite's 182: 546 (R-98: the rule's text 420)", 0.5)
 	var shield := _shield(rival)
 	check(shield != null and shield.is_intact(), "§8яц.3 a shield in front from the start (always, not by elite/shield_share)")
-	# A punch from the front: nothing, «ЩИТ».
+	# A punch from the front: nothing, the shield rings.
 	_by_him(rival, rival.facing)
 	await physics_frames(1)
 	var hp := rival.health.hp
+	var rang: Array[StringName] = []
+	var on_sfx := func(id: StringName, _at: Vector3) -> void: rang.append(id)
+	Events.sfx.connect(on_sfx)
 	await tap(&"punch")
 	await physics_frames(8)
+	Events.sfx.disconnect(on_sfx)
 	check(not swings.is_empty(), "control: the punch swung")
 	check_near(rival.health.hp, hp, "§8яц.3 (§8в.14) a punch from the front on his shield takes nothing", 0.01)
-	check(shield != null and shield.is_intact() and shield.is_word_shown(), "§8яц.3 the shield stands, «ЩИТ» over it")
+	check(shield != null and shield.is_intact() and rang.has(&"shield_block"), "§8яц.3 the shield stands and rings: %s" % [rang])
 	# The fight from his back: every frame behind him, a punch every 0.3 s; «ПЛАН» read as it changes.
 	var plans: Array = []
 	var stood_again: Array[float] = []
@@ -238,9 +249,9 @@ func _check_the_prize(scrap: int, augments: int) -> void:
 	check_eq(director.run.scrap - scrap, SCRAP, "§8ш.3 +40 scrap")
 	check(director.get_augment_pickups().is_empty(), "§8яц.9 no augmentation off his man: %d on the floor" % director.get_augment_pickups().size())
 	check_eq(director.run.augments_taken, augments, "§8яц.9 no elite's augmentation counted")
-	var offered: Array = director.get(&"_upgrade_offer")
+	var offered: Array = director.services.rewards.offered_upgrades()
 	if not offered.is_empty():
-		director.take_upgrade(offered[0])
+		director.services.rewards.take_upgrade(offered[0])
 	tree.paused = false
 	await physics_frames(3)
 	check(director.get_augment_pickups().is_empty(), "§8яц.9 none after the choice either")
@@ -250,3 +261,13 @@ func _check_the_prize(scrap: int, augments: int) -> void:
 		for key: String in ["fight_sec", "hits", "hero_damage", "shield_broken"]:
 			check((won[0] as Dictionary).has(key), "§8яц.3 the event's record has %s: %s" % [key, won[0]])
 		check(int((won[0] as Dictionary).get("shield_broken", 0)) >= 1, "§8яц.3 the record: his shield broken %s times" % [(won[0] as Dictionary).get("shield_broken", "?")])
+
+
+## The resident's talk going on (the stage's; null outside it).
+func _resident_talk() -> ResidentTalk:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.resident_talk() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

@@ -1,13 +1,13 @@
-## Acceptance, rules 7 (D-040; code 1d65112): the shooter's fire bottle. The
-## shooter takes turns - the fire bottle and the burst (`shooter/attack_mode` 1;
-## 0 rivets only, 2 the bottle only). The bottle: a windup of 0.6 s, thrown in an
-## arc at where the hero stands or will be in 0.5 s; a circle of 1.5 m on the
-## floor, 1.0 s of flight; on landing 10 to everybody in the circle and a puddle
-## of fire for 5 s - 4 every 0.5 s to everybody in it, its own too.
+## Acceptance, rules §7: the shooter's fire bottle after its burst - a windup of 0.6 s, an arc at where the hero
+## stands or will be in 0.5 s, a circle of 1.5 m, 1.0 s of flight, 10 on landing, a puddle 5 s of 4 every 0.5 s; its
+## own untouched (§7.4: no friendly fire of the enemies). The rivets do nothing here (`shooter/rivet_damage` 0).
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
-const EXACT := {&"psychosis/bonus_max": 0.0, &"creep/hp": 500.0, &"creep/damage": 0.0, &"env/count_max": 0.0, &"player/max_hp": 1000.0}
+const EXACT := {&"creep/hp": 500.0, &"creep/damage": 0.0, &"env/count_max": 0.0, &"player/max_hp": 1000.0,
+	&"shooter/rivet_damage": 0.0}
+## The burst first (its aim, the rivets, the reload), then the bottle: the wait for a bottle.
+const TO_BOTTLE := 14.0
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
@@ -39,8 +39,8 @@ func _next_bottle(limit: float) -> FireBottle:
 	return null
 
 
-func test_mode_1_takes_turns_rivets_first() -> bool:
-	await _setup(4301, {&"shooter/rivet_damage": 0.0})
+func test_the_shooter_takes_turns_rivets_first() -> bool:
+	await _setup(4301)
 	var shooter := spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true) as Shooter
 	var order: Array[String] = []
 	var known_bottles := 0
@@ -56,12 +56,7 @@ func test_mode_1_takes_turns_rivets_first() -> bool:
 		if _bottles().size() > known_bottles:
 			order.append("bottle")
 		known_bottles = _bottles().size()
-	check_eq(order, ["rivets", "bottle", "rivets"] as Array[String], "§7 (mode 1) the shooter takes turns, rivets first")
-	await finish()
-	await _setup(4302, {&"shooter/attack_mode": 0.0, &"shooter/rivet_damage": 0.0})
-	spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true)
-	var thrown := await _next_bottle(10.0)
-	check(thrown == null, "§7 mode 0: rivets only, no bottle")
+	check_eq(order, ["rivets", "bottle", "rivets"] as Array[String], "§7 the shooter takes turns, rivets first")
 	await finish()
 	return true
 
@@ -69,9 +64,9 @@ func test_mode_1_takes_turns_rivets_first() -> bool:
 ## The bottle: a windup of 0.6 s; at a hero standing still it lands where he
 ## stands, 1.0 s later, 10 to him; the circle 1.5 m.
 func test_a_0_6_s_windup_1_s_of_flight_10_in_a_circle_of_1_5_m() -> bool:
-	await _setup(4303, {&"shooter/attack_mode": 2.0})
+	await _setup(4303)
 	var shooter := spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true) as Shooter
-	var until := clock.now + 6.0
+	var until := clock.now + TO_BOTTLE
 	while clock.now < until and not shooter.is_winding_up():
 		place_player(HERO)
 		await physics_frames(1)
@@ -96,16 +91,16 @@ func test_a_0_6_s_windup_1_s_of_flight_10_in_a_circle_of_1_5_m() -> bool:
 	await physics_frames(1)
 	check_near(hp - player.health.hp, 10.0, "§7 on landing 10 to the hero in the circle", 0.001)
 	await finish()
-	# The circle's edge: a creep 1.2 m off the landing is hit, 2.0 m off is not.
-	await _setup(4304, {&"shooter/attack_mode": 2.0})
+	# Its own in the circle (1.2 m off the landing) and out of it (2.0 m off): neither hit.
+	await _setup(4304)
 	spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true)
-	bottle = await _next_bottle(6.0)
+	bottle = await _next_bottle(TO_BOTTLE)
 	if bottle != null:
 		var near := spawn(&"creep", bottle.landing + Vector3(0.0, 0.0, 1.2))
 		var far := spawn(&"creep", bottle.landing + Vector3(0.0, 0.0, -2.0))
 		place_player(bottle.landing + Vector3(4.0, 0.0, 0.0))
 		await game_seconds(1.1)
-		check(hits_on(near).filter(func(h: Dictionary) -> bool: return h["tag"] == &"bottle").size() == 1, "§7 a creep 1.2 m off the landing is hit (its own too)")
+		check(hits_on(near).filter(func(h: Dictionary) -> bool: return h["tag"] == &"bottle").is_empty(), "§7.4 (22.12): a creep 1.2 m off the landing, its own, is not hit")
 		check(hits_on(far).filter(func(h: Dictionary) -> bool: return h["tag"] == &"bottle").is_empty(), "§7 a creep 2.0 m off is not")
 	await finish()
 	return true
@@ -113,10 +108,10 @@ func test_a_0_6_s_windup_1_s_of_flight_10_in_a_circle_of_1_5_m() -> bool:
 
 ## At a running hero: where he will be in 0.5 s.
 func test_at_a_running_hero_where_he_will_be_in_0_5_s() -> bool:
-	await _setup(4305, {&"shooter/attack_mode": 2.0, &"shooter/bottle_damage": 0.0, &"shooter/puddle_damage": 0.0})
+	await _setup(4305, {&"shooter/bottle_damage": 0.0, &"shooter/puddle_damage": 0.0})
 	place_player(Vector3(-9.0, 0.0, LANE_Z))
 	var shooter := spawn(&"shooter", Vector3(-4.0, 0.0, LANE_Z - 6.5), true) as Shooter
-	var until := clock.now + 6.0
+	var until := clock.now + TO_BOTTLE
 	while clock.now < until and not shooter.is_winding_up():
 		place_player(Vector3(-9.0, 0.0, LANE_Z))
 		await physics_frames(1)
@@ -135,12 +130,12 @@ func test_at_a_running_hero_where_he_will_be_in_0_5_s() -> bool:
 const LANE_Z := 0.75
 
 
-## The puddle: 5 s, 4 every 0.5 s to everybody in it - the hero, a creep, the
-## shooter itself.
-func test_the_puddle_burns_4_every_0_5_s_for_5_s_its_own_too() -> bool:
-	await _setup(4306, {&"shooter/attack_mode": 2.0, &"shooter/bottle_damage": 0.0, &"shooter/hp": 5000.0})
+## The puddle: 5 s, 4 every 0.5 s to the hero in it; a creep and the shooter itself in it
+## untouched (§7.4: no friendly fire of the enemies).
+func test_the_puddle_burns_4_every_0_5_s_for_5_s_never_its_own() -> bool:
+	await _setup(4306, {&"shooter/bottle_damage": 0.0, &"shooter/hp": 5000.0})
 	var shooter := spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true) as Shooter
-	var bottle := await _next_bottle(6.0)
+	var bottle := await _next_bottle(TO_BOTTLE)
 	check(bottle != null, "control: a bottle")
 	if bottle == null:
 		await finish()
@@ -171,8 +166,8 @@ func test_the_puddle_burns_4_every_0_5_s_for_5_s_its_own_too() -> bool:
 		check_near(times[times.size() - 1], 5.0, "§7 the last at 5 s", 2.0 * TICK)
 	check_near(hp - player.health.hp, 40.0, "§7 4 a time to the hero", 0.001)
 	var fire := func(enemy: Enemy) -> int: return hits_on(enemy).filter(func(h: Dictionary) -> bool: return h["tag"] == &"fire").size()
-	check_eq(fire.call(creep), 10, "§7 its own burn in it too: the creep")
-	check_eq(fire.call(shooter), 10, "§7 and the shooter itself")
+	check_eq(fire.call(creep), 0, "§7.4 (22.12): its own do not burn in it: the creep")
+	check_eq(fire.call(shooter), 0, "nor the shooter itself")
 	check(_puddles().is_empty(), "§7 after 5 s the fire is out")
 	await finish()
 	return true

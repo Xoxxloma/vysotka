@@ -1,35 +1,45 @@
-## A kit of things (task 5 §1): a little story - its main thing, two to four
-## helpers and the small things round them - as a scene of its own
-## (game/rooms/kits/<name>.tscn), used again and again with variations: dress()
-## by a seed leaves some things out, swaps some for another version, turns and
-## shifts them a little (KitItem).
-##
-## Its `block` (x by z, metres, centred on the root, the kit facing +Z: its back
-## against a wall at -z) is the obstacle a room makes of it (PlaceRooms._kits):
-## the body that stops bodies and rivets, broken as `break_class` says.
-## Vector2.ZERO: no obstacle - it only dresses a floor or a wall.
+## A kit of things - a main thing, helpers and small things round them - as a scene of its own
+## (game/rooms/kits/<name>.tscn), dressed by a seed with variations (KitItem). Its `block` (x by z, facing +Z,
+## back to a wall at -z) is the obstacle a room makes of it; Vector2.ZERO: it only dresses a floor or a wall.
 class_name Kit
 extends Node3D
 
 const DIR := "res://rooms/kits"
+## The themes of §8д.5 an assembly is of (theme), a place's passport chooses them (Assemblies).
+const KITCHEN := &"kitchen"
+const FLATS := &"flats"
+## The corridor's (the rules' «коридор»).
+const HALL := &"hall"
+const VENT := &"vent"
+const TECH := &"tech"
+const COMMON := &"common"
+const THEMES: Array[StringName] = [KITCHEN, FLATS, HALL, VENT, TECH, COMMON]
+## §8с.4: the workshops' assemblies - tier 2's places alone take them: the machines' row, the charging, the
+## take-apart, the board of honour, the boiler room, the store. Out of NAMES (§8д.6's table); catalog() is both.
+const MACHINES := &"machines"
+const CHARGING := &"charging"
+const SCRAPYARD := &"scrapyard"
+const HONOR := &"honor"
+const BOILER := &"boiler"
+const STORE := &"store"
+## §8яв.6а: tier 2's rests in the middle of it - the locker room.
+const LOCKERS := &"lockers"
+const T2_THEMES: Array[StringName] = [MACHINES, CHARGING, SCRAPYARD, HONOR, BOILER, STORE, LOCKERS]
 
 @export var block: Vector2 = Vector2.ZERO
 @export var break_class: StringName = &"bearing"
-## The spill of small things round the group (the critic after 52a780d: at
-## 55 px a metre a pot is 15 px, small things read only as a patch): a decal of
-## the floor's (PlaceLook.DECALS: newspapers, folders, debris, puddle), this wide,
+## The spill of small things round the group (at 55 px a metre a pot is 15 px, small things read only as a patch): a decal of
+## the floor's (RoomKit.DECALS: newspapers, folders, debris, puddle), this wide,
 ## a little before the group.
 @export var spill: String = ""
 @export var spill_size: float = 2.0
-## Task 31.9b (rules §8ял.9): the spills of the room being dressed - a spill's
-## kind -> the one laid ("" none): tier 2's floor in order (its debris the
-## machines' shavings, no paper or puddles). RoomLook.dress sets it for a room
-## and clears it after.
+## §8ял.9: the spills of the room being dressed - a spill's kind -> the one laid ("" none): tier 2's floor in
+## order (its debris the machines' shavings, no paper or puddles). RoomLook.dress sets it and clears it after.
 static var spill_swaps: Dictionary = {}
 
-## Task 13 (rules §8д.1-2): an assembly - a kit the generator sets whole into a
-## place of a room (Assemblies). Its theme (§8д.5, Assemblies.THEMES; a kit of
-## task 5 has none), its size (SIZE_*: about 1.5 x 1.5, 3 x 3, 4 x 6 m after the
+## Rules §8д.1-2: an assembly - a kit the generator sets whole into a
+## place of a room (Assemblies). Its theme (§8д.5, Kit.THEMES; a kit
+## that is no assembly has none), its size (SIZE_*: about 1.5 x 1.5, 3 x 3, 4 x 6 m after the
 ## props' scale), whether it stands only flush with a wall (its back, -z,
 ## against it), whether it hides the hero whole (a cover: its block stops the
 ## rivets), whether it is a little scene the world tells of itself, the places
@@ -46,17 +56,18 @@ static var spill_swaps: Dictionary = {}
 @export var story: bool = false
 @export var only_in: Array[StringName] = []
 @export var lamps: PackedVector3Array = PackedVector3Array()
-## Rules §8н.11 (task 19): set only after breakthrough N (MetaStore.breakthroughs();
+## Rules §8н.11: set only after breakthrough N (MetaStore.breakthroughs();
 ## docs/story.md, «Высотка меняется вместе с правдой»); 0: from the start.
 @export var after_breakthrough: int = 0
+## Its own colours tell it (a white leaf, a van's paint): never by a LED board, whose amber dyes the wall (LedBoard).
+@export var off_boards: bool = false
 
 const SIZE_SMALL := &"small"
 const SIZE_MEDIUM := &"medium"
 const SIZE_LARGE := &"large"
-## Its variants (§8д.1: «зеркало, поворот, замена пропа того же рода»): as it
-## stands; mirrored left-right; its things swapped for others of their kind
-## (KitItem.swap) - and one in the middle of a room turned round as well. A kit
-## by a wall with nothing to swap has the first two.
+## Its variants (§8д.1): as it stands; mirrored left-right; its things swapped for others of their kind
+## (KitItem.swap) - and one in the middle of a room turned round as well. A kit by a wall with nothing to
+## swap has the first two.
 const VARIANT_PLAIN := 0
 const VARIANT_MIRROR := 1
 const VARIANT_SWAP := 2
@@ -66,14 +77,15 @@ const MIRROR := Basis(Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), Vector3(0
 ## The variant it is dressed as.
 var variant: int = VARIANT_PLAIN
 
-## The soft dark of the floor under a group (task 5: the things stand on the
-## floor, not float over it): this far past its block, this dark at its middle.
+## The soft dark of the floor under a group (the things stand on the floor, not float over it): this far
+## past its block, this dark at its middle.
 const CONTACT_MARGIN := 0.45
 const CONTACT_ALPHA := 0.55
 
 static var _scenes: Dictionary[String, PackedScene] = {}
 static var _contact_material: StandardMaterial3D
-static var _blocks: Dictionary[String, Vector2] = {}
+## Each kit's block with the height of its things between: x, high, z.
+static var _sizes: Dictionary[String, Vector3] = {}
 static var _classes: Dictionary[String, StringName] = {}
 
 
@@ -87,11 +99,11 @@ func dress(seed: int, variant_now: int = VARIANT_PLAIN) -> int:
 		add_child(_contact(block + Vector2(CONTACT_MARGIN, CONTACT_MARGIN) * 2.0))
 	if spill != "":
 		var front := _varied(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, block.y * 0.3))).origin
-		# (Its turn drawn whatever is laid: the things' draws after it as they were.)
+		# Its turn drawn whatever is laid, so the things' draws after it keep their order.
 		var turn := rng.randf_range(0.0, 360.0)
 		var spill_now := String(spill_swaps.get(spill, spill))
 		if spill_now != "":
-			PlaceLook._decal(self, {"at": Vector2(front.x, front.z), "size": spill_size, "kind": spill_now, "yaw": turn})
+			RoomKit.decal(self, {"at": Vector2(front.x, front.z), "size": spill_size, "kind": spill_now, "yaw": turn})
 	var placed := 0
 	for node in find_children("*", "Node3D", true, false):
 		var item := node as KitItem
@@ -103,8 +115,8 @@ func dress(seed: int, variant_now: int = VARIANT_PLAIN) -> int:
 	return placed
 
 
-## How many variants it has (VARIANT_*): three when it has a thing to swap or
-## stands in the middle (turned round), else two; an old kit of task 5 one.
+## How many variants it has (VARIANT_*): three when it has a thing to swap or stands in the middle (turned
+## round), else two; a kit that is no assembly one.
 func variants() -> int:
 	if theme == &"":
 		return 1
@@ -163,10 +175,9 @@ static func _contact(size: Vector2) -> MeshInstance3D:
 	return contact
 
 
-## The kit `name` as a new node, dressed by `seed` as `variant`, its props
-## `scale` times as large (rules §8г.1, PropScale): a kit on the floor grows
-## whole - its block with it - but its litter; on a wall its things grow where
-## they hang. Null when there is no such kit.
+## The kit `name` as a new node, dressed by `seed` as `variant`, its props `scale` times as large (§8г.1,
+## PropScale): a kit on the floor grows whole - its block with it - but its litter; on a wall its things grow
+## where they hang. Null when there is no such kit.
 static func make(name: String, seed: int, scale: float = 1.0, variant_now: int = VARIANT_PLAIN) -> Kit:
 	var scene := scene_of(name)
 	if scene == null:
@@ -204,7 +215,7 @@ static func scene_of(name: String) -> PackedScene:
 		var scene: PackedScene = _scenes[name]
 		if scene != null:
 			var kit := scene.instantiate() as Kit
-			_blocks[name] = kit.block
+			_sizes[name] = Vector3(kit.block.x, _top_of(kit), kit.block.y)
 			_classes[name] = kit.break_class
 			kit.free()
 	return _scenes[name]
@@ -213,7 +224,23 @@ static func scene_of(name: String) -> PackedScene:
 ## The obstacle of kit `name` (x by z, the kit unturned); ZERO without one.
 static func block_of(name: String) -> Vector2:
 	scene_of(name)
-	return _blocks.get(name, Vector2.ZERO)
+	var size: Vector3 = _sizes.get(name, Vector3.ZERO)
+	return Vector2(size.x, size.z)
+
+
+## How high kit `kit_name` stands over the floor (its props' own size); 0 without one.
+static func high_of(kit_name: String) -> float:
+	scene_of(kit_name)
+	return _sizes.get(kit_name, Vector3.ZERO).y
+
+
+static func _top_of(kit: Kit) -> float:
+	var top := 0.0
+	for node in kit.find_children("*", "Node3D", true, false):
+		var item := node as KitItem
+		if item != null:
+			top = maxf(top, item.position.y + item.size.y)
+	return top
 
 
 static func break_class_of(name: String) -> StringName:

@@ -1,24 +1,17 @@
-## A rivet of the shooter (rules §7, D-039, after the author's demo): it flies
-## straight at `shooter/rivet_speed` from the muzzle, through enemies without
-## hurting them, and stops at a wall, at the player, or at the enemy the player
-## holds (the living shield); the player or the shield takes
-## `shooter/rivet_damage` (tagged SHIELD_TAG on the shield: a full burst kills a
-## creep in the hands, and the hands are free, rules §2.7). The player's dash goes through it. Once fired it
-## flies whatever becomes of the shooter, and goes out with the room.
+## The shooter's rivet (§7, D-039): flies straight at shooter/rivet_speed through enemies unharmed, stops at a
+## wall or the player (shooter/rivet_damage); the dash goes through it. Once fired it outlives its shooter and
+## goes out with the room.
 class_name Rivet
 extends Node3D
 
 const GROUP := &"rivets"
 const TAG := &"rivet"
-## The tag of a rivet the shield in the player's hands took: absorbed by the
-## shield, not friendly fire of the shooter (the run log tells them apart).
-const SHIELD_TAG := &"rivet_shield"
 ## Past this it has missed everything: it is gone.
 const MAX_RANGE := 40.0
-## Bodies it may pass in one step before it gives up looking (enemies, a dashing player).
+## Bodies it may pass in one step before it gives up looking (a dashing player).
 const MAX_PASSES := 16
-## Task 4: a light tracer along its flight, not a model: a white-hot head and a
-## streak behind it, TRACER_LENGTH long (shorter while it has not flown so far).
+## A light tracer, not a model: a white-hot head and a streak behind it, TRACER_LENGTH long (shorter while
+## it has not flown so far).
 const COLOR_HOT := Color(1.0, 0.95, 0.82)
 const TRACER_LENGTH := 1.1
 const TRACER_RADIUS := 0.018
@@ -29,6 +22,8 @@ var speed: float = 14.0
 var damage: float = 8.0
 var source: Node
 
+## Its shooter's role, kept: he may be gone by its hit (HitInfo.shot_by).
+var _shot_by: StringName = &""
 var _travelled: float = 0.0
 var _tracer: MeshInstance3D
 var _exclude: Array[RID] = []
@@ -40,6 +35,7 @@ var _room: WeakRef
 ## living while `room` (room_of(): the room's geometry) stands.
 func setup(p_source: Node, from: Vector3, p_direction: Vector3, p_speed: float, p_damage: float, exclude: Array[RID], room: Node) -> Rivet:
 	source = p_source
+	_shot_by = (p_source as Actor).role if p_source is Actor else &""
 	direction = Vector3(p_direction.x, 0.0, p_direction.z).normalized()
 	speed = p_speed
 	damage = p_damage
@@ -114,14 +110,19 @@ func _physics_process(delta: float) -> void:
 	var collider: Variant = hit.get("collider")
 	if collider is Hurtbox:
 		_strike(collider as Hurtbox)
-	# Task 47.7 (Nos. 52, 94): its hit - the hero, a wall, a shield (a knife its own).
+	# Its hit sound: the hero, a wall, a shield.
 	Events.sfx.emit(_hit_sound(), hit.get("position", global_position))
 	queue_free()
 
 
-## Task 47.7: the sound of its hit.
+## The sound of its hit.
 func _hit_sound() -> StringName:
 	return &"rivet_hit"
+
+
+## What its blow goes by (HitInfo.tag): a shot of another kind names its own.
+func _hit_tag() -> StringName:
+	return TAG
 
 
 ## Metres it has flown.
@@ -129,14 +130,13 @@ func travelled() -> float:
 	return _travelled
 
 
-## The first wall, player or held enemy between `from` and `to` the rivet
-## stops at; empty when the way is clear. Enemies on their feet and a dashing
-## player are passed through.
+## The first wall or player between `from` and `to` the rivet stops at; empty
+## when the way is clear. A dashing player is passed through.
 func first_hit(from: Vector3, to: Vector3) -> Dictionary:
 	var space := get_world_3d().direct_space_state
 	var exclude := _exclude.duplicate()
 	for attempt in MAX_PASSES:
-		var query := PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.PLAYER_HURTBOX | Layers.ENEMY_HURTBOX, exclude)
+		var query := PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.PLAYER_HURTBOX, exclude)
 		query.collide_with_areas = true
 		query.collide_with_bodies = true
 		var hit := space.intersect_ray(query)
@@ -152,20 +152,19 @@ func first_hit(from: Vector3, to: Vector3) -> Dictionary:
 
 func _passes(box: Hurtbox) -> bool:
 	var owner := box.get_parent()
-	if owner is Enemy:
-		return not (owner as Enemy).is_held()
-	return owner != null and owner.has_method(&"is_dashing") and bool(owner.call(&"is_dashing"))
+	return owner is Hero and (owner as Hero).is_dashing()
 
 
 ## The geometry of the room `node` is in: a rivet goes out with it. Null outside a room.
 static func room_of(node: Node) -> Node:
 	if node == null or not node.is_inside_tree():
 		return null
-	var arena := node.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP)
+	var arena := node.get_tree().get_first_node_in_group(Groups.ARENA)
 	return arena.get_node_or_null(^"Geometry") if arena != null else null
 
 
 func _strike(box: Hurtbox) -> void:
 	var by: Node = source if is_instance_valid(source) else null
-	var tag := SHIELD_TAG if box.get_parent() is Enemy else TAG
-	box.take_hit(HitInfo.make(damage, HitInfo.KIND_CONTACT, by, direction, 0.0, tag))
+	var hit := HitInfo.make(damage, HitInfo.KIND_CONTACT, by, direction, 0.0, _hit_tag()).afar()
+	hit.shot_by = _shot_by
+	box.take_hit(hit)

@@ -1,37 +1,30 @@
-## The big line in the middle of the screen for one second: the name of the
-## module that fired, a misfire, a glitch, a skip or a note of the run.
-## Shows whatever Events.caption_requested asks for; a new line replaces the old.
-## Give it the rect of the screen: the line sits in the upper part of the
-## control's own `size`.
-## Rules: docs/features/drum-brawl/design.md, section 10.5.
+## The big line in the middle of the screen for one second (design §10.5): the module that fired, a misfire, a
+## glitch, a skip or a run note, as Events.caption_requested asks; a new line replaces the old. Sits in the upper
+## part of the control's own `size`.
 class_name ShotCaption
 extends Control
 
-## How long a line stays (section 10.5).
-const SHOW_SEC := 1.0
 const FONT_SIZE := 64
 ## The line is centred on this share of the height: above the hero, not on him.
 const HEIGHT_SHARE := 0.3
-## Rules §8в.16г (the eye's pass): the line never lies on the boss's name -
-## while she is on the screen, the first of these heights KEEP_OFF away from
-## her name and from the hero (down first: the hero is mostly low).
+## §8в.16г: the line never lies on the boss's name - while she is on screen, the first of these heights KEEP_OFF
+## away from her name and from the hero (down first: the hero is mostly low).
 const PLACES: Array[float] = [HEIGHT_SHARE, 0.5, 0.72, 0.15]
 const LOW_SHARE := 0.72
 const KEEP_OFF := 0.12
 const BOSS_WORD := ^"Word"
-const HERO_GROUP := &"player"
 
-## A module is the hero's teal, a glitch the static's cold white (task 57; was violet), a misfire and a skip grey,
-## the caption of an elite the danger's red (more red: gold is ours (the allies', art bible §2, from 4 December), the elite more red), a note of the run white (art bible, section 2).
+## A module is the hero's teal, a glitch the static's white, a misfire and a skip grey, an elite's caption the
+## danger's red (gold is the allies' only, art bible §2), a run note white.
 const COLOR_BY_KIND: Dictionary[StringName, Color] = {
 	&"module": Palette.HERO,
 	&"misfire": Palette.GREY,
 	&"glitch": Palette.GLITCH,
 	&"skip": Palette.GREY,
 	&"info": Palette.WHITE,
-	# Rules §7 (D-043): no gold any more - more red is more danger.
+	# §7: more red is more danger.
 	&"elite": Palette.DANGER,
-	# Rules §8ц.4 (task 21): the house's summary - the Housekeeper's amber.
+	# §8ц.4: the house's summary - the Housekeeper's amber.
 	&"house": Color(1.0, 0.74, 0.5),
 }
 
@@ -39,6 +32,10 @@ var _label: Label
 var _left: float = 0.0
 var _kind: StringName = &""
 var _share: float = HEIGHT_SHARE
+## The room's enemies and the hero (their groups kept for the tick's reads: engineering §11.2); made at the first
+## look in the tree.
+var _enemies: GroupList
+var _heroes: GroupList
 
 
 func _init() -> void:
@@ -82,7 +79,9 @@ func boss_name_share() -> float:
 	if camera == null:
 		return -1.0
 	var screen := get_viewport().get_visible_rect().size
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	if _enemies == null:
+		_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
+	for node in _enemies.nodes():
 		if not (node is Boss) or node.is_queued_for_deletion():
 			continue
 		var word := (node as Node3D).get_node_or_null(BOSS_WORD) as Node3D
@@ -100,7 +99,9 @@ func hero_share() -> float:
 	if not is_inside_tree():
 		return -1.0
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
-	var hero := get_tree().get_first_node_in_group(HERO_GROUP) as Node3D
+	if _heroes == null:
+		_heroes = GroupList.new(get_tree(), Groups.PLAYER)
+	var hero := _heroes.first() as Node3D
 	if camera == null or hero == null or camera.is_position_behind(hero.global_position):
 		return -1.0
 	var screen := get_viewport().get_visible_rect().size
@@ -112,7 +113,7 @@ func _keep_off_the_boss() -> void:
 	var share := HEIGHT_SHARE
 	if name_share >= 0.0:
 		var hero := hero_share()
-		for place in PLACES:
+		for place: float in PLACES:
 			if absf(place - name_share) >= KEEP_OFF and (hero < 0.0 or absf(place - hero) >= KEEP_OFF):
 				share = place
 				break
@@ -121,9 +122,9 @@ func _keep_off_the_boss() -> void:
 		_layout()
 
 
-## Shows `text` for `seconds` (SHOW_SEC unless told) in the colour of `kind`
+## Shows `text` for `seconds` (Events.CAPTION_SEC unless told) in the colour of `kind`
 ## (&"module", &"misfire", &"glitch", &"skip", &"info").
-func show_caption(text: String, kind: StringName, seconds: float = SHOW_SEC) -> void:
+func show_caption(text: String, kind: StringName, seconds: float = Events.CAPTION_SEC) -> void:
 	if _label == null:
 		return
 	_kind = kind
@@ -165,10 +166,6 @@ func shown_kind() -> StringName:
 
 func time_left() -> float:
 	return _left
-
-
-func get_label() -> Label:
-	return _label
 
 
 static func color_of(kind: StringName) -> Color:

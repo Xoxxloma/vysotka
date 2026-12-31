@@ -17,6 +17,7 @@ Older logs lack some fields; what a log lacks is left out of its row, never gues
 """
 import argparse
 import datetime
+import csv
 import glob
 import html
 import json
@@ -40,31 +41,15 @@ def is_tour(data, path):
 
 
 def titles():
-    """Card id -> its title as the cards (and the catalog) show it, read from the code:
-    rows {"id": &"x", "title": "..."} (modules, trophies, the styles' cards) and the TITLES /
-    PERKS tables keyed by consts (upgrades, the teacher's perks)."""
+    """Card id -> its title as the cards (and the catalog) show it: the Russian column of game/text/strings.csv, by the
+    id's key - MOD_<ID>_TITLE (modules, trophies), UPGRADE_<ID>_TITLE (cards, the teacher's perks)."""
     out = {}
-    row = re.compile(r'"id"\s*:\s*&"(\w+)"\s*,\s*"title"\s*:\s*"([^"]+)"')
-    const = re.compile(r'^const (\w+) := &"(\w+)"', re.M)
-    entry = re.compile(r'^\s*(\w+)\s*:\s*\[?"([^"]+)"', re.M)
-    for path in glob.glob(os.path.join(ROOT, "game", "**", "*.gd"), recursive=True):
-        if os.sep + "tests" + os.sep in path:
-            continue
-        try:
-            text = open(path, encoding="utf-8").read()
-        except OSError:
-            continue
-        for key, title in row.findall(text):
-            out.setdefault(key, title)
-        names = dict(const.findall(text))
-        for table in ("TITLES", "PERKS"):
-            at = text.find("const " + table)
-            if at < 0 or not names:
-                continue
-            body = text[at:text.find("\n}", at)]
-            for name, title in entry.findall(body):
-                if name in names:
-                    out.setdefault(names[name], title)
+    path = os.path.join(ROOT, "game", "text", "strings.csv")
+    with open(path, encoding="utf-8", newline="") as table:
+        for row in csv.reader(table):
+            found = re.fullmatch(r"(?:MOD|UPGRADE)_(\w+)_TITLE", row[0]) if len(row) > 1 else None
+            if found:
+                out[found.group(1).lower()] = row[1]
     return out
 
 

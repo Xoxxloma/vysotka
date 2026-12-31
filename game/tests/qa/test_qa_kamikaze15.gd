@@ -1,27 +1,20 @@
-## Acceptance of the kamikaze's look (ae93bb1, game-developer): the art bible (the Bottom's cast) - «раздутый
-## камикадзе с самодельной бомбой 2091 года на животе», chosen by the author 3 December
-## (concept 3); its notes: the bomb's batteries with red lights, a detonator held in the
-## hand, nothing on the back (not to be taken for the shooter). Its fuse and blast (rules
-## 7) are test_qa_specials10's: here the look follows them.
-## - drawn as a model, the bomb and its lights on its belly, the detonator in its right hand
-##   before it - on its front, the side it walks to, none of it on its back;
-## - its look follows its fuse: walking unlit, lit when the hero comes within 2.5 m, its
-##   lights blinking quicker; after the blast no body is left.
-##
-## The code: KamikazeLook (res://art/kamikaze_look.gd; Visual/Look of the kamikaze scene;
-## mode, detonator, lights, bomb_at(), blink_period(), RIGHT_HAND, BELLY). By path only.
+## Acceptance of the kamikaze's look (art bible, the Bottom's cast): drawn as a model, the bomb and its red lights
+## on its belly, the detonator in its right hand, nothing on its back; its look follows its fuse (lit within 2.5 m,
+## lights blinking quicker, no body after the blast). The fuse and blast (rules 7) are test_qa_specials10's.
 extends "res://tests/qa/qa_base.gd"
 
 const KAMIKAZE := "res://enemies/kamikaze.tscn"
 const LOOK := "res://art/kamikaze_look.gd"
 const HERO := Vector3(-3.0, 0.0, 2.0)
-const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"drum/preset": 1.0}
+const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"creep/damage": 0.0}
 
 
 func _setup(run_seed: int) -> void:
 	await start_main(run_seed, CALM)
 	no_hit_stop()
 	await stage()
+	# Open floor round HERO whatever room the run opened.
+	await open_room()
 	place_player(HERO)
 	await physics_frames(2)
 
@@ -31,18 +24,18 @@ func _kamikaze(at: Vector3, chase: bool) -> Enemy:
 	enemy.setup(player if chase else null, arena.nav)
 	enemy.position = Vector3(at.x, 0.0, at.z)
 	waves.add_child(enemy)
-	waves.call(&"_track", enemy)
+	waves.track(enemy)
 	var until := clock.now + 1.5
 	while not enemy.is_active() and clock.now < until:
 		await physics_frames(1)
 	return enemy
 
 
-static func _look_of(enemy: Node) -> Node3D:
+static func _look_of(enemy: Node) -> KamikazeLook:
 	for node in enemy.find_children("*", "Node3D", true, false):
 		var script := node.get_script() as Script
 		if script != null and script.resource_path == LOOK:
-			return node
+			return node as KamikazeLook
 	return null
 
 
@@ -87,7 +80,7 @@ func test_drawn_with_the_bomb_on_its_belly_the_detonator_in_hand() -> bool:
 	var to_hero := player.global_position - kamikaze.global_position
 	to_hero.y = 0.0
 	var front := to_hero.normalized()
-	var bomb: Vector3 = look.call(&"bomb_at")
+	var bomb: Vector3 = look.bomb_at()
 	check(belly != Vector3.INF and bomb.distance_to(belly) <= 0.45, "the bomb on its belly: %.2f m from it" % bomb.distance_to(belly))
 	check((bomb - belly).dot(front) >= -0.02, "the bomb on its front, not its back")
 	var lights: Array = look.get(&"lights")
@@ -114,7 +107,7 @@ func test_the_look_follows_its_fuse() -> bool:
 		return true
 	var modes: Dictionary = (load(LOOK) as GDScript).get_script_constant_map().get("Mode", {})
 	check_eq(int(look.get(&"mode")), int(modes.get("MOVE", -1)), "walking, unlit, at first")
-	var calm := float(look.call(&"blink_period"))
+	var calm := look.blink_period()
 	var lit_seen := false
 	var quicker := false
 	var until := clock.now + 6.0
@@ -122,10 +115,10 @@ func test_the_look_follows_its_fuse() -> bool:
 		await physics_frames(1)
 		if not is_instance_valid(kamikaze) or not is_instance_valid(look):
 			break
-		if bool(kamikaze.call(&"is_lit")):
+		if (kamikaze as Kamikaze).is_lit():
 			if int(look.get(&"mode")) == int(modes.get("LIT", -2)):
 				lit_seen = true
-				quicker = quicker or float(look.call(&"blink_period")) < calm * 0.5
+				quicker = quicker or look.blink_period() < calm * 0.5
 	check(lit_seen, "lit as the hero comes within 2.5 m (mode LIT)")
 	check(quicker, "its lights blink quicker while it burns: %.2f s calm" % calm)
 	await game_seconds(2.0)

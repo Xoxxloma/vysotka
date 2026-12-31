@@ -1,10 +1,6 @@
-## Rules §8ф.1-2 (task 21, idea 6): the roof's look - night, wind, the city of
-## high-rises to the horizon, searchlights; the parapet with its gaps in place
-## of the room's walls (low, so the city shows over it), the house's facade
-## going down under the edge, the spire rising north of the core. Primitives
-## and the house's own window pictures only (no new models). No red, teal or
-## violet: the signals are the enemies', the hero's, the glitch's.
-## RoomLook.dress gives the roof to it (RoofRoom.ID).
+## Rules §8ф.1-2: the roof's look - night, wind, the city to the horizon, searchlights, the parapet
+## in place of the walls, the facade going down, the spire north of the core. Primitives and the
+## house's window pictures only; no signal colours. RoomLook.dress gives the roof to it (RoofRoom.ID).
 class_name RoofLook
 extends RefCounted
 
@@ -29,7 +25,7 @@ const SPIRE_NEEDLE := Vector2(21.0, 38.0)
 const TOWERS := 56
 const TOWER_NEAR := 24.0
 const TOWER_FAR := 125.0
-## The bands by distance the lights go out by (slice C: from the spire out).
+## The bands by distance the lights go out by (from the spire out).
 const BANDS := 6
 const BAND_STEP := 20.0
 ## The windows' picture: 8 cells of 8 px a side, one cell a window 2 m wide.
@@ -67,7 +63,7 @@ const CAPTION_TAIL := 0.5
 static var _windows: Dictionary = {}
 
 
-static func dress(arena: Arena, geometry: Node3D, look: Node3D) -> void:
+static func dress(arena: ArenaFrame, geometry: Node3D, look: Node3D) -> void:
 	var layout := arena.layout
 	var root := Node3D.new()
 	root.name = ROOT_NAME
@@ -88,7 +84,7 @@ static func dress(arena: Arena, geometry: Node3D, look: Node3D) -> void:
 ## it; the gap's void goes on over the wall's band.
 static func _parapet(root: Node3D, geometry: Node3D, layout: RoomLayout) -> void:
 	var half := layout.size * 0.5
-	var t := Arena.WALL_THICKNESS
+	var t := ArenaFrame.WALL_THICKNESS
 	for wall: StringName in [&"WallNorth", &"WallSouth", &"WallWest", &"WallEast"]:
 		var body := geometry.get_node_or_null(NodePath(String(wall)))
 		if body == null:
@@ -110,56 +106,78 @@ static func _parapet(root: Node3D, geometry: Node3D, layout: RoomLayout) -> void
 		var along_x: bool = wall[3]
 		var fixed: float = wall[2]
 		var side: float = wall[5]
-		var cuts: Array[Vector2] = []
-		for drop in layout.drops:
-			if along_x:
-				var touches := drop.position.y <= -half.y + 0.01 if side < 0.0 else drop.end.y >= half.y - 0.01
-				if touches:
-					cuts.append(Vector2(drop.position.x, drop.end.x))
-			else:
-				var touches := drop.position.x <= -half.x + 0.01 if side < 0.0 else drop.end.x >= half.x - 0.01
-				if touches:
-					cuts.append(Vector2(drop.position.y, drop.end.y))
-		cuts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
-		var from: float = wall[0]
-		var pieces: Array[Vector2] = []
+		var cuts := _wall_cuts(layout, along_x, side)
 		for cut in cuts:
-			if cut.x > from:
-				pieces.append(Vector2(from, cut.x))
-			from = maxf(from, cut.y)
-			var length := cut.y - cut.x
-			var middle := (cut.x + cut.y) * 0.5
-			var hole := _box(Vector3(length if along_x else t, 0.02, t if along_x else length), hole_material)
+			var hole := _box(_across(cut.y - cut.x, 0.02, along_x), hole_material)
 			hole.name = "GapVoid%d" % index
-			hole.position = Vector3(middle, 0.006, fixed) if along_x else Vector3(fixed, 0.006, middle)
+			hole.position = _on_wall((cut.x + cut.y) * 0.5, 0.006, fixed, along_x)
 			hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.add_child(hole)
 			index += 1
-		var to: float = wall[1]
-		if to > from:
-			pieces.append(Vector2(from, to))
 		var height: float = wall[4]
-		for piece in pieces:
-			var length := piece.y - piece.x
-			var middle := (piece.x + piece.y) * 0.5
-			var block := _box(Vector3(length if along_x else t, height, t if along_x else length), concrete)
+		var from: float = wall[0]
+		var to: float = wall[1]
+		for piece in _wall_pieces(from, to, cuts):
+			var block := _box(_across(piece.y - piece.x, height, along_x), concrete)
 			block.name = "Parapet%d" % index
-			block.position = Vector3(middle, height * 0.5, fixed) if along_x else Vector3(fixed, height * 0.5, middle)
+			block.position = _on_wall((piece.x + piece.y) * 0.5, height * 0.5, fixed, along_x)
 			root.add_child(block)
-			var top := _box(Vector3((length if along_x else t) + 0.06, 0.08, (t if along_x else length) + 0.06), cap_material)
+			var top := _box(_across(piece.y - piece.x, 0.08, along_x, 0.06), cap_material)
 			top.name = "ParapetCap%d" % index
 			top.position = block.position + Vector3(0.0, height * 0.5 + 0.04, 0.0)
 			root.add_child(top)
 			index += 1
 
 
+## The gaps of the layout (its drops) that cut the wall along x (`along_x`) or z on `side` (-1 the
+## north or west one): their spans along it, in order.
+static func _wall_cuts(layout: RoomLayout, along_x: bool, side: float) -> Array[Vector2]:
+	var half := layout.size * 0.5
+	var cuts: Array[Vector2] = []
+	for drop in layout.drops:
+		if along_x:
+			var touches := drop.position.y <= -half.y + 0.01 if side < 0.0 else drop.end.y >= half.y - 0.01
+			if touches:
+				cuts.append(Vector2(drop.position.x, drop.end.x))
+		else:
+			var touches := drop.position.x <= -half.x + 0.01 if side < 0.0 else drop.end.x >= half.x - 0.01
+			if touches:
+				cuts.append(Vector2(drop.position.y, drop.end.y))
+	cuts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	return cuts
+
+
+## The wall from `from` to `to` without the spans of `cuts` (in order): its pieces left standing.
+static func _wall_pieces(from: float, to: float, cuts: Array[Vector2]) -> Array[Vector2]:
+	var pieces: Array[Vector2] = []
+	for cut in cuts:
+		if cut.x > from:
+			pieces.append(Vector2(from, cut.x))
+		from = maxf(from, cut.y)
+	if to > from:
+		pieces.append(Vector2(from, to))
+	return pieces
+
+
+## A wall's box `length` along it (x when `along_x`, else z), `height` high, the wall's thickness across;
+## both grown by `grow`.
+static func _across(length: float, height: float, along_x: bool, grow: float = 0.0) -> Vector3:
+	var t := ArenaFrame.WALL_THICKNESS
+	return Vector3((length if along_x else t) + grow, height, (t if along_x else length) + grow)
+
+
+## The point `middle` along a wall (x when `along_x`, else z) at `height`, on its middle line `fixed`.
+static func _on_wall(middle: float, height: float, fixed: float, along_x: bool) -> Vector3:
+	return Vector3(middle, height, fixed) if along_x else Vector3(fixed, height, middle)
+
+
 ## The house under the roof: its facade straight down, its windows dim.
 static func _facade(root: Node3D, layout: RoomLayout) -> void:
-	var t := Arena.WALL_THICKNESS
+	var t := ArenaFrame.WALL_THICKNESS
 	var size := Vector3(layout.size.x + t * 2.0, FACADE_DEPTH, layout.size.y + t * 2.0)
 	var facade := _box(size, _windows_of(0, 2))
 	facade.name = "Facade"
-	facade.position = Vector3(0.0, -Arena.FLOOR_THICKNESS - FACADE_DEPTH * 0.5, 0.0)
+	facade.position = Vector3(0.0, -ArenaFrame.FLOOR_THICKNESS - FACADE_DEPTH * 0.5, 0.0)
 	facade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(facade)
 
@@ -170,7 +188,7 @@ static func _spire(root: Node3D, layout: RoomLayout) -> void:
 	var stone := _material(COLOR_SPIRE, 0.9)
 	var amber := _material(COLOR_SLIT, 0.5, true)
 	var base: Array = SPIRE[0]
-	var middle := -layout.size.y * 0.5 - Arena.WALL_THICKNESS - float(base[1]) * 0.5
+	var middle := -layout.size.y * 0.5 - ArenaFrame.WALL_THICKNESS - float(base[1]) * 0.5
 	var index := 0
 	for tier: Array in SPIRE:
 		var height := float(tier[3]) - float(tier[2])
@@ -338,12 +356,12 @@ static func go_dark(arena: Node, seconds: float) -> Node:
 	dark.bands = root.get_meta(BANDS_META, [])
 	dark.seconds = maxf(seconds, 0.1)
 	dark.board = board_of(arena)
-	var text := Strings.of(ORDER_KEY)
+	var text := Strings.world(ORDER_KEY)
 	var first := text.find(" ")
 	dark.line = text.substr(0, (first if first > 0 else text.length()) + ORDER_CUT)
 	for slit in root.find_children("SpireSlit*", "MeshInstance3D", false, false):
 		(slit as MeshInstance3D).visible = false
-	# The source dies first (the lead): the core's own amber lamps and screens out.
+	# The source dies first: the core's own amber lamps and screens out.
 	var core := arena.find_child(CORE_KIT, true, false)
 	if core != null:
 		for light in core.find_children("*", "Light3D", true, false):
@@ -451,10 +469,10 @@ class Darken extends Node:
 		if signs != _typed and _age < seconds:
 			_typed = signs
 			board.show_still(line.substr(0, signs) if signs > 0 else " ")
-			# §8ф.9 (the critic): its letters are small on the board - the same
-			# broken line a caption over the room for the fall's seconds.
+			# §8ф.9: its letters are small on the board - the same broken line a caption over the
+			# room for the fall's seconds.
 			if signs > 0:
-				Events.caption_requested_for.emit(line.substr(0, signs), RunDirector.CAPTION_KIND, maxf(seconds - _age, 0.0) + CAPTION_TAIL)
+				Events.caption_requested_for.emit(line.substr(0, signs), Events.CAPTION_INFO, maxf(seconds - _age, 0.0) + CAPTION_TAIL)
 		elif _age >= seconds and board.visible:
 			board.visible = false
 

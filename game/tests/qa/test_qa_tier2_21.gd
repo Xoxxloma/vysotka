@@ -1,41 +1,25 @@
-## Acceptance, rules 8s (task 21, idea 3, D-060) with the critic's 8s.12 (bb6294d): tier 2
-## «Цеха», slice A - the run through two tiers (game-developer's 02016e5).
-## 1: the Trio's win leads on from the first run (8ya-g.2; it was: the first win ended the run,
-##    8н.12) - the stairs, tier 2 (reached at her fall, 8ya-g.4), its boss's stand-in the end.
-##    run/tiers 1 the old way (TestCase pins it for every test - the old acceptance unchanged).
-## 2 with 12: the stairs - no fight, a rest as the middle one: t2/stair_heal 50 (not
-##    tier/rest_heal), what psychosis piled up halved; E at the way up - tier 2's room 1.
-## 3 with 12: tier 2 8-9 rooms, 1 fork; the record's paths workshop / cable / store.
-## 6 with 12: on tier 2 only - the creep's health x1.15, the other roles' x1.3, their damage
-##    x1.2, a room's scrap x1.5.
-## 7: health, the drum's modules, psychosis, the run's scrap carried over; R-51 (her fall
-##    clears psychosis) at the run's last boss only.
-## 8: «Ярус 2 · Цеха» on the HUD and in the summary; «комнат N» - the rooms of the whole run.
-## 9: the record - each room's tier, each tier's time, the tier of a death.
-## 12: the stand-in - the brigadier (an elite brute) in wave 3, no other elite; the end when
-##    all are down, not at his fall.
-## Slices B (the belt, the press) and C (the forms, the kits, the haze, the lines) - their own
-## tests with their code.
-## The code by name (game-developer): Tiers, run/tiers, run/start_tier, director.room_info(),
-## summary(), basement_exit(), RunLog.snapshot().
+## Acceptance, rules §8s: tier 2 «Цеха», the run through two tiers - the Trio's win leads on, the stairs (no fight,
+## a rest), tier 2's rooms and numbers, what is carried over, the HUD, the summary and the record, its boss (§8у the
+## Brigade; the stand-in's test names t2boss/brigade 0). run/tiers 1 keeps the old way.
 extends "res://tests/qa/qa_base.gd"
 
+## Tier 2 the run's last (§8с.1, §8ф.1 `run/roof` 0: no roof past its boss), as these tests walk it.
 const TIER2 := {
-	&"run/structure": 1.0, &"run/tiers": 2.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
+	&"run/tiers": 2.0, &"run/roof": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
 ## The enemies' damage off (not in the test of tier 2's numbers: a knob's SET would stand
 ## over tier 2's multiplier).
 const HARMLESS := {&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0}
 const HUD_STAIRS := "Ярус 2 · Цеха · лестница"
-const HUD_ROOM_1 := "^Ярус 1 · комната (\\d+)/(\\d+)"
+const HUD_ROOM_1 := "^Ярус 1 · Ячейки · комната (\\d+)/(\\d+)"
 const HUD_ROOM_2 := "^Ярус 2 · Цеха · комната (\\d+)/(\\d+)"
 const SUMMARY_2 := "^Ярус 2 · Цеха · комнат (\\d+) · лом \\+(\\d+) · психоз (\\d+)$"
 ## 8s.12: tier 2 is 8-9 rooms (the stairs, room 0, out of the count) with 1 fork.
 const ROOMS_MIN := 8
 const ROOMS_MAX := 9
-const STAIR_HEAL := 50.0
-## 8c (R-51), 8s.2: a rest in the middle halves what psychosis piled up.
-const REST_SHARE := 0.5
+## The stairs' own heal 0; they heal tier/rest_heal on top (pinned 17 below - the doctor's «Отдых»).
+const STAIR_HEAL := 0.0
+const REST_PIN := 17.0
 const CREEP_HP := 1.15
 const ROLE_HP := 1.3
 const DAMAGE := 1.2
@@ -53,6 +37,11 @@ const RECORD_PATHS: Array[String] = ["workshop", "cable", "store"]
 var _ended: Array = []
 
 
+## §8яю.2: what tier 2's base (and its alarm, none on a new save) grows every enemy's health by.
+static func _tier_growth() -> float:
+	return preload("res://tests/stubs/tier_growth.gd").enemies_hp(2)
+
+
 func _fresh_meta(tier_reached: int) -> void:
 	MetaStore.path = qa_meta_path("tier2_21")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
@@ -68,19 +57,22 @@ func _done() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.path = ""
 	if ResourceLoader.exists("res://story/story_director.gd"):
-		(load("res://story/story_director.gd") as GDScript).set(&"pending_summary", {})
+		(load("res://story/story_director.gd") as GDScript).set(&"pending_summary", null)
 
 
-func _start(run_seed: int, knobs: Dictionary, harmless: bool = true) -> void:
+func _start(run_seed: int, knobs: Dictionary, harmless: bool = true, shelter: bool = false) -> void:
 	_ended = []
 	var all := TIER2.duplicate()
 	if harmless:
 		all.merge(HARMLESS, true)
 	all.merge(knobs, true)
-	await start_main(run_seed, all)
+	if shelter:
+		await start_shelter(run_seed, all)
+	else:
+		await start_main(run_seed, all)
 	no_hit_stop()
 	catch_restarts()
-	director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
+	director.run_ended.connect(func(summary: RunSummary) -> void: _ended.append(summary))
 
 
 func _hud() -> String:
@@ -101,6 +93,7 @@ func _her() -> Node3D:
 
 ## She falls for real (her health to nought, her creeps killed): true when Events.boss_fell came.
 func _her_fall() -> bool:
+	await past_the_entrance()
 	var fell_now: Array[bool] = [false]
 	var on_fell := func(_boss: Node3D) -> void: fell_now[0] = true
 	Events.boss_fell.connect(on_fell)
@@ -139,13 +132,15 @@ func _open_doors() -> Array[StringName]:
 
 ## The run on its way out of her room: through her room's open door.
 func _out_of_her_room() -> bool:
+	RunSteps.answer_finds(director)
 	var kinds := _open_doors()
 	return not kinds.is_empty() and await walk_through(kinds[0])
 
 
 ## E at the stairs' way up (BasementExit, as the shelter's door): true in tier 2's room 1.
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	RunSteps.answer_finds(director)
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -161,8 +156,23 @@ func _up_the_stairs() -> bool:
 	var until := clock.now + 3.0
 	while int(director.run.room) == 0 and clock.now < until:
 		await physics_frames(1)
-	await physics_frames(3)
+	await room_built()
 	return int(director.run.level) == 2 and int(director.run.room) == 1
+
+
+## §8у: in tier 2's boss room the Brigade's entrance is skipped as the player skips it and the Brigade falls as an
+## enemy falls; no Brigade in the room - nothing done.
+func _down_the_brigade() -> void:
+	if StringName(director.room_info().type) != Tiers.BOSS:
+		return
+	await past_the_entrance()
+	var until := clock.now + 10.0
+	while clock.now < until:
+		var brigades := tree.get_nodes_in_group(Brigade.GROUP)
+		if not brigades.is_empty():
+			kill(brigades[0] as Node3D)
+			return
+		await physics_frames(1)
 
 
 ## On the stairs before tier 2 (run/start_tier 2), then up to its room 1.
@@ -186,16 +196,16 @@ func _path_doors() -> Array[StringName]:
 
 func _a_door() -> StringName:
 	var names := (Door as Script).get_script_constant_map()
+	RunSteps.answer_finds(director)
 	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_FLATS", "KIND_VENT", "KIND_REST"]:
 		if names.has(key) and door_of(names[key]) != null:
 			return names[key]
 	return &""
 
 
-## 1 as 8ya-g.2 changed it (the author: a breakthrough is a pass of the whole game): the first win
-## over the Trio leads on - no end, her room's door to the stairs; the shelter's tier-2 lock
-## opens at her fall (tier_reached 2, 8ya-g.4 as 59b961d set it). (It was: the first win ended
-## the run and opened tier 2.)
+## 1 as §8ya-g.2 says (a breakthrough is a pass of the whole game): the first win over the Trio leads on -
+## no end, her room's door to the stairs; the shelter's tier-2 lock opens at her fall (tier_reached 2,
+## §8ya-g.4).
 func test_the_trio_s_first_win_still_ends_the_run() -> bool:
 	_fresh_meta(1)
 	await _start(21101, {&"run/start_at_boss": 1.0, &"player/max_hp": 100000.0})
@@ -211,46 +221,46 @@ func test_the_trio_s_first_win_still_ends_the_run() -> bool:
 	return true
 
 
-## 1, 2, 7 (R-51), 8: a win with tier 2 open - no end; her psychosis kept; the stairs: no
-## fight, «Ярус 2 · Цеха · лестница», heals 50 (not tier/rest_heal), psychosis piled up
-## halved, the doors shut, E at the way up - room 1 of tier 2, 8-9 rooms; health, the
+## 1, 2, 7, 8: a win with tier 2 open - no end; her psychosis kept; the stairs: no
+## fight, «Ярус 2 · Цеха · лестница», heals t2/stair_heal + tier/rest_heal, psychosis as he
+## carried it, the doors shut, E at the way up - room 1 of tier 2, 8-9 rooms; health, the
 ## modules, psychosis and the scrap carried.
 func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
 	_fresh_meta(2)
-	await _start(21102, {&"run/start_at_boss": 1.0, &"player/max_hp": 400.0, &"tier/rest_heal": 17.0})
+	await _start(21102, {&"run/start_at_boss": 1.0, &"player/max_hp": 400.0, &"tier/rest_heal": REST_PIN})
 	player.health.invulnerable = true
-	drum.call(&"set_psychosis_total", 60.0)
+	drum.set_psychosis_total(60.0)
 	var piled := float(drum.psychosis.accumulated)
 	check(piled > 1.0, "control: psychosis piled up: %.1f" % piled)
 	check(await _her_fall(), "control: she fell")
 	await physics_frames(10)
 	check(int(director.state) != int(RunDirector.State.VICTORY), "§8с.1 a win with tier 2 open: not the end")
 	check(_ended.is_empty(), "§8с.1 no end of the run at her fall")
-	check_near(float(drum.psychosis.accumulated), piled, "§8с.7 (R-51 at the run's last boss only) her fall keeps psychosis", 0.5)
+	check_near(float(drum.psychosis.accumulated), piled, "§8яа.3 her fall takes no psychosis", 0.5)
 	# Hurt before the stairs: their heal measured.
 	player.health.invulnerable = false
 	player.set_casing(0)
 	player.health.apply_hit(HitInfo.make(220.0, HitInfo.KIND_AREA))
 	await physics_frames(2)
 	var hp := player.health.hp
-	check(hp <= player.health.max_hp - STAIR_HEAL - 1.0, "control: the hero hurt: %.0f of %.0f" % [hp, player.health.max_hp])
+	check(hp <= player.health.max_hp - STAIR_HEAL - REST_PIN - 1.0, "control: the hero hurt: %.0f of %.0f" % [hp, player.health.max_hp])
 	var modules := drum.drum.module_ids()
 	var scrap := int(director.run.scrap)
 	var heals := healed.size()
 	var said_before := captions.size()
 	check(await _out_of_her_room(), "§8с.1 her room's door open after the win: %s" % [_open_doors()])
 	await physics_frames(10)
-	# §8с.13 (the critic's play-review): the rest's banner with what was healed and taken off.
+	# §8с.13: the rest's banner with what was healed; the stairs take no psychosis - no word of it.
 	var rest := ""
 	for i in range(said_before, captions.size()):
 		if captions[i].begins_with("ОТДЫХ"):
 			rest = captions[i].get_slice("|", 0)
-	check(_match("здоровье \\+50", rest) != null and _match("психоз [−-]\\d+", rest) != null, "§8с.13 the stairs' banner «ОТДЫХ: здоровье +N, психоз −N»: «%s»" % rest)
+	check(_match("здоровье \\+17", rest) != null and not rest.contains("психоз"), "§8с.13 the stairs' banner «ОТДЫХ: здоровье +N» (79.8: tier/rest_heal 17): «%s»" % rest)
 	check_eq(_hud(), HUD_STAIRS, "§8с.7 the stairs: «Ярус 2 · Цеха · лестница»")
 	check(int(director.state) != int(RunDirector.State.FIGHT) and waves.get_enemies().is_empty(), "§8с.2 the stairs: no fight")
-	check_near(player.health.hp - hp, STAIR_HEAL, "§8с.12 the stairs heal t2/stair_heal 50, not tier/rest_heal", 0.5)
-	check(Array(healed.slice(heals)).has(STAIR_HEAL), "§8с.12 the heal of 50 told: %s" % [healed.slice(heals)])
-	check_near(float(drum.psychosis.accumulated), piled * REST_SHARE, "§8с.2 the stairs halve what psychosis piled up", 0.5)
+	check_near(player.health.hp - hp, STAIR_HEAL + REST_PIN, "79.8 the stairs heal t2/stair_heal 0 + tier/rest_heal 17", 0.5)
+	check(Array(healed.slice(heals)).has(STAIR_HEAL + REST_PIN), "79.8 the heal of 17 told: %s" % [healed.slice(heals)])
+	check_near(float(drum.psychosis.accumulated), piled, "§8яа.3 the stairs take no psychosis and raise no floor", 0.5)
 	check_eq(drum.drum.module_ids(), modules, "§8с.7 the drum's modules carried")
 	check_eq(int(director.run.scrap), scrap, "§8с.7 the run's scrap carried")
 	await game_seconds(2.0)
@@ -289,6 +299,8 @@ func test_tier_2_s_numbers_on_tier_2_only() -> bool:
 		var before := float(hp_1.get(role, 0.0))
 		check(before > 0.0, "control: %s's health on tier 1: %.1f" % [role, before])
 		if before > 0.0:
+			# Tier 1's room 1 takes none of the growth (§8яю.2), tier 2's all of it.
+			wanted *= _tier_growth()
 			check_near(float(hp_2.get(role, 0.0)) / before, wanted, "§8с.12 %s's health on tier 2 x%.2f: %.1f of %.1f" % [role, wanted, float(hp_2.get(role, 0.0)), before], 0.005)
 	check(hit_1 > 0.0, "control: a creep's hit on tier 1: %.1f" % hit_1)
 	if hit_1 > 0.0:
@@ -323,7 +335,7 @@ func _a_creep_s_hit() -> float:
 	return player_hits[from].amount if player_hits.size() > from else 0.0
 
 
-## 3 with 12, 6, 9: tier 2 walked from the stairs to its boss's stand-in - 8-9 rooms, one
+## 3 with 12, 6, 9: tier 2 walked from the stairs to its boss (§8у the Brigade) - 8-9 rooms, one
 ## fork; room 1's scrap x1.5; the record: each room's tier 2, the paths workshop / cable /
 ## store.
 func test_tier_2_s_plan_its_fork_its_scrap_and_record() -> bool:
@@ -333,10 +345,16 @@ func test_tier_2_s_plan_its_fork_its_scrap_and_record() -> bool:
 	var planned := int(first.get_string(2)) if first != null else 0
 	var forks := 0
 	var walked := 0
+	var total := planned
 	for room in 14:
 		await physics_frames(3)
 		walked += 1
+		# §8б.18 (R-42): the stairs' way may add a skirmish - the tier's count as the HUD gives it now.
+		var now := _match(HUD_ROOM_2, _hud())
+		if now != null:
+			total = int(now.get_string(2))
 		if director.state == RunDirector.State.FIGHT:
+			await _down_the_brigade()
 			await clear_room(150.0)
 		await physics_frames(5)
 		if _path_doors().size() >= 2:
@@ -347,7 +365,7 @@ func test_tier_2_s_plan_its_fork_its_scrap_and_record() -> bool:
 		if kind == &"" or not await walk_through(kind):
 			break
 	check(planned >= ROOMS_MIN and planned <= ROOMS_MAX, "§8с.12 tier 2 is 8-9 rooms: %d" % planned)
-	check_eq(walked, planned, "§8с.12 its rooms walked to the end: %d of %d" % [walked, planned])
+	check_eq(walked, total, "§8с.12, §8б.18 its rooms walked to the end: %d of %d (%d planned)" % [walked, total, planned])
 	check_eq(forks, 1, "§8с.12 one fork on tier 2")
 	check(int(director.state) == int(RunDirector.State.VICTORY) and _ended.size() == 1, "§8с.1 the run's end at tier 2's boss")
 	var log := (main.get(&"run_log") as RunLog).snapshot()
@@ -365,16 +383,16 @@ func test_tier_2_s_plan_its_fork_its_scrap_and_record() -> bool:
 	return true
 
 
-## 6: a fighting room's scrap on tier 2 x1.5 (§8б.17's by its type; run/rewards 1, as the game
+## 6: a fighting room's scrap on tier 2 x1.5 (§8б.17's by its type, as the game
 ## comes) - room 1 of tier 2 of the first seed whose room 1 is a fight, a horde or an elite.
 func test_a_room_s_scrap_on_tier_2() -> bool:
 	_fresh_meta(2)
 	var measured := false
 	for run_seed in range(21130, 21140):
 		# §8б's rewards (its room scrap) with the presets that have them - the loop's, as the game comes.
-		check(await _to_tier_2_room_1(run_seed, {&"player/max_hp": 100000.0, &"run/rewards": 1.0, &"drum/preset": 7.0, &"psychosis/bonus_max": 0.0}), "control: tier 2's room 1 (seed %d)" % run_seed)
-		var type := StringName(director.room_info().get("type", &""))
-		if ROOM_SCRAP.has(type) and float(drum.call(&"psychosis_total")) < 40.0:
+		check(await _to_tier_2_room_1(run_seed, {&"player/max_hp": 100000.0}), "control: tier 2's room 1 (seed %d)" % run_seed)
+		var type := StringName(director.room_info().type)
+		if ROOM_SCRAP.has(type) and drum.psychosis_total() < 40.0:
 			var scrap := int(director.run.scrap)
 			await clear_room(150.0)
 			await physics_frames(5)
@@ -391,13 +409,13 @@ func test_a_room_s_scrap_on_tier_2() -> bool:
 	return true
 
 
-## 12, 8, 9: the boss's stand-in - a horde, the brigadier (an elite loader since 8ya-v.2, a brute
-## before) in wave 3, no other
+## 12, 8, 9: the boss's stand-in - a horde, the brigadier (an elite loader, §8ya-v.2) in wave 3, no other
 ## elite; his fall alone does not end it; all down - the end: «Ярус 2 · Цеха» on the end
 ## screen, the summary's tier 2 and «Цеха», the record's tier 2 and its time.
 func test_the_stand_in_ends_when_all_are_down() -> bool:
 	_fresh_meta(2)
-	await _start(21106, {&"run/start_tier": 2.0, &"run/start_at_boss": 1.0, &"player/max_hp": 100000.0})
+	# §8у: the stand-in's test - t2boss/brigade 0 (the game's 1 is the Brigade).
+	await _start(21106, {&"run/start_tier": 2.0, &"run/start_at_boss": 1.0, &"player/max_hp": 100000.0, &"t2boss/brigade": 0.0})
 	await physics_frames(5)
 	var elites: Array = []
 	var brigadier: Node3D = null
@@ -419,8 +437,8 @@ func test_the_stand_in_ends_when_all_are_down() -> bool:
 						brigadier = elite
 				elites.append([int(wave.get_string(1)) if wave != null else -1, role])
 			seen = elites_spawned.size()
-		# A wave's bodies step in one a physics tick since f2071c2b (task 35): nothing killed while some of the
-		# wave are still to come - his fall with his wave in, a late one never counted into the next wave.
+		# A wave's bodies step in one a physics tick: nothing killed while some of the wave are still to come -
+		# his fall with his wave in, a late one never counted into the next wave.
 		if waves.pending_count() > 0:
 			continue
 		# His fall first, the rest alive 2 s: not the end yet.
@@ -440,8 +458,8 @@ func test_the_stand_in_ends_when_all_are_down() -> bool:
 	check_eq(elites.size(), 1, "§8с.12 one elite in the stand-in: %s" % [elites])
 	if not elites.is_empty():
 		check_eq(int(elites[0][0]), 3, "§8с.12 the brigadier in wave 3: %s" % [elites])
-		# Rules 8ya-v.2 (task 24): no tier 1 enemy on tier 2 - the brute's slot is the loader's,
-		# the stand-in's brigadier an elite loader (it was an elite brute, §8с.1).
+		# Rules §8ya-v.2: no tier 1 enemy on tier 2 - the brute's slot is the loader's, the stand-in's brigadier
+		# an elite loader.
 		var brigadier_role := "loader"
 		check(String(elites[0][1]).begins_with(brigadier_role), "§8с.1, §8яв.2 the brigadier an elite %s: %s" % [brigadier_role, elites])
 	check(held_from >= 0.0 and others > 0, "control: the brigadier down with others alive: %d" % others)
@@ -449,10 +467,8 @@ func test_the_stand_in_ends_when_all_are_down() -> bool:
 	check_eq(int(director.state), int(RunDirector.State.VICTORY), "§8с.12 all down - the end of the run")
 	check_eq(_ended.size(), 1, "§8с.1 the run ended once")
 	var summary := director.summary()
-	check_eq(int(summary.get("tier", 0)), 2, "§8с.8 the summary's tier 2")
-	check_eq(String(summary.get("tier_name", "")), "Цеха", "§8с.8 «Цеха»")
-	if overlay.get(&"end_screen") != null and bool(overlay.end_screen.call(&"is_open")):
-		check(String(overlay.end_screen.call(&"get_text")).contains("Ярус 2 · Цеха"), "§8с.8 «Ярус 2 · Цеха» on the end screen: %s" % String(overlay.end_screen.call(&"get_text")).replace("\n", " | "))
+	check_eq(int(summary.tier), 2, "§8с.8 the summary's tier 2")
+	check_eq(String(summary.tier_name), "Цеха", "§8с.8 «Цеха»")
 	var result: Dictionary = (main.get(&"run_log") as RunLog).snapshot().get("result", {})
 	check_eq(int(result.get("tier", 0)), 2, "§8с.9 the record: the run ended on tier 2")
 	var tier_sec: Dictionary = result.get("tier_sec", {})
@@ -466,8 +482,8 @@ func test_the_stand_in_ends_when_all_are_down() -> bool:
 ## more than tier 1); the record: the death's tier 2, each tier's time, the rooms' tiers.
 func test_a_death_on_tier_2_its_summary_and_record() -> bool:
 	_fresh_meta(2)
-	var knobs := {&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/basement": 0.0, &"run/start_at_boss": 1.0, &"player/max_hp": 400.0}
-	await _start(21107, knobs)
+	var knobs := {&"story/intro": 1.0, &"run/basement": 0.0, &"run/start_at_boss": 1.0, &"player/max_hp": 400.0}
+	await _start(21107, knobs, true, true)
 	var at_her := _match(HUD_ROOM_1, _hud())
 	var tier_1 := int(at_her.get_string(2)) if at_her != null else 0
 	check(tier_1 > 0, "control: tier 1's rooms on the HUD: «%s»" % _hud())
@@ -482,7 +498,7 @@ func test_a_death_on_tier_2_its_summary_and_record() -> bool:
 	check(kind != &"" and await walk_through(kind), "control: on to tier 2's room 2")
 	await physics_frames(5)
 	player.health.invulnerable = false
-	drum.call(&"set_psychosis_total", 33.0)
+	drum.set_psychosis_total(33.0)
 	knob(&"player/hurt_invuln", 0.0)
 	var hit := HitInfo.new()
 	hit.amount = player.health.hp + 1000.0
@@ -518,18 +534,18 @@ func test_a_death_on_tier_2_its_summary_and_record() -> bool:
 	check(not restarts.is_empty(), "control: the shelter asked for after the death")
 	if not restarts.is_empty():
 		await reload(restarts[restarts.size() - 1], back)
-		var plate: Object = null
+		var plate: SummaryPlate = null
 		steps = 0
 		while steps < 60 * 5:
-			var story: Object = director.call(&"story") if director.has_method(&"story") else null
-			plate = story.get(&"plate") if story != null else null
-			if plate != null and bool(plate.call(&"is_open")):
+			var story := StoryDirector.of(tree)
+			plate = story.plate if story != null else null
+			if plate != null and plate.is_open():
 				break
 			await physics_frames(1)
 			steps += 1
-		check(plate != null and bool(plate.call(&"is_open")), "§8н.8 the summary over the shelter")
+		check(plate != null and plate.is_open(), "§8н.8 the summary over the shelter")
 		if plate != null:
-			var text := String(plate.call(&"text"))
+			var text := plate.text()
 			var found := _match(SUMMARY_2, text)
 			check(found != null, "§8с.8 «Ярус 2 · Цеха · комнат N · лом +N · психоз N»: «%s»" % text)
 			if found != null:

@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac95-3cd9-757f-ba50-efa52f0f169e",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The same person from the reference as a clean model sheet picture. Keep him exactly: about thirty, wiry, tired unshaven face, messy dark hair, sun-faded light grey jacket, black shirt, dark knee-length cargo trousers. Changes: remove the visor from the forehead, the backpack box, the parcel, all straps and harness, the chest screen; the chest is plain cloth. Both legs from the knees down stay black prosthetic running blades, but thick, simple, smooth and solid, one clean matte black shape each, with a curved wide foot, both feet flat on the same level. Full body from head to feet, straight front view at eye level, standing straight in a relaxed A-pose, both arms straight and held well away from the body, both hands empty and open with well separated fingers, legs slightly apart with a clear gap between the feet. Nothing held, no furniture, no loose cables, no lights, no glow. Plain flat light grey background, even soft lighting, no dramatic shadows, no floor, no outline around the character, no text. Same face, same art style, same clean flat materials.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798191802368,
+  "started_at": 1798191802378,
+  "finished_at": 1798191820831,
+  "expires_at": 1798451020831,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac95-3cd9-757f-ba50-efa52f0f169e_0.png?Expires=1798451020&Signature=L3VmdoWv-WXsuKuTFGD3l0WQzVAZXf20b8eUYA1E-9IaJ4iUArWRYY9MdK8cQiOlbB2jnYZBNsL4i-mNIfKiGLnEIhHlN-H1y59vtDR1f-KsAOgS~emhMHrXiI8M-6KTu6mkKiHb6wZTBVPNnzR1hmArwtNqiqICbHrTsMhKrIAFKtYPnQi0yhjemNffq57J7dpmWPjbybe-P5MLhYQhNRMJ6dnyrs36OHYGtfrCuATdv6FYcrjkVUO3oGfeM8BZfDs87bAklvNJ3xKmMb5-0SjJu0cHgkJhsQ-rzCEZ9~su~~YfqTiMnXXaQ8VjK7bFdyGwwjttAQ32SdBVexxpag__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

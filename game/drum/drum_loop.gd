@@ -1,25 +1,19 @@
-## The loop of task 10 on the hero (rules §8в.5, §8в.10): each swing of the
-## fists that hit someone (a strike out of a dash too) charges the drum
-## (DrumController.charge_by_fists), and the fists show the charge. Rules §8яд.1
-## (the author's task 25, «в той же палитре»): in the next chamber's family's
-## colour (ChamberMark.family_color: teal, amber; an overclocked one, §8яу.6, in
-## the glitch's static - its ball static in a white contour, its halo and light
-## the static's white: task 57, was violet), dim
-## while the drum recharges, bright and flaring with the cock's sound once
-## charged; a passive or an empty chamber next never lights them (a misfire
-## ahead: ChamberMark's crossed mark says it). Brighter than task 10's (the
-## author: «заметно ярче»). Out of the loop it does nothing and nothing glows;
-## it puts ChamberMark over the hero, and the look of «Рассинхрон» (desync_look.gd)
-## beside itself.
+## The drum's loop on the hero (rules §8в.5, §8в.10): fist swings that hit charge the drum (DrumController.charge_by_fists);
+## the fists glow in the next chamber's family colour (§8яд.1; overclocked §8яу.6: the glitch's static), dim recharging, never
+## for a passive or empty next (what is next - drum/next_shot.gd). Also says when the hero's mark is due (mark_due:
+## Stage puts ChamberMark over him).
 class_name DrumLoop
 extends Node
+
+## §8яд: what fires next is to be shown over `hero`'s head - once, as the drum is the loop's.
+signal mark_due(controller: DrumController, hero: Node3D)
 
 ## What the fists show (glow_of); DIM (§8яд.1): the family's colour, recharging.
 ## PASSIVE no longer shown (§8яд: a passive or empty chamber never lights them).
 enum Glow { NONE, CHARGED, OVERCLOCKED, PASSIVE, DIM }
 
-## Rules §8в.10 (the critic's review): charged with a passive under the hammer -
-## «ready, but a misfire», grey steel, not the dark of «not ready».
+## Rules §8в.10: charged with a passive under the hammer - «ready, but a misfire», grey steel, not the dark
+## of «not ready».
 const COLOR_STEEL := Palette.GREY
 
 ## The fists of the hero's model; a hero with no model wears the glow at HAND_OFFSETS.
@@ -50,29 +44,33 @@ const FLARE_SEC := 0.3
 const MODEL_WAIT_FRAMES := 30
 const FISTS_PATH := ^"WeaponMount/Fists"
 const STATIC := preload("res://art/static_look.gd")
-## «Рассинхрон» (§8яф.18): the enemies out of sync wear the glitch's static.
-const DESYNC_LOOK := preload("res://drum/desync_look.gd")
+## What the next shot is and the families' colours (§8яд.1).
+const NEXT_SHOT := preload("res://drum/next_shot.gd")
 
 var _controller: DrumController
 var _player: Node3D
 var _fists: Fists
 var _glows: Array[Node3D] = []
+## Each glow's ball (its child, made with it), kept for the tick's reads (§11.2).
+var _balls: Array[MeshInstance3D] = []
 var _materials: Array[StandardMaterial3D] = []
 var _halos: Array[MeshInstance3D] = []
 var _halo_materials: Array[StandardMaterial3D] = []
 var _flare_left: float = 0.0
 var _lights: Array[OmniLight3D] = []
 var _waited: int = 0
+## The hero's skeletons, kept for the tick (engineering §11.2); made as he is set.
+var _skeletons: DescendantList
 var _shown: int = -1
 var _shown_color: Color = Color(0.0, 0.0, 0.0, 0.0)
-var _mark: ChamberMark
-var _desync_look: Node
+var _marked: bool = false
 
 
 ## The loop of `controller` on `player`: his fists charge it and glow.
 func setup(controller: DrumController, player: Node3D) -> void:
 	_controller = controller
 	_player = player
+	_skeletons = DescendantList.new(player, Skeleton3D) if player != null else null
 	_fists = player.get_node_or_null(FISTS_PATH) as Fists if player != null else null
 	if _fists != null and not _fists.swing_resolved.is_connected(_on_swing_resolved):
 		_fists.swing_resolved.connect(_on_swing_resolved)
@@ -126,12 +124,13 @@ func _ready() -> void:
 		light.omni_range = LIGHT_RANGE
 		light.light_energy = LIGHT_ENERGY
 		light.shadow_enabled = false
-		# Rules §8яе.3 (the lead): the Host's copies are never lit by his teal (CopyLook.LAYER).
+		# Rules §8яе.3: the Host's copies are never lit by his teal (CopyLook.LAYER).
 		light.light_cull_mask = 0xFFFFF & ~(1 << (CopyLook.LAYER - 1))
 		glow.add_child(light)
 		glow.visible = false
 		_player.add_child.call_deferred(glow)
 		_glows.append(glow)
+		_balls.append(ball)
 		_materials.append(material)
 		_lights.append(light)
 
@@ -141,6 +140,7 @@ func _exit_tree() -> void:
 		if is_instance_valid(glow):
 			glow.queue_free()
 	_glows.clear()
+	_balls.clear()
 
 
 func _process(delta: float) -> void:
@@ -155,10 +155,9 @@ func _process(delta: float) -> void:
 		_to_hands()
 	_show(glow_of(_controller), glow_color(_controller))
 	# §8яд: what fires next over his head, once the drum is the loop's.
-	if _mark == null and is_instance_valid(_player) and is_instance_valid(_controller) and _controller.is_loop():
-		_mark = ChamberMark.attach(_controller, _player)
-	if _desync_look == null and is_instance_valid(_controller) and _controller.is_loop():
-		_desync_look = DESYNC_LOOK.attach(self, _controller)
+	if not _marked and is_instance_valid(_player) and is_instance_valid(_controller) and _controller.is_enabled():
+		_marked = true
+		mark_due.emit(_controller, _player)
 
 
 ## What the fists show now (§8яд.1): CHARGED - the strike fires a module;
@@ -170,7 +169,7 @@ const DRAWN_GLOW := Color(0.92, 0.92, 0.9)
 
 
 static func glow_of(controller: DrumController) -> Glow:
-	var next := ChamberMark.next_of(controller)
+	var next := NEXT_SHOT.of(controller)
 	if next.is_empty() or next["crossed"]:
 		return Glow.NONE
 	if not controller.can_act():
@@ -180,18 +179,18 @@ static func glow_of(controller: DrumController) -> Glow:
 
 ## The colour the fists glow in now: the next chamber's family's (§8яд.1).
 static func glow_color(controller: DrumController) -> Color:
-	var next := ChamberMark.next_of(controller)
+	var next := NEXT_SHOT.of(controller)
 	# §8ям.10: a roulette's draw - no family known before the shot: white.
 	if bool(next.get("drawn", false)):
 		return DRAWN_GLOW
-	# Task 30 (question 44): the fist glows in §8яд.1's family colours whatever
-	# chamber/mark_colors says - the shots' palette, as ChamberFx's.
-	# §8яу.6: an overclocked one next - the glitch's white (its ball static, task 57).
+	# The fist glows in §8яд.1's family colours whatever chamber/mark_colors says - the shots' palette.
+	# §8яу.6: an overclocked one next - the glitch's white (its ball static).
 	if not next.is_empty() and not next["crossed"] and bool(next.get("overclocked", false)):
 		return Palette.GLITCH
 	if not next.is_empty() and not next["crossed"]:
-		return ChamberMark.family_color(StringName(next.get("module", &"")))
-	return next.get("color", Color(0.0, 0.0, 0.0, 0.0))
+		return NEXT_SHOT.family_color(StringName(next.get("module", &"")))
+	# A misfire ahead: the mark's grey; none out of a fight of the loop.
+	return Color(0.0, 0.0, 0.0, 0.0) if next.is_empty() else Palette.GREY
 
 
 ## The colour of a glow; transparent for NONE.
@@ -226,7 +225,7 @@ func _show(glow: Glow, color: Color) -> void:
 		if not is_instance_valid(_glows[i]):
 			continue
 		_glows[i].visible = glow != Glow.NONE
-		var ball := _glows[i].get_node_or_null(^"Ball") as MeshInstance3D
+		var ball: MeshInstance3D = _balls[i] if i < _balls.size() and is_instance_valid(_balls[i]) else null
 		if ball != null:
 			ball.material_override = STATIC.body_material() if glow == Glow.OVERCLOCKED else null
 		_materials[i].albedo_color = Color(color.lerp(Color.WHITE, CORE_LIGHTEN), 0.85 * share)
@@ -240,7 +239,7 @@ func _show(glow: Glow, color: Color) -> void:
 
 ## Rules §8в.16г: the drum charged - the fists' halo flares with the sound of «барабан готов».
 func _on_drum_ready() -> void:
-	if is_instance_valid(_controller) and _controller.is_loop():
+	if is_instance_valid(_controller) and _controller.is_enabled():
 		_flare_left = FLARE_SEC
 
 
@@ -279,11 +278,16 @@ func _on_swing_resolved(hits: int, _kills: int) -> void:
 		_controller.charge_by_fists(hits)
 
 
+## The hero's skeletons now (his find_children of Skeleton3D, kept).
+func _skeletons_of_player() -> Array[Node]:
+	return _skeletons.nodes() if _skeletons != null else ([] as Array[Node])
+
+
 ## Moves the glows onto the fists of the hero's model once it is there.
 func _to_hands() -> void:
 	if not is_instance_valid(_player):
 		return
-	for skeleton: Skeleton3D in _player.find_children("*", "Skeleton3D", true, false):
+	for skeleton: Skeleton3D in _skeletons_of_player():
 		for i in HANDS.size():
 			var bone := skeleton.find_bone(HANDS[i])
 			if bone < 0 or i >= _glows.size() or not is_instance_valid(_glows[i]) or not _glows[i].is_inside_tree():

@@ -1,14 +1,7 @@
-## Rules §8ш.2 (task 21, idea 10): a resident's talk - his name on the plate of
-## the dialogue window (TalkPanel.show_voice), his 1-2 lines typed one after another: E the rest of a line, then
-## the next; after the last, lines_done (the director offers the deals). The
-## line after a deal (after()): shown till E or AFTER_SEC, then finished. While
-## it lasts the hero has no control. Task 37.1 (start_lines, NeighbourTalks): a
-## speaker a line - the neighbour's, the queue's three, the hero's on his teal plate;
-## talk_heard once E passes the line of `heard_at` (the meeting talk's last). The
-## neighbours' portraits (the author 10 Dec, 407cb2ac): each line's speaker's
-## (`whos`, NeighbourTalks.portrait_of) bright on the left, the hero's dimmed on the
-## right - his line his bright and the neighbour's (`portrait`) dimmed, as the three's
-## in the basement; one with no portrait (the stray thing) as before, a plate alone.
+## Rules §8ш.2: a resident's talk in the dialogue window - each line by its speaker
+## (the neighbour, the queue's three, the hero), E the rest of a line then the next;
+## after the last, lines_done (the deals). The hero has no control meanwhile. The run calls it by a StageCue
+## (StoryDirector plays it: play()); its signals go back on the cue.
 class_name ResidentTalk
 extends Node
 
@@ -16,6 +9,8 @@ signal lines_done
 signal finished
 signal talk_heard
 
+const STAGE_CUE := preload("res://core/stage_cue.gd")
+const MODAL_HOLD := preload("res://core/modal_hold.gd")
 const CHARS_PER_SEC := 60.0
 const AFTER_SEC := 3.0
 ## The resident's voice: plain grey letters (his light is out).
@@ -23,7 +18,7 @@ const VOICE := Color(0.78, 0.8, 0.84)
 
 var title: String = ""
 var lines: Array[String] = []
-## Task 37.1: each line's speaker's plate ("" for `title`) and the hero's lines.
+## Each line's speaker's plate ("" for `title`) and the hero's lines.
 var names: Array[String] = []
 var heroes: Array[bool] = []
 ## The neighbour's portrait (NeighbourTalks.portrait_of; &"" none) - his lines'
@@ -39,81 +34,137 @@ var _after: bool = false
 var _age: float = 0.0
 var _running: bool = false
 var _waiting: bool = false
-## Task 48.8: the frame the talk was shut in (-1 never) - the E that shut it does
-## not open it again (RunDirector's EventsPart reads it).
-var closed_frame: int = -1
+## The frame the talk was shut in, in drawn frames - the E that shut it does not open it again (§8ш.8: the
+## run's events ask MODAL_HOLD.shut_now_in).
+var _hold: MODAL_HOLD
+## The run's call it plays now (null none): the run's lines on it, its signals back.
+var _cue: STAGE_CUE
+## The talk panels (TalkPanel.GROUP): read once and again on a change, not searched in the tick (§11.2).
+var _panel_list: GroupList
+
+
+func _init() -> void:
+	_hold = MODAL_HOLD.new(is_running, false)
+	add_child(_hold)
+	lines_done.connect(_cue_lines_done)
+	talk_heard.connect(_cue_heard)
+	finished.connect(_cue_finished)
+
+
+## Plays the run's call `cue` (StageCue.TALK): the run's lines after it on it (after, end) till another comes.
+func play(cue: STAGE_CUE) -> void:
+	_bind(cue)
+	cue.take(is_running)
+	portrait = cue.portrait
+	match cue.say:
+		STAGE_CUE.SAY_AGAIN:
+			say_again(cue.title, cue.entries, cue.hero)
+		STAGE_CUE.SAY_ENTRIES:
+			start_lines(cue.title, cue.entries, cue.hero)
+		_:
+			start(cue.title, cue.lines, cue.hero)
+
+
+func _bind(cue: STAGE_CUE) -> void:
+	if _cue != null:
+		_cue.after_asked.disconnect(_cue_after)
+		_cue.end_asked.disconnect(end)
+	_cue = cue
+	if _cue != null:
+		_cue.after_asked.connect(_cue_after)
+		_cue.end_asked.connect(end)
+
+
+## The run's call let go (its room left): nothing more from it.
+func unbind() -> void:
+	_bind(null)
+
+
+## The run's lines after a deal, on its call.
+func _cue_after() -> void:
+	after(_cue.entries)
+
+
+## What the talk did, told on the run's call.
+func _cue_lines_done() -> void:
+	if _cue != null:
+		_cue.say_done()
+
+
+func _cue_heard() -> void:
+	if _cue != null:
+		_cue.hear()
+
+
+func _cue_finished() -> void:
+	if _cue != null:
+		_cue.done(false)
 
 
 func start(p_title: String, p_lines: Array[String], player: Node) -> void:
-	title = p_title
+	_take([])
 	lines = p_lines
-	names.clear()
-	heroes.clear()
-	whos.clear()
-	heard_at = -1
 	_player = player
-	index = 0
-	_typed = 0.0
-	_age = 0.0
-	_after = false
-	_running = true
-	_waiting = false
-	_hold_hero(true)
+	_begin(p_title)
+
+
+## `entries` ({text, name, hero, heard, who}: NeighbourTalks.opening) said in
+## turn, each by its speaker; then as start().
+func start_lines(p_title: String, entries: Array[Dictionary], player: Node) -> void:
+	_take(entries)
+	_player = player
+	_begin(p_title)
+
+
+## The lines after a deal, or his short ones when the hero comes back after it: each
+## shown till E or AFTER_SEC, after the last finished - no deals.
+func after(entries: Array[Dictionary]) -> void:
+	_take(entries)
+	_open(true)
+	_show()
+
+
+## The hero back after the deal - `entries` (NeighbourTalks.again) said as the
+## lines after a deal, no deals after them.
+func say_again(p_title: String, entries: Array[Dictionary], player: Node) -> void:
+	title = p_title
+	_player = player
+	after(entries)
+
+
+## The lines to say, their speakers, their portraits and the one that makes the talk heard.
+func _take(entries: Array[Dictionary]) -> void:
+	lines = []
+	names = []
+	heroes = []
+	whos = []
+	heard_at = -1
+	for k in entries.size():
+		lines.append(String(entries[k].get("text", "")))
+		names.append(String(entries[k].get("name", "")))
+		heroes.append(bool(entries[k].get("hero", false)))
+		whos.append(StringName(entries[k].get("who", &"")))
+		if bool(entries[k].get("heard", false)):
+			heard_at = k
+
+
+func _begin(p_title: String) -> void:
+	title = p_title
+	_open(false)
 	if lines.is_empty():
 		_lines_over()
 		return
 	_show()
 
 
-## Task 37.1: `entries` ({text, name, hero, heard}: NeighbourTalks.opening) said in
-## turn, each by its speaker; then as start().
-func start_lines(p_title: String, entries: Array[Dictionary], player: Node) -> void:
-	var texts: Array[String] = []
-	var speakers: Array[String] = []
-	var hero_lines: Array[bool] = []
-	var voices: Array[StringName] = []
-	var last_heard := -1
-	for k in entries.size():
-		texts.append(String(entries[k].get("text", "")))
-		voices.append(StringName(entries[k].get("who", &"")))
-		speakers.append(String(entries[k].get("name", "")))
-		hero_lines.append(bool(entries[k].get("hero", false)))
-		if bool(entries[k].get("heard", false)):
-			last_heard = k
-	start(p_title, texts, player)
-	names = speakers
-	heroes = hero_lines
-	whos = voices
-	heard_at = last_heard
-	if _running:
-		_show()
-
-
-## The line after a deal: shown, then finished. Task 48.8: his short line when the
-## hero comes back after the deal, by `speaker` (his plate's name; "" the title's)
-## with `who`'s portrait (&"" the neighbour's).
-func after(text: String, speaker: String = "", who: StringName = &"") -> void:
-	names.assign([speaker])
-	heroes.clear()
-	whos.assign([who])
-	heard_at = -1
-	lines = [text] as Array[String]
+func _open(p_after: bool) -> void:
 	index = 0
 	_typed = 0.0
 	_age = 0.0
-	_after = true
+	_after = p_after
 	_running = true
 	_waiting = false
 	_hold_hero(true)
-	_show()
-
-
-## Task 48.8: the hero back after the deal - `line` ({text, name, who}:
-## NeighbourTalks.again) said as the line after a deal, no deals after it.
-func say_again(p_title: String, line: Dictionary, player: Node) -> void:
-	title = p_title
-	_player = player
-	after(String(line.get("text", "")), String(line.get("name", "")), StringName(line.get("who", &"")))
 
 
 ## The talk over with nothing more said (the hero left).
@@ -151,7 +202,7 @@ func _process(delta: float) -> void:
 		return
 	var pressed := Input.is_action_just_pressed(&"interact")
 	if _after and (_age >= AFTER_SEC or pressed and not is_typing()):
-		end()
+		_after_next()
 		return
 	if not pressed:
 		return
@@ -167,6 +218,16 @@ func _process(delta: float) -> void:
 		talk_heard.emit()
 	if index >= lines.size():
 		_lines_over()
+
+
+## The next of the lines after a deal, over after the last.
+func _after_next() -> void:
+	if index + 1 >= lines.size():
+		end()
+		return
+	index += 1
+	_typed = 0.0
+	_age = 0.0
 
 
 func _lines_over() -> void:
@@ -191,20 +252,26 @@ func voice() -> StringName:
 
 func _show() -> void:
 	var color := Palette.HERO if hero_speaks() else VOICE
-	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):
+	for panel: Node in _panels():
 		(panel as TalkPanel).show_voice(portrait, voice(), hero_speaks(), speaker(), line(), int(_typed) if is_typing() else -1, color)
 
 
 func _close() -> void:
 	if _running:
-		closed_frame = Engine.get_process_frames()
+		_hold.shut()
 	_running = false
 	_waiting = false
-	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):
+	for panel: Node in _panels():
 		(panel as TalkPanel).close()
 	_hold_hero(false)
 
 
+func _panels() -> Array[Node]:
+	if _panel_list == null:
+		_panel_list = GroupList.new(get_tree(), TalkPanel.GROUP)
+	return _panel_list.nodes()
+
+
 func _hold_hero(hold: bool) -> void:
-	if _player != null and is_instance_valid(_player) and &"control_enabled" in _player:
-		_player.set(&"control_enabled", not hold)
+	if is_instance_valid(_player) and _player is Hero:
+		(_player as Hero).control_enabled = not hold

@@ -1,17 +1,6 @@
-## Acceptance, rules 8yam.7 (task 31, «Уплотнение», from tier 1; game-developer's c0597cc; the lead's 65c1800):
-##   - the room ~40 % smaller by area than the ordinary rooms of its own path and tier (small_* templates, 2-3 a
-##     tier; tier 2's «Цех» its own t2_small_shop); enemies as many as in an ordinary room of this place;
-##   - the moving in: in the fight, one by one, decree/crowding_extra 2-3 residents more (the tier's ordinary role:
-##     creeps on tier 1, the Stakhanovites on tier 2), through the room's door ways only (never a vent or the
-##     front) while it has any, the first after the first wave, decree/crowding_gap 6 s apart; with the waves over
-##     and nobody in the room the next one comes at once; the entry announced as ever;
-##   - the room held till they are all in and down; the record keeps how many moved in.
-## By F1 (decree/force 2) in the tier's first fighting room, on a seed whose first room is off the vents (the vents
-## have no decree, §8ям.1); three walks of the same room: plain (decree/force 0: the count of an ordinary room of
-## the place), with a keeper (a creep standing in a corner till the last resident is sent: the room never empty,
-## 6 s apart) and swept (each enemy down as it comes: the room empty, the next at once). Read by game-developer's
-## names: the decree's `due` and `sent`, templates(), its counters' moved_in; the way of each by the entry's
-## announcement (Events.entry_announced) in the frame it was sent.
+## Acceptance, rules 8yam.7 «Уплотнение»: a small room (~40 % less floor than its path's ordinary rooms), the usual
+## enemies plus decree/crowding_extra residents moving in by door ways, decree/crowding_gap apart (at once when empty),
+## held till all are down; the record's moved_in. By F1 (decree/force 2), a first room off the vents (§8ям.1).
 extends "res://tests/qa/qa_base.gd"
 
 const GAP := 6.0
@@ -22,7 +11,7 @@ const AT_ONCE := 1.0
 const NEAR_WAY := 2.5
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"t2/enemy_dmg": 0.0, &"shooter/rivet_damage": 0.0,
-	&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"run/structure": 1.0,
+	&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 	&"decree/crowding_burst": 0.0,
 }
 ## [tier, the residents' role, the first seed tried].
@@ -35,7 +24,7 @@ var _announced: Array = []
 
 ## By the rule's text: each tier's small rooms by their path, ~60 % of that path's ordinary pool on that tier.
 func test_the_small_rooms_by_their_path_and_tier() -> bool:
-	var decree := Decree.make(Decree.CROWDING)
+	var decree := Decree.make(&"crowding")
 	if decree == null:
 		check(false, "control: the crowding's decree")
 		return true
@@ -95,7 +84,7 @@ func test_the_crowding_room_moves_residents_in() -> bool:
 					arrived += 1
 					check_eq(StringName(one["role"]), role, "§8ям.7 %s a resident the tier's ordinary role" % label)
 				if bool(walk["door_ways"]) and StringName(one["kind"]) != &"?":
-					check_eq(StringName(one["kind"]), EntryPoint.KIND_DOOR, "§8ям.7 %s a resident through a door way (sent at %.2f s)" % [label, float(one["at"])])
+					check_eq(StringName(one["kind"]), RoomLayout.ENTRY_DOOR, "§8ям.7 %s a resident through a door way (sent at %.2f s)" % [label, float(one["at"])])
 			check_eq(arrived, sends.size(), "§8ям.7 %s each one sent comes in (seen within %.1f s at its way)" % [label, _window()])
 			if not sends.is_empty():
 				check(float(walk["wave2"]) >= 0.0 and float(sends[0]["at"]) >= float(walk["wave2"]) - 0.05, "§8ям.7 %s the first after the first wave: at %.2f s, the second wave at %.2f s" % [label, float(sends[0]["at"]), float(walk["wave2"])])
@@ -118,9 +107,9 @@ func test_the_crowding_room_moves_residents_in() -> bool:
 	return true
 
 
-## Question 48 (df57c81d, §8ям.7): the crowding's «давка» - decree/crowding_burst 1, the default: every tenant
-## at once, with the room's second wave, through one door way of the room; all of them in (the count of an
-## ordinary room of the place besides). Tiers 1 and 2, a seed off the vents. PENDING till the game has the knob.
+## §8ям.7 «давка»: decree/crowding_burst 1, the default - every tenant at once, with the room's second wave,
+## through one door way of the room; all of them in (the count of an ordinary room of the place besides).
+## Tiers 1 and 2, a seed off the vents. PENDING till the game has the knob.
 func test_the_tenants_burst_in_at_one_door() -> bool:
 	for case: Array in CASES:
 		var tier: int = case[0]
@@ -159,7 +148,7 @@ func test_the_tenants_burst_in_at_one_door() -> bool:
 		for key: String in by_way:
 			if most == "" or int(by_way[key]) > int(by_way[most]):
 				most = key
-		check(most != "" and int(by_way[most]) >= due and most.ends_with(String(EntryPoint.KIND_DOOR)), "§8ям.7 %s all of them through one door way: %s" % [tag, by_way])
+		check(most != "" and int(by_way[most]) >= due and most.ends_with(String(RoomLayout.ENTRY_DOOR)), "§8ям.7 %s all of them through one door way: %s" % [tag, by_way])
 		check_eq(int(walk["total"]) - due, int(plain["total"]), "§8ям.7 %s all of them in, the room's own besides" % tag)
 	return true
 
@@ -189,11 +178,12 @@ func _on_announced(at: Vector3, kind: StringName) -> void:
 ## The first fighting room of `tier` of `run_seed` (crowded: decree/force 2), its waves let come, each enemy
 ## killed as it comes (keep: a creep standing in a corner till the last resident is sent): {path, decree,
 ## template, small (the decree's templates for the path), area, due, total (the keeper not counted), wave2 (s
-## from the room's start), sends [{at, kind (of its way, "?" unknown), role, in (s, -1 never seen)}],
+## from the room's start; the ambush's: where its second would have come), sends [{at, kind (of its way, "?"
+## unknown), role, in (s, -1 never seen)}],
 ## door_ways, empty_waits (s from the room left empty with the waves over to a send), cleared_at, moved_in}.
 func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool, burst: bool = false) -> Dictionary:
 	var knobs := KNOBS.duplicate()
-	knobs[&"decree/force"] = float(Decree.ORDER.find(Decree.CROWDING) + 1) if crowded else 0.0
+	knobs[&"decree/force"] = float(Decree.in_order().find(&"crowding") + 1) if crowded else 0.0
 	if burst:
 		knobs.erase(&"decree/crowding_burst")
 	if tier >= 2:
@@ -204,7 +194,7 @@ func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool, burst: bool
 	await physics_frames(5)
 	if int(director.run.room) == 0:
 		await _up_the_stairs()
-	var out := {"path": StringName(director.run.path) if director.run != null else &"", "decree": StringName(director.call(&"decree_id")),
+	var out := {"path": StringName(director.run.path) if director.run != null else &"", "decree": director.decree_id(),
 		"template": String(arena.layout.id), "small": [], "area": arena.layout.size.x * arena.layout.size.y, "due": -1,
 		"total": 0, "wave2": -1.0, "sends": [], "door_ways": false, "empty_waits": [], "cleared_at": -1.0, "moved_in": -1,
 		"arrivals": [], "burst": game_knob(&"decree/crowding_burst")}
@@ -212,12 +202,12 @@ func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool, burst: bool
 		await finish()
 		return out
 	for entry: Dictionary in arena.entry_points():
-		if StringName(entry.get("kind", &"")) == EntryPoint.KIND_DOOR:
+		if StringName(entry.get("kind", &"")) == RoomLayout.ENTRY_DOOR:
 			out["door_ways"] = true
-	var decree: Object = director.call(&"decree")
+	var decree := director.decree()
 	if decree != null:
 		out["due"] = int(decree.get(&"due"))
-		out["small"] = Array(decree.call(&"templates", StringName(out["path"]), tier))
+		out["small"] = Array(decree.templates(StringName(out["path"]), tier))
 	var keeper: Variant = _a_keeper(run_seed) if keep else null
 	var keeper_id: int = (keeper as Node).get_instance_id() if keeper != null else 0
 	_announced.clear()
@@ -236,8 +226,6 @@ func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool, burst: bool
 		await physics_frames(1)
 		frames += 1
 		var now := clock.now - started
-		if float(out["wave2"]) < 0.0 and int(waves.wave_index) >= 1:
-			out["wave2"] = now
 		if decree != null and is_instance_valid(decree):
 			var sent := int(decree.get(&"sent"))
 			while last_sent < sent:
@@ -268,6 +256,7 @@ func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool, burst: bool
 		for enemy in waves.get_enemies():
 			if is_instance_valid(enemy) and enemy is Enemy and (enemy as Enemy).is_active() and enemy.get_instance_id() != keeper_id:
 				kill(enemy)
+		_note_wave2(out, now)
 	if director.state != RunDirector.State.FIGHT:
 		out["cleared_at"] = clock.now - started
 	out["total"] = seen.size()
@@ -276,6 +265,22 @@ func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool, burst: bool
 	out["moved_in"] = _moved_in(decree, crowded)
 	await finish()
 	return out
+
+
+## The second wave's moment (s from the room's start) into `out` once: its start; §8ж.1, the ambush has none - where
+## it would have come (§8ж.2). Asked after the frame's kills, before the next frame sends anyone.
+func _note_wave2(out: Dictionary, now: float) -> void:
+	if float(out["wave2"]) < 0.0 and (int(waves.wave_index) >= 1 or _ambush_due(now)):
+		out["wave2"] = now
+
+
+## §8ж.1-2: a room of one wave (the ambush) is where its second would have come - no more than 1 -
+## `tier/wave_next_share` of it alive (the ones still on their way counted), or `tier/wave_timeout` past.
+func _ambush_due(now: float) -> bool:
+	if int(waves.wave_count) != 1 or waves.wave_size() <= 0:
+		return false
+	var alive_share := 1.0 - game_knob(&"tier/wave_next_share")
+	return waves.wave_alive_count() <= alive_share * waves.wave_size() + 0.0001 or now >= game_knob(&"tier/wave_timeout")
 
 
 ## A creep standing in a corner of the room (no target): the room never empty while he lives.
@@ -330,7 +335,8 @@ func _moved_in(decree: Object, crowded: bool) -> int:
 
 ## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	RunSteps.answer_finds(director)
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -346,5 +352,5 @@ func _up_the_stairs() -> bool:
 	var until := clock.now + 3.0
 	while int(director.run.room) == 0 and clock.now < until and not tree.paused:
 		await physics_frames(1)
-	await physics_frames(3)
+	await room_built()
 	return int(director.run.room) == 1

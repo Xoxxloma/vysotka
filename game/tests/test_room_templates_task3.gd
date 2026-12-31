@@ -1,15 +1,9 @@
-## The rooms of task 3 (rules §8 «Комнаты», D-040): the hall of pillars and the
-## communal kitchen each have 3-6 covers, an open middle, at least one narrow
-## way, 3 or more ways in from the world, and room for 10-15 enemies; the hall's
-## covers are thick columns, the kitchen's rows of tables split it into lanes;
-## the gallery runs along an edge with no railing, pits by it, niches on its
-## far side.
+## The hall of pillars, the communal kitchen and the gallery (§8 «Комнаты», D-040): 3-6 covers, an open
+## middle, a narrow way, 3+ ways in and room for 10-15 enemies; the hall's covers thick columns, the kitchen's
+## table rows split it into lanes; the gallery along an edge with no railing, pits by it, niches opposite.
 extends TestCase
 
 const TASK3_IDS: Array[StringName] = [&"pillar_hall", &"kitchen", &"gallery"]
-## The rooms set 2 fights in: those and the long corridor (game-developer's,
-## its own tests in test_corridor).
-const STREAM_IDS: Array[StringName] = [&"pillar_hall", &"kitchen", &"gallery", &"corridor"]
 ## An open middle: a free circle this wide round the middle of the room.
 const OPEN_RADIUS := 3.0
 ## A narrow way: a free gap between an obstacle and a wall or another obstacle,
@@ -37,7 +31,7 @@ static func _gaps(layout: RoomLayout, rect: Rect2) -> Array[float]:
 
 func test_each_room_of_task_3_has_what_the_rules_ask() -> bool:
 	for id in TASK3_IDS:
-		check(RoomTemplates.FIGHT_IDS.has(id), "%s is a fight room" % id)
+		check(RoomForms.FIGHT_IDS.has(id), "%s is a fight room" % id)
 		for mirrored: bool in [false, true]:
 			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
 			var layout := RoomTemplates.make(id, mirrored)
@@ -60,14 +54,14 @@ func test_the_hall_has_columns_and_the_kitchen_rows_of_tables() -> bool:
 	var hall := RoomTemplates.make(&"pillar_hall", false)
 	var columns := 0
 	for index in hall.obstacles.size():
-		if hall.obstacle_kind(index) == RoomTemplates.PILLAR:
+		if hall.obstacle_kind(index) == PlaceKit.PILLAR:
 			columns += 1
 			check(minf(hall.obstacles[index].size.x, hall.obstacles[index].size.y) >= 2.0, "the hall's columns are thick")
 	check(columns >= 4 and columns <= 6, "§8 4-6 columns in the hall: %d" % columns)
 	var kitchen := RoomTemplates.make(&"kitchen", false)
 	var rows := 0
 	for index in kitchen.obstacles.size():
-		if kitchen.obstacle_kind(index) == RoomTemplates.TABLE:
+		if kitchen.obstacle_kind(index) == PlaceKit.TABLE:
 			rows += 1
 	check_eq(rows, kitchen.obstacles.size(), "the kitchen's covers are rows of tables")
 	# Three or four lanes along the room: the rows stand at two or three places
@@ -132,18 +126,4 @@ func test_the_gallery_runs_along_its_edge_with_pits_and_niches() -> bool:
 			for point in route:
 				for drop in layout.drops:
 					check(not drop.has_point(Vector2(point.x, point.z)), "%s: no route over a drop" % label)
-	return true
-
-
-func test_the_stream_of_set_2_fights_in_the_rooms_of_task_3() -> bool:
-	Tuning.set_value(LevelTable.SET_KEY, float(LevelTable.SET_TASK2))
-	for level: int in [1, 2]:
-		var seen := {}
-		for index in range(1, 7):
-			var room := LevelTable.room(level, index, true, 3)
-			var template: StringName = room["template"]
-			check(STREAM_IDS.has(template), "%d·%d: a room of task 3, not `%s`" % [level, index, template])
-			seen[[template, room["mirrored"]]] = true
-		check(seen.size() >= 3, "level %d: the rooms differ (layout or side): %d" % [level, seen.size()])
-	Tuning.reset_all()
 	return true

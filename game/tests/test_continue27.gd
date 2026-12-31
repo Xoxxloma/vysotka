@@ -1,11 +1,6 @@
-## Task 27, §8: «Продолжить» froze the menu's picture 4 s (the game's scene built at
-## once: its props' models and pictures read on the main thread) and in the first
-## moments in the shelter health bars showed - EnemyWarmup's enemies under the
-## shelter's floor, their bars (no depth test) through it. Now: a warm-up's build
-## carries no bar (EnemyBars); the menu's way in goes through a loading screen (the
-## props' loads, begun with the menu, a bar showing them); a run's start under the
-## dark till all is ready (RoomFade.cover; none headless or with `room/fade` 0 - the
-## tests -, none with `room/start_cover` 0); a restart through the dark.
+## The way into a run under cover: a warm-up's enemies carry no health bar (EnemyBars); the menu's way in goes through a
+## loading screen of the props' loads; a run's start stays dark till all is ready (RoomFade.cover; none headless, with
+## `room/fade` 0 or `room/start_cover` 0); a restart through the dark.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -43,10 +38,10 @@ func test_a_warm_up_build_carries_no_bar() -> bool:
 	var scenes: Array[PackedScene] = []
 	for path in ["res://enemies/creep.tscn", "res://enemies/brute.tscn", "res://enemies/shooter.tscn"]:
 		scenes.append(load(path) as PackedScene)
-	var warmed: Dictionary = (EnemyWarmup as GDScript).get(&"_warmed")
-	var kept := warmed.duplicate()
+	var paths: Array[String] = []
 	for packed in scenes:
-		warmed.erase(packed.resource_path)
+		paths.append(packed.resource_path)
+	var kept := EnemyWarmup.forget(paths)
 	var built := EnemyWarmup.warm(_director, scenes, _player.global_position)
 	check_eq(built, 3, "control: three warm-up builds")
 	var seen := 0
@@ -63,9 +58,9 @@ func test_a_warm_up_build_carries_no_bar() -> bool:
 			check(not (bar as Node3D).is_visible_in_tree(), "§8 no bar shown in the shelter: %s" % bar.get_parent().name)
 	check(seen > 0, "control: the builds seen")
 	check_eq(bars, 0, "§8 no bar on a warm-up's build")
-	warmed.clear()
-	warmed.merge(kept)
-	# Control: an enemy of a room gets its bar as before.
+	EnemyWarmup.forget()
+	EnemyWarmup.remember(kept)
+	# Control: an enemy of a room gets its bar.
 	var creep := (load("res://enemies/creep.tscn") as PackedScene).instantiate() as Enemy
 	creep.setup(_player, null)
 	_director.add_child(creep)
@@ -109,7 +104,7 @@ func test_the_start_dark_never_holds_past_its_max() -> bool:
 	return true
 
 
-## A door taken while it holds: the door's dark as before.
+## A door taken while it holds: the door's own dark.
 func test_a_door_drops_the_start_dark() -> bool:
 	var fade := RoomFade.new()
 	add_node(fade)
@@ -146,8 +141,7 @@ func test_the_loading_screen_waits_for_the_loads() -> bool:
 	return true
 
 
-## Headless (the tests) and with the knobs off, as before: no dark at the start,
-## a restart asked at once.
+## Headless (the tests) and with the knobs off: no dark at the start, a restart asked at once.
 func test_headless_starts_and_restarts_as_before() -> bool:
 	await _start()
 	check(_director.room_fade() == null or not _director.room_fade().is_on(), "§8 no start dark headless")

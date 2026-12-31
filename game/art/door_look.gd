@@ -1,23 +1,6 @@
-## A door of the run in the look of the gutted flat (D-037): while the door is
-## closed, a pair of worn iron leaves (the models of the workers' tier) fills
-## its doorway; once it opens they are gone and the doorway stands dark - the
-## author (task 10, the polish backlog): not the white of a lit panel - its
-## sign («ОТДЫХ», «БОЙ», «ДАЛЬШЕ») over it as before. It only draws: the door,
-## its trigger and its sign are the Door's own. Hangs under the Door it dresses.
-## Rules §8г.20: in the ventilation's places (RoomLayout.EXIT_GRATE) no flat's
-## door - the duct goes on through the wall behind a steel grate: its frame and
-## slats in the lower GRATE_HEIGHT of the doorway, the duct's sheet steel over
-## it; open, the grate swings up into the room and the duct's dark stands there.
-## Rules §8к.5 (task 16): the shelter's way out (RoomLayout.EXIT_BLAST) is the
-## blast door with the crew's lock (door_blast) - its thick concrete frame sunk in
-## the wall, only its face out; the door's own frame and panel hidden. It does
-## not open: E at it leads up (BasementTalk), the room changes.
-## Task 31.9 (rules 8yal.9, question 43: «нужны ещё новые двери, более чистые,
-## рабочие, не как на первом этаже»): tier 2's doors the workshops' - a steel
-## frame round the doorway and a glazed transom over it, two painted steel
-## leaves with a kick plate, a push bar and a wired-glass vision panel, the
-## shop's number stencilled across them (ClassicHall.door_text); no rust, no
-## breach. Godot geometry, no model. Open, the leaves gone as tier 1's.
+## A door of the run, drawn only (the door, trigger and sign are Door's): shut, worn iron leaves; open, a dark
+## doorway, never a lit panel's white. Variants by RoomLayout.EXIT_*: a duct's grate swinging up (§8г.20), the
+## shelter's blast door that never opens (§8к.5), tier 2's clean workshop doors (§8ял.9).
 class_name DoorLook
 extends Node3D
 
@@ -34,12 +17,15 @@ const COLOR_DARK := Color(0.03, 0.03, 0.04)
 var door: Door
 var _leaves: Node3D
 var _dark: MeshInstance3D
-## Task 6 (§8а.5): what is beyond a doorway of the tier's ways up, by its kind.
+## §8а.5: what is beyond a doorway of the tier's ways up, by its kind.
 var _ways: Dictionary[StringName, Node3D] = {}
-## Rules §8б.19 (47.4): a doorway cut through the wall (Door.through) - the way
-## beyond it by the door's kind (BEYOND), made at its first opening.
+## Rules §8б.19: a doorway cut through the wall (Door.through) - the way beyond it by the door's kind
+## (BEYOND), made at its first opening.
 const BEYOND := preload("res://art/door_beyond.gd")
+const STENCIL := preload("res://rooms/door_stencil.gd")
 var _beyond: Dictionary[StringName, Node3D] = {}
+## The door's own panel (Door builds it in its _ready, keeps it): taken once, not looked for in the tick (§11.2).
+var _panel: Node3D
 
 const STEP_COUNT := 7
 const STEP_RISE := 0.2
@@ -69,22 +55,23 @@ const LOCK_REACH := 1.6
 var _grate: bool = false
 var _blast: bool = false
 var _workshop: bool = false
-## §8яр.1 (39.5): the way on drawn as the room's way in (_dress_entrance).
-var _entrance: bool = false
+## The leaves that turn as the door opens, each on its hinge -> its turn open, degrees (_dress_entrance, a double door);
+## none - the leaves go, or swing up (a grate).
+var _hinges: Dictionary[Node3D, float] = {}
+## §8г.20: in a grate's place - open, the dark alone wherever it leads (hang): its sign says where.
+var _dark_ways: bool = false
+## Its tier's own passage beyond it (double_door_look.gd); null - the house's by the way it leads.
+var _passage: BEYOND.Passage
 
-## §8яр.1 (39.5): the way on as the way in - its leaf ajar this much while open,
-## its hinge this far out of the wall, the light beyond it (no dark: QA's v >= 0.1);
-## the meta QA reads its look by (the leaf's model or "shop", the doorway's size).
+## §8яр.1: the way on as the way in - its leaf ajar this much while open, its hinge this far out of the wall,
+## the light beyond it (no dark); the meta its look is read by (the leaf's model or "shop", the doorway's size).
 const ENTRANCE_AJAR_DEG := 32.0
 const ENTRANCE_LEAF_AT := 0.12
+const ENTRANCE_FRAME := 0.1
 const COLOR_BEYOND := Color(0.6, 0.58, 0.53)
 const LOOK_META := &"door_look"
 const SIZE_META := &"door_size"
-## Task 31.9: the workshop's door (metres; the door's own frame: +Z into the room).
-const SHOP_FRAME := 0.14
 const SHOP_FRAME_DEEP := 0.16
-const SHOP_TRANSOM := 0.24
-const SHOP_BAR := 0.07
 const SHOP_LEAF_DEEP := 0.06
 const SHOP_LEAF_GAP := 0.02
 const SHOP_KICK := 0.28
@@ -92,10 +79,8 @@ const SHOP_PUSH_AT := 1.0
 const SHOP_VISION := Vector2(0.34, 0.46)
 const SHOP_VISION_AT := 1.72
 const SHOP_STENCIL_AT := 1.32
-## The stencil's letters as built (T2Materials' text meshes, 0.17 m) and drawn
-## SHOP_STENCIL_SCALE larger (~0.23 m): a door's letters built at 0.24 m froze a
-## windowed run in its first frame (seed 31090's lathe hall, three times; 0.17 m
-## never) - the node scaled, no new size of mesh.
+## The stencil's letters as built (T2Materials' text meshes) and drawn SHOP_STENCIL_SCALE larger: letters
+## built at the bigger size froze a windowed run in its first frame - the node scaled, no new size of mesh.
 const SHOP_STENCIL_HIGH := 0.17
 const SHOP_STENCIL_SCALE := 1.35
 const SHOP_MULLIONS := 3
@@ -112,10 +97,10 @@ const COLOR_SHOP_VISION := Color(0.1, 0.11, 0.12)
 ## Dresses `door`, the `index`-th door of its room, as `exit_look`
 ## (RoomLayout.EXIT_*). False, and nothing added, without the models (a grate
 ## needs none).
-## `shop_text` (ClassicHall.door_text): a workshop's door of tier 2 with it
-## stencilled, "" tier 1's.
-static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXIT_DOOR, shop_text: String = "") -> bool:
-	if exit_look == RoomLayout.EXIT_ENTRANCE and _dress_entrance(door, not shop_text.is_empty()):
+## `shop_text` (ClassicPlan.door_text): a workshop's door of tier 2 with it
+## stencilled, "" tier 1's; `way_in` the tier's own door in (TierDress.way_door), for the way on drawn as it.
+static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXIT_DOOR, shop_text: String = "", way_in: TierDress.WayDoor = null) -> bool:
+	if exit_look == RoomLayout.EXIT_ENTRANCE and _dress_entrance(door, not shop_text.is_empty(), way_in):
 		return true
 	if exit_look == RoomLayout.EXIT_GRATE:
 		_dress_grate(door)
@@ -126,7 +111,7 @@ static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXI
 		_dress_workshop(door, shop_text)
 		return true
 	var model := MODELS[index % MODELS.size()]
-	var scene := ObstacleLook.scene_of(model)
+	var scene := PropModels.scene_of(model)
 	if scene == null:
 		return false
 	var look := DoorLook.new()
@@ -137,7 +122,7 @@ static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXI
 	look.add_child(look._leaves)
 	look._dark = _dark_doorway()
 	look.add_child(look._dark)
-	var box := ObstacleLook.bounds_of(model)
+	var box := PropModels.bounds_of(model)
 	var width := Door.WIDTH * 0.5
 	var size := Vector3(width / maxf(box.size.x, 0.001), Door.HEIGHT / maxf(box.size.y, 0.001), LEAF_DEPTH / maxf(box.size.z, 0.001))
 	# Two leaves meeting in the middle, the same way round (a mirrored one turns
@@ -157,16 +142,66 @@ static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXI
 	return true
 
 
+## The door's own frame and lit panel hidden: the look's are its own.
+static func _bare(bared: Door) -> void:
+	for part: String in ["Frame", "Panel"]:
+		var node := bared.get_node_or_null(part) as Node3D
+		if node != null:
+			node.visible = false
+
+
+## The open door's lit edge (DoorStencil) round a look `size` wide and high.
+static func _fit_edge(edged: Door, size: Vector2) -> void:
+	var stencil := edged.get_node_or_null(NodePath(STENCIL.NAME)) as STENCIL
+	if stencil != null:
+		stencil.doorway = size
+
+
+## A door of one `model` across the whole doorway in a grate's place (TierDress.dress_exit_grate), its leaf `leaf_name`,
+## the look's meta its model; open, gone as tier 1's. False, nothing added, without the model.
+static func dress_whole(door: Door, model: String, leaf_name: String) -> bool:
+	var scene := PropModels.scene_of(model)
+	if scene == null:
+		return false
+	var box := PropModels.bounds_of(model)
+	var size := Vector3(Door.WIDTH / maxf(box.size.x, 0.001), Door.HEIGHT / maxf(box.size.y, 0.001), LEAF_DEPTH / maxf(box.size.z, 0.001))
+	var leaf := scene.instantiate() as Node3D
+	leaf.name = leaf_name
+	leaf.scale = size
+	leaf.position = Vector3(-box.get_center().x * size.x, -box.position.y * size.y, LEAF_FRONT + LEAF_DEPTH * 0.5 - box.get_center().z * size.z)
+	hang(door, leaf, model)
+	return true
+
+
+## `leaf` (its foot at 0, its face to +Z) across the whole doorway of `leaf_door` in a grate's place: open, gone, the
+## dark in its doorway; the look's meta is `mark`.
+static func hang(leaf_door: Door, leaf: Node3D, mark: String) -> void:
+	var look := DoorLook.new()
+	look.name = NAME
+	look.door = leaf_door
+	var leaves := Node3D.new()
+	leaves.name = "Leaves"
+	leaves.add_child(leaf)
+	look._leaves = leaves
+	look.add_child(leaves)
+	look._dark = _dark_doorway()
+	look.add_child(look._dark)
+	look._dark_ways = true
+	look.set_meta(LOOK_META, mark)
+	leaf_door.add_child(look)
+	look._update()
+
+
 ## §8к.5: the blast door in the wall (false, nothing added, without its model).
 static func _dress_blast(door: Door) -> bool:
-	var scene := ObstacleLook.scene_of(BLAST_MODEL)
+	var scene := PropModels.scene_of(BLAST_MODEL)
 	if scene == null:
 		return false
 	var look := DoorLook.new()
 	look.name = NAME
 	look.door = door
 	look._blast = true
-	var box := ObstacleLook.bounds_of(BLAST_MODEL)
+	var box := PropModels.bounds_of(BLAST_MODEL)
 	var scale := BLAST_HEIGHT / maxf(box.size.y, 0.001)
 	var model := scene.instantiate() as Node3D
 	model.name = "Blast"
@@ -199,33 +234,27 @@ static func _dress_blast(door: Door) -> bool:
 	glow.position = at + Vector3(0.0, 0.0, 0.3)
 	look.add_child(glow)
 	# The door's own frame and lit panel would stand round it: its frame is the wall's.
-	for part: String in ["Frame", "Panel"]:
-		var node := door.get_node_or_null(part) as Node3D
-		if node != null:
-			node.visible = false
+	_bare(door)
 	door.add_child(look)
 	return true
 
 
-## §8яр.1 (task 39.5, the author on the tour: «входная дверь в помещение хорошая,
-## а выходная опять чёрная пустота, а под ней появляется дверь»): a neighbour's
-## room's way on drawn as its way in (EntryPoint's door: its size, its frame,
-## tier 1's iron leaf, tier 2's painted steel one); open, the leaf ajar into the
-## room on its hinge and the landing's light beyond it - no dark in the doorway.
-## The door's own frame and panel hidden. False, nothing added, without the model.
-## QA reads its LOOK_META (the leaf's model, "shop" tier 2's) and SIZE_META, the
-## way in's alike (EntryPoint).
-static func _dress_entrance(door: Door, shop: bool) -> bool:
-	var size: Vector2 = EntryPoint.SIZES[EntryPoint.KIND_DOOR]
-	var model: String = EntryPoint.MODELS[EntryPoint.KIND_DOOR]
+## §8яр.1: a neighbour's room's way on drawn as its way in (EntryPoint's door: its size, its frame, tier 1's
+## iron leaf, tier 2's painted steel one); open, the leaf ajar on its hinge and the landing's light beyond it -
+## no dark in the doorway. The door's own frame and panel hidden. False, nothing added, without the model.
+## LOOK_META (the leaf's model, "shop" tier 2's) and SIZE_META match the way in's (EntryPoint).
+static func _dress_entrance(door: Door, shop: bool, way_in: TierDress.WayDoor) -> bool:
+	var size: Vector2 = RoomLayout.ENTRY_SIZES[RoomLayout.ENTRY_DOOR]
+	var model: String = way_in.model if way_in != null else RoomKit.ENTRY_MODELS[RoomLayout.ENTRY_DOOR]
+	shop = shop and way_in == null
 	var leaf: Node3D
 	if shop:
 		leaf = shop_leaves(size.x, size.y, 1)
 	else:
-		var scene := ObstacleLook.scene_of(model)
+		var scene := PropModels.scene_of(model)
 		if scene == null:
 			return false
-		var box := ObstacleLook.bounds_of(model)
+		var box := PropModels.bounds_of(model)
 		var fit := Vector3(size.x / maxf(box.size.x, 0.001), size.y / maxf(box.size.y, 0.001), LEAF_DEPTH / maxf(box.size.z, 0.001))
 		leaf = scene.instantiate() as Node3D
 		leaf.scale = fit
@@ -233,13 +262,13 @@ static func _dress_entrance(door: Door, shop: bool) -> bool:
 	var look := DoorLook.new()
 	look.name = NAME
 	look.door = door
-	look._entrance = true
 	look.set_meta(LOOK_META, "shop" if shop else model)
 	look.set_meta(SIZE_META, size)
 	# The leaf on its hinge at the doorway's left edge.
 	look._leaves = Node3D.new()
 	look._leaves.name = "Hinge"
 	look._leaves.position = Vector3(-size.x * 0.5, 0.0, ENTRANCE_LEAF_AT)
+	look._hinges[look._leaves] = -ENTRANCE_AJAR_DEG
 	look.add_child(look._leaves)
 	var hung := Node3D.new()
 	hung.name = "Leaf"
@@ -260,20 +289,18 @@ static func _dress_entrance(door: Door, shop: bool) -> bool:
 	beyond.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	look.add_child(beyond)
 	# The frame round it (the way in's).
-	var frame := _matte(COLOR_SHOP_FRAME if shop else EntryPoint.COLOR_FRAME)
-	look.add_child(_block(Vector3(size.x + 0.2, 0.1, 0.08), frame, Vector3(0.0, size.y + 0.05, 0.04)))
+	var frame := _matte(COLOR_SHOP_FRAME if shop else RoomKit.ENTRY_FRAME)
+	look.add_child(_block(Vector3(size.x + ENTRANCE_FRAME * 2.0, ENTRANCE_FRAME, 0.08), frame, Vector3(0.0, size.y + ENTRANCE_FRAME * 0.5, 0.04)))
 	for side: float in [-1.0, 1.0]:
-		look.add_child(_block(Vector3(0.1, size.y + 0.1, 0.08), frame, Vector3(side * (size.x + 0.1) * 0.5, (size.y + 0.1) * 0.5, 0.04)))
-	for part: String in ["Frame", "Panel"]:
-		var node := door.get_node_or_null(part) as Node3D
-		if node != null:
-			node.visible = false
+		look.add_child(_block(Vector3(ENTRANCE_FRAME, size.y + ENTRANCE_FRAME, 0.08), frame, Vector3(side * (size.x + ENTRANCE_FRAME) * 0.5, (size.y + ENTRANCE_FRAME) * 0.5, 0.04)))
+	_fit_edge(door, size + Vector2(ENTRANCE_FRAME * 2.0, ENTRANCE_FRAME))
+	_bare(door)
 	door.add_child(look)
 	look._update()
 	return true
 
 
-## Task 31.9: the workshop's door - its frame and transom stay; its leaves
+## The workshop's door - its frame and transom stay; its leaves
 ## (with their plate, bar, vision panel and the stencil) go as it opens.
 static func _dress_workshop(door: Door, shop_text: String) -> void:
 	var look := DoorLook.new()
@@ -283,16 +310,16 @@ static func _dress_workshop(door: Door, shop_text: String) -> void:
 	var frame := _matte(COLOR_SHOP_FRAME)
 	frame.roughness = 0.6
 	var half := Door.WIDTH * 0.5
-	var top := Door.HEIGHT + SHOP_BAR + SHOP_TRANSOM + SHOP_BAR
+	var top := Door.HEIGHT + RoomKit.SHOP_BAR + RoomKit.SHOP_TRANSOM + RoomKit.SHOP_BAR
 	var z := LEAF_FRONT + SHOP_LEAF_DEEP * 0.5
 	var outline := Node3D.new()
 	outline.name = "ShopFrame"
 	look.add_child(outline)
 	# The jambs, the head over the leaves and the transom's top.
 	for side: float in [-1.0, 1.0]:
-		outline.add_child(_block(Vector3(SHOP_FRAME, top, SHOP_FRAME_DEEP), frame, Vector3(side * (half + SHOP_FRAME * 0.5), top * 0.5, z)))
-	outline.add_child(_block(Vector3(Door.WIDTH + SHOP_FRAME * 2.0, SHOP_BAR, SHOP_FRAME_DEEP), frame, Vector3(0.0, Door.HEIGHT + SHOP_BAR * 0.5, z)))
-	outline.add_child(_block(Vector3(Door.WIDTH + SHOP_FRAME * 2.0, SHOP_BAR, SHOP_FRAME_DEEP), frame, Vector3(0.0, top - SHOP_BAR * 0.5, z)))
+		outline.add_child(_block(Vector3(RoomKit.SHOP_FRAME, top, SHOP_FRAME_DEEP), frame, Vector3(side * (half + RoomKit.SHOP_FRAME * 0.5), top * 0.5, z)))
+	outline.add_child(_block(Vector3(Door.WIDTH + RoomKit.SHOP_FRAME * 2.0, RoomKit.SHOP_BAR, SHOP_FRAME_DEEP), frame, Vector3(0.0, Door.HEIGHT + RoomKit.SHOP_BAR * 0.5, z)))
+	outline.add_child(_block(Vector3(Door.WIDTH + RoomKit.SHOP_FRAME * 2.0, RoomKit.SHOP_BAR, SHOP_FRAME_DEEP), frame, Vector3(0.0, top - RoomKit.SHOP_BAR * 0.5, z)))
 	# The transom: frosted glass, a dim light beyond it, its mullions.
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = COLOR_SHOP_TRANSOM
@@ -300,12 +327,12 @@ static func _dress_workshop(door: Door, shop_text: String) -> void:
 	glass.emission = COLOR_SHOP_TRANSOM
 	glass.emission_energy_multiplier = 0.35
 	glass.roughness = 0.2
-	var pane := _block(Vector3(Door.WIDTH, SHOP_TRANSOM, 0.02), glass, Vector3(0.0, Door.HEIGHT + SHOP_BAR + SHOP_TRANSOM * 0.5, z - 0.02))
+	var pane := _block(Vector3(Door.WIDTH, RoomKit.SHOP_TRANSOM, 0.02), glass, Vector3(0.0, Door.HEIGHT + RoomKit.SHOP_BAR + RoomKit.SHOP_TRANSOM * 0.5, z - 0.02))
 	pane.name = "Transom"
 	outline.add_child(pane)
 	for k in SHOP_MULLIONS:
 		var x := -half + Door.WIDTH * float(k + 1) / float(SHOP_MULLIONS + 1)
-		outline.add_child(_block(Vector3(0.04, SHOP_TRANSOM, 0.05), frame, Vector3(x, Door.HEIGHT + SHOP_BAR + SHOP_TRANSOM * 0.5, z)))
+		outline.add_child(_block(Vector3(0.04, RoomKit.SHOP_TRANSOM, 0.05), frame, Vector3(x, Door.HEIGHT + RoomKit.SHOP_BAR + RoomKit.SHOP_TRANSOM * 0.5, z)))
 	# The leaves.
 	look._leaves = shop_leaves(Door.WIDTH, Door.HEIGHT, 2)
 	look._leaves.position.z = z
@@ -326,7 +353,7 @@ static func _dress_workshop(door: Door, shop_text: String) -> void:
 	look._update()
 
 
-## Task 31.9: a workshop's painted steel leaves - `count` (1 or 2) filling
+## A workshop's painted steel leaves - `count` (1 or 2) filling
 ## `width` x `height` from the floor, their middle at x 0, their faces to +Z:
 ## each with a kick plate, a push bar and a wired-glass vision panel. Tier 2's
 ## room doors and its ways in (EntryPoint) alike.
@@ -365,7 +392,7 @@ static func shop_leaves(width: float, height: float, count: int) -> Node3D:
 	return holder
 
 
-## True for tier 2's workshop door (task 31.9).
+## True for tier 2's workshop door.
 func is_workshop() -> bool:
 	return _workshop
 
@@ -400,6 +427,20 @@ static func _dress_grate(door: Door) -> void:
 	look._update()
 
 
+func _ready() -> void:
+	if not is_instance_valid(door):
+		return
+	# Under a door not yet in the tree this _ready comes before the door's (its panel not built yet).
+	if door.is_node_ready():
+		_take_panel()
+	else:
+		door.ready.connect(_take_panel, CONNECT_ONE_SHOT)
+
+
+func _take_panel() -> void:
+	_panel = door.get_node_or_null(^"Panel") as Node3D
+
+
 func _process(_delta: float) -> void:
 	_update()
 
@@ -407,7 +448,7 @@ func _process(_delta: float) -> void:
 ## True while the leaves stand in the doorway (a grate: while it is down; the
 ## way in's leaf: while it is not ajar).
 func is_shut() -> bool:
-	if _grate or _entrance:
+	if _grate or not _hinges.is_empty():
 		return is_instance_valid(door) and not door.is_open()
 	return _leaves.visible
 
@@ -447,21 +488,20 @@ static func _dark_doorway(size: Vector2 = Vector2(Door.WIDTH, Door.HEIGHT)) -> M
 func _update() -> void:
 	if not is_instance_valid(door) or _blast:
 		return
-	if _entrance:
-		_leaves.rotation.y = -deg_to_rad(ENTRANCE_AJAR_DEG) if door.is_open() else 0.0
-		return
+	for hinge in _hinges:
+		hinge.rotation.y = deg_to_rad(_hinges[hinge]) if door.is_open() else 0.0
 	if _grate:
 		_leaves.rotation.x = -deg_to_rad(GRATE_OPEN_DEG) if door.is_open() else 0.0
-	else:
+	elif _hinges.is_empty():
 		_leaves.visible = not door.is_open()
 	if door.through and not _grate:
 		_show_beyond()
 		return
+	# §8г.20: a duct's grate opens on the duct's dark wherever it leads - its sign says where.
+	var dark_ways := _grate or _dark_ways
 	if _dark != null:
-		# §8г.20 (Q-28): a duct's grate opens on the duct's dark wherever it
-		# leads - its sign says where; no way of the building beyond it.
-		_dark.visible = door.is_open() and (_grate or not door.is_path())
-	if _grate:
+		_dark.visible = door.is_open() and (dark_ways or not door.is_path())
+	if dark_ways or not _hinges.is_empty():
 		return
 	for kind in _ways:
 		_ways[kind].visible = door.is_path() and door.kind == kind
@@ -475,14 +515,13 @@ func _update() -> void:
 ## dark nor the door's panel; shut, the leaves (or the panel) fill it again.
 func _show_beyond() -> void:
 	var open := door.is_open()
-	var panel := door.get_node_or_null(^"Panel") as Node3D
-	if panel != null:
-		panel.visible = not open
+	if _panel != null and _hinges.is_empty():
+		_panel.visible = not open
 	if _dark != null:
 		_dark.visible = false
 	var shown := door.kind if open else &""
 	if open and not _beyond.has(shown):
-		_beyond[shown] = BEYOND.build(shown)
+		_beyond[shown] = BEYOND.build(shown, _passage)
 		add_child(_beyond[shown])
 	for kind in _beyond:
 		_beyond[kind].visible = kind == shown
@@ -532,13 +571,13 @@ func _way(kind: StringName) -> Node3D:
 			grille.add_child(_block(Vector3(VENT_HOLE.x, 0.05, 0.04), steel, Vector3(0.0, -VENT_HOLE.y, 0.0)))
 			way.add_child(grille)
 		_:
-			var leaf_scene := ObstacleLook.scene_of("door_communal_worn")
+			var leaf_scene := PropModels.scene_of("door_communal_worn")
 			var hinge := Node3D.new()
 			hinge.name = "Leaf"
 			hinge.position = Vector3(-Door.WIDTH * 0.5 + 0.1, 0.0, 0.1)
 			hinge.rotation.y = deg_to_rad(-65.0)
 			if leaf_scene != null:
-				var box := ObstacleLook.bounds_of("door_communal_worn")
+				var box := PropModels.bounds_of("door_communal_worn")
 				var leaf := leaf_scene.instantiate() as Node3D
 				var size := Vector3((Door.WIDTH - 0.3) / maxf(box.size.x, 0.001), Door.HEIGHT / maxf(box.size.y, 0.001), 0.1 / maxf(box.size.z, 0.001))
 				leaf.scale = size

@@ -1,0 +1,166 @@
+## Card levels on screen: a card's level words, the drum widget's notches, the wheel mode's
+## hints and its ring «до щелчка», the exchange's rows and the summary's «ОТКРЫТО».
+extends TestCase
+
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
+const LEVEL := preload("res://ui/card_level.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
+const PIPS := preload("res://ui/level_pips.gd")
+const PIP_WORDS := preload("res://tests/stubs/pip_words.gd")
+const DIAL := preload("res://ui/dial_chamber.gd")
+const UNLOCK := preload("res://ui/unlock_note.gd")
+const SOURCE := &"test_levels_ui67"
+const QaColors := preload("res://tests/qa/qa_colors.gd")
+
+
+## A drum whose modules say their level (the core's by the name the UI asks).
+class LevelDrum extends Drum:
+	var levels: Dictionary = {}
+
+	func level_at(chamber: int) -> int:
+		return int(levels.get(chamber, 1))
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	super.cleanup()
+
+
+func _knob(key: StringName, value: float) -> void:
+	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
+
+
+## A choice's card's words by what it held and brings, under its ceiling.
+func test_the_level_s_words() -> bool:
+	var rows := [
+		[{"level": 1, "level_from": 0}, "новая", ""],
+		[{"level": 2, "level_from": 0}, "новая, сразу ур. 2", ""],
+		[{"level": 3, "level_from": 2}, "ур. 2 → 3", ""],
+		[{"level": 2, "level_from": 1, "level_cap": 2}, "ур. 1 → 2", "ур. 3 откроется позже"],
+		[{"level": 1, "level_from": 0, "level_cap": 1}, "новая", "ур. 2 откроется позже"],
+		[{"level": 2}, "ур. 2", ""],
+	]
+	for row: Array in rows:
+		var card: Dictionary = row[0]
+		card["id"] = &"karepin"
+		var info := LEVEL.info(card)
+		check_eq(LEVEL.caption(info), String(row[1]), "%s: its words" % [row[0]])
+		check_eq(LEVEL.locked_caption(info), String(row[2]), "%s: the ceiling's line" % [row[0]])
+	check(LEVEL.info({"id": &"x", "level": -1}).is_empty(), "a card with no level: nothing")
+	check(LEVEL.info({"id": &"x", "teacher": true, "rarity": -1}).is_empty(), "a teacher's perk: nothing")
+	return true
+
+
+## A rise's line: the numbers that grow «было → станет», each in the form of what it comes to; a sentence of a number
+## there was none of is a new one.
+func test_a_rise_writes_the_numbers_that_grow() -> bool:
+	const BLOWS := "{n:=1 один удар|=2 два удара|# удар|# удара|# ударов}"
+	for row: Array in [
+		["+{n}%", {"n": 45}, {"n": 23}, "+23 → 45%"],
+		["{sec} с, {n} урона", {"sec": 3, "n": 15}, {"sec": 3, "n": 10}, "3 с, 10 → 15 урона"],
+		["{n} м", {"n": 3.1}, {"n": 2.8}, "2,8 → 3,1 м"],
+		[BLOWS, {"n": 2}, {"n": 1}, "1 → 2 удара"],
+		[BLOWS, {"n": 5}, {"n": 2}, "2 → 5 ударов"],
+		[BLOWS, {"n": 2}, {"n": 2}, "два удара"],
+		["Удар.{n:=0| Огонь на #%.}", {"n": 8}, {"n": 0}, "Удар. Огонь на 8%."],
+		["Удар.{n:=0| Огонь на #%.}", {"n": 0}, {"n": 8}, "Удар."],
+		["{n} м", {"n": 2.8}, {}, "2,8 м"],
+	]:
+		var now: Dictionary = row[1]
+		var was: Dictionary = row[2]
+		check_eq(Strings.put(str(row[0]), now, "ru", was), row[3], "«%s» from %s to %s" % [row[0], row[2], row[1]])
+	return true
+
+
+## The HUD drum: each loaded place's level as three notches on the top of its rim, the run's chamber's as its dots; an
+## empty one none.
+func test_the_widget_notches_each_chamber_s_level() -> bool:
+	var controller := DrumController.new()
+	add_node(controller)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 67
+	controller.setup(rng)
+	var widget := DrumWidget.new()
+	widget.size = Vector2(164.0, 164.0)
+	add_node(widget)
+	widget.bind(controller)
+	await frames(2)
+	var levels := LevelDrum.new()
+	levels.setup_augments(&"wave", [&"wave_wide", &"wave_pull"] as Array[StringName])
+	levels.levels = {0: 2, 1: 3}
+	check_eq(LEVEL.chamber_level(levels, 0), 2, "the drum's level read")
+	check_eq(LEVEL.chamber_level(levels, 2), 0, "an empty chamber: none")
+	check_eq(PIP_WORDS.of_marks(PIPS.marks_of(2, 2, 3)), "●●○", "level 2 of 3: ●●○")
+	var angles := DIAL.notch_angles()
+	check_eq(angles.size(), 3, "three notches")
+	check(Vector2.from_angle(angles[1]).distance_to(Vector2.UP) < 0.001, "the middle one on the top of the rim")
+	check(angles[0] < angles[1] and angles[1] < angles[2], "in a row round it")
+	check_eq(widget.place_level(0), 0, "an empty place: no level")
+	controller.install(0, &"nozzle")
+	check_eq(widget.place_level(0), controller.drum.level_at(0), "a loaded one: its chamber's")
+	check_eq(widget.own.level(), controller.drum.own_level(), "the run's chamber: its own")
+	return true
+
+
+## The wheel's mode: no «Q — случайный выстрел» on the HUD's hint or the pause's
+## controls; Q nothing, or «перещёлкнуть» with `drum/wheel_q_click` 1.
+func test_q_under_the_wheel_says_its_own() -> bool:
+	var q := Settings.key_name(&"drum_click", false)
+	_knob(&"drum/wheel_q_click", 0.0)
+	var hud := GameHud.controls_text(true)
+	var pause := PauseOverlay.controls_text(true)
+	for row: Array in [["the HUD's hint", hud], ["the pause", pause]]:
+		check(not String(row[1]).contains("случайн"), "%s under the wheel: no random shot: %s" % row)
+		check(not String(row[1]).contains(q + " —"), "%s: Q says nothing" % row[0])
+	for id: StringName in [FirstHints.DRUM_FULL, FirstHints.MISFIRE]:
+		check(not Strings.of(FirstHints.text_key(id)).contains("случайн"), "the drum's first hint %s: no random shot" % id)
+	_knob(&"drum/wheel_q_click", 1.0)
+	hud = GameHud.controls_text(true)
+	pause = PauseOverlay.controls_text(true)
+	for row: Array in [["the HUD's hint", hud], ["the pause", pause]]:
+		check(String(row[1]).contains(q + " — перещёлкнуть"), "%s with Q's click: «%s — перещёлкнуть»: %s" % [row[0], q, row[1]])
+		check(not String(row[1]).contains("случайн"), "%s: no random shot" % row[0])
+	return true
+
+
+## The exchange's list: each row its level's marks and «ур. N», no «×N»; the frame and
+## the heading in the UI's ochre, not the three's gold.
+func test_the_exchange_rows_wear_their_level() -> bool:
+	var swap := UpgradeSwapScreen.new()
+	add_node(swap)
+	await frames(1)
+	var cards: Array[Dictionary] = [
+		{"id": &"karepin", "title": "Карепин", "line": "урон удара +45%", "level": 2},
+		{"id": &"synapse", "title": "Синапс", "line": "+1 заряд рывка", "level": 1},
+	]
+	swap.show_offer(SWAP_OFFER.new(cards))
+	await frames(1)
+	var row := swap.row(&"karepin")
+	var pips: PIPS = row.find_child("Pips", true, false) as PIPS if row != null else null
+	check(PIP_WORDS.of(pips) == "●●○", "«Карепин» ур. 2: ●●○")
+	var word := row.find_child("Word", true, false) as Label if row != null else null
+	check(word != null and word.text == LEVEL.caption({"level": 2, "from": 2, "cap": 3, "top": 3}), "its words «ур. 2»")
+	check(not swap.find_child("Title", true, false).text.is_empty(), "the heading")
+	check_eq((swap.find_child("Title", true, false) as Label).get_theme_color(&"font_color"), Palette.UI_HEAD, "the heading in the UI's ochre")
+	swap.close()
+	await frames(1)
+	check(not tree.paused, "closed: the game goes on")
+	return true
+
+
+## What the run opened: «ОТКРЫТО» and its lines on the summary; the stages passed one
+## line each; nothing opened - no strip.
+func test_the_summary_says_what_opened() -> bool:
+	var plate := SummaryPlate.new()
+	add_node(plate)
+	await frames(1)
+	plate.show_summary(Contracts.summary({"level": 1, "rooms_done": 5, "scrap": 40, "psychosis": 0.0, "unlock_from": 0, "unlock_to": 1}))
+	await frames(1)
+	check(plate.unlock_text().contains(UNLOCK.lines_of(Contracts.summary({"unlock_from": 0, "unlock_to": 1}))[0]), "stage 1: its line: %s" % plate.unlock_text())
+	check_eq(UNLOCK.lines_of(Contracts.summary({"unlock_from": 0, "unlock_to": 2})).size(), 2, "two stages passed: two lines")
+	plate.close()
+	plate.show_summary(Contracts.summary({"level": 1, "rooms_done": 5, "scrap": 40, "psychosis": 0.0}))
+	await frames(1)
+	check_eq(plate.unlock_text(), "", "nothing opened: no strip")
+	plate.close()
+	return true

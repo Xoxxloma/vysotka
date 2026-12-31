@@ -1,9 +1,6 @@
-## Rules §8х.2 (task 21, idea 7): breakthrough 3's scene «Кузов» - the yard of
-## «Перед делом» at night, the same car, its headlights on (§8х.10): the hero
-## in his seat out cold (his head fallen), a drip (drip_stand) by him, the
-## doctor over him, the engineer at the hood, the teacher at the window. One
-## line, the doctor's: «Ещё держится» (SCENE_VAN_LINE). 12-15 s, the camera from
-## above coming down; no signal of the house, no red.
+## Rules §8х.2, §8х.10: breakthrough 3's scene «Кузов» - the car at night, the
+## hero out cold on a drip, the three around him; one line, the doctor's
+## (SCENE_VAN_LINE). No signal of the house, no red.
 class_name VanScene
 extends BeforeTheJob
 

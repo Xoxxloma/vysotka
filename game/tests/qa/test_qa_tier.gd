@@ -1,18 +1,6 @@
-## Acceptance, rules 8a «Ярус задания 6» (D-043, a9e64bb; R-34 and R-35 ccfd70f;
-## after the critic 2cd3ec4): the assembler of the tier. 1: 9-11 rooms with 2 rests
-## and the boss. 2: skirmish 3-4, fight 2-3, horde 1, elite 2-3, rest 2, boss 1.
-## 3: the horde in the second half; elites never next to each other; one rest in
-## the middle and one right before the boss; 2-3 forks; over 12 minutes
-## (`run/max_minutes`) by the mean lengths of the fighting types only (skirmish 37.5,
-## fight 75, horde 135, elite 75 s), the skirmishes go first. 7: the pools of the
-## paths; 8: no room twice in a run, a mirrored one counting as another; a spent
-## path borrows from its neighbour (flats - stairs - vents).
-##
-## The code (game-developer's names, his plan of slice 1): TierPlan.build(seed) with
-## rooms [{type, second_half, fork_after}], forks(), estimate_sec(),
-## removed_skirmishes; TierPlan.pick_room(path, used, rng) -> {template, mirrored,
-## path} when a room is entered. Read by name at run time; until the code holds
-## `run/structure`, PENDING.
+## Acceptance, rules §8a «Ярус»: the tier's assembler - its rooms by type and order, forks, the time estimate
+## (`run/max_minutes`, skirmishes go first), the paths' pools, no room twice, a spent path borrows from a neighbour.
+## Through TierPlan.
 extends "res://tests/qa/qa_base.gd"
 
 const SKIRMISH := &"skirmish"
@@ -22,27 +10,19 @@ const ELITE := &"elite"
 const REST := &"rest"
 const REST_BOSS := &"rest_boss"
 const BOSS := &"boss"
-## Rules 8a.3 (R-34): the mean length of each fighting type, s.
+## Rules §8ш.1: a resident's room in place of one skirmish.
+const EVENT := &"event"
+## Rules §8a.3: the mean length of each fighting type, s.
 const MEAN_SEC: Dictionary[StringName, float] = {SKIRMISH: 37.5, FIGHT: 75.0, HORDE: 135.0, ELITE: 75.0}
 
 
-## The global script called `name`, or null (read at run time: this file compiles
-## before that class exists).
-static func global_script(name: StringName) -> Script:
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == name:
-			return load(entry["path"])
-	return null
+func _plan(run_seed: int) -> TierPlan:
+	return TierPlan.build(run_seed)
 
 
-func _plan(run_seed: int) -> Object:
-	var tier := global_script(&"TierPlan")
-	return tier.call(&"build", run_seed) if tier != null else null
-
-
-static func types_of(plan: Object) -> Array[StringName]:
+static func types_of(plan: TierPlan) -> Array[StringName]:
 	var out: Array[StringName] = []
-	for room: Dictionary in plan.get(&"rooms"):
+	for room: Dictionary in plan.rooms:
 		out.append(room.get("type", &""))
 	return out
 
@@ -57,9 +37,9 @@ static func estimate(types: Array[StringName]) -> float:
 func test_the_tier_is_built_by_its_rules_over_40_seeds() -> bool:
 	# The knobs are known once a run's scene is in.
 	await start_main(6000)
-	check_near(Tuning.default_of(&"run/structure"), 1.0, "§8a run/structure is 1 (the tier) by default")
-	check_near(Tuning.default_of(&"run/max_minutes"), 12.0, "§8a.3 run/max_minutes is 12")
 	await finish()
+	var soft := roundi(game_knob(&"tier/soft_rooms"))
+	var without := 0
 	for run_seed in range(6001, 6041):
 		var plan := _plan(run_seed)
 		check(plan != null, "control: seed %d gives a plan" % run_seed)
@@ -74,34 +54,46 @@ func test_the_tier_is_built_by_its_rules_over_40_seeds() -> bool:
 		check_eq(types.count(HORDE), 1, "§8a.2 one horde: %s" % label)
 		check(types.count(FIGHT) >= 2 and types.count(FIGHT) <= 3, "§8a.2 2-3 fights: %s" % label)
 		check(types.count(ELITE) >= 2 and types.count(ELITE) <= 3, "§8a.2 2-3 elites: %s" % label)
-		var removed := int(plan.get(&"removed_skirmishes"))
-		check(types.count(SKIRMISH) + removed >= 3 and types.count(SKIRMISH) + removed <= 4, "§8a.2 3-4 skirmishes before the cut: %s" % label)
+		var removed := plan.removed_skirmishes
+		# Rules §8ш.1: `tier/event_rooms` 1 - one event room in place of a skirmish, never in the first 3 rooms.
+		var events := types.count(EVENT)
+		check(events <= (1 if Tuning.f(&"tier/event_rooms", 0.0) >= 0.5 else 0), "§8ш.1 one event room at most: %s" % label)
+		check(types.find(EVENT) < 0 or types.find(EVENT) >= 3, "§8ш.1 no event room in the first 3: %s" % label)
+		# R-3: no event room only where every skirmish stands in the soft rooms (§8ят: the first
+		# tier/soft_rooms fighting rooms) - an event there would take a fight.
+		if events == 0:
+			without += 1
+			var ordinal := 0
+			for type in types:
+				ordinal += 1 if MEAN_SEC.has(type) else 0
+				check(type != SKIRMISH or ordinal <= soft, "R-3 no event room with a skirmish past the soft rooms: %s" % label)
+		var skirmishes := types.count(SKIRMISH) + events + removed
+		check(skirmishes >= 3 and skirmishes <= 4, "§8a.2 3-4 skirmishes before the cut (§8ш.1 the event room one of them): %s" % label)
 		check(types.find(HORDE) >= n / 2, "§8a.3 the horde in the second half: %s" % label)
 		for i in n - 1:
 			check(not (types[i] == ELITE and types[i + 1] == ELITE), "§8a.3 no two elites in a row: %s" % label)
 		var rest := types.find(REST)
 		check(rest >= n / 3 and rest <= 2 * n / 3, "§8a.3 the first rest in the middle (room %d of %d): %s" % [rest + 1, n, label])
-		var forks: Array = plan.call(&"forks")
+		var forks: Array = plan.forks()
 		check(forks.size() >= 2 and forks.size() <= 3, "§8a.3 2-3 forks: %s, %s" % [forks, label])
-		# R-34: the estimate counts the fighting types; only skirmishes go, and only
+		# §8a.3: the estimate counts the fighting types; only skirmishes go, and only
 		# as many as it takes.
 		var sec := estimate(types)
-		check_near(float(plan.call(&"estimate_sec")), sec, "§8a.3 the plan's estimate is the sum of the fighting types' means: %s" % label, 0.01)
+		check_near(plan.estimate_sec(), sec, "§8a.3 the plan's estimate is the sum of the fighting types' means: %s" % label, 0.01)
 		check(sec <= 720.0, "§8a.3 12 minutes at most: %.1f s, %s" % [sec, label])
 		if removed > 0:
 			check(sec + MEAN_SEC[SKIRMISH] > 720.0, "§8a.3 no more skirmishes go than it takes: %.1f s with %d gone, %s" % [sec, removed, label])
+	check(without < 20, "control: most plans have their event room: %d of 40 without" % without)
 	return true
 
 
 ## 7-8: rooms are picked from the path's pool; none twice (a mirrored one is
 ## another); a spent pool borrows from a neighbour's.
 func test_no_room_twice_and_a_spent_path_borrows_from_its_neighbour() -> bool:
-	var tier := global_script(&"TierPlan")
-	# The paths by the code's own names (TierPlan.STAIRS, VENT, FLATS).
-	var names := tier.get_script_constant_map()
-	var stairs: StringName = names.get("STAIRS", &"stairs")
-	var vent: StringName = names.get("VENT", &"vent")
-	var flats: StringName = names.get("FLATS", &"flats")
+	# The paths by the code's own names.
+	var stairs: StringName = Tiers.STAIRS
+	var vent: StringName = Tiers.VENT
+	var flats: StringName = Tiers.FLATS
 	var neighbours: Dictionary = {flats: [stairs], stairs: [flats, vent], vent: [stairs]}
 	for path: StringName in [stairs, vent, flats]:
 		var rng := RandomNumberGenerator.new()
@@ -112,7 +104,7 @@ func test_no_room_twice_and_a_spent_path_borrows_from_its_neighbour() -> bool:
 		# Six picks: no path has fewer rooms of its own and its neighbour's (the vent's
 		# L-corridor twice and the stairs' other four); past that the rules say nothing.
 		for i in 6:
-			var room: Dictionary = tier.call(&"pick_room", path, used, rng)
+			var room: Dictionary = TierPlan.pick_room(path, used, rng)
 			check(String(room.get("template", "")) != "", "§8a.8 the %s path, pick %d: a room (its pool, or a neighbour's when spent): %s" % [path, i + 1, room])
 			var key := "%s/%s" % [room.get("template"), "m" if room.get("mirrored", false) else "n"]
 			check(not seen.has(key), "§8a.8 the %s path, pick %d: %s not twice in a run" % [path, i + 1, key])

@@ -1,18 +1,11 @@
-## Acceptance, rules 8f with the critic's 8f.7 and the readings 8f.8 (task 21, idea 6, D-063;
-## game-developer's 8b78bb6, cfb20c9, e0e97eb): the roof and the Housekeeper's core.
-## 3: while an antenna stands the core takes no damage; all down - it does (1200).
-## 3 with 8: 25 s after the last antenna fell, with the core alive, two rise at half health (200).
-## 2 with 8: the parapet's gaps - for the hero a wall always (a dash and a push into one: no fall).
-## Mutations (the lead): the core hurt while an antenna stands; no rebuild after 25 s; the hero
-## falling through a gap.
-## The code by name: RunDirector.house_core() (HouseCore: standing(), antennas, health),
-## RoofAntenna (role antenna), RoomLayout.drops (the gaps); run/roof 1, run/start_tier 3.
+## Acceptance, rules §8f: the roof and the Housekeeper's core - no damage while an antenna stands (3); 25 s after
+## the last fell two rise at half health (3, 8); the parapet's gaps a wall for the hero (2, 8).
 extends "res://tests/qa/qa_base.gd"
 
 const ON_THE_ROOF := {
-	&"run/structure": 1.0, &"run/tiers": 2.0, &"run/roof": 1.0, &"run/start_tier": 3.0,
+	&"run/tiers": 2.0, &"run/roof": 1.0, &"run/start_tier": 3.0,
 	&"roof/intro": 0.0, &"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0,
-	&"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
+	&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
 }
 const REBUILD_SEC := 25.0
 const REBUILD_COUNT := 2
@@ -23,7 +16,8 @@ const DASH := 3.5
 
 ## Up the roof's stairs by E: true on the roof (its room 1).
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	RunSteps.answer_finds(director)
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -39,7 +33,7 @@ func _up_the_stairs() -> bool:
 	var until := clock.now + 3.0
 	while int(director.run.room) == 0 and clock.now < until:
 		await physics_frames(1)
-	await physics_frames(10)
+	await room_built()
 	return int(director.run.room) == 1
 
 
@@ -56,15 +50,15 @@ func _on_the_roof(run_seed: int) -> Node:
 	var until := clock.now + 5.0
 	while core == null and clock.now < until:
 		await physics_frames(1)
-		core = director.call(&"house_core")
+		core = director.house_core()
 	return core
 
 
 func _standing(core: Node) -> Array:
-	return core.call(&"standing")
+	return (core as HouseCore).standing()
 
 
-## 3: shielded while an antenna stands - a blow takes nothing; all down - the blow takes (M4).
+## 3: shielded while an antenna stands - a blow takes nothing; all down - the blow takes.
 func test_the_core_takes_nothing_while_an_antenna_stands() -> bool:
 	var core := await _on_the_roof(21901)
 	check(core != null, "control: on the roof, its core")
@@ -95,7 +89,7 @@ func test_the_core_takes_nothing_while_an_antenna_stands() -> bool:
 	return true
 
 
-## 3 with 8: 25 s after the last antenna fell (the core alive), two rise at half health (M5).
+## 3 with 8: 25 s after the last antenna fell (the core alive), two rise at half health.
 func test_two_antennas_rise_after_25_s() -> bool:
 	var core := await _on_the_roof(21902)
 	check(core != null, "control: on the roof, its core")
@@ -120,7 +114,7 @@ func test_two_antennas_rise_after_25_s() -> bool:
 	return true
 
 
-## 2 with 8: the hero dashing and walking into a gap of the parapet never falls off (M6).
+## 2 with 8: the hero dashing and walking into a gap of the parapet never falls off.
 func test_the_hero_never_falls_through_a_gap() -> bool:
 	var core := await _on_the_roof(21903)
 	check(core != null, "control: on the roof")

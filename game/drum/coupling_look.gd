@@ -1,43 +1,23 @@
-## Rules §8яф.14 (task 56) with task 58 (the author after build task-55: «цепи которая
-## связывает врагов не видно вообще», of the rule «по механике ок»): «Сцепка» seen.
-## - Links: one between each coupled one and the next (Trophies.coupled(), the oldest
-##   first; none for one alone) - MeshInstance3D «Coupling<n>» under the hero's
-##   effects, a quad drawn as a chain of links by fx/coupling_chain.gdshader at
-##   LINK_HEIGHT, turned to the camera about its own line: grey steel, a cold white
-##   sheen down its middle, a dark ink round it - the ink reads on a light floor,
-##   the sheen on a dark one; a glint running along it.
-## - Cuffs: a ring of the same links on the floor round every coupled one (one alone
-##   too: he sees whom his dash caught), drawn over the share of its time left
-##   (Trophies.coupled_left / `trophy/coupling/sec`), turning.
-## - The share (Trophies.shared): every one that took a part flares white - its cuff
-##   and the links at it - for SURGE_SEC, a few white sparks off its body.
-## Steel and cold white only: no teal (the hero's), no red (the enemies'), no violet.
-## Placed every drawn frame by the bodies' interpolated places (the hero's effects
-## step at the physics' rate); the links and cuffs are made and freed by Trophies'
-## step (sync()). The materials are two, kept for the game, one shader (warm()).
-## No class_name: preload("res://drum/coupling_look.gd").
+## Rules §8яф.14: «Сцепка» seen - chain links between the coupled ones (Trophies.coupled(), oldest first), a cuff of links
+## round each turning over its time left, a white flare and sparks on a share (Trophies.shared). Steel and cold white: no teal,
+## no red. Made, placed and freed by Trophies' step (sync()). No class_name: preload("res://drum/coupling_look.gd").
 extends Node
 
 const SHADER := preload("res://drum/fx/coupling_chain.gdshader")
 const LINK_PREFIX := "Coupling"
 const CUFF_PREFIX := "ChainCuff"
-## The links' height over the floor (m): below a body's waist (task 58, the author
-## on the sheet: «цепь очень большая - ее уменьшить бы процентов на 25-30»: all of
-## the chain about 28 % smaller - 0.9 -> 0.65).
+## The links' height over the floor (m): below a body's waist.
 const LINK_HEIGHT := 0.65
-## A cuff: its plane just over the floor; its ring this far out of the body (m) -
-## the ring's middle 0.72 of what it was round a body of 0.4 (0.72 -> 0.52).
+## A cuff: its plane just over the floor; its ring this far out of the body (m).
 const CUFF_Y := 0.05
 const CUFF_OUT := 0.12
-## Its colours (set on both materials; the shader's defaults the same): lit grey
-## steel, the cold white sheen down its middle, the dark ink round it.
+## Its colours (set on both materials; the shader's defaults the same): lit grey steel, the cold white sheen down its
+## middle (it reads on a dark floor), the dark ink round it (it reads on a light one).
 const STEEL := Color(0.66, 0.68, 0.72)
 const SHEEN := Color(0.93, 0.95, 1.0)
 const INK := Color(0.035, 0.04, 0.055)
-## A link's width across, its steel line in it, one link's length (m): thick enough
-## to read from the camera (the old box was 0.16 and read near invisible; the
-## Brigade's links 0.22); 0.42 / 0.07 / 0.3 made about 28 % smaller by the author's
-## word (the dark ink round the steel as it was).
+## A link's width across, its steel line in it, one link's length (m): thick enough to read from the
+## camera.
 const WIDTH := 0.3
 const STROKE := 0.05
 const PITCH := 0.22
@@ -127,7 +107,7 @@ func flare(to: Array[Node3D]) -> void:
 			continue
 		_surge[enemy.get_instance_id()] = SURGE_SEC
 		if is_instance_valid(_holder) and enemy.is_inside_tree():
-			ChamberFx.sparks_burst(_holder, Enemy.flat(_at(enemy)) + Vector3.UP * SPARK_HEIGHT, SPARKS, 3.2, 0.3)
+			ChamberFx.sparks_burst(_holder, Flat.of(_at(enemy)) + Vector3.UP * SPARK_HEIGHT, SPARKS, 3.2, 0.3)
 
 
 ## Nothing coupled: all gone.
@@ -186,8 +166,8 @@ func _place() -> void:
 		var link := _links[index]
 		if not is_instance_valid(link) or index + 1 >= ends.size() or ends[index] == null or ends[index + 1] == null:
 			continue
-		var from := Enemy.flat(_at(ends[index])) + Vector3.UP * LINK_HEIGHT
-		var to := Enemy.flat(_at(ends[index + 1])) + Vector3.UP * LINK_HEIGHT
+		var from := Flat.of(_at(ends[index])) + Vector3.UP * LINK_HEIGHT
+		var to := Flat.of(_at(ends[index + 1])) + Vector3.UP * LINK_HEIGHT
 		var length := maxf(from.distance_to(to), 0.05)
 		var way := to - from if from.distance_to(to) > 0.05 else Vector3.FORWARD
 		link.global_transform = Transform3D(Basis.looking_at(way, Vector3.UP).scaled_local(Vector3(1.0, 1.0, length)), (from + to) * 0.5)
@@ -198,7 +178,7 @@ func _place() -> void:
 		var cuff: MeshInstance3D = _cuffs.get(_ids[index])
 		if enemy == null or not is_instance_valid(cuff):
 			continue
-		var at := Enemy.flat(_at(enemy))
+		var at := Flat.of(_at(enemy))
 		cuff.global_position = Vector3(at.x, CUFF_Y, at.z)
 		cuff.set_instance_shader_parameter(&"left", float(_lefts.get(_ids[index], 1.0)))
 		cuff.set_instance_shader_parameter(&"surge", surge_of(enemy))
@@ -249,9 +229,14 @@ static func _cuff_mesh(radius: float) -> MeshInstance3D:
 	return cuff
 
 
-## Engineering §7 (task 58): the chain's shader drawn once a game, under the floor
-## at `at` under `parent` (a fighting room's build: RunDirector's warm-up) - the
-## first dash through an enemy no long frame.
+## The once-a-game draw (warm) forgotten: the next warm draws again (a test of the warm-up, sharing
+## one process with the tests before it).
+static func reset_warm() -> void:
+	_warmed = false
+
+
+## Engineering §11: the chain's shader drawn once a game, under the floor at `at` under `parent` (a fighting
+## room's build: RunDirector's warm-up) - the first dash through an enemy no long frame.
 static func warm(parent: Node, at: Vector3) -> void:
 	if _warmed or parent == null or not parent.is_inside_tree():
 		return

@@ -1,11 +1,6 @@
-## The toon look of the characters in the art test: ArtToon (game/art/toon.gd,
-## what the game uses) plus what only the art test has: the key T that goes
-## through the three modes, the caption of the mode in the bottom right
-## corner, and toon=off|bands|ink on the command line (after `--`) for the mode
-## at the start; INK by default, as in the game.
-##
-## attach(root) is ArtToon.attach() and, on the first call, hangs a small
-## switcher in the scene that listens for T.
+## The toon look of the characters in the art test: the game's ArtToon (game/art/toon.gd) plus the key T through
+## its three modes, the mode's caption in the bottom right corner and toon=off|bands|ink on the command line (after
+## `--`; INK by default, as in the game). attach() hangs one switcher per scene that listens for T.
 extends RefCounted
 
 ## Names on the command line and captions on the screen, in the order of ArtToon.Mode.
@@ -18,8 +13,6 @@ const SWITCHER_GROUP := &"art_toon_switchers"
 ## On the scene that holds a switcher (set at once: the switcher itself enters
 ## the tree a frame later, and a second attach() in that frame must not make another).
 const META_SWITCHER := &"art_toon_switcher"
-## This file: the switcher calls its static functions through it.
-const SCRIPT_PATH := "res://art_test/art_toon.gd"
 const CAPTION_LINE := "персонажи: %s  (T — дальше)"
 
 static var _arguments_read: bool = false
@@ -94,7 +87,8 @@ static func _install_switcher(root: Node3D) -> void:
 	scene.set_meta(META_SWITCHER, true)
 	var switcher := Switcher.new()
 	switcher.name = SWITCHER_NAME
-	switcher.toon = load(SCRIPT_PATH)
+	switcher.caption_now = current_caption
+	switcher.next_mode = cycle
 	# The scene may be busy adding its children right now.
 	scene.add_child.call_deferred(switcher)
 
@@ -104,8 +98,9 @@ class Switcher:
 	extends CanvasLayer
 
 	var label: Label
-	## art_toon.gd: an inner class does not see the static functions of its file.
-	var toon: GDScript
+	## The file's current_caption() and cycle(tree): an inner class does not see the static functions of its file.
+	var caption_now: Callable
+	var next_mode: Callable
 
 	func _init() -> void:
 		label = Label.new()
@@ -130,11 +125,11 @@ class Switcher:
 		refresh()
 
 	func refresh() -> void:
-		label.text = toon.call(&"current_caption")
+		label.text = caption_now.call()
 
 	func _unhandled_key_input(event: InputEvent) -> void:
 		var key := event as InputEventKey
 		if key == null or not key.pressed or key.echo or key.physical_keycode != KEY_T:
 			return
-		toon.call(&"cycle", get_tree())
+		next_mode.call(get_tree())
 		get_viewport().set_input_as_handled()

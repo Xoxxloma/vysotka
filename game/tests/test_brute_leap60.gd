@@ -1,11 +1,6 @@
-## Task 60.9 (the author on 60.1: «не говорил переделывать громилу 1 в 1 как погрузчик …
-## неплохо бы громиле на первом этаже сделать какие нибудь свои уникальные атаки … атаку
-## по кругу, резкое сближение и атака рукой»; rules «Громила задания 60.9»): its own set
-## by where the hero is - up close in front the grab (task 4), up close behind or at its
-## side the slam round itself (25 in 3.2 m, D-038), from 3 to 6 m «Наскок»: a red strip
-## 0.6 s that follows him 0.3 s and stands, a jump of 4 m at most in 0.28 s, its hand at
-## the end - 20 and a push of 10 to whoever is in the strip, then 0.8 s open; no piston.
-## Its own untouched by any of them.
+## Rules «Громила задания 60.9»: the tier 1 brute's set by where the hero is - close in front the grab, close behind or at its side the slam
+## round itself, from 3 to 6 m «Наскок» (a red strip that follows him then stands, a jump, its hand - damage and a push, then open);
+## no piston; its own untouched.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -28,7 +23,6 @@ func cleanup() -> void:
 func _begin(hero: Vector3) -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, &"drum/preset", Tuning.Op.SET, 1.0)
 	# No charge in these tests (they are of what is nearer than 6 m).
 	Tuning.add_modifier(SOURCE, &"brute/charge_length", Tuning.Op.SET, 0.0)
 	var layout := RoomLayout.new()
@@ -76,7 +70,6 @@ func test_the_knobs() -> bool:
 	}
 	for key: StringName in want:
 		check_near(float(LEAP.TUNING.get(key, -1.0)), float(want[key]), "task 60.9 `%s`" % key)
-	check_near(Brute.TUNING[&"brute/slam_close"], 1.0, "task 60.9: the slam round itself on")
 	check_near(Brute.TUNING[&"brute/grab_range"], 1.6, "task 60.9: its grab as in task 4")
 	return true
 
@@ -92,13 +85,13 @@ func test_at_4_5_m_the_leap_and_its_hand() -> bool:
 		await physics_frames(1)
 		began += FRAME
 	check_near(began, 0.6, "its windup 0.6 s", 0.05)
-	var from := Enemy.flat(brute.global_position)
+	var from := Flat.of(brute.global_position)
 	var flew := 0.0
 	while brute.state == Brute.State.LEAP and flew < 1.0:
 		await physics_frames(1)
 		flew += FRAME
 	check(flew <= 0.4, "a quick jump: %.2f s" % flew)
-	var jump := Enemy.flat_distance(brute.global_position, from)
+	var jump := Flat.distance(brute.global_position, from)
 	check(jump > 2.0 and jump <= 4.05, "a jump short of him, 4 m at most: %.2f m" % jump)
 	var struck := _tagged(LEAP.TAG)
 	check_eq(struck.size(), 1, "its hand struck him once")
@@ -144,7 +137,7 @@ func test_up_close_behind_it_slams() -> bool:
 	return true
 
 
-## Up close in front: the grab of task 4, not the slam.
+## Up close in front: the grab, not the slam.
 func test_up_close_in_front_it_grabs() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.3))
 	var brute := _brute(Vector3.ZERO)
@@ -162,18 +155,17 @@ func _no_slam_until(brute: Brute, want: Brute.State, limit: float) -> bool:
 	return reached and not slammed[0]
 
 
-## Task 60.12 (QA's R-103: head on at 2.4 m he got the slam): in front past its hands
-## (1.6 m x 1.2) and nearer than 3 m it steps in and grabs - no slam.
+## In front past its hands (1.6 m x 1.2) and nearer than 3 m it steps in and grabs - no slam.
 func test_head_on_at_2_4_m_it_steps_in_and_grabs() -> bool:
 	_begin(Vector3(0.0, 0.0, -2.4))
 	var brute := _brute(Vector3.ZERO)
 	brute.face(Vector3.FORWARD)
 	check(await _no_slam_until(brute, Brute.State.GRAB_WINDUP, 1.0), "task 60.12: head on at 2.4 m the grab, not the slam (state %d)" % brute.state)
-	check(Enemy.flat_distance(brute.global_position, _player.global_position) <= 1.6 * 1.2 + 0.05, "it stepped in to its hands' reach")
+	check(Flat.distance(brute.global_position, _player.global_position) <= 1.6 * 1.2 + 0.05, "it stepped in to its hands' reach")
 	return true
 
 
-## At its side at 2 m: the slam (60.9 stays).
+## At its side at 2 m: the slam.
 func test_at_its_side_at_2_m_it_slams() -> bool:
 	_begin(Vector3(2.0, 0.0, 0.0))
 	var brute := _brute(Vector3.ZERO)
@@ -191,10 +183,9 @@ func test_head_on_at_3_3_m_it_leaps() -> bool:
 	return true
 
 
-## Its leap passes its own unhurt (60.2); with brute/friendly_fire 1 they are struck.
-func _leap_by_a_creep(knob: float) -> Creep:
+## A creep on its leap's strip (its leap passes its own unhurt).
+func _leap_by_a_creep() -> Creep:
 	_begin(Vector3(0.0, 0.0, -4.5))
-	Tuning.add_modifier(SOURCE, &"brute/friendly_fire", Tuning.Op.SET, knob)
 	var creep := CREEP_SCENE.instantiate() as Creep
 	creep.setup(null, null)
 	creep.position = Vector3(0.3, 0.0, -3.2)
@@ -205,12 +196,6 @@ func _leap_by_a_creep(knob: float) -> Creep:
 
 
 func test_its_leap_spares_its_own() -> bool:
-	var creep := await _leap_by_a_creep(0.0)
+	var creep := await _leap_by_a_creep()
 	check_near(creep.health.hp, creep.health.max_hp, "task 60.2: its own untouched", 0.01)
-	return true
-
-
-func test_with_the_knob_on_its_leap_strikes_its_own() -> bool:
-	var creep := await _leap_by_a_creep(1.0)
-	check(creep.health.hp < creep.health.max_hp, "brute/friendly_fire 1: its own struck")
 	return true

@@ -1,31 +1,27 @@
-## Acceptance, rules section 2.12-2.14: the lift shaft.
-## Room 1·1 (the first room of every run): the shaft is x 7.5..10.5 (7.35..10.35 after the gaps
-## by the pits, plan 26), z -7..-4,
-## against the far (north) wall; a block stands at x 5..7, z -2.5..-0.5.
+## Acceptance, rules §2.12-2.14: the lift shaft. The grey room of the fights (qa_base.open_room()): the shaft about
+## x 7.35..10.35, z -7..-4 at the far (north) wall; a block at x 5..7, z -2.5..-0.5.
 extends "res://tests/qa/qa_base.gd"
 
 const START_PSYCHOSIS := 9.0
-## The south edge of the shaft in room 1·1, and a point just in front of it.
+## The south edge of the shaft in the grey room, and a point just in front of it.
 const RIM_Z := -4.0
 const RIM_X := 9.0
-
-var grab: Grab
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, knobs)
 	no_hit_stop()
 	await stage()
-	grab = player.weapon_mount.get_node(^"Grab") as Grab
+	await open_room()
 	var shaft := arena.get_shaft()
-	# What the test leans on: its south rim at z -4 and the line x 9 across it with a metre and
-	# more of the pit either side (the shaft may move a little along the wall: game-developer2's
-	# gaps by the pits, plan 26 - x 7.5 then 7.35).
-	check(is_equal_approx(shaft.end.y, RIM_Z) and shaft.position.x <= RIM_X - 1.0 and shaft.end.x >= RIM_X + 1.0, "control: room 1·1 has its shaft where the test leans on it (rim z %.1f, x %.1f inside): %s" % [RIM_Z, RIM_X, shaft])
+	# What the test leans on: its south rim at z -4 and the line x 9 across it with a metre and more of the pit
+	# either side (the shaft may move a little along the wall).
+	check(is_equal_approx(shaft.end.y, RIM_Z) and shaft.position.x <= RIM_X - 1.0 and shaft.end.x >= RIM_X + 1.0, "control: the grey room has its shaft where the test leans on it (rim z %.1f, x %.1f inside): %s" % [RIM_Z, RIM_X, shaft])
 
 
 ## Rules 2.12: the shaft is 3 x 3 m at the wall far from the entrance, black with
-## a white-and-black rim, and there is no yellow (gold) in the room.
+## a white-and-black rim; no gold in the room (§2.12 for the lift's shaft of tiers 1-2: a muted yellow-black
+## stripe and an amber lamp, «не золото»; gold is the three's, Palette.ALLY).
 func test_shaft_is_3_by_3_m_at_the_far_wall_black_with_a_white_and_black_rim() -> bool:
 	await _setup(1401)
 	var shaft := arena.get_shaft()
@@ -48,8 +44,8 @@ func test_shaft_is_3_by_3_m_at_the_far_wall_black_with_a_white_and_black_rim() -
 	var pit_black := false
 	var rim_white := false
 	for colour in colours:
-		var yellow := colour.r > 0.6 and colour.g > 0.45 and colour.b < 0.3
-		check(not yellow, "§2.12 nothing in the room is yellow or gold: %s" % colour)
+		var gold := absf(colour.r - Palette.ALLY.r) < 0.03 and absf(colour.g - Palette.ALLY.g) < 0.03 and absf(colour.b - Palette.ALLY.b) < 0.03
+		check(not gold, "§2.12 nothing in the room is gold: %s" % colour)
 		if colour.r < 0.05 and colour.g < 0.05 and colour.b < 0.05:
 			pit_black = true
 		if colour.r > 0.9 and colour.g > 0.9 and colour.b > 0.9:
@@ -60,8 +56,8 @@ func test_shaft_is_3_by_3_m_at_the_far_wall_black_with_a_white_and_black_rim() -
 	return true
 
 
-## Rules 2.13 with task 41 (df33de95, 90557e69): walking, the rim holds him; the dash and the ram carry him over
-## the pit and, each ending over it here, drop him at its end - never left standing in the shaft.
+## Rules 2.13: walking, the rim holds him; the dash and the ram carry him over the pit and, each ending over it here,
+## drop him at its end - never left standing in the shaft.
 func test_hero_never_stands_in_the_shaft_walking_dashing_or_ramming() -> bool:
 	await _setup(1402)
 	spawn(&"creep", Vector3(-9.0, 0.0, 5.0))
@@ -81,8 +77,8 @@ func test_hero_never_stands_in_the_shaft_walking_dashing_or_ramming() -> bool:
 	check_eq(over, 0, "§2.13 walking: the rim holds the hero")
 	check(player.global_position.z > RIM_Z, "§2.13 the hero stops at the rim: z %.2f" % player.global_position.z)
 	# Dashing into it: 3.5 m from z -1 ends over the shaft - he falls (test_qa_fall, test_qa_fall41), never left
-	# standing in it. Task 41 (df33de95): the dash carries him over the pit and the fall comes at its end, so
-	# only the frames out of the dash count.
+	# standing in it. The dash carries him over the pit and the fall comes at its end, so only the frames out of the
+	# dash count.
 	place_player(Vector3(RIM_X, 0.0, -1.0))
 	aim(Vector3.FORWARD)
 	await game_seconds(0.7)
@@ -95,8 +91,7 @@ func test_hero_never_stands_in_the_shaft_walking_dashing_or_ramming() -> bool:
 	release(&"move_up")
 	check_eq(over, 0, "§2.13 dashing: out of the dash he never stands in the shaft")
 	check_eq(int(hero_falls[0]), 1, "§2.13 (task 41) the dash ends over the shaft: he falls")
-	# Ramming into it: 7 m from z 1 end over the shaft (z -6 of its -7..-4) - carried as a dash (the lead's
-	# [РЕШЕНИЕ], task 41), he falls at its end.
+	# Ramming into it: 7 m from z 1 end over the shaft (z -6 of its -7..-4) - carried as a dash, he falls at its end.
 	place_player(Vector3(RIM_X, 0.0, 1.0))
 	aim(Vector3.FORWARD)
 	await physics_frames(2)
@@ -135,30 +130,6 @@ func test_enemies_walk_round_the_shaft() -> bool:
 	return true
 
 
-func test_thrown_enemy_whose_flight_crosses_the_shaft_falls_and_dies() -> bool:
-	await _setup(1404)
-	place_player(Vector3(RIM_X, 0.0, -0.5))
-	aim(Vector3.FORWARD)
-	# An elite (60 health): the fall kills whatever the health.
-	var thrown := spawn(&"creep", Vector3(RIM_X, 0.0, -2.0), false, true)
-	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == thrown, "control: grabbed")
-	await tap(&"grab")
-	for i in 30:
-		await physics_frames(1)
-		if not is_instance_valid(thrown):
-			break
-	check(fell.has(thrown), "§2.14 the thrown enemy falls down the shaft")
-	check(not is_instance_valid(thrown) or thrown.health.is_dead(), "§2.14 and dies")
-	var death := _death_of(thrown)
-	check(not death.is_empty() and death["tag"] == Enemy.SHAFT_TAG, "§2.14 the death is a fall down the shaft")
-	check(not death.is_empty() and death["kind"] == HitInfo.KIND_THROW, "§2.14 blamed on the throw that sent it there")
-	await finish()
-	return true
-
-
 func _death_of(enemy: Variant) -> Dictionary:
 	for entry in deaths:
 		if entry["enemy"] == enemy:
@@ -166,21 +137,21 @@ func _death_of(enemy: Variant) -> Dictionary:
 	return {}
 
 
-## Three punches from the south at a creep standing at the rim.
-func test_light_punches_do_not_drop_an_enemy_the_finisher_does() -> bool:
+## The series, then the strong strike from the south at a creep standing at the rim.
+func test_the_series_does_not_drop_an_enemy_the_strong_strike_does() -> bool:
 	await _setup(1405, {&"creep/hp": 500.0})
 	place_player(Vector3(RIM_X, 0.0, -1.95))
 	aim(Vector3.FORWARD)
 	var creep := spawn(&"creep", Vector3(RIM_X, 0.0, -3.55))
 	await physics_frames(2)
-	for i in 2:
+	for i in 3:
 		await tap(&"punch")
 		await game_seconds(0.3)
-	check(not fell.has(creep) and is_instance_valid(creep), "§2.14 two punches at 3 m/s push the creep against the rim, it does not fall")
+	check(not fell.has(creep) and is_instance_valid(creep), "§2.14 three punches at 3 m/s push the creep against the rim, it does not fall")
 	check(is_instance_valid(creep) and not arena.shaft_at(creep.global_position), "§2.14 the rim holds it")
-	await tap(&"punch")
-	await game_seconds(0.4)
-	check(fell.has(creep), "§2.14 the finisher at 12 m/s sends it down the shaft")
+	await tap(&"grab")
+	await game_seconds(0.7)
+	check(fell.has(creep), "§2.14 the strong strike at 17 m/s sends it down the shaft")
 	var death := _death_of(creep)
 	check(not death.is_empty() and death["kind"] == HitInfo.KIND_MELEE, "§2.14 the fall is blamed on the punch")
 	await finish()
@@ -210,10 +181,8 @@ func test_a_push_under_6_mps_never_drops_an_enemy() -> bool:
 
 
 func test_a_push_of_7_mps_at_the_rim_does_not_drop() -> bool:
-	# Rules 2.14 (question R-2 of the first pass, decided): what counts is the
-	# speed when the enemy's centre crosses the edge. A creep whose body touches
-	# the rim (centre 0.45 m from the edge) pushed at 7 m/s is down to 4.9 m/s by
-	# then and stays.
+	# Rules 2.14: what counts is the speed when the enemy's centre crosses the edge. A creep whose body touches the
+	# rim (centre 0.45 m from the edge) pushed at 7 m/s is down to 4.9 m/s by then and stays.
 	await _setup(1409, {&"fists/knockback": 7.0})
 	place_player(Vector3(RIM_X, 0.0, -1.95))
 	aim(Vector3.FORWARD)
@@ -260,7 +229,7 @@ func test_wave_drops_a_creep_but_not_a_brute_at_the_rim() -> bool:
 	check(fell.has(creep), "§2.14 the shock wave (14 m/s) sends a creep at the rim down the shaft")
 	check(not fell.has(brute) and is_instance_valid(brute), "§2.14 a brute is pushed four times weaker (3.5 m/s): at today's numbers it never falls")
 	check(is_instance_valid(brute) and not arena.shaft_at(brute.global_position), "§2.14 the brute stands at the rim")
-	# The finisher on the brute at the rim: 3 m/s.
+	# The series on the brute at the rim: 0.75 m/s.
 	place_player(Vector3(brute.global_position.x, 0.0, brute.global_position.z + 1.9))
 	aim(Vector3.FORWARD)
 	await physics_frames(2)
@@ -270,24 +239,5 @@ func test_wave_drops_a_creep_but_not_a_brute_at_the_rim() -> bool:
 	await game_seconds(0.3)
 	check(not fell.has(brute) and is_instance_valid(brute), "§2.14 a finisher does not drop the brute either")
 	check_eq(hits_on(brute).size(), 4, "control: the wave and three punches landed on the brute")
-	await finish()
-	return true
-
-
-func test_an_enemy_hit_by_a_thrown_one_at_the_rim_falls() -> bool:
-	await _setup(1408)
-	place_player(Vector3(RIM_X, 0.0, 1.0))
-	aim(Vector3.FORWARD)
-	var thrown := spawn(&"creep", Vector3(RIM_X, 0.0, -0.5))
-	var victim := spawn(&"creep", Vector3(RIM_X + 0.3, 0.0, -3.58))
-	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == thrown, "control: grabbed")
-	await tap(&"grab")
-	await game_seconds(0.6)
-	check(throw_hits.has(victim), "control: the thrown creep flew into the other")
-	check(fell.has(victim), "§2.14 hit by a thrown enemy (8 m/s) at the rim, the creep falls")
-	check(fell.has(thrown), "§2.14 and the thrown one, its flight over the shaft, falls too")
 	await finish()
 	return true

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c4kf3k16kberw"
-path="res://.godot/imported/model_0.jpg-cb27d3dc35a31686cbd74749ce2e3072.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-cb27d3dc35a31686cbd74749ce2e3072.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "90e00b94c0bc3cab4a139f9d5e722ab3"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/radiator/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-cb27d3dc35a31686cbd74749ce2e3072.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-cb27d3dc35a31686cbd74749ce2e3072.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

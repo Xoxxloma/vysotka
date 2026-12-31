@@ -1,10 +1,6 @@
-## Task 27, §6 (the author's bugs/2_hatch.png: a black square in the floor at
-## the wall, the model's lid askew and smaller than the hole): the chute's
-## hatch is Godot's geometry - a steel frame flush with the floor over the
-## hole's edge, the black (or the well's dark) only inside it; the well with
-## its rungs down the wall's side; the lid open beside it on its hinges, on
-## free floor, or stood against the wall. Every hatch of both tiers' forms,
-## both ways round, on SEEDS seeds; built in the grey room and with the art.
+## The chute's hatch is Godot's geometry - a steel frame flush with the floor over the hole, the dark only
+## inside it, the well's rungs down the wall's side, the lid open on free floor or against the wall;
+## every hatch form of both tiers, both ways round, on SEEDS seeds, in the grey room and with the art.
 extends TestCase
 
 const SEEDS := 6
@@ -12,10 +8,10 @@ const SEEDS := 6
 
 func _ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
-	ids.append_array(RoomTemplates.FIGHT_IDS)
+	ids.append_array(RoomForms.FIGHT_IDS)
 	ids.append(RoomTemplates.TIER_BOSS)
-	for path: StringName in RoomTemplates.TIER2_POOL:
-		for id: StringName in RoomTemplates.TIER2_POOL[path]:
+	for path: StringName in Tiers.def(2).pools:
+		for id: StringName in Tiers.def(2).pools[path]:
 			if not ids.has(id):
 				ids.append(id)
 	return ids
@@ -137,7 +133,7 @@ func test_with_the_art_the_floor_opens_round_every_hatch() -> bool:
 		check(around != null, "%s: the floor drawn round its holes" % id)
 		for index in layout.hatches.size():
 			var rect := layout.hatches[index]
-			var hatch := arena.get_node(NodePath("Geometry/" + EnvTargets.HATCH_NAME % index))
+			var hatch := arena.get_node(NodePath("Geometry/" + ArenaFrame.HATCH_NAME % index))
 			check(not (hatch.get_node(^"Pit") as MeshInstance3D).visible, "%s hatch %d: the black sheet gives way to the well" % [id, index])
 			if around != null:
 				for node in around.find_children("*", "MeshInstance3D", false, false):

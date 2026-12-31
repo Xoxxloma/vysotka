@@ -1,9 +1,5 @@
-## The plan 26 A1 sheet (the critic's frame with the floor's line, the lead): a
-## model stands on its soles - the heavies' (the brute, the Brigade's worker, the
-## loader, the Trio) were 8-14 cm in the floor as they stood, the Trio's walks
-## 15. CharacterVisual measures each clip it moves by (its stand, walk, run) as
-## its skin draws it (lift_of) and lifts the model by the clip it plays
-## (ground_lift on the Flinch node).
+## A model stands on its soles: CharacterVisual measures each clip it moves by (stand, walk, run) as its
+## skin draws it (lift_of) and lifts the model by the clip it plays (ground_lift on the Flinch node).
 extends TestCase
 
 const SCENES := {
@@ -64,11 +60,9 @@ func test_the_heavies_lifted_out_of_the_floor() -> bool:
 		await frames(2)
 	if lifts.size() < SCENES.size():
 		return true
-	# The frame's floor line (the 5th percentile of their soles): the brute 11.8 cm
-	# under, the Brigade's worker 9.5, the Trio 7.7, the hero 3.3. The shooter has no
-	# stance: it stands in its walk's pose - its model's Unsteady_Walk was on the
-	# floor; the hero's hurried walk on its skeleton (task 28, its walk since the
-	# corrected planted_pace) is 6.5 cm under it, lifted.
+	# The floor line (the 5th percentile of their soles): the brute 11.8 cm under, the Brigade's worker
+	# 9.5, the Trio 7.7, the hero 3.3. The shooter has no stance: it stands in its walk's pose; the hero's
+	# hurried walk on its skeleton is 6.5 cm under it, lifted.
 	check(lifts["brute"] > 0.08, "§8яд A1: the brute out of the floor: %.3f" % lifts["brute"])
 	check(lifts["brigade_worker"] > 0.06, "the Brigade's worker: %.3f" % lifts["brigade_worker"])
 	check(lifts["boss"] > 0.05, "the Trio: %.3f" % lifts["boss"])
@@ -77,8 +71,7 @@ func test_the_heavies_lifted_out_of_the_floor() -> bool:
 	return true
 
 
-## The Trio's walks sink deeper than her stand (the critic: -15 cm against -8):
-## each persona's walk its own lift.
+## The Trio's walks sink deeper than her stand (-15 cm against -8): each persona's walk its own lift.
 func test_the_trio_s_walks_lifted_their_own() -> bool:
 	var look := await _stage("boss") as BossLook
 	if look == null:

@@ -1,60 +1,70 @@
-## Acceptance, rules 8sh with the critic's 8sh.6 (task 21, idea 10, D-067; game-developer's
-## a8f959e, bc279b5, 921e3df): the residents' event rooms.
-## 1: an event room in place of a skirmish, not in the first 3 rooms, one a tier (tier/event_rooms
-##    1; TestCase 0).
-## 3: a deal's price never kills - a health price leaves at least 1.
-## 3: the stray thing only after breakthrough 2.
-## 6: the queue a fixed 40 of the run's scrap - with less, its row grey (not taken).
-## Mutations (the lead): an event room before room 4 or two on a tier; a health price taking the
-## hero below 1; the stray thing offered before breakthrough 2; the queue's row not grey under 40.
-## The code by name: TierPlan.build(seed, tier) (rooms' type &"event"), ResidentEvents.pool(tier,
-## met, breakthroughs), RunDirector.next_event, resident(), event_rows() ({id, text, on}),
-## choose_event(id).
+## Acceptance, rules §8ш: the residents' event rooms - one a tier, from room 4 (§8ш.1, §8ш.6); a deal's health
+## price leaves at least 1 (§8ш.3); the stray thing only after breakthrough 2 (§8ш.3); the queue's fixed 40 scrap,
+## its row grey under it (§8ш.6).
 extends "res://tests/qa/qa_base.gd"
 
 const EVENT_FROM := 4
 const QUEUE_PRICE := 40
-const GRANNY_HP := 25.0
 ## §8ш.7: 500 seeds a tier.
 const SEEDS := 500
 const TIER := {
-	&"run/structure": 1.0, &"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0,
+	&"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 200.0,
-	&"psychosis/bonus_max": 0.0,
 }
 
 
-## 1: the plans of 200 seeds on each tier - at most one event room, never before room 4; some
-## plans have one (M1).
+## §8ят: every skirmish of tier 1's plan `rooms` among its first tier/soft_rooms fighting rooms (and one at least).
+static func _skirmishes_all_soft(rooms: Array) -> bool:
+	var soft := roundi(game_knob(&"tier/soft_rooms"))
+	var ordinal := 0
+	var skirmishes := 0
+	for room: Dictionary in rooms:
+		var type := StringName(room.get("type", &""))
+		if [&"skirmish", &"fight", &"horde", &"elite"].has(type):
+			ordinal += 1
+		if type == &"skirmish":
+			skirmishes += 1
+			if ordinal > soft:
+				return false
+	return skirmishes > 0 and soft > 0
+
+
+## 1: the plans of 500 seeds on each tier - one event room from room 4; none only on tier 1 where every skirmish
+## stands in its soft rooms (§8ят; R-3).
 func test_an_event_room_from_room_4_one_a_tier() -> bool:
 	knob(&"tier/event_rooms", 1.0)
 	var problems: Array[String] = []
 	var with_one := 0
-	for tier in [1, 2]:
-		for run_seed in SEEDS:
-			var plan: Variant = (TierPlan as Script).call(&"build", 9000 + run_seed, tier)
-			var rooms: Array = plan.get(&"rooms")
+	var soft_only := 0
+	for tier: int in [1, 2]:
+		for run_seed: int in SEEDS:
+			var plan := TierPlan.build(9000 + run_seed, tier)
+			var rooms: Array = plan.rooms
 			var events: Array[int] = []
 			for index in rooms.size():
 				if StringName((rooms[index] as Dictionary).get("type", &"")) == &"event":
 					events.append(index + 1)
-			# §8ш.7 (the critic's play-review): exactly one in every plan, from room 4.
-			if events.size() != 1 or events[0] < EVENT_FROM:
+			# §8ш.7: exactly one in every plan, from room 4; R-3: none where the skirmishes are all soft.
+			var none_ok := events.is_empty() and tier == 1 and _skirmishes_all_soft(rooms)
+			if none_ok:
+				soft_only += 1
+			elif events.size() != 1 or events[0] < EVENT_FROM:
 				if problems.size() < 6:
 					problems.append("tier %d seed %d: events at rooms %s" % [tier, 9000 + run_seed, events])
 			if events.size() == 1:
 				with_one += 1
 	unknob(&"tier/event_rooms")
-	check_eq(with_one, SEEDS * 2, "§8ш.7 every plan has its event room")
+	check_eq(with_one + soft_only, SEEDS * 2, "§8ш.7 every plan has its event room but R-3's")
+	check(soft_only > 0 and soft_only * 5 < SEEDS, "control: R-3's plans few on tier 1: %d of %d" % [soft_only, SEEDS])
 	check(problems.is_empty(), "§8ш.1, §8ш.7 (M1) exactly one event a tier, not before room 4: %s" % [problems])
 	return true
 
 
-## 3: the stray thing in the pool only from breakthrough 2 on, on either tier (M3).
+## 3: the stray thing in the pool only from breakthrough 2 on, on either tier.
 func test_the_stray_thing_only_after_breakthrough_2() -> bool:
-	for tier in [1, 2]:
-		for breakthroughs in 5:
-			var pool: Array = (ResidentEvents as Script).call(&"pool", tier, {}, breakthroughs)
+	for tier: int in [1, 2]:
+		for breakthroughs: int in 5:
+			var pool: Array = ResidentEvents.pool(tier, {}, breakthroughs)
 			if breakthroughs < 2:
 				check(not pool.has(&"stray_thing"), "§8ш.3 (M3) tier %d, breakthroughs %d: no stray thing: %s" % [tier, breakthroughs, pool])
 			else:
@@ -71,14 +81,15 @@ func _to_the_event(first_seed: int, id: StringName) -> bool:
 		director.set(&"next_event", id)
 		for room in 9:
 			await physics_frames(3)
-			if StringName(director.room_info().get("type", &"")) == &"event":
+			if StringName(director.room_info().type) == &"event":
 				var until := clock.now + 2.0
-				while director.call(&"resident") == null and clock.now < until:
+				while director.resident() == null and clock.now < until:
 					await physics_frames(1)
-				return director.call(&"resident") != null
+				return director.resident() != null
 			await clear_room(60.0)
 			await physics_frames(5)
 			var kind := &""
+			RunSteps.answer_finds(director)
 			for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_VENT, Door.KIND_REST]:
 				if door_of(k) != null:
 					kind = k
@@ -89,10 +100,10 @@ func _to_the_event(first_seed: int, id: StringName) -> bool:
 	return false
 
 
-## 3 with 6: the granny's help costs 25 health - a hero with 10 is left with 1, not killed (M2).
+## 3 with 6: the granny's help costs 25 health - a hero with 10 is left with 1, not killed.
 func test_a_health_price_never_kills() -> bool:
 	check(await _to_the_event(21951, &"granny"), "control: the granny's event room")
-	if director.call(&"resident") == null:
+	if director.resident() == null:
 		await finish()
 		return true
 	player.set_casing(0)
@@ -100,7 +111,7 @@ func test_a_health_price_never_kills() -> bool:
 	await physics_frames(3)
 	check_near(player.health.hp, 10.0, "control: the hero down to 10", 0.5)
 	var dead_before := player.health.is_dead()
-	check(bool(director.call(&"choose_event", &"opt_1")), "control: the granny's help chosen")
+	check(director.services.events.choose_event(&"opt_1"), "control: the granny's help chosen")
 	await physics_frames(5)
 	check(not dead_before and not player.health.is_dead(), "§8ш.3 (M2) the price never kills")
 	check_near(player.health.hp, 1.0, "§8ш.3 (M2) 25 off 10 leaves 1, not less", 0.01)
@@ -108,24 +119,21 @@ func test_a_health_price_never_kills() -> bool:
 	return true
 
 
-## 6: the queue's fixed 40 - with 39 its row grey and not taken; with 40 it is on (M4).
-func test_the_queue_s_row_grey_under_40() -> bool:
+## 6 with 11: the queue's fixed 40 - with 40 it is paid, with 39 it is on trust: a wave more, the scrap untouched.
+func test_the_queue_under_40_is_on_trust() -> bool:
 	check(await _to_the_event(21952, &"queue"), "control: the queue's event room")
-	if director.call(&"resident") == null:
+	if director.resident() == null:
 		await finish()
 		return true
-	director.run.scrap = QUEUE_PRICE - 1
-	var rows: Array = director.call(&"event_rows")
-	check(not rows.is_empty(), "control: the queue's rows")
-	if not rows.is_empty():
-		check(not bool((rows[0] as Dictionary).get("on", true)), "§8ш.6 (M4) 39 of the run's scrap: the queue's row grey")
-		var scrap := int(director.run.scrap)
-		director.call(&"choose_event", &"opt_1")
-		await physics_frames(3)
-		check_eq(int(director.run.scrap), scrap, "§8ш.6 a grey row takes nothing")
 	director.run.scrap = QUEUE_PRICE
-	rows = director.call(&"event_rows")
-	if not rows.is_empty():
-		check(bool((rows[0] as Dictionary).get("on", false)), "§8ш.6 with 40 the queue's row on")
+	var paid: String = director.services.events.event_rows()[0]["text"]
+	check(paid.contains("−%d лома" % QUEUE_PRICE), "§8ш.6 with 40 the place is bought: «%s»" % paid)
+	director.run.scrap = QUEUE_PRICE - 1
+	var row := director.services.events.event_rows()[0]
+	var owed: String = row["text"]
+	check(row["on"] and owed.contains("в долг"), "§8ш.11 (M4) 39 of the run's scrap: on trust: «%s»" % owed)
+	check(director.services.events.choose_event(&"opt_1"), "taken")
+	await physics_frames(3)
+	check_eq([director.run.scrap, director.run.extra_waves], [QUEUE_PRICE - 1, 1], "§8ш.11 no scrap for it, a wave more due")
 	await finish()
 	return true

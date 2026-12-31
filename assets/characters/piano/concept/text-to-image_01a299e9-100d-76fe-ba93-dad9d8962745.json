@@ -1,0 +1,16 @@
+{
+  "id": "01a299e9-100d-76fe-ba93-dad9d8962745",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A grand piano walking on four heavy mechanical legs, with an accompanist in a black tailcoat grown into it from the waist up out of the keyboard, his arms fused into the keys, the largest common enemy of the palace level, a resident of a Soviet megablock in the year 2091, a performer of the endless gala evening in the palace on the top level. His face gaunt, red glowing eyes. The piano lid works as a huge jaw, inside it the strings glow red. The front of the piano is armoured by the closed lid; the sides and the back are open. Elite augmentations: neat, expensive, heavy Soviet engineering of the AI era, dark steel and graphite with muted antique gilt trim, never bright gold, never brass yellow. Clothes black, graphite and cold grey; no burgundy, no purple, no blue. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no logos, no state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797878517998,
+  "started_at": 1797878518005,
+  "finished_at": 1797878548202,
+  "expires_at": 1798137748202,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299e9-100d-76fe-ba93-dad9d8962745_0.png?Expires=1798137748&Signature=LXz4DJPWO3RrZiWmpdhyti9n5LTymuHqTi3gLgccvvxbMNOod078tllQev7KvW1OxZva1ggKnMAp2KXQ8KXBTmBt0g5gTO0A6ci0qKnt4mQDTgUrAk-3OkzjfwJNySYzTbZWmtGMIIulwFnGIl4XVxT1DPRO5DBY2wJuo58mSoWK2WqNRjAL4HIIkm-pWe7eIacvq5VlfZN3moXi0IkxYyiX1mM4M3mhIpWNjUBAe3U~63H4QM~Br8iu5tiTxDTahUzboOeDr6Z7VwMdJv-IbMp9UblK2qA13yjeSJV2DVhsI2SgI-X73NtHRaQ0O1a5~uX99CnQpw5JqZWb7r1zlw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

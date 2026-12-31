@@ -1,11 +1,9 @@
-## Rules §8г.18-19 (task 12), the lead's look at the camera («неона практически
-## не видно»): a sign bent of amber tubes with letters SIGN_LETTER high, every
-## letter of the four signs in the stroke font, an amber halo round it on the
-## wall and a light strong enough to see on it, never the floor; a beacon's lamp
-## under its red cap, blinking, no light; at the hero's glitch every sign and
-## poster to static at once, the beacons not. (test_neon, game-developer2's, holds
-## the rooms' count, the colours and the psychosis ripple.)
+## §8г.18-19 neon look: amber tube signs SIGN_LETTER high in the stroke font, a halo and light on the wall,
+## never the floor; a beacon's lamp blinking under its red cap, no light; at the hero's glitch every sign and
+## poster to static at once, the beacons not. (test_neon holds the rooms' count and colours.)
 extends TestCase
+
+const Contracts := preload("res://tests/stubs/contracts.gd")
 
 
 func test_the_letters_of_the_signs_are_tubes() -> bool:
@@ -58,8 +56,8 @@ func test_a_beacon_is_a_lamp_under_a_cap() -> bool:
 	return true
 
 
-## Art bible §2: «во время сбоя у героя мониторы комнаты на мгновение идут
-## фиолетовой рябью» - every sign and poster, the beacons not.
+## Art bible §2: at the hero's glitch the room's screens ripple with static - every sign and poster,
+## the beacons not.
 func test_the_heros_glitch_turns_them_all_to_static() -> bool:
 	var all: Array[NeonGlow] = []
 	for seed in 4:
@@ -70,7 +68,7 @@ func test_the_heros_glitch_turns_them_all_to_static() -> bool:
 		add_node(node)
 	add_node(beacon)
 	await frames(1)
-	Events.drum_fired.emit({"outcome": Drum.OUT_GLITCH, "module": ModuleDb.NONE})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_GLITCH, "module": ModuleDb.NONE}))
 	for node in all:
 		check(node.is_glitched(), "%s glitched at the hero's glitch (glitches by psychosis: %s)" % [node.name, node.glitches()])
 	check(not beacon.is_glitched(), "a beacon stays red")
@@ -79,7 +77,7 @@ func test_the_heros_glitch_turns_them_all_to_static() -> bool:
 	check(not beacon.is_in_group(NeonGlow.SCREENS_GROUP), "a beacon is no screen")
 	var sign := all[0]
 	check(sign.tubes.albedo_color.s < 0.1 and sign.tubes.albedo_color.v > 0.2, "task 57: its tubes the glitch's white: %s" % sign.tubes.albedo_color)
-	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"chain"})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"chain"}))
 	await seconds(NeonGlow.HERO_GLITCH_SEC + 0.2)
 	for node in all:
 		check(not node.is_glitched(), "%s back after %.2f s" % [node.name, NeonGlow.HERO_GLITCH_SEC])
@@ -87,8 +85,8 @@ func test_the_heros_glitch_turns_them_all_to_static() -> bool:
 	return true
 
 
-## The lead: one signal for every screen of a room - a kit's screen with a
-## ScreenRipple under it ripples with static at the hero's glitch and comes back.
+## One signal for every screen of a room: a kit's screen with a ScreenRipple under it ripples with
+## static at the hero's glitch and comes back.
 func test_a_kits_screen_ripples_at_the_heros_glitch() -> bool:
 	var thing := Node3D.new()
 	var screen := MeshInstance3D.new()
@@ -101,9 +99,9 @@ func test_a_kits_screen_ripples_at_the_heros_glitch() -> bool:
 	add_node(thing)
 	await frames(1)
 	check(ripple.is_in_group(NeonGlow.SCREENS_GROUP), "among the room's screens")
-	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"chain"})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"chain"}))
 	check(not ripple.is_glitched(), "a shot of a module: nothing")
-	Events.drum_fired.emit({"outcome": Drum.OUT_GLITCH, "module": ModuleDb.NONE})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_GLITCH, "module": ModuleDb.NONE}))
 	check(ripple.is_glitched(), "the hero's glitch: it ripples")
 	var worn := screen.material_overlay as ShaderMaterial
 	check(worn != null and worn.get_shader_parameter(&"color") == Palette.GLITCH, "static over its screen (the glitch's white grain)")

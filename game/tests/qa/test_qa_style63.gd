@@ -1,39 +1,34 @@
-## Acceptance, task 63 (rules §8яс.17-24, §12.7; 81b2f11f, 675edff7, faed259b; the author: «мне нужно
-## сделать по 2-3 забега каждым типом (для этого тебе видимо нужно будет мне как то генерить карточки так
-## чтобы я собирал один тип)»; «с какой то средней прокачки чтобы не умирать сразу»):
-## - §8яс.17: «Стиль забега» in the pause - each press the next style, kept in the player's settings; a
-##   choice mid-run says «(со следующего забега)»;
-## - §8яс.18-21: a run of one style (the setting fixed before its first room) - every choice of upgrades
-##   after a room holds only that style's cards and the neutral ones; with step 2 of the styles the
-##   crossings only with it in their pair; the record's header says `run_style`;
-## - §8яс.24: in such a run the meta is the preset «средняя» whatever the save holds, the save's purchases
-##   untouched; «любой» - the save's;
-## - §12.7: the events' file beside the record - every line valid JSON, no indent, its head (format, seed,
-##   the streams' columns), a line a closed room {level, room, codes, rows}; the room's counters add up to
-##   its sums: `by_tag` damage = `damage_dealt`, `attacks` hits = `hits_taken_by`.
-## The real game: main.tscn, the drum's loop with its rewards, an upgrade after every room, the cards
-## taken by their keys, the room left through its door.
+## Acceptance, rules §8яс.17-24, §12.7 in main.tscn (the loop, an upgrade after every room): the pause's «Стиль забега»
+## (17); a run of one style offers only its cards and crossings, its header says it (18-21); its meta the preset
+## «средняя» (24); the events' file - valid JSON lines, the room's counters adding up to its sums (§12.7).
 extends "res://tests/qa/qa_base.gd"
 
 const RUN := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 7.0, &"reward/upgrade_every": 1.0,
+	&"reward/upgrade_every": 1.0,
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"brute/leap_damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"psychosis/bonus_max": 0.0, &"env/count_max": 0.0,
+	&"env/count_max": 0.0,
 }
 const SETTINGS_PATH := "user://qa_style63_settings.cfg"
 var META_PATH: String = qa_meta_path("style63")
-## §8яс.24: «средняя» - the rule's list (by the shop's ids).
+## §8яс.24: «средняя» - the rule's list (by the shop's ids), «Вторая попытка» 1 among them.
 const MID: Dictionary = {
 	&"health": 4, &"rest": 2, &"guard": 2, &"stabilizer": 2, &"armor": 2, &"fists": 2, &"drive": 2, &"cock": 2,
 	&"long_dash": 1, &"booster": 2, &"aim": 2, &"calibration": 2, &"clock": 2, &"servo": 2, &"pneumo": 1,
-	&"mod_arson": 1, &"mod_decoy": 1, &"mod_chain": 1, &"mod_white_noise": 1,
+	&"second_wind": 1,
 }
-const MID_SCRAP := 3270
+## §8яс.24: 2970 of scrap («Здоровье» at its new prices, a life; §8яяг.13: no modules).
+const MID_SCRAP := 2970
 ## §12.7: the streams of the events' file.
 const STREAMS: Array[String] = ["fist", "swing", "dash", "strike", "hit_in", "shot", "psy", "heal", "breakdown", "try"]
 
 var _dir := ""
+
+
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
+func pinned() -> Dictionary:
+	return super().merged({&"meta/unlock_stage": 4.0})
 
 
 func _settings(style: StringName) -> void:
@@ -112,10 +107,10 @@ func _choices(style: StringName, wanted: int) -> Array[StringName]:
 			break
 		await clear_room(120.0)
 		await physics_frames(5)
-		for pickup: Node3D in director.call(&"get_upgrade_pickups"):
+		for pickup: Node3D in director.get_upgrade_pickups():
 			if choices >= wanted or not is_instance_valid(pickup) or not await _open(pickup):
 				continue
-			var cards: Array[Dictionary] = overlay.cards.cards()
+			var cards: Array[Dictionary] = (overlay.screen(&"cards") as CardChoiceScreen).cards()
 			var index := 0
 			for i in cards.size():
 				var id := StringName(cards[i].get("id", &""))
@@ -128,6 +123,7 @@ func _choices(style: StringName, wanted: int) -> Array[StringName]:
 		if choices >= wanted:
 			break
 		var kind := &""
+		RunSteps.answer_finds(director)
 		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST]:
 			if kind == &"" and door_of(k) != null:
 				kind = k
@@ -184,7 +180,7 @@ func test_a_run_of_one_style_offers_only_its_cards() -> bool:
 ## §8яс.20: with step 2 of the styles the crossings come - only with the run's style in their pair.
 func test_its_crossings_only_with_it() -> bool:
 	_settings(Styles.AGILE)
-	await _start(63206, {Styles.STEP_KEY: 2.0})
+	await _start(63206, {CardMarks.STEP_KEY: 2.0})
 	var offered := await _choices(Styles.AGILE, 5)
 	var crossings := offered.filter(func(id: StringName) -> bool: return StyleCards.crossings().has(id))
 	var wrong := offered.map(func(id: StringName) -> String: return _foreign(id, Styles.AGILE)).filter(func(s: String) -> bool: return not s.is_empty())
@@ -204,7 +200,7 @@ func test_a_style_run_buys_the_mid_meta_whatever_the_save() -> bool:
 		for step in int(MID[id]):
 			var prices: Array = MetaPerks.PRICES.get(id, [])
 			total += int(prices[step]) if step < prices.size() else 0
-	check_eq(total, MID_SCRAP, "§8яс.24 «средняя» is 3270 of scrap by the shop's prices")
+	check_eq(total, MID_SCRAP, "§8яс.24 «средняя» is 2970 of scrap by the shop's prices")
 	var rich := {&"health": 5, &"armor": 4, &"fists": 3, &"notebook": 1}
 	for row: Array in [[Styles.SHOOTER, {}], [Styles.SHOOTER, rich], [&"", rich]]:
 		var style: StringName = row[0]
@@ -293,6 +289,7 @@ func test_the_events_file_and_the_room_s_counters_add_up() -> bool:
 func _check_events_file(taken: Dictionary) -> void:
 	# Out of the room: its line in the events' file.
 	var kind := &""
+	RunSteps.answer_finds(director)
 	for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST]:
 		if kind == &"" and door_of(k) != null:
 			kind = k

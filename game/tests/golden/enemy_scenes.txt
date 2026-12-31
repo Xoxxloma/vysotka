@@ -1,0 +1,341 @@
+ballerina.tscn . CharacterBody3D script=ballerina.gd layer=4 mask=7
+ballerina.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.330 h=1.800
+ballerina.tscn ./Health Node script=health.gd
+ballerina.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+ballerina.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.330 h=1.800
+ballerina.tscn ./Visual Node3D
+ballerina.tscn ./Visual/Look Node3D script=ballerina_look.gd
+ballerina.tscn ./Visual/Mesh MeshInstance3D
+bell_singer.tscn . CharacterBody3D script=bell_singer.gd layer=4 mask=7
+bell_singer.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.450 h=1.900
+bell_singer.tscn ./Health Node script=health.gd
+bell_singer.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+bell_singer.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.450 h=1.900
+bell_singer.tscn ./Visual Node3D
+bell_singer.tscn ./Visual/Look Node3D script=bell_singer_look.gd
+bell_singer.tscn ./Visual/Mesh MeshInstance3D
+bell_singer.tscn ./Visual/Visor MeshInstance3D
+boss.tscn . CharacterBody3D script=boss.gd layer=4 mask=7
+boss.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.850 h=2.900
+boss.tscn ./Health Node script=health.gd
+boss.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+boss.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.850 h=2.900
+boss.tscn ./Visual Node3D
+boss.tscn ./Visual/Look Node3D script=boss_look.gd
+boss.tscn ./Visual/Mesh MeshInstance3D
+brigade.tscn . CharacterBody3D script=brigade.gd layer=0 mask=0
+brigade.tscn ./Health Node script=health.gd
+brigade_worker.tscn . CharacterBody3D script=brigade_worker.gd layer=4 mask=7
+brigade_worker.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.600 h=2.400
+brigade_worker.tscn ./Health Node script=health.gd
+brigade_worker.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+brigade_worker.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.600 h=2.400
+brigade_worker.tscn ./Visual Node3D
+brigade_worker.tscn ./Visual/Look Node3D script=brigade_look.gd
+brigade_worker.tscn ./Visual/Mesh MeshInstance3D
+brigade_worker.tscn ./Visual/Visor MeshInstance3D
+brute.tscn . CharacterBody3D script=brute.gd layer=4 mask=7
+brute.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.650 h=2.400
+brute.tscn ./Health Node script=health.gd
+brute.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+brute.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.650 h=2.400
+brute.tscn ./Visual Node3D
+brute.tscn ./Visual/Look Node3D script=brute_look.gd
+brute.tscn ./Visual/Mesh MeshInstance3D
+brute.tscn ./Visual/Visor MeshInstance3D
+chief.tscn . CharacterBody3D script=chief.gd layer=4 mask=7
+chief.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.800 h=2.100
+chief.tscn ./Health Node script=health.gd
+chief.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+chief.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.800 h=2.100
+chief.tscn ./Visual Node3D
+chief.tscn ./Visual/Look Node3D script=nomenklatura_look.gd
+chief.tscn ./Visual/Mesh MeshInstance3D
+conductor.tscn . CharacterBody3D script=conductor.gd layer=4 mask=7
+conductor.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.650 h=3.200
+conductor.tscn ./Health Node script=health.gd
+conductor.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+conductor.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.650 h=3.200
+conductor.tscn ./Visual Node3D
+conductor.tscn ./Visual/Look Node3D script=conductor_look.gd
+conductor.tscn ./Visual/Mesh MeshInstance3D
+copier.tscn . CharacterBody3D script=copier.gd layer=4 mask=7
+copier.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.450 h=1.900
+copier.tscn ./Health Node script=health.gd
+copier.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+copier.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.450 h=1.900
+copier.tscn ./Visual Node3D
+copier.tscn ./Visual/Look Node3D script=copier_look.gd
+copier.tscn ./Visual/Mesh MeshInstance3D
+corps_ballet.tscn . CharacterBody3D script=corps_ballet.gd layer=4 mask=7
+corps_ballet.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.380 h=1.800
+corps_ballet.tscn ./Health Node script=health.gd
+corps_ballet.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+corps_ballet.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.380 h=1.800
+corps_ballet.tscn ./Visual Node3D
+corps_ballet.tscn ./Visual/Look Node3D script=corps_ballet_look.gd
+corps_ballet.tscn ./Visual/Mesh MeshInstance3D
+corps_ballet.tscn ./Visual/Visor MeshInstance3D
+courier.tscn . CharacterBody3D script=courier.gd layer=4 mask=7
+courier.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.350 h=1.950
+courier.tscn ./Health Node script=health.gd
+courier.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+courier.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.350 h=1.950
+courier.tscn ./Visual Node3D
+courier.tscn ./Visual/Look Node3D script=courier_look.gd
+courier.tscn ./Visual/Mesh MeshInstance3D
+creep.tscn . CharacterBody3D script=creep.gd layer=4 mask=7
+creep.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+creep.tscn ./Health Node script=health.gd
+creep.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+creep.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+creep.tscn ./Visual Node3D
+creep.tscn ./Visual/Look Node3D script=creep_look.gd
+creep.tscn ./Visual/Mesh MeshInstance3D
+creep.tscn ./Visual/Visor MeshInstance3D
+department.tscn . CharacterBody3D script=department.gd layer=4 mask=7
+department.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+department.tscn ./Health Node script=health.gd
+department.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+department.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+department.tscn ./Visual Node3D
+department.tscn ./Visual/Look Node3D script=department_look.gd
+department.tscn ./Visual/Mesh MeshInstance3D
+department.tscn ./Visual/Visor MeshInstance3D
+dummy.tscn . CharacterBody3D script=dummy.gd layer=4 mask=7
+dummy.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+dummy.tscn ./Health Node script=health.gd
+dummy.tscn ./HpLabel Label3D
+dummy.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+dummy.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+dummy.tscn ./Mesh MeshInstance3D
+enemy_base.tscn . CharacterBody3D script=enemy.gd layer=4 mask=7
+enemy_base.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+enemy_base.tscn ./Health Node script=health.gd
+enemy_base.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+enemy_base.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+enemy_base.tscn ./Visual Node3D
+enemy_base.tscn ./Visual/Mesh MeshInstance3D
+fixer.tscn . CharacterBody3D script=fixer.gd layer=4 mask=7
+fixer.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.350 h=1.800
+fixer.tscn ./Health Node script=health.gd
+fixer.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+fixer.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.350 h=1.800
+fixer.tscn ./Visual Node3D
+fixer.tscn ./Visual/Gun MeshInstance3D
+fixer.tscn ./Visual/GunDrum MeshInstance3D
+fixer.tscn ./Visual/Look Node3D script=fixer_look.gd
+fixer.tscn ./Visual/Mesh MeshInstance3D
+fused.tscn . CharacterBody3D script=fused.gd layer=4 mask=7
+fused.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.550 h=1.700
+fused.tscn ./Health Node script=health.gd
+fused.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+fused.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.550 h=1.700
+fused.tscn ./Visual Node3D
+fused.tscn ./Visual/Look Node3D script=fused_look.gd
+fused.tscn ./Visual/Mesh MeshInstance3D
+fused.tscn ./Visual/Visor MeshInstance3D
+host.tscn . CharacterBody3D script=host.gd layer=0 mask=0
+host.tscn ./Health Node script=health.gd
+host.tscn ./Hurtbox Area3D script=hurtbox.gd layer=0 mask=0 monitoring=0 monitorable=0
+host.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.600 h=2.400
+host.tscn ./Visual Node3D
+host.tscn ./Visual/Mesh MeshInstance3D
+host_antenna.tscn . CharacterBody3D script=host_antenna.gd layer=4 mask=7
+host_antenna.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.450 h=3.400
+host_antenna.tscn ./Health Node script=health.gd
+host_antenna.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+host_antenna.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.600 h=3.400
+host_antenna.tscn ./Visual Node3D
+host_antenna.tscn ./Visual/Mesh MeshInstance3D
+host_copy.tscn . CharacterBody3D script=host_copy.gd layer=4 mask=7
+host_copy.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+host_copy.tscn ./Health Node script=health.gd
+host_copy.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+host_copy.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+host_copy.tscn ./Visual Node3D
+host_copy.tscn ./Visual/Look Node3D script=copy_look.gd
+host_copy.tscn ./Visual/Mesh MeshInstance3D
+house_core.tscn . CharacterBody3D script=house_core.gd layer=4 mask=7
+house_core.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.900 h=2.600
+house_core.tscn ./Health Node script=health.gd
+house_core.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+house_core.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=1.500 h=3.200
+house_core.tscn ./Visual Node3D
+house_core.tscn ./Visual/Mesh MeshInstance3D
+inspector.tscn . CharacterBody3D script=inspector.gd layer=4 mask=7
+inspector.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.350 h=2.700
+inspector.tscn ./Health Node script=health.gd
+inspector.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+inspector.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.350 h=2.700
+inspector.tscn ./Visual Node3D
+inspector.tscn ./Visual/Look Node3D script=inspector_look.gd
+inspector.tscn ./Visual/Mesh MeshInstance3D
+inspector.tscn ./Visual/Visor MeshInstance3D
+jumper.tscn . CharacterBody3D script=jumper.gd layer=4 mask=7
+jumper.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.350 h=1.700
+jumper.tscn ./Health Node script=health.gd
+jumper.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+jumper.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.350 h=1.700
+jumper.tscn ./Visual Node3D
+jumper.tscn ./Visual/Look Node3D script=jumper_look.gd
+jumper.tscn ./Visual/Mesh MeshInstance3D
+jumper.tscn ./Visual/SpringLeft MeshInstance3D
+jumper.tscn ./Visual/SpringRight MeshInstance3D
+jumper.tscn ./Visual/Visor MeshInstance3D
+kadrovik.tscn . CharacterBody3D script=kadrovik.gd layer=4 mask=7
+kadrovik.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=1.400 h=2.800
+kadrovik.tscn ./Health Node script=health.gd
+kadrovik.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+kadrovik.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=1.400 h=2.800
+kadrovik.tscn ./Visual Node3D
+kadrovik.tscn ./Visual/Look Node3D script=nomenklatura_look.gd
+kadrovik.tscn ./Visual/Mesh MeshInstance3D
+kamikaze.tscn . CharacterBody3D script=kamikaze.gd layer=4 mask=7
+kamikaze.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.500 h=1.700
+kamikaze.tscn ./Health Node script=health.gd
+kamikaze.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+kamikaze.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.500 h=1.700
+kamikaze.tscn ./Visual Node3D
+kamikaze.tscn ./Visual/Look Node3D script=kamikaze_look.gd
+kamikaze.tscn ./Visual/Mesh MeshInstance3D
+kamikaze.tscn ./Visual/TankLeft MeshInstance3D
+kamikaze.tscn ./Visual/TankRight MeshInstance3D
+kamikaze.tscn ./Visual/Visor MeshInstance3D
+loader.tscn . CharacterBody3D script=loader.gd layer=4 mask=7
+loader.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.625 h=1.750
+loader.tscn ./Health Node script=health.gd
+loader.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+loader.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.625 h=1.750
+loader.tscn ./Visual Node3D
+loader.tscn ./Visual/Look Node3D script=loader_look.gd
+loader.tscn ./Visual/Mesh MeshInstance3D
+loader.tscn ./Visual/Visor MeshInstance3D
+mannequin.tscn . CharacterBody3D script=mannequin.gd layer=4 mask=7
+mannequin.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+mannequin.tscn ./Health Node script=health.gd
+mannequin.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+mannequin.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+mannequin.tscn ./Visual Node3D
+mannequin.tscn ./Visual/Mesh MeshInstance3D
+nomenklatura.tscn . CharacterBody3D script=nomenklatura.gd layer=4 mask=7
+nomenklatura.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.800 h=2.100
+nomenklatura.tscn ./Health Node script=health.gd
+nomenklatura.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+nomenklatura.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.800 h=2.100
+nomenklatura.tscn ./Visual Node3D
+nomenklatura.tscn ./Visual/Look Node3D script=nomenklatura_look.gd
+nomenklatura.tscn ./Visual/Mesh MeshInstance3D
+orchestra_section.tscn . CharacterBody3D script=orchestra_section.gd layer=4 mask=7
+orchestra_section.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+orchestra_section.tscn ./Health Node script=health.gd
+orchestra_section.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+orchestra_section.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+orchestra_section.tscn ./Visual Node3D
+orchestra_section.tscn ./Visual/Mesh MeshInstance3D
+phantom_creep.tscn . CharacterBody3D script=creep.gd layer=4 mask=7
+phantom_creep.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+phantom_creep.tscn ./Health Node script=health.gd
+phantom_creep.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+phantom_creep.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+phantom_creep.tscn ./Phantom Node3D script=phantom.gd
+phantom_creep.tscn ./Visual Node3D
+phantom_creep.tscn ./Visual/Look Node3D script=phantom_look.gd
+phantom_creep.tscn ./Visual/Mesh MeshInstance3D
+phantom_creep.tscn ./Visual/Visor MeshInstance3D
+phantom_shooter.tscn . CharacterBody3D script=shooter.gd layer=4 mask=7
+phantom_shooter.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+phantom_shooter.tscn ./Health Node script=health.gd
+phantom_shooter.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+phantom_shooter.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+phantom_shooter.tscn ./Phantom Node3D script=phantom.gd
+phantom_shooter.tscn ./Visual Node3D
+phantom_shooter.tscn ./Visual/Gun MeshInstance3D
+phantom_shooter.tscn ./Visual/GunDrum MeshInstance3D
+phantom_shooter.tscn ./Visual/Look Node3D script=shooter_look.gd
+phantom_shooter.tscn ./Visual/Mesh MeshInstance3D
+piano.tscn . CharacterBody3D script=piano.gd layer=4 mask=7
+piano.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.900 h=2.000
+piano.tscn ./Health Node script=health.gd
+piano.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+piano.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.900 h=2.000
+piano.tscn ./Visual Node3D
+piano.tscn ./Visual/Look Node3D script=pianist_look.gd
+piano.tscn ./Visual/Mesh MeshInstance3D
+roof_antenna.tscn . CharacterBody3D script=roof_antenna.gd layer=4 mask=7
+roof_antenna.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.450 h=3.400
+roof_antenna.tscn ./Health Node script=health.gd
+roof_antenna.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+roof_antenna.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.600 h=3.400
+roof_antenna.tscn ./Visual Node3D
+roof_antenna.tscn ./Visual/Mesh MeshInstance3D
+shock.tscn . CharacterBody3D script=shock.gd layer=4 mask=7
+shock.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+shock.tscn ./Health Node script=health.gd
+shock.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+shock.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+shock.tscn ./Visual Node3D
+shock.tscn ./Visual/Look Node3D script=shock_look.gd
+shock.tscn ./Visual/Mesh MeshInstance3D
+shock.tscn ./Visual/Visor MeshInstance3D
+shooter.tscn . CharacterBody3D script=shooter.gd layer=4 mask=7
+shooter.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+shooter.tscn ./Health Node script=health.gd
+shooter.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+shooter.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+shooter.tscn ./Visual Node3D
+shooter.tscn ./Visual/Gun MeshInstance3D
+shooter.tscn ./Visual/GunDrum MeshInstance3D
+shooter.tscn ./Visual/Look Node3D script=shooter_look.gd
+shooter.tscn ./Visual/Mesh MeshInstance3D
+shredder.tscn . CharacterBody3D script=shredder.gd layer=4 mask=7
+shredder.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.500 h=1.850
+shredder.tscn ./Health Node script=health.gd
+shredder.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+shredder.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.500 h=1.850
+shredder.tscn ./Visual Node3D
+shredder.tscn ./Visual/Look Node3D script=shredder_look.gd
+shredder.tscn ./Visual/Mesh MeshInstance3D
+support.tscn . CharacterBody3D script=support.gd layer=4 mask=7
+support.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+support.tscn ./Health Node script=health.gd
+support.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+support.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+support.tscn ./Visual Node3D
+support.tscn ./Visual/Look Node3D script=healer_look.gd
+support.tscn ./Visual/Mesh MeshInstance3D
+support.tscn ./Visual/Visor MeshInstance3D
+trumpeter.tscn . CharacterBody3D script=trumpeter.gd layer=4 mask=7
+trumpeter.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.500 h=2.000
+trumpeter.tscn ./Health Node script=health.gd
+trumpeter.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+trumpeter.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.500 h=2.000
+trumpeter.tscn ./Visual Node3D
+trumpeter.tscn ./Visual/Look Node3D script=trumpeter_look.gd
+trumpeter.tscn ./Visual/Mesh MeshInstance3D
+typist.tscn . CharacterBody3D script=typist.gd layer=4 mask=7
+typist.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.450 h=1.850
+typist.tscn ./Health Node script=health.gd
+typist.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+typist.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.450 h=1.850
+typist.tscn ./Visual Node3D
+typist.tscn ./Visual/Look Node3D script=typist_look.gd
+typist.tscn ./Visual/Mesh MeshInstance3D
+violinist.tscn . CharacterBody3D script=violinist.gd layer=4 mask=7
+violinist.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.380 h=1.900
+violinist.tscn ./Health Node script=health.gd
+violinist.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+violinist.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.380 h=1.900
+violinist.tscn ./Visual Node3D
+violinist.tscn ./Visual/Look Node3D script=violinist_look.gd
+violinist.tscn ./Visual/Mesh MeshInstance3D
+welder.tscn . CharacterBody3D script=welder.gd layer=4 mask=7
+welder.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.350 h=1.800
+welder.tscn ./Health Node script=health.gd
+welder.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+welder.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.350 h=1.800
+welder.tscn ./Visual Node3D
+welder.tscn ./Visual/Gun MeshInstance3D
+welder.tscn ./Visual/GunDrum MeshInstance3D
+welder.tscn ./Visual/Look Node3D script=welder_look.gd
+welder.tscn ./Visual/Mesh MeshInstance3D

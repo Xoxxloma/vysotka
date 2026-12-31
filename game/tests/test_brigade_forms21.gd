@@ -1,13 +1,6 @@
-## Rules §8у.3, §8у.6, §8у.13 (task 21, idea 5), slice B: the Brigade's
-## formations - each gathered (the chain slack) then run (taut and moving): the
-## line across the arena's long way at the hero, line_speed 3.5, two passes; the
-## ring round the hero, closed; the star at the arena's middle (its telegraph),
-## radius 5, 60° a second, the foreman ×1.5; a break between (×1.25 taken); the
-## phases by the bar 66 / 33 %, the order, phase 3 never the same twice and ×1.15;
-## phases 2-3 a break lets in two. §8ял.8 (task 31.8b): each move its knob at the
-## default t2boss/speed 3 (the line t2boss/line_speed 16 m/s, three passes; the
-## star t2boss/star_turn 240° a second), the break 1 / 0.75 / 0.5 s; the ring laid
-## from the hero to the walls, closing at t2boss/ring_close 7 m/s to 2 m.
+## Rules §8у.3, §8у.6, §8у.13, §8ял.8: the Brigade's formations, each gathered (chain slack) then run (taut, moving) - the line at the hero,
+## the ring laid from the walls round him, the star at the middle; the gather's break between; the phases by the bar, phase 3 never
+## the same twice; phases 2-3 a break lets in two; each move at its knob (t2boss/speed, line_speed, star_turn, ring_close).
 extends TestCase
 
 const SOURCE := &"test_brigade_forms21"
@@ -59,7 +52,7 @@ func _ring_squeeze(moved: Callable) -> float:
 	var brigade := _brigade(Vector3(1.0, 0.0, 0.5))
 	var box := _hero_box(_hero.position)
 	brigade.next_override = Brigade.Form.RING
-	brigade.set(&"_left", 0.0)
+	brigade.end_break()
 	await physics_frames(2)
 	var before := box.health.hp
 	check(await _until(brigade, func() -> bool: return brigade.running), "control: the ring gathered")
@@ -95,19 +88,20 @@ func test_the_phases_by_the_bar_and_their_order() -> bool:
 	await physics_frames(2)
 	var got: Array[int] = []
 	for i in 4:
-		got.append(int(brigade.call(&"_next_form")))
+		got.append(int(brigade.next_form()))
 	check_eq(got, [Brigade.Form.LINE, Brigade.Form.RING, Brigade.Form.LINE, Brigade.Form.RING], "§8у.6 phase 1: line, ring")
 	brigade.health.apply_hit(HitInfo.make(brigade.health.max_hp * 0.38, HitInfo.KIND_MELEE))
 	check_eq(brigade.phase, 2, "control: phase 2")
 	got.clear()
-	for i in 3:
-		got.append(int(brigade.call(&"_next_form")))
-	check_eq(got, [Brigade.Form.LINE, Brigade.Form.RING, Brigade.Form.STAR], "§8у.6 phase 2: the star too")
+	for i in 5:
+		got.append(int(brigade.next_form()))
+	# §8у.15: the pendulum and the scissors from phase 2 too.
+	check_eq(got, [Brigade.Form.PENDULUM, Brigade.Form.LINE, Brigade.Form.SCISSORS, Brigade.Form.RING, Brigade.Form.STAR], "§8у.6 phase 2: the star too (§8у.15: the pendulum, the scissors)")
 	brigade.health.apply_hit(HitInfo.make(brigade.health.max_hp * 0.38, HitInfo.KIND_MELEE, null, Vector3.ZERO, 0.0, &"other"))
 	check_eq(brigade.phase, 3, "control: phase 3")
 	var last := -1
 	for i in 30:
-		var next := int(brigade.call(&"_next_form"))
+		var next := int(brigade.next_form())
 		check(next != last, "§8у.6 phase 3: never the same twice")
 		brigade.set(&"_last", next)
 		last = next
@@ -120,21 +114,21 @@ func test_a_break_its_length_by_the_phase_and_x1_25() -> bool:
 	var brigade := _brigade()
 	await physics_frames(2)
 	check_eq(brigade.form, Brigade.Form.BREAK, "it begins in a break")
-	check_near(brigade.time_left(), 1.0, "§8ял.8 t2boss/break_sec 1", 0.1)
-	check_near(brigade.takes(brigade.workers[0]), 1.25, "§8у.3 ×1.25 in a break")
+	check_near(brigade.time_left(), 0.3, "78.6 t2boss/break_sec 0.3 (was 1)", 0.05)
+	check_near(brigade.takes(brigade.workers[0]), 1.0, "78.6 nothing more taken in a break (was ×1.25)")
 	for chain in brigade.chains:
 		check(not chain.is_biting(), "the chain slack in a break")
 	brigade.phase = 2
-	check_near(brigade.call(&"_break_sec"), 0.75, "§8ял.8 phase 2: 0.75 s")
+	check_near(brigade.call(&"_break_sec"), 0.225, "§8ял.8 phase 2: its share 0.75")
 	brigade.phase = 3
-	check_near(brigade.call(&"_break_sec"), 0.5, "§8ял.8 phase 3: 0.5 s")
+	check_near(brigade.call(&"_break_sec"), 0.15, "§8ял.8 phase 3: its share 0.5")
 	return true
 
 
 func test_the_line_across_the_long_way_at_the_hero_two_passes() -> bool:
 	var brigade := _brigade(Vector3(6.0, 0.0, 1.0))
 	brigade.next_override = Brigade.Form.LINE
-	brigade.set(&"_left", 0.0)
+	brigade.end_break()
 	await physics_frames(2)
 	check_eq(brigade.form, Brigade.Form.LINE, "control: the line")
 	check_eq(brigade.chains.size(), 4, "§8у.2 the line: neighbours")
@@ -154,14 +148,14 @@ func test_the_line_across_the_long_way_at_the_hero_two_passes() -> bool:
 func test_the_ring_round_the_hero_from_the_walls_to_2_m() -> bool:
 	var brigade := _brigade(Vector3(1.0, 0.0, 0.5))
 	brigade.next_override = Brigade.Form.RING
-	brigade.set(&"_left", 0.0)
+	brigade.end_break()
 	await physics_frames(2)
 	check_eq(brigade.chains.size(), 5, "§8у.2 the ring closed: five pieces")
 	var middle: Vector3 = brigade.get(&"_middle")
 	check(Vector2(middle.x, middle.z).distance_to(Vector2(1.0, 0.5)) < 0.01, "round the hero")
 	# §8ял.8: from its farthest place on the walls (the 22 x 16 arena round it).
 	var room := brigade.arena().grow(-(BrigadeWorker.FOREMAN_BODY.y + Brigade.PLACE_ROOM) - 0.3)
-	var places: Array[Vector3] = brigade.call(&"_places")
+	var places: Array[Vector3] = brigade.form_places()
 	var on_walls := 0
 	for place in places:
 		on_walls += 0 if room.has_point(Vector2(place.x, place.z)) else 1
@@ -179,7 +173,7 @@ func test_the_ring_round_the_hero_from_the_walls_to_2_m() -> bool:
 func test_the_star_in_the_middle_radius_5_60_a_second_the_foreman_x1_5() -> bool:
 	var brigade := _brigade(Vector3(4.0, 0.0, 3.0))
 	brigade.next_override = Brigade.Form.STAR
-	brigade.set(&"_left", 0.0)
+	brigade.end_break()
 	await physics_frames(2)
 	check_eq(brigade.chains.size(), 4, "§8у.2 the star: four spokes")
 	for chain in brigade.chains:
@@ -203,14 +197,14 @@ func test_phase_2_breaks_let_in_two() -> bool:
 	var asked: Array[int] = []
 	brigade.call_in = func(count: int) -> void: asked.append(count)
 	await physics_frames(2)
-	brigade.call(&"_begin_break", 1.0)
+	brigade.begin_break(1.0)
 	check(asked.is_empty(), "§8у.13 phase 1: nobody")
 	brigade.phase = 2
-	brigade.call(&"_begin_break", 1.0)
+	brigade.begin_break(1.0)
 	check(asked.is_empty(), "§8ял.8 (31.8b) phase 2: its first break nobody (t2boss/extras_every 2)")
-	brigade.call(&"_begin_break", 1.0)
+	brigade.begin_break(1.0)
 	check_eq(asked, [2] as Array[int], "§8ял.8 (31.8b) phase 2: every second break lets in two")
-	brigade.call(&"_begin_break", 1.0)
-	brigade.call(&"_begin_break", 1.0)
+	brigade.begin_break(1.0)
+	brigade.begin_break(1.0)
 	check_eq(asked, [2, 2] as Array[int], "§8ял.8 (31.8b) and the fourth")
 	return true

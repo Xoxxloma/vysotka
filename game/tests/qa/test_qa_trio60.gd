@@ -1,29 +1,20 @@
-## Acceptance, rules §7а.5 (task 60.4, 5f3718a3; the author: «трехликая стала интереснее, может ей
-## скорости добавить в последней трети в разбегах и атаках как у бригады чтоб было интереснее»): in
-## phase 3 the Trio goes 1.15 times faster (`boss/phase_3_pace`, as the Brigade's phase 3): the
-## windups of all three faces 1.15 times shorter, the cleaner's runs 15 -> 17.25 m/s; phases 1 and 2
-## as before - the windups of §7а.4's pairs «phase 1 / phases 2-3», her run 15 m/s.
-## She is brought to each phase the way the fight does it (test_qa_boss: short turns of phase 1, her
-## health under 35 % in phase 2, the timer's change into phase 3); each blow is started by her
-## `perform` (the F1 panel's and the tests' way in) after `become`, and timed by her state: the
-## windup from its start to its blow, the run by her speed.
-## R-100 (§7а.2, open with the author): the floor «всё дальнее и по площади — от 0.5 с, черпак 0.3 с»
-## does not hold in phase 3 (0.43 and 0.26 s) - taken as the rule's own [РЕШЕНИЕ] says: the knives and
-## the keys 0.435 s here.
+## Acceptance, rules §7а.5: in phase 3 the Trio goes `boss/phase_3_pace` times faster (as the Brigade's phase 3) -
+## the windups of all three faces shorter, the cleaner's runs faster; phases 1 and 2 as §7а.4 says. Her blows by
+## `perform` after `become`; §7а.2's floor of 0.5 s does not hold in phase 3 (the knives and the keys 0.435 s).
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
-const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0}
+const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0}
 const PACE := 1.15
 ## §7а.4: [face, blow, phase 1, phases 2-3] - the cook's knives, the mop's sweep, the keys. (Her ladle
 ## is a series that closes in first - its 0.3 s not timed alone by her state.)
 const BLOWS: Array[Array] = [
 	[&"cook", &"knives", 0.5, 0.5],
-	[&"cleaner", &"mop", 0.9, 0.7],
+	[&"cleaner", &"mop", 0.75, 0.6],
 	[&"concierge", &"keys", 0.7, 0.5],
 ]
-## §7а.4: the general cleaning - 15 m/s.
-const RUN := 15.0
+## §7а.4: the general cleaning's run, m/s.
+const RUN := 18.0
 
 var _phases: Array[int] = []
 
@@ -32,16 +23,16 @@ func _on_phase(phase: int) -> void:
 	_phases.append(phase)
 
 
-func _setup(run_seed: int, knobs: Dictionary) -> Enemy:
+func _setup(run_seed: int, knobs: Dictionary) -> Boss:
 	await start_main(run_seed, CALM.merged(knobs, true))
 	no_hit_stop()
 	await stage()
 	place_player(HERO)
-	var boss: Enemy = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
+	var boss: Boss = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
 	boss.setup(player, arena.nav)
 	boss.position = HERO + Vector3(6.0, 0.0, 0.0)
 	waves.add_child(boss)
-	waves.call(&"_track", boss)
+	waves.track(boss)
 	_phases = []
 	boss.connect(&"phase_changed", _on_phase)
 	var until := clock.now + 3.0
@@ -50,25 +41,25 @@ func _setup(run_seed: int, knobs: Dictionary) -> Enemy:
 	return boss
 
 
-func _states(boss: Enemy) -> Dictionary:
+func _states(boss: Boss) -> Dictionary:
 	return boss.get_script().get_script_constant_map().get("State", {})
 
 
-func _calm(boss: Enemy) -> void:
+func _calm(boss: Boss) -> void:
 	var until := clock.now + 4.0
-	while clock.now < until and bool(boss.call(&"is_glitching")):
+	while clock.now < until and boss.is_glitching():
 		await physics_frames(1)
 	await game_seconds(0.2)
 
 
 ## The windup of `blow` as `who` now, s: from its start to its blow (her state out of WINDUP).
-func _windup(boss: Enemy, who: StringName, blow: StringName) -> float:
+func _windup(boss: Boss, who: StringName, blow: StringName) -> float:
 	await _calm(boss)
 	place_player(HERO)
-	boss.call(&"become", who)
+	boss.become(who)
 	await physics_frames(1)
 	var windup := int(_states(boss).get("WINDUP", -99))
-	boss.call(&"perform", blow)
+	boss.perform(blow)
 	var began := clock.now
 	var until := clock.now + 2.0
 	while clock.now < until and int(boss.get(&"state")) == windup and StringName(boss.get(&"attack")) == blow:
@@ -80,13 +71,13 @@ func _windup(boss: Enemy, who: StringName, blow: StringName) -> float:
 
 
 ## The cleaner's general cleaning now: her top speed in its first run, m/s.
-func _run(boss: Enemy) -> float:
+func _run(boss: Boss) -> float:
 	await _calm(boss)
 	boss.global_position = HERO + Vector3(8.0, 0.0, 0.0)
 	place_player(HERO)
-	boss.call(&"become", &"cleaner")
+	boss.become(&"cleaner")
 	await physics_frames(1)
-	boss.call(&"perform", &"charge")
+	boss.perform(&"charge")
 	var charging := int(_states(boss).get("CHARGE", -99))
 	var until := clock.now + 3.0
 	while clock.now < until and int(boss.get(&"state")) != charging:
@@ -100,7 +91,7 @@ func _run(boss: Enemy) -> float:
 	return fastest
 
 
-func _measure(boss: Enemy, phase: int) -> void:
+func _measure(boss: Boss, phase: int) -> void:
 	check_eq(int(boss.get(&"phase")), phase, "control: phase %d" % phase)
 	for row: Array in BLOWS:
 		var want: float = float(row[2]) if phase == 1 else float(row[3])

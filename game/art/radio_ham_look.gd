@@ -1,23 +1,14 @@
-## Task 39 (the author on the tour: «модели все как будто парят над полом»; the lead
-## after eb76315f, his choice (а)): the radio ham at the table of his room
-## (game-developer's, §8яр.1: «комната радиолюбителя: койка, стол с осциллографом»).
-## Kneeling on working_device his kneeling knee hung 8-10 cm over the floor (his
-## legs not the clip's). He sits now on his stool, at work on the teacher's typing
-## (its hips' way all its own: his soles on the floor), the stool fitted under his
-## hips as OffShiftLook's crate. His set stands on the table before him, out of his
-## hands, his hands at work by it; the table is the room's (its top DESK_TOP, its
-## near edge DESK_EDGE before him, legroom under it). No class_name:
-## preload("res://art/radio_ham_look.gd").
+## The radio ham at the table of his room (§8яр.1): he sits on a stool fitted under his hips (as
+## OffShiftLook's crate), on the teacher's typing clip so his soles stay on the floor; his set on the
+## room's table before him, his hands at work by it. No class_name: preload("res://art/radio_ham_look.gd").
 extends "res://art/neighbour_look.gd"
 
 ## His stool under his hips: its top this far below them (metres), its size.
 const SEAT_BELOW := 0.1
 const SEAT := Vector2(0.42, 0.42)
 const SEAT_PROP := "stool"
-## The room's table: its top, its near edge before him (game-developer's room; its
-## top the room's meta desk_top where it has one - Resident sets desk_top).
+## The room's table: its top, its near edge before him (the room's meta desk_top where it has one).
 const DESK_TOP := 0.7
-const DESK_EDGE := 0.3
 ## His set on it this far before his hips, between his hands' work.
 const SET_AHEAD := 0.62
 const SET_KIND := &"set"
@@ -56,13 +47,9 @@ func _seat_me() -> void:
 		radio.position = Vector3(under.x, desk_top - box.position.y, under.z - SET_AHEAD)
 
 
-## Task 40.12 (the author on the second tour: «обводка приемника очень черная и
-## выделяется»): his set on the table is a prop of his room, as the scope beside it
-## on the desk (KitItem's) - its model's own paint lifted as every prop's
-## (PropLight.lift), its shadow on the table, no toon. A held thing's toon is the
-## figures' (ArtToon's INK): an ink line round it 2 px wide, and its sides turned
-## from the top camera inked black too - on a dark set, a black block; no prop of
-## the room wears either. Out of ArtToon's group: a mode's switch would ink it anew.
+## His set on the table is a prop of his room, as the scope beside it: its paint lifted (PropLight.lift),
+## its shadow on the table, no toon - a held thing's ink line and black top-lit sides would make a dark
+## set a black block. Out of ArtToon's group: a mode's switch would ink it anew.
 static func as_prop(thing: Node3D) -> void:
 	ArtToon.apply(thing, ArtToon.Mode.OFF)
 	thing.remove_from_group(ArtToon.GROUP)

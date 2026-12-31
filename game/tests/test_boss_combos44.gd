@@ -1,12 +1,6 @@
-## Rules §7а.12 (task 44.3, the author: «все её атаки — это склейка одиночных, а у
-## бригады это выглядит как монолитная»; «кипяток прямо вокруг неё не даёт
-## подойти... нужно расплёскивать по карте»): the Triple-Faced's combos - each
-## combo's blows in their order, no pause inside longer than `boss/combo_gap`, one
-## window at its end; §8яц.6 (task 59): no walk of the cook's after it - her next combo within combo_gap;
-## a combo begins where she stands, «near» only within reach and a step; no single
-## blow in phase 1, never two running after; her change cuts a combo off; the
-## boiling water thrown under the hero and along his way, 6 s, no more than 8, none
-## after her change; «round» throws no keys with 4 of her creeps out.
+## Rules §7а.12, §8яц.6: the Triple-Faced's combos - blows in order, no pause over `boss/combo_gap`, one window at the end,
+## no walk or single blow between combos; a combo begins where she stands; her change cuts a combo off;
+## the boiling water thrown along the hero's way; «round» throws no keys with 4 of her creeps out.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -25,12 +19,17 @@ func _begin() -> Boss:
 	# Her turn long enough for a few combos (the change by its timer elsewhere).
 	Tuning.add_modifier(SOURCE, &"boss/switch_sec_1", Tuning.Op.SET, 1000.0)
 	Tuning.add_modifier(SOURCE, &"boss/switch_sec_2", Tuning.Op.SET, 1000.0)
+	# A wave of one combo, its window at its end.
+	for phase in [1, 2, 3]:
+		Tuning.add_modifier(SOURCE, StringName("boss/wave_min_%d" % phase), Tuning.Op.SET, 1.0)
+		Tuning.add_modifier(SOURCE, StringName("boss/wave_max_%d" % phase), Tuning.Op.SET, 1.0)
+		Tuning.add_modifier(SOURCE, StringName("boss/wave_single_%d" % phase), Tuning.Op.SET, 1.0)
 	var layout := RoomLayout.new()
 	layout.id = &"boss_room"
 	layout.size = Vector2(24.0, 18.0)
 	layout.player_spawn = Vector2(0.0, 6.0)
 	layout.entry_points = PackedVector2Array([Vector2(-12.0, 0.0), Vector2(12.0, 0.0)])
-	layout.entry_kinds = [EntryPoint.KIND_DOOR, EntryPoint.KIND_DOOR] as Array[StringName]
+	layout.entry_kinds = [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_DOOR] as Array[StringName]
 	layout.hatches = [Rect2(-1.0, -9.0, 2.0, 1.2)] as Array[Rect2]
 	_arena = Arena.new()
 	_arena.layout = layout
@@ -48,7 +47,7 @@ func _begin() -> Boss:
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	if _player != null and is_instance_valid(_player):
-		for group: StringName in [Enemy.GROUP, WaterPuddle.GROUP, BossKeysThrow.GROUP, BossKnife.KNIFE_GROUP, BossChunk.GROUP, Boss.BOILING.DROP_GROUP]:
+		for group: StringName in [Groups.ENEMIES, WaterPuddle.GROUP, BossKeysThrow.GROUP, BossKnife.KNIFE_GROUP, FallingChunk.GROUP, Boss.BOILING.DROP_GROUP]:
 			for node in _player.get_tree().get_nodes_in_group(group):
 				if node is not Boss:
 					node.queue_free()
@@ -64,7 +63,7 @@ func _watch(boss: Boss, seconds: float, away: float) -> Dictionary:
 	var on_window := func(attack: StringName, open: float) -> void:
 		(out["windows"] as Array).append({"t": t[0], "attack": attack, "seconds": open})
 	boss.window_opened.connect(on_window)
-	var hero := Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, away)
+	var hero := Flat.of(boss.global_position) + Vector3(0.0, 0.0, away)
 	var last_left := 0.0
 	var free_since := 0.0
 	while t[0] < seconds:
@@ -97,7 +96,7 @@ func _force(boss: Boss, persona: StringName, combo: StringName) -> void:
 			boss.combos.combo = one
 			boss.combos.step = 0
 			boss.combos.last_name = combo
-	boss.set(&"_state_left", 0.0)
+	boss.cut_state()
 	boss.own_moves = true
 
 
@@ -147,7 +146,7 @@ func test_the_cook_s_combos_in_order_one_window_then_the_next() -> bool:
 	check(order.count(Boss.LADLE) >= 3 and order.count(Boss.LADLE) <= 4 and order.back() == Boss.SLAM, "§7а.12 then the ladle's 3-4, the blow from above last: %s" % [order])
 	_gaps(boss, seen, &"under_hand", &"boss/combo_gap")
 	var window := _window_of(seen, &"under_hand")
-	check_near(float(window.get("seconds", 0.0)), boss.tune(&"boss/combo_window"), "§7а.12 one window at its end: the ladle stuck 2 s", 0.001)
+	check_near(float(window.get("seconds", 0.0)), boss.tune(&"boss/combo_window"), "§7а.12 one window at its end: the ladle stuck combo_window (78.7: 3 s)", 0.001)
 	check(seen["windows"].size() == 1, "§7а.12 no window inside it: %s" % [seen["windows"]])
 	var row: Dictionary = boss.combos.tally.get("under_hand", {})
 	check(int(row.get("started", 0)) >= 1 and int(row.get("finished", 0)) >= 1, "§7а.11 its record: started, ended in its window: %s" % [row])
@@ -192,7 +191,36 @@ func test_the_cleaner_s_combos_in_order() -> bool:
 	order = _attacks(seen, &"flood")
 	check(order == ([Boss.MOP, Boss.COLLAPSE] as Array[StringName]), "§7а.12 «Потоп»: the sweep, the collapse: %s" % [order])
 	_gaps(boss, seen, &"flood", &"boss/combo_gap_late")
-	check_near(float(_window_of(seen, &"flood").get("seconds", 0.0)), boss.tune(&"boss/combo_window"), "§7а.12 its window 2 s", 0.001)
+	check_near(float(_window_of(seen, &"flood").get("seconds", 0.0)), boss.tune(&"boss/combo_window"), "§7а.12 its window combo_window (78.7: 3 s)", 0.001)
+	return true
+
+
+## §7а.12 «Потоп»: her wet zones close the way back while the chunks fall - they lie till the last of them is down.
+func test_the_flood_s_zones_outlast_its_chunks() -> bool:
+	var boss := _begin()
+	await physics_frames(2)
+	boss.become(Boss.CLEANER)
+	for phase: int in [2, 3]:
+		boss.hazards.dry()
+		boss.phase = phase
+		await _force(boss, Boss.CLEANER, &"flood")
+		boss.global_position = AT
+		var laid: Array[WaterPuddle] = []
+		var fell := 0
+		var waited := 0.0
+		while waited < 5.0:
+			await _hold(FRAME, AT + Vector3(0.0, 0.0, 2.0))
+			waited += FRAME
+			if laid.is_empty():
+				laid = WaterPuddle.all(boss)
+			var falling := tree.get_nodes_in_group(FallingChunk.GROUP).filter(func(chunk: Node) -> bool: return (chunk as FallingChunk).in_shadow())
+			if falling.is_empty() and boss.hazards.falls().is_empty():
+				continue
+			fell += 1
+			var lying := laid.filter(func(zone: WaterPuddle) -> bool: return WaterPuddle.all(boss).has(zone))
+			check(not laid.is_empty() and lying.size() == laid.size(), "phase %d, %.2f s: the sweep's zones lie: %d of %d" % [phase, waited, lying.size(), laid.size()])
+		check(fell > 30, "control: phase %d, the chunks fell: %d frames" % [phase, fell])
+		await _run_out(boss)
 	return true
 
 
@@ -219,17 +247,17 @@ func test_the_concierge_s_round_and_no_keys_in_a_crowd() -> bool:
 	boss.own_moves = false
 	boss.perform(Boss.WHISTLE)
 	var waited := 0.0
-	while waited < 3.0 and boss.call(&"_my_creeps").size() < 4:
+	while waited < 3.0 and boss.tenants.my_creeps().size() < 4:
 		await physics_frames(1)
 		waited += FRAME
-	check(boss.call(&"_my_creeps").size() >= 4, "control: 4 of her creeps out")
-	boss.set(&"_keys_wait", 0.0)
-	check(not boss.keys_may(false) and not boss.keys_may(true), "§7а.12 no keys with 4 of her creeps out")
+	check(boss.tenants.my_creeps().size() >= 4, "control: 4 of her creeps out")
+	boss.tenants.keys_in(0.0)
+	check(not boss.tenants.keys_may(false) and not boss.tenants.keys_may(true), "§7а.12 no keys with 4 of her creeps out")
 	boss.own_moves = true
 	seen = await _watch(boss, 3.0, 6.0)
 	var keys := 0
 	for windup: Dictionary in seen["windups"]:
-		if windup["attack"] == Boss.KEYS and boss.call(&"_my_creeps").size() >= 4:
+		if windup["attack"] == Boss.KEYS and boss.tenants.my_creeps().size() >= 4:
 			keys += 1
 	check_eq(keys, 0, "§7а.12 «Обход» throws no keys with 4 of her creeps out")
 	return true
@@ -241,46 +269,30 @@ func test_the_second_keys_turned_30_degrees_to_his_way() -> bool:
 	boss.become(Boss.CONCIERGE)
 	_player.global_position = AT + Vector3(0.0, 0.0, 6.0)
 	_player.velocity = Vector3(4.0, 0.0, 0.0)
-	var way: Vector3 = boss.combos._second_keys(boss)
+	var way: Vector3 = boss.combos.second_keys(boss)
 	var to := boss.direction_to_target()
 	check_near(rad_to_deg(way.angle_to(to)), boss.tune(&"boss/concierge/keys_second_angle"), "§7а.12 the second keys 30° off the first's line", 0.5)
 	check(way.x > to.x, "§7а.12 to the side he went (+X): %s" % way)
 	return true
 
 
-func test_no_single_blow_in_phase_1_never_two_running_after() -> bool:
+## No single blow of hers between combos in any phase - each blow begins within a combo.
+func test_no_single_blow_in_any_phase() -> bool:
 	var boss := _begin()
 	await physics_frames(2)
 	boss.become(Boss.COOK)
-	var seen := await _watch(boss, 8.0, 2.5)
-	for windup: Dictionary in seen["windups"]:
-		check(windup["combo"] != &"", "§7а.12 no single blow in phase 1: %s at %.1f s" % [windup["attack"], windup["t"]])
-	Tuning.add_modifier(SOURCE, &"boss/single_chance", Tuning.Op.SET, 1.0)
-	boss.phase = 2
-	boss.combos.cut(boss)
-	var singles := 0
-	var most := 0
-	var prev_single := false
-	var prev_attack := &""
-	var waited := 0.0
-	var last_left := 0.0
-	while waited < 12.0:
-		await physics_frames(1)
-		waited += FRAME
-		_player.global_position = Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, 2.5)
-		_player.health.heal(1000.0)
-		var left := boss.windup_left()
-		# A move begins (the ladle's series and its blow from above go on as one).
-		if left > last_left + 0.01 and boss.attack != Boss.SLAM and not (boss.attack == Boss.LADLE and prev_attack == Boss.LADLE):
-			var single: bool = boss.combos.single
-			singles += 1 if single else 0
-			most = maxi(most, 2 if single and prev_single else 1)
-			prev_single = single
-		if left > last_left + 0.01:
-			prev_attack = boss.attack
-		last_left = left
-	check(singles > 0, "§7а.12 single blows in phase 2 (single_chance 1): %d" % singles)
-	check(most <= 1, "§7а.12 never two single blows running")
+	for phase in [1, 2]:
+		boss.phase = phase
+		# Out of her blow (a cut mid-series would leave its blow running with no combo).
+		var waited := 0.0
+		while waited < 6.0 and boss.state != Boss.State.RECOVERY and boss.state != Boss.State.IDLE:
+			await _hold(FRAME, Flat.of(boss.global_position) + Vector3(0.0, 0.0, 2.5))
+			waited += FRAME
+		boss.combos.cut(boss)
+		var seen := await _watch(boss, 8.0, 2.5)
+		for windup: Dictionary in seen["windups"]:
+			check(windup["combo"] != &"", "78.7 phase %d: no single blow: %s at %.1f s" % [phase, windup["attack"], windup["t"]])
+	check(not Boss.COMBO_RUN.TUNING.has(&"boss/single_chance"), "78.7 boss/single_chance gone")
 	return true
 
 
@@ -320,14 +332,14 @@ func test_the_boiling_water_under_him_and_along_his_way() -> bool:
 	check(spots.size() >= 3 and spots.size() <= 4, "§7а.12 3-4 puddles: %d" % spots.size())
 	if spots.is_empty():
 		return true
-	check(Enemy.flat(spots[0]).distance_to(Enemy.flat(hero)) < 0.01, "§7а.12 the first under him")
+	check(Flat.of(spots[0]).distance_to(Flat.of(hero)) < 0.01, "§7а.12 the first under him")
 	for k in range(1, spots.size()):
-		var along := Enemy.flat(spots[k]) - Enemy.flat(hero)
+		var along := Flat.of(spots[k]) - Flat.of(hero)
 		check(along.x > 0.5 and absf(along.z) < 0.01, "§7а.12 the rest on his way (+X): %s" % along)
 	_player.velocity = Vector3.ZERO
 	spots = Boss.BOILING.spots(boss, rng)
 	for k in range(1, spots.size()):
-		check_near(Enemy.flat(spots[k]).distance_to(Enemy.flat(hero)), boss.tune(&"boss/cook/boil_ring"), "§7а.12 he stands: round him at 2.5 m", 0.01)
+		check_near(Flat.of(spots[k]).distance_to(Flat.of(hero)), boss.tune(&"boss/cook/boil_ring"), "§7а.12 he stands: round him at 2.5 m", 0.01)
 	return true
 
 
@@ -341,14 +353,13 @@ func _hold(seconds: float, at: Vector3) -> void:
 		_player.health.heal(1000.0)
 
 
-## §7а.12 (23b5abb3, the lead: check_first 5 -> 1): her check may come at her first
-## move after her change (her pause boss/recover) - her first combo the round or the
-## check at random, her shield in phase 1 (at 5 s her round took the check's time).
+## §7а.12: her check may come at her first move after her change (her pause boss/recover) - her first combo
+## the round or the check at random, her shield in phase 1.
 func test_her_check_may_come_at_her_first_move() -> bool:
 	var boss := _begin()
 	await physics_frames(2)
 	boss.become(Boss.CONCIERGE)
 	boss.own_moves = false
 	await _hold(boss.tune(&"boss/recover"), AT + Vector3(0.0, 0.0, 6.5))
-	check(boss.check_may(), "§7а.12 her check may come at her first move (check_first %.1f)" % boss.tune(&"boss/concierge/check_first"))
+	check(boss.tenants.check_may(), "§7а.12 her check may come at her first move (check_first %.1f)" % boss.tune(&"boss/concierge/check_first"))
 	return true

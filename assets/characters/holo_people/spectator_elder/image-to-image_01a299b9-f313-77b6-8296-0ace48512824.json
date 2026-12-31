@@ -1,0 +1,16 @@
+{
+  "id": "01a299b9-f313-77b6-8296-0ace48512824",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged. Change only the arms: raise both arms about 40 degrees away from the body in a clear A-pose, hands open, a clear gap between the arms and the body. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797875431466,
+  "started_at": 1797875431474,
+  "finished_at": 1797875445687,
+  "expires_at": 1798134645687,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299b9-f313-77b6-8296-0ace48512824_0.png?Expires=1798134645&Signature=PhIblUMw-XQAUprZA1jI0ormfjvaEKKbqhZpg8Di8tR39kYwnbFJ66-6Sk6sMAAxmIqX~QywtfAjCEw9YWUmFqXWpNDz4aKylXxH7Gx-z~TeOdOWV8HqD~ufVOj49ms6Z6k8XsX1KfJj7oB8zHwxGQ8t6~DGmH43hdiqelsEn-8e6GbsZEKJj~AOzZP3fSM4hR8ZWyrIz5wr26pydQrSjsSMWuogNVlZHXwW3Dwg9DAbnlYHN9lwTP5RjdYot3kaqTmDALDz3p4G1Hwjvit-6DDifBsnqIQL4dyb~3b2-HkpXXgpNKCyvEVFkYxwsDlyr0oeH9sXqQOAoxLkGQTiDw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

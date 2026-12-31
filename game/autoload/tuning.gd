@@ -1,26 +1,6 @@
-## Live-tunable gameplay numbers (autoload `Tuning`).
-##
-## Read a value where it is used, every time it is used:
-##     var speed := Tuning.f(&"player/speed", 7.0)
-## The first read registers the key with its default; the debug HUD lists every
-## registered key and edits its base value with `set_value`. Never cache the result.
-##
-## Systems of the run (psychosis, rage, a glitch) change numbers through modifiers,
-## not by writing base values:
-##     effective = (base + sum of ADD) * product of MUL, or the last SET when one exists.
-## Modifiers belong to a source id and are removed with that id, so a new run
-## starts clean without touching what the author tuned in the HUD.
-##
-## Base values that differ from their defaults are kept in `tuning.cfg`: read at
-## start, written by save_config() (the "Сохранить" button of the debug HUD).
-## Keys register lazily, so a value that arrives before its key is read (from
-## the file, or from set_value()) waits in a pending list and never becomes
-## the key's default. Headless runs (the gate, tests) touch no file unless a
-## path is given explicitly.
-##
-## The build for people (`public_build`, task 49.P5) has no file of its own: it
-## takes the author's balance from PUBLIC_CONFIG inside the game, and the game's
-## own files (run logs) go to the player's user folder.
+## Live-tunable gameplay numbers (autoload `Tuning`): read where used, every time -
+## `Tuning.f(&"player/speed", 7.0)`; the first read registers the key with its default. Never cache it.
+## Base values are the F1 panel's (kept in `tuning.cfg`); systems of the run change numbers by modifiers.
 extends Node
 
 signal registered(key: StringName)
@@ -34,7 +14,7 @@ enum Op { ADD, MUL, SET }
 
 const CONFIG_FILE := "tuning.cfg"
 const CONFIG_SECTION := "tuning"
-## The author's balance of the build for people: the [tuning] of his tuning.cfg.
+## The balance of the build for people: a [tuning] section as in tuning.cfg.
 const PUBLIC_CONFIG := "res://public/tuning.cfg"
 
 ## The build for people: the export's feature `public` (tools\build.ps1 -Public,
@@ -53,6 +33,9 @@ var _modifiers: Dictionary[StringName, Array] = {}
 var _effective: Dictionary[StringName, float] = {}
 ## Base values waiting for their key to be read for the first time.
 var _pending: Dictionary[StringName, float] = {}
+## hold_changes() depth, and each key changed while held -> its value before.
+var _hold := 0
+var _held_from: Dictionary[StringName, float] = {}
 
 
 func _ready() -> void:
@@ -63,7 +46,7 @@ func _ready() -> void:
 		load_config(config_path)
 
 
-## The build for people: the author's balance, and no file to write. Its line
+## The build for people: PUBLIC_CONFIG's balance, and no file to write. Its line
 ## in the log names what was taken and the user folder (the build's check reads it).
 func load_public() -> int:
 	config_path = ""
@@ -83,13 +66,45 @@ func f(key: StringName, default: float) -> float:
 	return _effective[key]
 
 
+## What `count` () -> float comes to while `source`'s modifiers are `laid` (key -> [{op, value}]) in place of its own: a
+## number before the change is made (a card's, not taken yet), by the very functions the fight counts it by. `count` only
+## reads; after it every value is as it was, and nobody is told.
+func supposing(source: StringName, laid: Dictionary, count: Callable) -> float:
+	var before: Dictionary[StringName, Array] = {}
+	for key: StringName in _modifiers:
+		if laid.has(key) or _modifiers[key].any(func(modifier: Dictionary) -> bool: return modifier["source"] == source):
+			before[key] = _modifiers[key]
+	for key: StringName in laid:
+		if not before.has(key):
+			before[key] = []
+	for key in before:
+		var kept: Array = before[key].filter(func(modifier: Dictionary) -> bool: return modifier["source"] != source)
+		for modifier: Dictionary in laid.get(key, []):
+			kept.append({"source": source, "op": modifier["op"], "value": modifier["value"]})
+		_put(key, kept)
+	var out: float = count.call()
+	for key in before:
+		_put(key, before[key])
+	return out
+
+
+## `key`'s modifiers are `laid` from now on, no one told.
+func _put(key: StringName, laid: Array) -> void:
+	if laid.is_empty():
+		_modifiers.erase(key)
+	else:
+		_modifiers[key] = laid
+	if _values.has(key):
+		_effective[key] = _compute(key)
+
+
 ## Base value, without modifiers. This is what the debug HUD shows and edits.
 func base(key: StringName, default: float) -> float:
 	f(key, default)
 	return _values[key]
 
 
-## Sets the base value. A key nobody has read yet keeps the value until its
+## Sets the base value. A key nobody has read yet keeps the value pending until its
 ## first read: the reader's default stays the default.
 func set_value(key: StringName, value: float) -> void:
 	if not _values.has(key):
@@ -159,8 +174,8 @@ static func storage_dir() -> String:
 	return ProjectSettings.globalize_path("res://").path_join("../.logs").simplify_path()
 
 
-## Reads base values from `path`. A value of a registered key is set at once; any
-## other waits for its key. Returns how many values were taken; a missing file
+## Reads base values from `path` (at start; headless runs read no file unless given a path).
+## A value of a registered key is set at once; any other waits for its key. Returns how many values were taken; a missing file
 ## is zero values and no error.
 func load_config(path: String) -> int:
 	if path.is_empty() or not FileAccess.file_exists(path):
@@ -218,7 +233,9 @@ func reset_config(path: String = "", keep: Array[StringName] = []) -> void:
 
 
 ## Adds a modifier owned by `source` (the id of whoever added it). The key does not have to be
-## registered yet: the modifier applies as soon as somebody reads it.
+## registered yet: the modifier applies as soon as somebody reads it. Effective value:
+## (base + sum of ADD) * product of MUL, or the last SET when one exists. Removing by source
+## lets a new run start clean without touching the base values tuned in F1.
 func add_modifier(source: StringName, key: StringName, op: Op, value: float) -> void:
 	if not _modifiers.has(key):
 		_modifiers[key] = []
@@ -254,6 +271,24 @@ func remove_modifiers_with_prefix(prefix: String) -> void:
 		remove_modifiers(source)
 
 
+## value_changed waits until release_changes(), then goes once for a key whose value
+## ended up other than it was: a swap of modifiers (Upgrades.apply: off, then on again)
+## sends no dip (a max_hp dip and back would heal the hero). Reads stay live while held.
+func hold_changes() -> void:
+	_hold += 1
+
+
+func release_changes() -> void:
+	_hold = maxi(_hold - 1, 0)
+	if _hold > 0:
+		return
+	var from := _held_from
+	_held_from = {}
+	for key: StringName in from:
+		if _effective.has(key) and not is_equal_approx(from[key], _effective[key]):
+			value_changed.emit(key, _effective[key])
+
+
 ## Removes all modifiers, whoever added them.
 func clear_modifiers() -> void:
 	var touched: Array[StringName] = _modifiers.keys()
@@ -272,19 +307,27 @@ func _refresh(key: StringName) -> void:
 	var value := _compute(key)
 	if _effective.has(key) and is_equal_approx(_effective[key], value):
 		return
+	if _hold > 0:
+		if not _held_from.has(key):
+			_held_from[key] = _effective.get(key, INF)
+		_effective[key] = value
+		return
 	_effective[key] = value
 	value_changed.emit(key, value)
 
 
 func _compute(key: StringName) -> float:
-	var value := _values[key]
-	if not _modifiers.has(key):
-		return value
+	var laid: Array = _modifiers.get(key, [])
+	return _with(_values[key], laid)
+
+
+## `value` with `modifiers` on it, as add_modifier says.
+func _with(value: float, modifiers: Array) -> float:
 	var add := 0.0
 	var mul := 1.0
 	var has_set := false
 	var set_to := 0.0
-	for modifier: Dictionary in _modifiers[key]:
+	for modifier: Dictionary in modifiers:
 		match modifier["op"]:
 			Op.ADD:
 				add += modifier["value"]

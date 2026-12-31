@@ -1,0 +1,16 @@
+{
+  "id": "01a2acb8-79d4-76fa-b32a-8a4a4a2e799a",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Redraw this exact character as a dialogue portrait, very close to this image: keep the same face, age, body build and weight, hair, every piece of clothing, implants and colors exactly as they are - do not change or add clothes. Both large fans of thin steel plates in place of his ears stay inside the frame, the collar with a round white dial is on the neck. Frame: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Expression: listening, eyes half closed, a slight wince. Lighting: cold dim grey-blue light from above, no colored rim light, no glowing outline around the figure. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background, nothing else behind the character. No red color anywhere, no teal, no cyan, no blue glow, no purple. No text, no letters, no numbers, no signs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798194107360,
+  "started_at": 1798194107369,
+  "finished_at": 1798194122406,
+  "expires_at": 1798453322406,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2acb8-79d4-76fa-b32a-8a4a4a2e799a_0.png?Expires=1798453322&Signature=MUXKlMvcjUNfSMV9VXJST~wUVNulE8UDBZxi2KG9yQVuPlh4roEeXJ2enr5~vMK0XY1t0bOibhEg4tz-tX64lXGPmsibh3gkd-4cOAx8hJk4r-SXM-UvC9D8xd7rXUrnn71kj~rkEc4AkScoc7eX3IygqcFqowSR9wSHzb7vz~lyMyWqHFQu3-qkzsvi3o9Rh6AJapmvJScJyiz4MYlu5Ycxht0YwzsmHrO33dveLz6k1m080pv~GVzGF2ldUwEhuqiWFww~oBnUt-UOSh9AA9FrZNb3r7gu-2xW3jgOLwEiEj51khCS6QfE-tye-3-Nm6EBgD0UkmsL9hHHlKVfHg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,13 +1,6 @@
-## Acceptance, rules §8б.19, 49.P4 (playtest task-49, the author: «сейчас двери не сильно видно;
-## предлагаю подсвечивать жёлтым или чтобы значки моргали»; of the frames, «подсветка»;
-## game-developer-3's ceeda5e0, rules 94e2a280):
-## - an open door lit: its stencil's pictogram and word glow in the interface's ochre
-##   (Palette.UI_HEAD x1.3), unshaded - no light whitens them; an ochre edge glows round the
-##   doorway; a warm ochre light at the door; the three's gold (Palette.ALLY) never;
-## - in the fight the door shut, no stencil (nothing lit); a door shut for maintenance (§8ц.7)
-##   its worn paint, not lit.
-## Read by game-developer-3's names: the door's DoorStencil (Icon, Word, its DoorGlow with the
-## edge's bars and its OmniLight3D); Door.WIDTH, Door.HEIGHT the doorway; is_locked() (§8ц.7).
+## Acceptance, rules §8б.19: an open door lit - its stencil glows in the interface's ochre (UI_HEAD x1.3, unshaded),
+## an ochre edge round the doorway, a warm light at it, never the three's gold; in the fight shut and unlit; a door
+## shut for maintenance (§8ц.7) its worn paint. Read by DoorStencil (Icon, Word, DoorGlow), Door.is_locked().
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -15,7 +8,7 @@ const DOORS47 := preload("res://tests/qa/test_qa_doors47.gd")
 const LIT := 1.3
 ## The house remembering the vent on tier 1 (test_qa_house21): its first fork's vent shut.
 const KNOBS := {
-	&"run/structure": 1.0, &"house/enabled": 1.0, &"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0,
+	&"house/enabled": 1.0, &"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0,
 }
 ## «по краю проёма»: the edge this near the doorway's sides and head, no thicker than this.
@@ -169,7 +162,7 @@ func _check_the_doors(label: String) -> Vector2i:
 func test_an_open_door_lit_ochre_a_shut_one_not() -> bool:
 	MetaStore.path = qa_meta_path("doors49")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
-	MetaStore.set_house_value("runs", [{"paths": {"1": {"vent": 3}}}])
+	MetaStore.set_section_value(HouseMemory.SECTION, "runs", [{"paths": {"1": {"vent": 3}}}])
 	await start_main(22001, KNOBS)
 	no_hit_stop()
 	var fights := 0
@@ -181,6 +174,7 @@ func test_an_open_door_lit_ochre_a_shut_one_not() -> bool:
 			_check_the_fight(room_label())
 			await clear_room(60.0)
 		await physics_frames(5)
+		RunSteps.answer_finds(director)
 		await game_seconds(0.4)
 		seen += _check_the_doors(room_label())
 		if seen.y > 0 and seen.x >= 4:

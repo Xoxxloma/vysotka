@@ -1,15 +1,5 @@
-## Task 35.8, slice 1 (tasks/35-neighbours.md «Находки на полу»): a find's hologram
-## card (FindLook) - over the find, facing the camera and turning slowly SWAY each way
-## (a whole turn showed its edge from above), going through `shows` (pictures by
-## path, each its tint) one every EVERY seconds. Each picture loaded off the main
-## thread and kept (engineering §7: no load in a fight's frame); none shown till one
-## is in - its frame alone; headless on the main thread as it is shown (`threaded`).
-## The cassette's core (`core`) takes the colour of the card shown (the author:
-## teal an active one, dim white a passive one). A show beginning
-## with TEXT is a name, written (the trophies have no icon). The card's picture in
-## one colour (find_holo.gdshader: its brightness in its tint - a poster's own red
-## never in the world, red is the enemies'), turning about its own upright (about
-## the world's it spun flat under the camera).
+## A find's hologram card (FindLook): over the find, facing the camera and swaying, it goes through `shows`
+## (pictures loaded off the main thread, or names) in one tint each; the cassette's core takes the card's colour.
 ## No class_name (load it by its path).
 extends Node3D
 
@@ -41,17 +31,12 @@ var _index := -1
 var _left := 0.0
 var _time := 0.0
 var _textures: Dictionary[String, Texture2D] = {}
-## Pictures asked of the loader's threads and not taken yet: taken as it goes (a
-## task never taken held its picture past the game's end - build task-35b's bots,
-## 6 objects leaked at exit).
+## Pictures asked of the loader's threads and not taken yet: taken as it goes (one never taken leaks
+## past the game's end).
 var _asked: Array[String] = []
 
-## The pictures asked of the loader's threads. Never headless (the tests, the
-## gate): there the dummy renderer's textures are not safe across threads - a
-## texture made on the main thread while a thread loaded a poster failed
-## («Parameter "t" is null», the critic's gate on e4319abc: a ration's model made
-## as the ration before it asked its posters); there each picture is loaded on
-## the main thread as it is shown, as PropPreload asks nothing headless.
+## The pictures asked of the loader's threads. Never headless: the dummy renderer's textures are not safe
+## across threads, so there each picture is loaded on the main thread as it is shown (as PropPreload).
 static var threaded := DisplayServer.get_name() != "headless"
 
 

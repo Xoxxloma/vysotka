@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac95-2f6c-7378-962d-1075ead6dca7",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The same person from the reference as a clean model sheet picture. Keep him exactly: small stout elderly man, bald on top with grey hair on the sides, dark waistcoat, off-white shirt with rolled sleeves, black tie, brown trousers, black shoes, ink stains on the fingers. Changes: remove the transparent screen and its bracket, both eyes are clearly visible; remove the three microphones; the mouth and throat stay covered by one simple smooth matte black mask lying close to the face; the paper script is gone. Full body from head to feet, straight front view at eye level, standing straight in a relaxed A-pose, both arms straight and held well away from the body, both hands empty and open with well separated fingers, legs slightly apart with a clear gap between the feet. Nothing held, no furniture, no loose cables, no lights, no glow. Plain flat light grey background, even soft lighting, no dramatic shadows, no floor, no outline around the character, no text. Same face, same art style, same clean flat materials.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798191795406,
+  "started_at": 1798191795414,
+  "finished_at": 1798191811090,
+  "expires_at": 1798451011090,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac95-2f6c-7378-962d-1075ead6dca7_0.png?Expires=1798451011&Signature=joK4s5KN3l4d75lS3wBWZWgvdBSa7dCAt741Puu5fD5N8Lsb9tnCMy6YG8CV6dNqzkD6BhvoptBOUl5SQpTneHicWuB~SnC2oGDe9yxI1tl9DsS93fmCZCuKRNkQ0jAHo6UJ5Q~KUDDs62gZ4urEXimII9RKSe2OdCWhA0YvrgfBFe3ZVECxFFtc9f4XB~cbK0DINb6ja7SnOJUWb~sjDMSUSglqYIZfemfx7hQSB295V965rqFOJLMttRbs9MVQjEWOcrnTHax-qLe9Vx5852dVee0gXFXJaQlotx-k0JbJmtip2Q4R9P2kXVaQYfeUBKXaeIp5F6tclLebzooHmQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

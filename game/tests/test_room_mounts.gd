@@ -1,13 +1,9 @@
-## Task 13 (rules §8д.12, §8д.17, R-64, §8д.27, R-69): the mounts of a room's
-## walls the neon and the hologram hang at (RoomMounts, layout.mounts;
-## game-developer hangs them). On the walls the camera sees - north, east,
-## west, the faces of the inner walls and the ducts' masses - never on a
-## doorway, a way in, a hazard on the wall, over the shaft (the lift's cable),
-## on a room's cold tube (but the one north tube it yields, R-69) or behind a
-## column; the mirrored room's the plain one's mirrored; the middle of each
-## seen from the game's camera past every body before it as high as it is drawn.
+## The mounts the neon and the hologram hang at (RoomMounts, layout.mounts; §8д.12, §8д.17, §8д.27): on seen
+## walls and faces, never on a doorway, a way in, a wall hazard, over the shaft, on a cold tube (but the north one
+## it yields) or behind a column; mirrored with the room; each seen from the camera past every body before it.
 extends TestCase
 
+const CAMERA_VIEW := preload("res://core/camera_view.gd")
 ## The places, the boss's arena and the rest's room.
 const IDS: Array[StringName] = [
 	&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t",
@@ -49,8 +45,8 @@ func test_every_room_has_mounts_on_the_walls_seen() -> bool:
 			check(SIDES.has(mount["side"]), "%s: a mount on a wall seen: %s" % [layout.id, mount["side"]])
 			check(float(mount["width"]) >= RoomMounts.MIN_WIDTH, "%s: a run of %.2f m" % [layout.id, mount["width"]])
 			check(float(mount["top"]) > 0.0 and float(mount["depth"]) >= 0.0, "%s: its top and depth" % layout.id)
-			# Task 13: what stands at its wall - an assembly of the room's by a
-			# wall facing as the mount ("over"), how high things there are drawn.
+			# What stands at its wall: an assembly of the room's by a wall facing as the mount
+			# ("over"), how high things there are drawn.
 			var over: StringName = mount["over"]
 			if over != &"":
 				check(layout.assemblies.any(func(row: Dictionary) -> bool:
@@ -60,8 +56,8 @@ func test_every_room_has_mounts_on_the_walls_seen() -> bool:
 			var yields := int(mount.get("yields", -2))
 			check(yields >= -1, "%s: says the tube it yields (-1 none)" % layout.id)
 			if yields >= 0:
-				# R-69: only a tube of the north wall yields, and the mount is on it.
-				var tube: Dictionary = RoomLook.tube_places(layout)[yields]
+			# Only a tube of the north wall yields, and the mount is on it.
+				var tube: Dictionary = RoomMounts.tube_places(layout)[yields]
 				var at3: Vector3 = tube["at"]
 				check(tube["far"] and mount["side"] == RoomMounts.NORTH, "R-69 %s: a north tube yields" % layout.id)
 				check(_to_run(mount, Vector2(at3.x, at3.z - 0.08)) < 0.05, "R-69 %s: the mount at %s on the tube it yields" % [layout.id, mount["at"]])
@@ -92,9 +88,9 @@ func test_no_mount_on_a_doorway_a_way_in_a_hazard_the_shaft_or_a_column() -> boo
 			var run := Rect2(ends[0], Vector2.ZERO).expand(ends[1]).grow(0.05)
 			# Not over the shaft: the lift's cable hangs before the wall there.
 			check(not layout.has_shaft() or not layout.shaft.grow(-0.02).intersects(run), "%s: off the shaft" % label)
-			# Not on a room's cold tube (game-developer's frames: a sign over one burnt white).
+			# Not on a room's cold tube (a sign over one burns white).
 			var axis := (ends[1] - ends[0]).normalized()
-			var tubes := RoomLook.tube_places(layout)
+			var tubes := RoomMounts.tube_places(layout)
 			for index in tubes.size():
 				if index == int(mount["yields"]):
 					continue
@@ -104,10 +100,10 @@ func test_no_mount_on_a_doorway_a_way_in_a_hazard_the_shaft_or_a_column() -> boo
 				if absf((on_wall - ends[0]).dot(Vector2(axis.y, -axis.x))) > 0.1:
 					continue
 				var t := (on_wall - ends[0]).dot(axis)
-				var half := RoomLook.TUBE_LENGTH * 0.5
+				var half := RoomMounts.TUBE_LENGTH * 0.5
 				check(t + half <= 0.01 or t - half >= ends[0].distance_to(ends[1]) - 0.01, "%s: clear of the tube at %s" % [label, on_wall])
 			for index in layout.obstacles.size():
-				if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+				if layout.obstacle_kind(index) == PlaceKit.PILLAR:
 					check(not layout.obstacles[index].intersects(run.grow(0.1)), "%s: not behind a column" % label)
 	return true
 
@@ -128,16 +124,15 @@ func test_the_mirrored_room_has_the_mounts_mirrored() -> bool:
 	return true
 
 
-## R-64 with §8д.27: the middle of each mount, at a sign's height (a mass's just
-## under its cut), seen from the game's camera wherever its bounds hold its
-## focus near it - the ray hits no body as high as it is drawn (RoomMounts.
-## height_of: columns, inner walls, masses, scaffolds, kits, props).
+## §8д.27: the middle of each mount, at a sign's height (a mass's just under its cut), seen from the
+## game's camera wherever its bounds hold its focus near it - the ray hits no body as high as it is drawn
+## (RoomMounts.height_of: columns, inner walls, masses, scaffolds, kits, props).
 func test_each_mount_seen_from_the_camera() -> bool:
 	var pitch := deg_to_rad(Tuning.f(&"camera/pitch_deg", CameraRig.TUNING_DEFAULTS[&"camera/pitch_deg"]))
 	var distance := Tuning.f(&"camera/distance", CameraRig.TUNING_DEFAULTS[&"camera/distance"])
 	var lens := Vector3(0.0, sin(pitch), cos(pitch)) * distance
 	for layout in _layouts():
-		var bounds := Stage.camera_bounds(layout.bounds())
+		var bounds := CAMERA_VIEW.bounds(layout.bounds())
 		var solids: Array[AABB] = []
 		for index in layout.obstacles.size():
 			var rect := layout.obstacles[index]

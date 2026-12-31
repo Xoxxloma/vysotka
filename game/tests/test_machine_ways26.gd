@@ -1,24 +1,19 @@
-## The author's plan 26, A4 (the night bot's seed 46, t2_corridor_l mirrored:
-## its three doors behind a belt along a narrow bend and a press's plate), rules
-## §8с.13: from where the hero comes in to the floor a metre before every door a
-## way over the floor past the presses' plates; a belt only crossed - on one no
-## further than its width and a metre (QA's audit's measure). Every form of
-## tier 2, both ways round, on SEEDS of the machines: the first machine room (a
-## belt), the third (the sure pair). Measured apart from Workshops' own check:
-## RoomNav's grid at the hero's radius, A* over it.
+## Rules §8с.13: from where the hero comes in to a metre before every door, a way over the floor past
+## the presses' plates; a belt only crossed (along one no further than its width and a metre). Every
+## tier 2 form, both ways round, on SEEDS of the machines; RoomNav's grid at the hero's radius, A*.
 extends TestCase
 
 const SEEDS := 10
 const HERO := 0.42
 const FRONT := 1.0
-## Along a belt no further than this past its width (QA's audit).
+## Along a belt no further than this past its width (the room audit's measure).
 const ALONG := 1.0
 
 
 func test_every_door_reached_past_the_machines() -> bool:
 	var ids: Array[StringName] = []
-	for path: StringName in RoomTemplates.TIER2_POOL:
-		for id: StringName in RoomTemplates.TIER2_POOL[path]:
+	for path: StringName in Tiers.def(2).pools:
+		for id: StringName in Tiers.def(2).pools[path]:
 			if not ids.has(id):
 				ids.append(id)
 	var rooms := 0
@@ -46,7 +41,7 @@ func test_every_door_reached_past_the_machines() -> bool:
 	return true
 
 
-## The night bot's room itself: the mirrored corridor_l of tier 2, on many seeds.
+## A known bad room: the mirrored corridor_l of tier 2, on many seeds.
 func test_the_night_bots_corridor() -> bool:
 	var laid := 0
 	for seed in 60:
@@ -59,9 +54,9 @@ func test_the_night_bots_corridor() -> bool:
 			var why := _door_cut(layout, index)
 			check(why == "" or why == "-", "seed %d door %d: %s (belts %s, presses %s)" % [seed, index, why, layout.belts, layout.presses])
 	check(laid > 20, "control: machines laid: %d" % laid)
-	# The bots' own: [run, room, form, mirrored] - run 46 (A3), run 1125 (QA's A4:
-	# t2_corridor_t, its three doors past a press's plate); their assemblies' and
-	# machines' seeds as the director draws them, any machine room's place in the tier.
+	# Known bad rooms: [run, room, form, mirrored] - run 46, run 1125 (t2_corridor_t, its three
+	# doors past a press's plate); their assemblies' and machines' seeds as the director draws them,
+	# any machine room's place in the tier.
 	for found: Array in [[46, 7, &"t2_corridor_l", true], [1125, 7, &"t2_corridor_t", false]]:
 		var run: int = found[0]
 		var room: int = found[1]
@@ -107,32 +102,32 @@ func _door_cut(layout: RoomLayout, index: int) -> String:
 
 
 func _solid(nav: RoomNav, layout: RoomLayout, belts: bool) -> void:
-	var size := nav._grid.region.size
+	var size := nav.grid().region.size
 	for y in size.y:
 		for x in size.x:
 			var cell := Vector2i(x, y)
-			var at := nav._cell_centre(cell)
+			var at := nav.cell_centre(cell)
 			for press in layout.presses:
 				if press.grow(HERO).has_point(at):
-					nav._grid.set_point_solid(cell, true)
+					nav.grid().set_point_solid(cell, true)
 			if belts:
 				for belt: Dictionary in layout.belts:
 					if (belt["rect"] as Rect2).grow(HERO).has_point(at):
-						nav._grid.set_point_solid(cell, true)
+						nav.grid().set_point_solid(cell, true)
 
 
 ## A* over `nav`'s grid, its cells' centres; [] when none.
 func _path(nav: RoomNav, from: Vector2, to: Vector2) -> PackedVector2Array:
-	var start := nav._nearest_open_cell(nav._to_cell(from))
+	var start := nav.nearest_open_cell(nav.to_cell(from))
 	if start.x < 0:
 		return PackedVector2Array()
-	var goal := nav._to_cell(to)
-	if nav._grid.is_point_solid(goal):
+	var goal := nav.to_cell(to)
+	if nav.grid().is_point_solid(goal):
 		# The floor before the door closed: the nearest open cell to it, if near.
-		goal = nav._nearest_open_cell(goal)
-		if goal.x < 0 or nav._cell_centre(goal).distance_to(to) > 0.75:
+		goal = nav.nearest_open_cell(goal)
+		if goal.x < 0 or nav.cell_centre(goal).distance_to(to) > 0.75:
 			return PackedVector2Array()
-	return nav._grid.get_point_path(start, goal)
+	return nav.grid().get_point_path(start, goal)
 
 
 ## How far `path` runs inside `rect`, sampled every 5 cm.

@@ -12,7 +12,7 @@ var _casings: Array[int] = []
 
 
 func pinned() -> Dictionary:
-	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+	# Its numbers are of a hero of 100 (the default is 120).
 	return OLD_HERO
 
 
@@ -175,7 +175,6 @@ func test_casing_absorbs_hits_whole_and_spends_charges() -> bool:
 	check_eq(player.get_casing(), 1, "one charge left")
 	# Rules §4: an absorbed hit gives 0.6 s of i-frames (player/casing_invuln), though
 	# a landed hit gives none (D-039): two blows of one moment cost one charge.
-	check_near(Tuning.default_of(&"player/hurt_invuln"), 0.0, "control: a landed hit gives no i-frames")
 	check(player.is_hurt_invulnerable(), "an absorbed hit starts the i-frames of the casing")
 	check_near(player.velocity.length(), 0.0, "and does not push", 0.001)
 	check(not player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "a second blow of the same tick finds the i-frames")
@@ -259,7 +258,7 @@ func test_launch_flies_the_distance_and_stops() -> bool:
 	await physics_frames(1)
 	check(not player.health.invulnerable, "the i-frames end with the flight")
 	check_eq(player.collision_layer, Layers.PLAYER_BODY, "the body is back on its layer")
-	# Rules §8ф.2 (task 21): the roof's edge holds him always - on his body's mask.
+	# §8ф.2: the roof's edge holds him always - on his body's mask.
 	check_eq(player.collision_mask, Layers.WORLD | Layers.ENEMY_BODY | Layers.RAIL | Layers.EDGE, "and its mask")
 	_done()
 	return true

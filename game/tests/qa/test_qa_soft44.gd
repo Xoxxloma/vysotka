@@ -1,9 +1,6 @@
-## Acceptance, rules 8yat (task 44.4, step 1; the author: «на первом уровне мне было вначале очень тяжело»): the
-## soft start of tier 1 - its first tier/soft_rooms 3 fighting rooms in every run only skirmishes and fights, no
-## brute, jumper or kamikaze (creeps in their places), no elite, no decree, a fall 10 (tier/soft_fall) not 25;
-## nothing on the screen; the record: a room's «soft» 1, the run's health entering tier 1's fourth fighting room.
-## 0: the rule off; tier 2 has none. In the game: runs walked room by room, every enemy that came watched.
-## (Every path of the plan on 50 seeds: game-developer's test_soft_start44.)
+## Acceptance, rules §8ят: the soft start of tier 1 - its first tier/soft_rooms fighting rooms only skirmishes and
+## fights, no brute, jumper, kamikaze, elite or decree, a fall 10 (tier/soft_fall); the record's «soft» and health
+## entering the fourth fighting room; off at 0, none on tier 2. Every plan path on 50 seeds: test_soft_start44.
 extends "res://tests/qa/qa_base.gd"
 
 const SEEDS: Array[int] = [44401, 44402, 44403, 44404, 44405, 44406]
@@ -13,9 +10,9 @@ const FALL := 25.0
 const MILD: Array[StringName] = [&"skirmish", &"fight"]
 const HARD: Array[StringName] = [&"brute", &"jumper", &"kamikaze"]
 const RUN := {
-	&"run/structure": 1.0, &"tier/soft_rooms": float(SOFT), &"decree/enabled": 1.0, &"creep/damage": 0.0,
+	&"tier/soft_rooms": float(SOFT), &"decree/enabled": 1.0, &"creep/damage": 0.0,
 	&"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"psychosis/bonus_max": 0.0, &"player/max_hp": 100000.0,
+	&"player/max_hp": 100000.0,
 }
 
 
@@ -40,6 +37,7 @@ func _clear_watching(seen: Dictionary) -> void:
 
 
 func _next_door() -> bool:
+	RunSteps.answer_finds(director)
 	for kind: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST]:
 		if door_of(kind) != null:
 			var went := await walk_through(kind)
@@ -59,15 +57,15 @@ func test_the_first_three_fighting_rooms_are_soft() -> bool:
 		await physics_frames(5)
 		var fighting := 0
 		for step in 14:
-			var type: StringName = director.call(&"room_type")
-			if TierPlan.FIGHTING.has(type):
+			var type: StringName = director.room_type()
+			if Tiers.FIGHTING.has(type):
 				fighting += 1
 				if fighting > SOFT:
 					check_near(float(director.run.hp_fight4), player.health.hp, "§8ят.6 seed %d: the health entering the 4th fighting room kept" % run_seed, 0.5)
 					break
 				var seen := {}
 				check(MILD.has(type), "§8ят.2 seed %d, %s (fight %d): a skirmish or a fight, not %s" % [run_seed, room_label(), fighting, type])
-				check_eq(StringName(director.call(&"decree_id")), &"", "§8ят.2 seed %d, %s: no decree" % [run_seed, room_label()])
+				check_eq(director.decree_id(), &"", "§8ят.2 seed %d, %s: no decree" % [run_seed, room_label()])
 				await _clear_watching(seen)
 				for role: StringName in HARD:
 					check(not seen.has(String(role)), "§8ят.2 seed %d, %s: no %s came (%s)" % [run_seed, room_label(), role, seen.keys()])
@@ -128,7 +126,7 @@ func test_a_fall_in_a_soft_room_takes_10() -> bool:
 			check(await _up_the_stairs(), "control: up the stairs into tier 2's room 1")
 		await stage()
 		await physics_frames(2)
-		check(TierPlan.FIGHTING.has(StringName(director.call(&"room_type"))), "control: %s - a fighting room (%s)" % [row[3], room_label()])
+		check(Tiers.FIGHTING.has(director.room_type()), "control: %s - a fighting room (%s)" % [row[3], room_label()])
 		check_near(Tuning.f(&"hero/fall_damage", -1.0), float(row[2]), "§8ят.2 %s: hero/fall_damage %.0f" % [row[3], float(row[2])], 0.001)
 		var taken := await _fall_in_the_shaft()
 		if taken >= 0.0:
@@ -139,7 +137,8 @@ func test_a_fall_in_a_soft_room_takes_10() -> bool:
 
 ## Tier 2's run begins on its stairs (room 0): E at the exit (as test_qa_decree_capital31) - into its room 1.
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	RunSteps.answer_finds(director)
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -155,5 +154,5 @@ func _up_the_stairs() -> bool:
 	var until := clock.now + 3.0
 	while int(director.run.room) == 0 and clock.now < until and not tree.paused:
 		await physics_frames(1)
-	await physics_frames(3)
+	await room_built()
 	return int(director.run.room) == 1

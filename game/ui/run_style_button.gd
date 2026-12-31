@@ -1,18 +1,12 @@
-## Rules §8яс.17 (task 63.2; the author: «мне нужно сделать по 2-3 забега каждым
-## типом … генерить карточки так чтобы я собирал один тип»): «Стиль забега» - a test
-## mode, no lore. A small button in the main menu's corner and under the pause's
-## buttons (not among buttons() of either): each press the next of «любой» and the
-## four styles (Settings.run_style, kept between launches). The director fixes it
-## in a run at the shelter's door (Styles.chosen); mid-run another than the run's
-## says it acts from the next.
-## None in the build for people (Tuning.public_build). Its look the parent's
-## (PauseOverlay.style_button: no preload of the pause here, it preloads this).
+## «Стиль забега» (§8яс.17): a test mode, no lore. A small button in the main menu and the pause; each press
+## picks the next of «любой» and the four styles (Settings.run_style). The director fixes it at the shelter's
+## door (Styles.chosen). None in the public build; its look is set by the parent (pause_kit.gd style_button).
 extends Button
 
 const CHOICES: Array[StringName] = [&"", Styles.HEAVY, Styles.AGILE, Styles.SHOOTER, Styles.PSYCH]
-const TEXT := "Стиль забега: %s"
-const ANY := "любой"
-const NEXT_RUN := " (со следующего забега)"
+const TEXT := &"RUN_STYLE"
+const TEXT_NEXT := &"RUN_STYLE_NEXT"
+const ANY := &"RUN_STYLE_ANY"
 const NAME := "RunStyle"
 
 ## The run going on (its style fixed), null in the menu or the shelter.
@@ -42,5 +36,5 @@ func refresh() -> void:
 
 ## «Стиль забега: Стрелок»; `now` the run's own when it differs.
 static func label(style: StringName, now: StringName) -> String:
-	var words := TEXT % (Styles.NAMES[style] if Styles.NAMES.has(style) else ANY)
-	return words + (NEXT_RUN if now != style else "")
+	var named := Styles.name_of(style)
+	return Strings.fill(TEXT_NEXT if now != style else TEXT, {"style": named if not named.is_empty() else Strings.of(ANY)})

@@ -1,21 +1,9 @@
-## Task 30.13 (the author: «стены точно такие же [как на ярусе 1]; больше порядка,
-## меньше разрушений, окна и вид города, классические колонны, лепнина»; question
-## 43, option b) and task 31.9 (rules 8yal.9, his answer: «вариант б хороший,
-## только нужны ещё новые двери, более чистые, рабочие, не как на первом этаже»):
-## tier 2 as the Stalin house built it -
-## - ClassicHall.HALLS (the lathe hall, the foundry, the shaft's room, the sewing
-##   hall, the Brigade's hall): white marble columns on a lathe's profile (fluted,
-##   the see-through's mark on them), clean plaster, the far wall double height
-##   (ClassicHall.NORTH_HIGH) with tall windows of the night city (no red, no teal),
-##   engaged columns, a frieze and a cornice; the crane and the trusses over it;
-## - ClassicHall.TRIMMED (the store's corridors, its gallery, the dormitory): the
-##   plaster, the frieze and cornice, the city's windows, no double wall;
-## - the ducts as they were;
-## - the doors of tier 2 the workshops' (a steel frame, a glazed transom, painted
-##   leaves, the shop's stencil), its ducts' grates kept, tier 1's iron leaves
-##   kept; open, the leaves gone, the frame and transom stay.
-## (Task 32, T3: the switch t2/classic and its test of 0 - all as before - removed.)
+## Tier 2 as the Stalin house built it (§8ял.9): ClassicPlan.HALLS - marble columns, clean plaster, a double-height far
+## wall with the night city's windows (no red, no teal), frieze, cornice, the crane over it; ClassicPlan.TRIMMED - the
+## plaster, frieze, cornice and windows, no double wall; tier 2's doors the workshops', tier 1's iron leaves kept.
 extends TestCase
+
+const NIGHT_CITY := preload("res://art/night_city.gd")
 
 
 func _arena(id: StringName, mirrored: bool) -> Arena:
@@ -43,10 +31,10 @@ func _classic_walls(arena: Arena, label: String, window: Vector2) -> int:
 		var mesh := node as MeshInstance3D
 		if mesh.mesh is QuadMesh and String(mesh.get_parent().name).begins_with("Window"):
 			windows += 1
-			# Task 31.9c: the double far wall's upper row its own size.
+			# The double far wall's upper row its own size.
 			var size := ClassicHall.UPPER_WINDOW if String(mesh.get_parent().name).begins_with("WindowUpper") else window
 			check((mesh.mesh as QuadMesh).size == size, "%s: its window %s" % [label, size])
-			check(((mesh.mesh as QuadMesh).material as StandardMaterial3D).albedo_texture == ClassicHall.city(), "%s: the city in its glass" % label)
+			check(((mesh.mesh as QuadMesh).material as StandardMaterial3D).albedo_texture == NIGHT_CITY.city(), "%s: the city in its glass" % label)
 	return windows
 
 
@@ -54,17 +42,17 @@ func test_the_halls_classic() -> bool:
 	if not RoomLook.available():
 		check(not RoomLook.available(), "no art in this clone")
 		return true
-	for id: StringName in ClassicHall.HALLS:
+	for id: StringName in ClassicPlan.HALLS:
 		for mirrored: bool in ([false] if id == AssemblyHall.ID else [false, true]):
 			var label := _label(id, mirrored)
 			var arena := _arena(id, mirrored)
 			await physics_frames(1)
 			var layout := arena.layout
-			check(ClassicHall.on(layout) and ClassicHall.raised(layout), "control %s: classic, its far wall double" % label)
+			check(ClassicPlan.on(layout) and ClassicPlan.raised(layout), "control %s: classic, its far wall double" % label)
 			# Its columns: a fluted shaft, marked for the see-through.
 			var pillars := 0
 			for index in layout.obstacles.size():
-				if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+				if layout.obstacle_kind(index) == PlaceKit.PILLAR:
 					pillars += 1
 			var shafts := arena.find_children("Shaft", "MeshInstance3D", true, false)
 			check(shafts.size() >= pillars, "%s: a marble shaft a column (%d of %d)" % [label, shafts.size(), pillars])
@@ -74,20 +62,19 @@ func test_the_halls_classic() -> bool:
 					continue
 				check(shaft.material_overlay == SeeThrough.column_mask(), "%s: its column marked for the see-through" % label)
 				check(shaft.mesh.get_faces().size() > 3 * ClassicHall.SIDES, "%s: its shaft turned round" % label)
-				# Task 31.9's fix (QA's test_qa_columns27, the lead): the plinth exactly
-				# its body - the hero stops at the marble's edge, not in the air.
+				# The plinth exactly its body - the hero stops at the marble's edge, not in the air.
 				var plinth := shaft.get_parent().get_node_or_null(^"Plinth") as MeshInstance3D
 				check(plinth != null, "%s: its plinth" % label)
 				if plinth != null:
 					var at := arena.to_local((shaft.get_parent() as Node3D).global_position)
 					var body := Rect2()
 					for index in layout.obstacles.size():
-						if layout.obstacle_kind(index) == RoomTemplates.PILLAR and layout.obstacles[index].has_point(Vector2(at.x, at.z)):
+						if layout.obstacle_kind(index) == PlaceKit.PILLAR and layout.obstacles[index].has_point(Vector2(at.x, at.z)):
 							body = layout.obstacles[index]
 					var size := (plinth.mesh as BoxMesh).size
 					check(body.has_area() and body.get_center().distance_to(Vector2(at.x, at.z)) <= 0.01, "%s: the column in its body's middle %s" % [label, body])
 					check(absf(size.x - body.size.x) <= 0.01 and absf(size.z - body.size.y) <= 0.01, "%s: the plinth %.2f x %.2f the body %.2f x %.2f" % [label, size.x, size.z, body.size.x, body.size.y])
-			var windows := _classic_walls(arena, label, ClassicHall.NORTH_WINDOW)
+			var windows := _classic_walls(arena, label, ClassicPlan.NORTH_WINDOW)
 			check(windows >= 1, "%s: its tall windows (%d)" % [label, windows])
 			# The far wall double height, its engaged columns.
 			var upper := arena.find_child("WallNorthUpper", true, false) as MeshInstance3D
@@ -112,13 +99,13 @@ func test_the_trimmed_rooms_in_its_order_no_double_wall() -> bool:
 		return true
 	var windows := 0
 	var bays := 0
-	for id: StringName in ClassicHall.TRIMMED:
+	for id: StringName in ClassicPlan.TRIMMED:
 		for mirrored: bool in [false, true]:
 			var label := _label(id, mirrored)
 			var arena := _arena(id, mirrored)
 			await physics_frames(1)
-			check(ClassicHall.on(arena.layout) and not ClassicHall.raised(arena.layout), "control %s: classic, no double wall" % label)
-			windows += _classic_walls(arena, label, ClassicHall.WINDOW)
+			check(ClassicPlan.on(arena.layout) and not ClassicPlan.raised(arena.layout), "control %s: classic, no double wall" % label)
+			windows += _classic_walls(arena, label, ClassicPlan.WINDOW)
 			check(arena.find_child("WallNorthUpper", true, false) == null, "%s: its far wall as the others" % label)
 			check(arena.find_children("Engaged*", "Node3D", true, false).is_empty(), "%s: no engaged column" % label)
 			# Its bays (the flats' cut, FlatsLook): kept - plaster, no abandoned
@@ -143,10 +130,10 @@ func test_the_ducts_as_they_were() -> bool:
 	if not RoomLook.available():
 		check(not RoomLook.available(), "no art in this clone")
 		return true
-	for id: StringName in ClassicHall.DUCTS:
+	for id: StringName in ClassicPlan.DUCTS:
 		var arena := _arena(id, false)
 		await physics_frames(1)
-		check(not ClassicHall.on(arena.layout), "%s: not classic" % id)
+		check(not ClassicPlan.on(arena.layout), "%s: not classic" % id)
 		check(arena.find_child("ClassicWalls", true, false) == null, "%s: no frieze, no pilaster" % id)
 		for door in arena.get_doors():
 			var look := door.get_node_or_null(^"Look") as DoorLook
@@ -160,7 +147,7 @@ func test_tier_2_doors_the_workshops() -> bool:
 	if not RoomLook.available():
 		check(not RoomLook.available(), "no art in this clone")
 		return true
-	for id: StringName in ClassicHall.HALLS + ClassicHall.TRIMMED:
+	for id: StringName in ClassicPlan.HALLS + ClassicPlan.TRIMMED:
 		var arena := _arena(id, false)
 		await physics_frames(1)
 		var doors := arena.get_doors()
@@ -178,10 +165,10 @@ func test_tier_2_doors_the_workshops() -> bool:
 			check(look.is_shut(), "%s: shut, its leaves in the doorway" % id)
 			door.open(Door.KIND_FIGHT, "БОЙ")
 			await physics_frames(1)
-			# §8б.19 (47.4): a doorway cut through the wall shows its way beyond, not the dark.
+			# §8б.19: a doorway cut through the wall shows its way beyond, not the dark.
 			check(not look.is_shut() and (look.is_dark() or look.shows_beyond()), "§8ял.9 %s: open, its leaves gone, the doorway dark" % id)
 			check((look.find_child("ShopFrame", true, false) as Node3D).is_visible_in_tree(), "§8ял.9 %s: its frame and transom stay" % id)
-		# Its ways in of a door's kind: a workshop's door too (task 31.9).
+		# Its ways in of a door's kind: a workshop's door too.
 		for node in arena.get_tree().get_nodes_in_group(EntryPoint.GROUP):
 			var entry := node as EntryPoint
 			if entry == null or not arena.is_ancestor_of(entry) or not EntryPoint.SHOP_KINDS.has(entry.kind):
@@ -190,7 +177,7 @@ func test_tier_2_doors_the_workshops() -> bool:
 			var leaves := entry.get_node_or_null(^"Leaf")
 			check(leaves != null and leaves.find_child("Vision", true, false) != null, "§8ял.9 %s: its way in's painted leaves (%s)" % [id, entry.kind])
 		# The factory's: «ЦЕХ № N», its wall's stencil.
-		if Workshops.FACTORY_FORMS.has(RoomTemplates.form_of(id)):
+		if Workshops.FACTORY_FORMS.has(PlaceKit.form_of(id)):
 			var stencil := arena.find_child("ShopStencil", true, false) as Node3D
 			check(stencil != null and String(stencil.get_meta(&"text", "")).begins_with("ЦЕХ №"), "§8ял.9 %s: its shop's number on its door" % id)
 		arena.queue_free()
@@ -208,7 +195,7 @@ func test_tier_2_doors_the_workshops() -> bool:
 
 
 func test_the_city_has_no_signal_colour() -> bool:
-	var image := ClassicHall.city().get_image()
+	var image := NIGHT_CITY.city().get_image()
 	var red := 0
 	var teal := 0
 	var lit := 0
@@ -224,7 +211,7 @@ func test_the_city_has_no_signal_colour() -> bool:
 	check(lit > 100, "control: its lit windows amber (%d)" % lit)
 	check_eq(red, 0, "no red in the city")
 	check_eq(teal, 0, "no teal in the city")
-	# Task 31.9: the door's paint, frame, transom - no signal colour either.
+	# The door's paint, frame, transom - no signal colour either.
 	for colour: Color in [DoorLook.COLOR_SHOP_LEAF, DoorLook.COLOR_SHOP_FRAME, DoorLook.COLOR_SHOP_STEEL, DoorLook.COLOR_SHOP_TRANSOM]:
 		check(not (colour.s > 0.35 and colour.h > 0.42 and colour.h < 0.55) and not (colour.s > 0.5 and (colour.h < 0.05 or colour.h > 0.93)), "§8ял.9 the door's colour %s no signal" % colour)
 	return true

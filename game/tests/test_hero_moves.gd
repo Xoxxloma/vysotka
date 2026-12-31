@@ -1,11 +1,10 @@
-## Rules §8г.22 (task 12, the author: «добавляй анимации»): the hero's boxing
-## stance standing; a light hurt as a layer over his body (the legs run on, a
-## blow of his not broken by it), a heavy one (a brute, the boss, a blast) with
-## the whole body; his death on a knee, from a heavy blow flying back - its
-## last frame held, his hips down to the floor.
+## Rules §8г.22: the hero's boxing stance; a light hurt as a layer over his body, a heavy one (a brute, the
+## boss, a blast) with the whole body; his death on a knee, flying back from a heavy blow, its last frame held.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+## The one who seizes him: an Actor, as Events.player_seized carries (in the game the brute).
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 
 
 func cleanup() -> void:
@@ -71,7 +70,7 @@ func test_a_light_hit_is_a_layer_a_heavy_one_the_whole_body() -> bool:
 	await frames(1)
 	check_eq(look.current_action(), blow, "§8г.22 a light hit does not break his blow")
 	# A heavy one does, with the whole body: the legs' layer off.
-	player.health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.BACK, 12.0, Kamikaze.BLAST_TAG))
+	player.health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.BACK, 12.0, HitInfo.TAG_BLAST))
 	await frames(4)
 	check_eq(look.current_action(), "mixamo/hurt_large", "§8г.22 a blast: the heavy hurt")
 	check(look.legs().weight < 1.0, "§8г.22 with the whole body: no legs' layer under it")
@@ -107,12 +106,11 @@ func test_his_death_on_a_knee_or_flying_back() -> bool:
 	return true
 
 
-## The lead (R-65): from the slam on he moves - a step while he lies gets him up
-## at once, the model never slides over the floor lying.
+## From the slam on he moves - a step while he lies gets him up at once, the model never slides lying.
 func test_a_step_while_he_lies_gets_him_up() -> bool:
 	var player := _hero()
 	player.global_position = Vector3.ZERO
-	var holder := Node3D.new()
+	var holder := StubEnemy.new()
 	add_node(holder)
 	holder.global_position = Vector3(-1.2, 0.0, 0.0)
 	await physics_frames(3)
@@ -122,7 +120,7 @@ func test_a_step_while_he_lies_gets_him_up() -> bool:
 	check(player.seize(holder, 0.05), "control: seized")
 	await seconds(CharacterVisual.BLEND_SEC + 0.05)
 	player.release_seized(Vector3.ZERO)
-	player.health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_AREA, null, Vector3.LEFT, 0.0, Brute.GRAB_TAG))
+	player.health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_AREA, null, Vector3.LEFT, 0.0, HitInfo.TAG_GRAB))
 	await frames(2)
 	check_eq(look.current_action(), "mixamo/grab_fall", "control: slammed, down")
 	Input.action_press(&"move_right")
@@ -135,10 +133,8 @@ func test_a_step_while_he_lies_gets_him_up() -> bool:
 	return true
 
 
-## The eye pass (task 12): a heavy blow turns him to it and he flies along it,
-## not through a wall behind him - with one there he falls on a knee; the body
-## stays where the blow found it; the aim's arrow goes with his life and comes
-## back with it (the playground stands him up).
+## A heavy blow turns him to it and he flies along it, not through a wall behind him - with one there he
+## falls on a knee; the aim's arrow goes with his life and comes back with it.
 func test_his_death_flies_along_the_blow_never_through_a_wall() -> bool:
 	for walled: bool in [false, true]:
 		var player := _hero()
@@ -181,15 +177,14 @@ func test_his_death_flies_along_the_blow_never_through_a_wall() -> bool:
 	return true
 
 
-## The lead (rules §8г.22, R-65): seized, he hangs in its hands turned to it,
-## thrown back (the flight's frame 0.14 s, 31-43 degrees); the slam drops him to
-## the floor, no death, he lies 0.15 s and is up in his stance 0.4 s after; let go
-## unhurt (the holder killed and freed that very frame too) - the stance.
+## Rules §8г.22: seized, he hangs in its hands turned to it, thrown back (the flight's frame 0.14 s,
+## 31-43 degrees); the slam drops him, no death, he lies 0.15 s and is up in his stance 0.4 s after;
+## let go unhurt (the holder killed and freed that very frame too) - the stance.
 func test_in_the_brute_s_hands_he_hangs_thrown_back() -> bool:
 	for slammed: bool in [true, false]:
 		var player := _hero()
 		player.global_position = Vector3.ZERO
-		var holder := Node3D.new()
+		var holder := StubEnemy.new()
 		# Not add_node: freed here at the let-go, as a killed brute is.
 		tree.root.add_child(holder)
 		holder.global_position = Vector3(-1.2, 0.0, 0.0)
@@ -231,7 +226,7 @@ func test_in_the_brute_s_hands_he_hangs_thrown_back() -> bool:
 		check(not look.animation_player.is_playing() and look.current_action() == clip, "a hit while held: the pose stays")
 		if slammed:
 			player.release_seized(Vector3.ZERO)
-			player.health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_AREA, null, Vector3.LEFT, 0.0, Brute.GRAB_TAG))
+			player.health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_AREA, null, Vector3.LEFT, 0.0, HitInfo.TAG_GRAB))
 			await frames(2)
 			check_eq(look.current_action(), clip, "§8г.22 the slam: the fall plays on")
 			check(look.animation_player.current_animation_position >= held - 0.01, "from the held frame: %.2f" % look.animation_player.current_animation_position)

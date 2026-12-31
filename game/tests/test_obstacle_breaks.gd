@@ -1,7 +1,6 @@
-## Task 5 §3, the room's side of breaking (agreed with game-developer): an
-## obstacle's break class (RoomLayout.obstacle_breaks), Arena.break_obstacle -
-## out of every body's and route's way, Events.obstacle_broken once - and the
-## shooter going to the next cover when its own breaks.
+## The room's side of breaking: an obstacle's break class (RoomLayout.obstacle_breaks), Arena.break_obstacle -
+## out of every body's and route's way, Events.obstacle_broken once - and the shooter going to the next
+## cover when its own breaks.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -66,7 +65,7 @@ func test_a_broken_cover_is_in_nobody_s_way_and_is_told_once() -> bool:
 	check_eq(through.size(), 1, "§3 the route goes straight over it: %s" % through)
 	var wide_through := wide.find_path(Vector3(0.0, 0.0, -3.0), Vector3(0.0, 0.0, 2.0))
 	check_eq(wide_through.size(), 1, "§3 so does a brute's wider route: %s" % wide_through)
-	check(not wide._grid.is_point_solid(wide._to_cell(WALL.get_center())), "the wider nav's cells are open too")
+	check(not wide.grid().is_point_solid(wide.to_cell(WALL.get_center())), "the wider nav's cells are open too")
 	_arena.break_obstacle(0)
 	check_eq(_broken, [[0, RoomLayout.BREAK_COVER]], "§3 told once, with its class")
 	check(not _arena.layout.is_broken(1), "the other one stays whole")
@@ -79,7 +78,6 @@ func test_a_broken_cover_is_in_nobody_s_way_and_is_told_once() -> bool:
 
 func test_its_cover_broken_the_shooter_goes_to_the_next_one() -> bool:
 	_begin([RoomLayout.BREAK_COVER, RoomLayout.BREAK_COVER] as Array[StringName])
-	Tuning.add_modifier(SOURCE, &"shooter/attack_mode", Tuning.Op.SET, float(Shooter.MODE_BOTTLES))
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
 	var player := PLAYER_SCENE.instantiate() as Player
 	player.position = HERO
@@ -88,8 +86,8 @@ func test_its_cover_broken_the_shooter_goes_to_the_next_one() -> bool:
 	shooter.setup(player, _arena.nav)
 	shooter.position = Vector3(2.0, 0.0, -3.0)
 	add_node(shooter)
-	# §8яз (2082a83): alone it is the room's last and keeps no cover - a creep far
-	# off in the corner is its company (the cover is what this test is about).
+	# §8яз: alone it is the room's last and keeps no cover - a creep far off in the corner is its
+	# company (the cover is what this test is about).
 	var creep := CREEP_SCENE.instantiate() as Enemy
 	creep.setup(null, null)
 	creep.position = Vector3(13.0, 0.0, 10.0)
@@ -109,7 +107,7 @@ func test_its_cover_broken_the_shooter_goes_to_the_next_one() -> bool:
 		player.global_position = HERO
 		player.health.heal(1000.0)
 		if shooter.cover() != Vector3.INF:
-			nearest = minf(nearest, Shooter.flat_distance(shooter.global_position, shooter.cover()))
+			nearest = minf(nearest, Flat.distance(shooter.global_position, shooter.cover()))
 	var next := shooter.cover()
 	check(next != Vector3.INF and next.x < OTHER.position.x and absf(next.z - OTHER.get_center().y) < 2.0, "§3 its cover broken, it goes behind the other block: %s" % next)
 	check(nearest < 0.6, "§3 and gets there: %.2f m at the nearest" % nearest)

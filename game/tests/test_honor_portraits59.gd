@@ -1,10 +1,5 @@
-## Task 59 (docs/tasks/59_playtest_task58.md; the author, 15 Dec: «проработай
-## чтобы на доске почета были в рамках портреты (все пять передовика)», from the
-## made pictures): the honour board's five front cards - the plates one sees in
-## its frames, found in its model by their faces (toward the room, in front, the
-## large ones) - each carry a portrait in its game texture, not a blank card;
-## a faded photo: no colour (red, teal are signals; the art bible), and none of
-## them burning like a lit window (40.14: PropLight lifts a prop x1.8).
+## The honour board's five front cards each carry a portrait in its game texture, not a blank card - a
+## faded photo with no colour (red and teal are signals) and none burning like a lit window (PropLight).
 extends TestCase
 
 const MODEL := "res://art/props/honor_empty/model.glb"
@@ -14,7 +9,7 @@ const TEXTURE := "res://art/props/honor_empty/model_0.jpg"
 const PORTRAIT_SPREAD := 0.03
 ## A grey photo: the strongest colour in it; red or teal would be far above.
 const MAX_COLOUR := 0.08
-## 40.14: the white cards (0.84) burnt; x1.8 of 0.5 still under white.
+## PropLight lifts a prop x1.8: the white cards (0.84) burnt; x1.8 of 0.5 still under white.
 const MAX_VALUE := 0.5
 
 

@@ -1,18 +1,13 @@
-## A reward of the tier lying in a room (rules §8а.9): a thing of a choice - the
-## room puts two (three on the stairs) out, taking one takes the others away.
-## A pale block with the reward's name and number above it; near it the key's
-## hint; `interact` within REACH emits `taken`. The RunDirector applies it.
-## No signal colour: a reward is the world's, not the hero's or an enemy's.
+## A reward of the tier lying in a room (§8а.9): one of a choice, taking one takes the others away;
+## `interact` within REACH emits `taken`, the RunDirector applies it. No signal colour: a thing of the world.
 class_name RewardPickup
 extends Node3D
 
 ## The player pressed `interact` beside it.
 signal taken(pickup: RewardPickup)
 
-const GROUP := &"reward_pickups"
 const REACH := 1.4
-const HINT_TEXT := "E"
-const HINT_TEXT_GAMEPAD := "Y"
+const REACH_OF := preload("res://pickups/pickup_reach.gd")
 const BLOCK_SIZE := Vector3(0.55, 0.55, 0.55)
 const SPIN := 0.9
 ## Warm white: a thing to take, not a signal.
@@ -21,12 +16,10 @@ const COLOR := Color(0.95, 0.9, 0.78)
 ## Set before it enters the tree.
 var reward: StringName = &""
 var amount: float = 0.0
-## Task 49.P3: its title's key (`%d` its amount) in place of its reward's - the
-## stash's medkit («Аптечка +50»).
-var title_key: StringName = &""
-## Task 49.P3 (the author on the stash: «сделай такую же модель, как у карты»): an
-## upgrade's look (FindLook's ration, its ring and light, UpgradePickup's turn, title
-## and hint) in place of the pale block, its hologram card its amount («+50»).
+## What it says above it, set by who lays it (the reward and its number: director/rewards.gd, director/easter.gd).
+var caption: String = ""
+## The stash's look: an upgrade's (FindLook's ration, its ring and light, UpgradePickup's turn and hint)
+## in place of the pale block, its hologram card its amount («+50»).
 var parcel: bool = false
 
 var _block: MeshInstance3D
@@ -37,15 +30,15 @@ var _hint: Label3D
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(Groups.REWARD_PICKUPS)
 	if parcel:
 		var shows: Array[String] = [FindLook.HOLO.TEXT + "+%d" % roundi(amount)]
 		var tints: Array[Color] = [FindLook.AMBER]
-		_spin = FindLook.build(self, FindLook.Kind.RATION, shows, tints).get_node_or_null(^"Model") as Node3D
+		_spin = FindLook.build(self, FindLook.Kind.RATION, FindLook.AMBER, shows, tints).get_node_or_null(^"Model") as Node3D
 		if _spin != null:
 			_spin.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		_title = _label("Title", title(), 32, 1.55, Color.WHITE)
-		_hint = _label("Hint", HINT_TEXT, 64, 2.15, UpgradePickup.COLOR)
+		_hint = _label("Hint", _hint_text(), 64, 2.15, UpgradePickup.COLOR)
 		_hint.visible = false
 		return
 	var material := StandardMaterial3D.new()
@@ -64,52 +57,34 @@ func _ready() -> void:
 	add_child(_block)
 	_spin = _block
 	_title = _label("Title", title(), 30, 1.5, Color.WHITE)
-	_hint = _label("Hint", HINT_TEXT, 64, 2.1, COLOR)
+	_hint = _label("Hint", _hint_text(), 64, 2.1, COLOR)
 	_hint.visible = false
 
 
 func _physics_process(delta: float) -> void:
 	if _spin != null:
 		_spin.rotate_y((UpgradePickup.SPIN if parcel else SPIN) * delta)
-	var near := _player_in_reach()
+	var near := REACH_OF.hero_near(self, REACH)
 	_hint.visible = near
 	if near:
 		_hint.text = _hint_text()
 	if near and Input.is_action_just_pressed(&"interact"):
-		Events.sfx.emit(&"scrap_pick", Vector3.INF)  # Task 47.7b, No. 16.
+		Events.sfx.emit(&"scrap_pick", Vector3.INF)
 		taken.emit(self)
 
 
-## What it says above it: the reward and its number.
+## What it says above it (its caption).
 func title() -> String:
-	if title_key != &"":
-		return Strings.of(title_key) % roundi(amount)
-	return TierRewards.title(reward, amount)
+	return caption
 
 
 func is_hint_visible() -> bool:
 	return _hint.visible
 
 
+## The key of taking it, the device's touched last.
 func _hint_text() -> String:
-	var player := get_tree().get_first_node_in_group(&"player")
-	if player != null and player.has_method(&"is_gamepad_mode") and player.call(&"is_gamepad_mode"):
-		return HINT_TEXT_GAMEPAD
-	return HINT_TEXT
-
-
-func _player_in_reach() -> bool:
-	var player := get_tree().get_first_node_in_group(&"player") as Node3D
-	if player == null:
-		return false
-	var control: Variant = player.get(&"control_enabled")
-	if control is bool and not control:
-		return false
-	var health := player.get_node_or_null(^"Health") as Health
-	if health != null and health.is_dead():
-		return false
-	var offset := player.global_position - global_position
-	return Vector2(offset.x, offset.z).length() <= REACH
+	return Settings.key_name(&"interact", Settings.is_gamepad())
 
 
 func _label(label_name: String, text: String, font_size: int, height: float, color: Color) -> Label3D:

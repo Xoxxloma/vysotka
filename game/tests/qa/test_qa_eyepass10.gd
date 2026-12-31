@@ -1,29 +1,17 @@
-## Acceptance, rules 8c.16g (8451e03; the eye's pass: game-developer's 819f32d and
-## 4cc7fc6, game-developer2's bbba7a7). The boss's phases are test_qa_boss's.
-## - the blindness after the cursed shot - gone with it (§8яу.1, task 50: `glitch/blind_alpha`
-##   out; no dark after any shot);
-## - the charge on the hero: a halo of about 0.35 m round the fist, a flash as the drum
-##   charges; the loop's hint «ПКМ — удар и выстрел»;
-## - a blow on the armour or the shield: «БРОНЯ» / «ЩИТ» over the enemy 0.6 s, the
-##   first time a run «БРОНЯ: бей выстрелом» / «ЩИТ: выстрел или сзади»;
-## - the screen's stripes at 70+ half as thick (13 px, were 26); at the boss the
-##   glitches x0.5;
-## - the shot's line never on the boss's name.
-##
-## The code: DrumLoop (halos(), is_flaring()), Guards'
-## words (Label3D over the enemy), PsychosisLoop (strength(), the stripes), ShotCaption
-## (height_share()). Until the code holds `const HALO_RADIUS` (bbba7a7), PENDING.
+## Acceptance, rules 8c.16g: no blindness after a shot (§8яу.1); a halo round the fist and a flash as the drum charges,
+## the hint «ПКМ — сильный удар», the shot on F (§8ящ); a guard answers with no word; the stripes at
+## 70+ 13 px, the glitches x0.5 at the boss; the shot's line off the boss's name. PENDING till `const HALO_RADIUS`.
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0,
+	&"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"brute/hp": 100000.0,
 	&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0,
 }
 
 var _centre := Vector3.ZERO
+
 
 
 func _open_spot(clear: float) -> Vector3:
@@ -108,24 +96,26 @@ static func _words(enemy: Node) -> Array:
 	return out
 
 
-## §8яу.1 (task 50): no blindness any more - the charged strike's shots of every chamber (the wave,
-## «Кинетик»'s misfire, an overclocked «Разрядник») leave no dark over the screen.
+## §8яу.1: no blindness - the charged strike's shots of every chamber (the wave, «Сопло»'s misfire, an
+## overclocked «Разрядник») leave no dark over the screen.
 func test_no_blindness_after_a_shot() -> bool:
 	await _setup(10901)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
-	drum.install(1, &"kinetic")
-	drum.install(2, &"chain", true)
+	drum.install(1, &"nozzle")
+	drum.install(2, &"chain")
+	drum.drum.overclock(&"chain")
+	Events.drum_changed.emit()
 	await physics_frames(2)
 	var shots := fired.size()
 	for k in 3:
 		await _ready_drum()
 		place_player(_centre)
-		await tap(&"grab")
+		await tap(&"drum_fire")  # §8ящ: F shoots
 		await game_seconds(0.4)
 		var blind := _of(&"BlindOverlay") as CanvasItem
 		check(blind == null or not blind.is_visible_in_tree(), "§8яу.1 no dark after the shot of chamber %d" % (k + 1))
 		await game_seconds(1.2)
-	check_eq(fired.size() - shots, 3, "control: three strikes fired the wave, «Кинетик» and «Разрядник»")
+	check_eq(fired.size() - shots, 3, "control: three F's fired the wave, «Сопло» and «Разрядник»")
 	await finish()
 	return true
 
@@ -136,11 +126,11 @@ func test_the_halo_the_flash_and_the_hint() -> bool:
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	drum.install(2, &"chain")
 	await physics_frames(2)
-	var loop := _of(&"DrumLoop")
-	check(loop != null and loop.has_method(&"halos"), "control: the fists' halo")
-	if loop != null and loop.has_method(&"halos"):
+	var loop := _of(&"DrumLoop") as DrumLoop
+	check(loop != null, "control: the fists' halo")
+	if loop != null:
 		var sizes: Array = []
-		for halo: Node in loop.call(&"halos"):
+		for halo: Node in loop.halos():
 			for mesh in ([halo] if halo is MeshInstance3D else halo.find_children("*", "MeshInstance3D", true, false)):
 				var inst := mesh as MeshInstance3D
 				if inst.mesh is QuadMesh:
@@ -150,104 +140,82 @@ func test_the_halo_the_flash_and_the_hint() -> bool:
 		check(not sizes.is_empty() and sizes.all(func(r: float) -> bool: return absf(r - 0.35) <= 0.05), "§8c.16g a halo of about 0.35 m round each fist: %s" % [sizes])
 		# Charge it: the flash with the drum's ready, gone in 0.3 s.
 		await _ready_drum()
-		await tap(&"drum_click")
+		await tap(&"drum_fire")
 		await game_seconds(0.5)
 		check(not drum.is_ready(), "control: the drum recharges")
 		drum.advance(drum.cooldown_left() + 0.001)
 		await physics_frames(1)
-		check(bool(loop.call(&"is_flaring")), "§8c.16g a flash as the drum charges")
+		check(loop.is_flaring(), "§8c.16g a flash as the drum charges")
 		await game_seconds(0.4)
-		check(not bool(loop.call(&"is_flaring")), "§8c.16g the flash short (0.3 s)")
+		check(not loop.is_flaring(), "§8c.16g the flash short (0.3 s)")
 	var texts := visible_texts(overlay)
 	var hint := ""
 	for text in texts:
 		if text.contains("ПКМ"):
 			hint = text
-	# Rules 8d.20 (task 13) words it anew once its interface is in: «сильный удар / выстрел».
-	var words := "ПКМ — сильный удар / выстрел"
-	check(hint.contains(words), "§8c.16g/§8d.20 the loop's hint «%s»: «%s»" % [words, hint])
+	# Rules 8d.20, §8ящ: «сильный удар» on RMB, the shot on F.
+	var words := "ПКМ — сильный удар"
+	check(hint.contains(words) and not hint.contains("ПКМ — сильный удар / выстрел"), "§8c.16g/§8d.20/§8ящ the loop's hint «%s»: «%s»" % [words, hint])
 	check(not hint.contains("захват"), "§8c.16g no grab in the loop's hint")
 	await finish()
 	return true
 
 
-## A blow on the armour: «БРОНЯ: бей выстрелом» the first time a run, then «БРОНЯ»;
-## 0.6 s. The shield: «ЩИТ: выстрел или сзади», then «ЩИТ».
-func test_the_armour_and_the_shield_say_so() -> bool:
+## A blow on the armour and on the shield: white sparks off the guard, never a word over the enemy.
+func test_the_armour_and_the_shield_answer_with_no_word() -> bool:
 	await _setup(10903)
 	# The drum out of charge: the fists only.
 	drum.install(2, &"chain")
 	await _enemy(&"creep", _centre + Vector3.LEFT * 8.0)
 	await _ready_drum()
-	await tap(&"drum_click")
+	await tap(&"drum_fire")
 	await game_seconds(0.5)
 	var brute := await _enemy(&"brute", _centre + Vector3.RIGHT * 1.7)
-	var said: Array = []
-	for i in 2:
-		brute.global_position = _centre + Vector3.RIGHT * 1.7
-		brute.clear_knockback()
-		place_player(_centre)
-		aim(Vector3.RIGHT)
-		await physics_frames(2)
-		await tap(&"punch")
-		var shown := -1.0
-		var gone := -1.0
-		var text := ""
-		for tick in 90:
-			await physics_frames(1)
-			var words := _words(brute)
-			if shown < 0.0 and not words.is_empty():
-				shown = clock.now
-				text = words[0]
-			elif shown > 0.0 and words.is_empty():
-				gone = clock.now
-				break
-		said.append(text)
-		if shown > 0.0 and gone > 0.0:
-			check_near(gone - shown, 0.6, "§8c.16g the word over him 0.6 s", 3.0 * TICK)
-		await game_seconds(0.5)
-	check_eq(said, ["БРОНЯ: бей выстрелом", "БРОНЯ"], "§8c.16g the first blow on the armour a run says what breaks it, then «БРОНЯ»")
+	await _punched(brute, 1.7, "armour")
 	brute.queue_free()
 	# The shield: an elite facing the hero.
 	var elite: Enemy = ROLE_SCENES[&"creep"].instantiate()
 	elite.setup(null, arena.nav)
 	elite.make_elite()
-	elite.call(&"give_shield")
+	EliteShield.give(elite)
 	elite.position = _centre + Vector3.RIGHT * 1.5
 	waves.add_child(elite)
-	waves.call(&"_track", elite)
+	waves.track(elite)
 	var until := clock.now + 1.5
 	while not elite.is_active() and clock.now < until:
 		await physics_frames(1)
-	var shield_said: Array = []
-	for i in 2:
-		elite.global_position = _centre + Vector3.RIGHT * 1.5
-		elite.clear_knockback()
-		elite.face(Vector3.LEFT)
-		place_player(_centre)
-		aim(Vector3.RIGHT)
-		await physics_frames(2)
-		await tap(&"punch")
-		var text := ""
-		for tick in 40:
-			await physics_frames(1)
-			var words := _words(elite)
-			if not words.is_empty():
-				text = words[0]
-				break
-		shield_said.append(text)
-		await game_seconds(0.8)
-	check_eq(shield_said, ["ЩИТ: выстрел или сзади", "ЩИТ"], "§8c.16g the first blow on a shield a run says what breaks it, then «ЩИТ»")
+	await _punched(elite, 1.5, "shield")
 	await finish()
 	return true
 
 
-## The stripes at 70+ no thicker than 13 px (were 26); at the boss the glitches x0.5.
+## Two punches at `enemy`, `away` m before the hero and facing him: sparks at each, no word over it.
+func _punched(enemy: Enemy, away: float, what: String) -> void:
+	for i in 2:
+		enemy.global_position = _centre + Vector3.RIGHT * away
+		enemy.clear_knockback()
+		enemy.face(Vector3.LEFT)
+		place_player(_centre)
+		aim(Vector3.RIGHT)
+		await physics_frames(2)
+		await tap(&"punch")
+		var words: Array = []
+		var sparks := 0
+		for tick in 40:
+			await physics_frames(1)
+			words.append_array(_words(enemy))
+			sparks = maxi(sparks, arena.find_children("*BlowSparks*", "CPUParticles3D", true, false).size())
+		check(sparks > 0, "§8c.16g the %s, blow %d: sparks off it" % [what, i + 1])
+		check(words.is_empty(), "the author, task 132: the %s says no word: %s" % [what, words])
+		await game_seconds(0.8)
+
+
+## The stripes at 70+ no thicker than 13 px; at the boss the glitches x0.5.
 func test_the_stripes_thinner_and_halved_at_the_boss() -> bool:
 	await _setup(10904)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
-	var loop := tree.get_first_node_in_group(&"psychosis_loop")
-	drum.call(&"set_psychosis_total", 75.0)
+	var loop := tree.get_first_node_in_group(PsychosisLive.GROUP) as PsychosisLoop
+	drum.set_psychosis_total(75.0)
 	var thickest := 0.0
 	var until := clock.now + 6.0
 	while clock.now < until:
@@ -258,14 +226,14 @@ func test_the_stripes_thinner_and_halved_at_the_boss() -> bool:
 				thickest = maxf(thickest, stripe.size.y)
 	check(thickest > 0.0, "control: stripes at 75")
 	check(thickest <= 13.0 + 0.01, "§8c.16g the stripes at 70+ half as thick: %.1f px at most 13" % thickest)
-	var alone := float(loop.call(&"strength"))
+	var alone := loop.strength()
 	var boss: Enemy = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
 	boss.setup(player, arena.nav)
 	boss.position = _centre + Vector3.FORWARD * 6.0
 	waves.add_child(boss)
-	waves.call(&"_track", boss)
+	waves.track(boss)
 	await physics_frames(3)
-	check_near(float(loop.call(&"strength")), alone * 0.5, "§8c.16g at the boss the glitches x0.5", 0.001)
+	check_near(loop.strength(), alone * 0.5, "§8c.16g at the boss the glitches x0.5", 0.001)
 	await finish()
 	return true
 
@@ -278,9 +246,9 @@ func test_the_shot_caption_keeps_off_her_name() -> bool:
 	boss.setup(null, arena.nav)
 	boss.position = _centre + Vector3.FORWARD * 4.0
 	waves.add_child(boss)
-	waves.call(&"_track", boss)
+	waves.track(boss)
 	await physics_frames(5)
-	var caption := _of(&"ShotCaption")
+	var caption := _of(&"ShotCaption") as ShotCaption
 	check(caption != null, "control: the shot's line")
 	if caption == null:
 		await finish()
@@ -301,9 +269,9 @@ func test_the_shot_caption_keeps_off_her_name() -> bool:
 	check(absf(name_share - 0.3) < 0.05, "control: her name at the line's height (%.2f)" % name_share)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	await _ready_drum()
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	await game_seconds(0.4)
-	var share := float(caption.call(&"height_share"))
+	var share := caption.height_share()
 	check(absf(share - name_share) >= 0.12 - 0.001, "§8c.16g the shot's line off her name: the line at %.2f, her name at %.2f" % [share, name_share])
 	check(share > name_share, "§8c.16g the line goes below her name (%.2f under %.2f)" % [share, name_share])
 	await finish()

@@ -1,21 +1,6 @@
-## The wild kamikaze (rules §7, D-035; task 10, a grey capsule till its model):
-## walks at the hero at `kamikaze/speed`, slow - behind the pack. Its fuse is lit
-## by the hero within `kamikaze/trigger_range`, by any damage (the strong strike
-## too, §8в.15) or by the grab; a red ring grows round it for `kamikaze/fuse`,
-## then the blast: `kamikaze/blast_damage` and a push of `kamikaze/blast_knockback`
-## to everybody within `kamikaze/blast_radius` and not behind a wall - the hero,
-## and the enemies with `enemy/friendly_fire` on (§7.4) - and it is gone.
-##
-## Lit, it stands; a push carries it and it blows where the fuse runs out (it may
-## be knocked into a crowd). Killed while lit - or killed outright, which lights
-## it first - it blows at once. Thrown, it blows as it lands; held to the end of
-## the fuse, in the hands. Down the shaft, a hatch or the edge it blows for
-## nothing. It takes no attack token: its telegraph is long.
-##
-## Task 33.12a (rules §8ян.11, the author on the critic's frames: «сейчас вообще
-## непонятно, что он взрывается»): its ring cut by the walls as its blast is
-## (Telegraph.show_blast); its blast seen and heard - kamikaze_blast.gd; lit, its
-## bomb glows and spits sparks (KamikazeLook).
+## The wild kamikaze (§7): walks slowly at the hero; lit by him in `kamikaze/trigger_range` or by any damage
+## (§8в.15), it stands under a growing red ring (cut by walls, §8ян.11) for `kamikaze/fuse` and blows - the hero
+## alone, never an enemy (§7.4). Killed, it blows at once; down a pit, for nothing. Takes no attack token.
 class_name Kamikaze
 extends Enemy
 
@@ -30,13 +15,17 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kamikaze/blast_damage": 30.0,
 	&"kamikaze/blast_knockback": 14.0,
 }
-## The tag of the blast's hits (HitInfo.tag).
-const BLAST_TAG := &"kamikaze_blast"
+## How a tier scales its knobs (Knob, Tiers): the health and the blows.
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"kamikaze/hp": Knob.TIER_HP,
+	&"kamikaze/blast_damage": Knob.TIER_DAMAGE,
+}
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
+const DEALT: Array[StringName] = [&"kamikaze/blast_damage"]
 const BLAST_SHAKE := 0.6
 ## The falls that take the blast with them (a pit, not a crowd).
-const FALL_TAGS: Array[StringName] = [Enemy.SHAFT_TAG, &"env_hatch", &"env_edge"]
-## 33.12a: the blast's look and sound; its ring's outline laid anew once it is
-## carried this far (m).
+const FALL_TAGS: Array[StringName] = [HitInfo.TAG_SHAFT, &"env_hatch", &"env_edge"]
+## The blast's look and sound; its ring's outline laid anew once it is carried this far (m).
 const BlastFx := preload("res://enemies/kamikaze_blast.gd")
 const OUTLINE_MOVE := 0.1
 
@@ -58,8 +47,17 @@ func _ready() -> void:
 	telegraph = make_telegraph()
 
 
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
+
+
 func _tuning() -> Dictionary[StringName, float]:
 	return TUNING
+
+
+## Its lit fuse is its attack: the blast.
+func attack_tried() -> String:
+	return "kamikaze_blast" if state == State.LIT else ""
 
 
 func _max_hp() -> float:
@@ -69,6 +67,11 @@ func _max_hp() -> float:
 ## True from the lighting of its fuse to the blast.
 func is_lit() -> bool:
 	return _fuse_left > 0.0
+
+
+## §8ям.6 (Actor.in_swing): its fuse lit - «Капремонт»'s cracked section does not move it off.
+func in_swing() -> bool:
+	return is_lit()
 
 
 ## Seconds of the fuse left; 0 when it is not lit.
@@ -82,16 +85,9 @@ func light() -> void:
 		return
 	_fuse_left = maxf(tune(&"kamikaze/fuse"), 0.001)
 	state = State.LIT
-	Events.sfx.emit(&"kamikaze_fuse", global_position)  # Task 47.7, No. 48.
+	Events.sfx.emit(&"kamikaze_fuse", global_position)
 	stop()
 	_draw_fuse()
-
-
-## The grab lights it (rules §7): held to the end of the fuse, it blows in the hands.
-func grab(holder: Node3D) -> void:
-	super.grab(holder)
-	if is_held():
-		light()
 
 
 func _physics_process(delta: float) -> void:
@@ -127,16 +123,10 @@ func _on_hit_taken(_hit: HitInfo) -> void:
 	light()
 
 
-## Thrown: it blows as it lands.
-func _land() -> void:
-	super._land()
-	blow()
-
-
 ## Dead: down a pit for nothing; otherwise the blast at once (§7: killed lit, it blows).
 func _die(hit: HitInfo) -> void:
 	telegraph.clear()
-	if not _blown and not FALL_TAGS.has(hit.tag) and hit.tag != BLAST_TAG:
+	if not _blown and not FALL_TAGS.has(hit.tag) and hit.tag != HitInfo.TAG_BLAST:
 		_blast()
 	_blown = true
 	queue_free()
@@ -150,7 +140,7 @@ func blow() -> void:
 	_blown = true
 	_fuse_left = 0.0
 	# It is gone with its blast, a kill of whoever lit it last (the hero's hits are its last kind).
-	var hit := HitInfo.make(health.hp + health.max_hp, _last_kind, _last_source, Vector3.ZERO, 0.0, BLAST_TAG)
+	var hit := HitInfo.make(health.hp + health.max_hp, _last_kind, _last_source, Vector3.ZERO, 0.0, HitInfo.TAG_BLAST)
 	hit.true_damage = true
 	health.invulnerable = false
 	health.apply_hit(hit)
@@ -158,33 +148,28 @@ func blow() -> void:
 
 func _blast() -> void:
 	telegraph.clear()
-	var centre := flat(global_position)
+	var centre := Flat.of(global_position)
 	var radius := tune(&"kamikaze/blast_radius")
 	BlastFx.play(self, centre, radius)
-	var outline := blast_outline(centre, radius)
 	for found in player_hurtboxes_near(centre, radius):
 		if has_clear_line(found.global_position):
 			found.take_hit(_blast_hit(found.global_position, centre))
-	if tune(&"enemy/friendly_fire") > 0.0:
-		for other in enemies_in(outline, centre):
-			if other != self:
-				other.hurtbox.take_hit(_blast_hit(other.global_position, centre))
 	Events.camera_shake_requested.emit(BLAST_SHAKE)
 
 
 func _blast_hit(at: Vector3, centre: Vector3) -> HitInfo:
-	var away := flat(at) - centre
+	var away := Flat.of(at) - centre
 	var direction := away.normalized() if away.length() > 0.05 else facing
-	return HitInfo.make(tune(&"kamikaze/blast_damage"), HitInfo.KIND_AREA, self, direction, tune(&"kamikaze/blast_knockback"), BLAST_TAG)
+	return HitInfo.make(tune(&"kamikaze/blast_damage"), HitInfo.KIND_AREA, self, direction, tune(&"kamikaze/blast_knockback"), HitInfo.TAG_BLAST)
 
 
-## The ring round it grows with the fuse - where its blast reaches, cut by the
-## walls (33.12a), laid anew as it is carried.
+## The ring round it grows with the fuse - where its blast reaches, cut by the walls, laid anew as it is
+## carried.
 func _draw_fuse() -> void:
 	var total := maxf(tune(&"kamikaze/fuse"), 0.001)
-	var centre := flat(global_position)
+	var centre := Flat.of(global_position)
 	var radius := tune(&"kamikaze/blast_radius")
-	if not _outline_at.is_finite() or flat_distance(centre, _outline_at) > OUTLINE_MOVE:
+	if not _outline_at.is_finite() or Flat.distance(centre, _outline_at) > OUTLINE_MOVE:
 		_outline = blast_outline(centre, radius)
 		_outline_at = centre
 	telegraph.show_blast(centre, _outline, radius, clampf(1.0 - _fuse_left / total, 0.0, 1.0))

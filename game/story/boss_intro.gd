@@ -1,28 +1,8 @@
-## Rules §8о.4 (task 20; the critic's review, e8a5d30): the Trio's entrance as
-## the fight in her arena begins. RunDirector makes it once the room is built
-## (boss/intro 1); it waits for her to stand there (her spawn done), then:
-## - the full one (the first meeting by boss_met, or boss/intro_full 1): black
-##   bars; her heads go round once - the cook, the cleaner, the concierge - each
-##   says its line (BOSS_INTRO_<HEAD>_<N>, the one the data chose) in the dialogue
-##   window with its portrait, the hero's dimmed on the right; between them the
-##   head turns with the drum's mechanical click and the common portrait shows;
-##   after the concierge a fourth click with no line - back to the cook, the whole
-##   turn; about 14 s;
-## - the short one (the meetings after; the author, 82c55c8): no bars, a head at
-## random and a line of its five at random, never the same line twice running;
-## the fight begins with that head (phase 1 round from it); the window goes by
-## itself in SHORT_SEC, sooner by E or a punch.
-## - the house remembers (rules §8ц.2 with the critic's §8ц.7, task 21): the
-## short one with the head she fell under last (RunDirector.house_trio) and a
-## line of its «помню» (BOSS_REMEMBER_<HEAD>_<N>) in place of the random one.
-## While it lasts she stands and nothing hurts her (Boss.held), the hero has no
-## control, the others the wave brought stand. A short E - the rest of the line,
-## then the next; a short Esc or Start - the pause, it waits; E or Esc held
-## HOLD_SEC (Y or B) - straight to the fight. No «Esc — уйти» in the window.
+## Rules §8о.4, §8ц.2: the Trio's entrance as her arena's fight begins - the full
+## round of three heads at the first meeting, a short line of one head after (§8ц.9:
+## about her last fight with him, by the head that ended it); she stands and the hero waits meanwhile.
 class_name BossIntro
-extends Node
-
-signal finished(skipped: bool)
+extends BossEntrance
 
 const GROUP := &"boss_intros"
 const HOLD_SEC := 1.0
@@ -32,6 +12,7 @@ const SHORT_SEC := 2.5
 const CHARS_PER_SEC := 60.0
 const CLICK := "res://audio/sfx/drum/q_spin_01.wav"
 const BAR := 0.11
+const SPOKEN := preload("res://text/spoken.gd")
 ## Under the game's interface (the window over it): the bars cover the room only.
 const LAYER := 5
 const COMMON := &"boss_all"
@@ -43,8 +24,6 @@ const NEXT_KEY := &"DLG_NEXT"
 ## never twice running.
 const LAST_KEY := "short_last"
 const SAVE_WHO := &"boss"
-## §8ц.2: the «помню» lines a head has.
-const REMEMBER_LINES := 2
 
 var full: bool = true
 var skipped: bool = false
@@ -54,11 +33,11 @@ var head: StringName = &""
 ## Her persona now (Boss's: cook, cleaner, concierge).
 var _persona: StringName = &""
 var step: int = 0
-var boss: Node
-var _director: Node
-var _player: Node
-var _waves: Node
-var _running: bool = false
+var boss: Boss
+## §8ц.9-10: the key of her line about the last fight or her note and the head of it (Boss.intro_head's names); &"" none.
+var _memory: StringName = &""
+var _remembered: StringName = &""
+var _waves: WaveDirector
 var _started: bool = false
 var _key: StringName = &""
 var _typed: float = 0.0
@@ -66,11 +45,12 @@ var _held_e: float = 0.0
 var _held_esc: float = 0.0
 var _esc_down: bool = false
 var _age: float = 0.0
-var _gamepad: bool = false
 var _bars: CanvasLayer
 var _click: AudioStreamPlayer
 var _frozen: Array[Node] = []
-var _hud: CanvasItem
+var _hud_hidden: CanvasItem
+## The talk's windows, made at the first read (_talk_panels).
+var _panels: GroupList
 
 
 func _ready() -> void:
@@ -78,18 +58,22 @@ func _ready() -> void:
 	add_to_group(GROUP)
 
 
-## Starts it over the fight just begun: `full` the whole round of heads.
-func start(director: Node, player: Node, waves: Node, p_full: bool) -> void:
-	_director = director
+## The run's call: her entrance over the fight just begun, she found among its waves as she stands (`hud` hidden
+## under the full one).
+func play(cue: STAGE_CUE) -> void:
+	start(cue.hero, cue.waves as WaveDirector, cue.full, cue.line, cue.remembered)
+
+
+## Starts it over the fight just begun: `full` the whole round of heads; `memory` her line about the last
+## fight, said by the head `remembered` (§8ц.9).
+func start(player: Node, waves: WaveDirector, p_full: bool, memory: StringName = &"", remembered: StringName = &"") -> void:
+	_memory = memory
+	_remembered = remembered
 	_player = player
 	_waves = waves
 	full = p_full
 	_running = true
 	_hold_hero(true)
-
-
-func is_running() -> bool:
-	return _running
 
 
 ## The key of the line in the window now (&"" between them).
@@ -120,7 +104,7 @@ func _process(delta: float) -> void:
 		_started = true
 		_begin()
 		return
-	# A long frame (a room just built) no step of it: the short one's 2.5 s are seen.
+	# A long frame (a room just built) is no step of it: the short one's 2.5 s are seen.
 	_age += minf(delta, 0.1)
 	if is_typing():
 		_typed = minf(_typed + delta * CHARS_PER_SEC, float(_text().length()))
@@ -141,14 +125,11 @@ func _process(delta: float) -> void:
 			_skip()
 			return
 	if not full:
-		if _age >= SHORT_SEC or Input.is_action_just_pressed(&"punch"):
+		if _age >= _short_sec() or Input.is_action_just_pressed(&"punch"):
 			_end(false)
 
 
 func _input(event: InputEvent) -> void:
-	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
-	if pad or event is InputEventKey or event is InputEventMouseButton:
-		_gamepad = pad
 	if not _running or not _started:
 		return
 	# Esc / Start / B: held - the fight; a short one - the pause (it waits).
@@ -160,25 +141,25 @@ func _input(event: InputEvent) -> void:
 		elif not event.is_pressed() and _esc_down:
 			_esc_down = false
 			if _held_esc < HOLD_SEC:
-				for menu in get_tree().get_nodes_in_group(&"pause_menu"):
-					menu.call(&"set_paused", true)
+				for menu in get_tree().get_nodes_in_group(PauseOverlay.GROUP):
+					(menu as PauseOverlay).set_paused(true)
 					break
 
 
 ## The boss of the wave, standing (her spawn done); null till then.
-func _the_boss() -> Node:
+func _the_boss() -> Boss:
 	if _waves == null:
 		return null
-	for enemy: Node in _waves.call(&"get_enemies"):
-		if is_instance_valid(enemy) and enemy.has_method(&"intro_turn") and bool(enemy.call(&"is_active")):
-			return enemy
+	for enemy: Node3D in _waves.get_enemies():
+		if is_instance_valid(enemy) and enemy is Boss and (enemy as Boss).is_active():
+			return enemy as Boss
 	return null
 
 
 func _begin() -> void:
-	boss.set(&"held", true)
+	boss.held = true
 	# The others the wave brought (phantoms) stand too.
-	for enemy: Node in _waves.call(&"get_enemies"):
+	for enemy: Node3D in _waves.get_enemies():
 		if is_instance_valid(enemy) and enemy != boss:
 			enemy.process_mode = Node.PROCESS_MODE_DISABLED
 			_frozen.append(enemy)
@@ -190,20 +171,17 @@ func _begin() -> void:
 	add_child(_click)
 	if full:
 		# The full one begins with the cook (§7а): she faces him first.
-		boss.call(&"intro_turn", &"cook", 0.0)
+		boss.intro_turn(&"cook", 0.0)
 		_persona = &"cook"
 		head = &"cook"
 		_build_bars()
 		_hide_hud(true)
-		_say(Dialogues.boss_line(&"cook"))
+		_say(_round_line())
 	else:
-		# §8ц.2: the house remembers the head she fell under - it speaks first.
-		var remembered: StringName = &""
-		if _director != null and _director.has_method(&"house_trio"):
-			remembered = _director.call(&"house_trio")
-		var said := _remember_line(remembered) if HouseMemory.HEADS.has(remembered) else _short_line()
+		# §8ц.9: the head that ended the last fight speaks of it; else any.
+		var said := _memory_line() if _memory != &"" else _short_line()
 		# Her head on the one that speaks: the fight begins with it.
-		boss.call(&"intro_turn", _persona, 0.0)
+		boss.intro_turn(_persona, 0.0)
 		_say(said)
 
 
@@ -229,19 +207,31 @@ func _short_line() -> StringName:
 	return Dialogues.boss_lines(head)[code % 10]
 
 
-## §8ц.2: the head `persona` and a line of its «помню» at random.
-func _remember_line(persona: StringName) -> StringName:
-	_persona = persona
-	head = Boss.intro_head(persona)
-	return StringName("BOSS_REMEMBER_%s_%d" % [HouseMemory.HEADS[persona], randi_range(1, REMEMBER_LINES)])
+## The full round's line of the head in front: the remembered one's its own (§8ц.10: the first meeting, her note read).
+func _round_line() -> StringName:
+	return _memory if _memory != &"" and head == _remembered else Dialogues.boss_line(head)
+
+
+## §8ц.9: her line about the last fight, the head of it in front.
+func _memory_line() -> StringName:
+	_persona = ORDER[0]
+	for persona: StringName in ORDER:
+		if Boss.intro_head(persona) == _remembered:
+			_persona = persona
+	head = Boss.intro_head(_persona)
+	return _memory
+
+
+## How long the short one lasts: a line about the last fight is read to its end.
+func _short_sec() -> float:
+	return SPOKEN.seconds(_text(), SHORT_SEC) if _memory != &"" else SHORT_SEC
 
 
 func _say(key: StringName) -> void:
 	_key = key
 	_typed = 0.0
 	if not key.is_empty():
-		var said: Dictionary = boss.get(&"intro_said")
-		said[head] = key
+		boss.intro_said[head] = key
 	_show()
 
 
@@ -264,7 +254,7 @@ func _advance() -> void:
 func _turn_to(next: StringName, last: bool) -> void:
 	if _click.stream != null:
 		_click.play()
-	boss.call(&"intro_turn", next, TURN_SEC)
+	boss.intro_turn(next, TURN_SEC)
 	_persona = next
 	head = Boss.intro_head(next)
 	await get_tree().create_timer(TURN_SEC, false).timeout
@@ -274,7 +264,7 @@ func _turn_to(next: StringName, last: bool) -> void:
 	if last:
 		_end(false)
 	else:
-		_say(Dialogues.boss_line(head))
+		_say(_round_line())
 
 
 func _skip() -> void:
@@ -290,8 +280,8 @@ func _end(was_skipped: bool) -> void:
 		# The full one's fight begins with the cook (§7а), her head back on her; the
 		# short one's with the head that spoke.
 		if full and _persona != &"cook":
-			boss.call(&"intro_turn", &"cook", 0.0)
-		boss.set(&"held", false)
+			boss.intro_turn(&"cook", 0.0)
+		boss.held = false
 	for enemy in _frozen:
 		if is_instance_valid(enemy):
 			enemy.process_mode = Node.PROCESS_MODE_INHERIT
@@ -299,34 +289,27 @@ func _end(was_skipped: bool) -> void:
 	if _bars != null:
 		_bars.queue_free()
 	_hide_hud(false)
-	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):
+	for panel in _talk_panels():
 		(panel as TalkPanel).close()
 	_hold_hero(false)
 	finished.emit(was_skipped)
 
 
 func _show() -> void:
-	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):
+	for panel in _talk_panels():
 		var who := COMMON if _key.is_empty() else StringName("boss_%s" % head)
-		var keys := Settings.hint(tr(NEXT_KEY), _gamepad) if full else ""
+		var keys := Settings.hint(tr(NEXT_KEY), Settings.is_gamepad()) if full else ""
 		(panel as TalkPanel).show_speaker(who, tr(TITLE_KEYS.get(_persona, &"")), _text(), typed() if is_typing() else -1, keys, Palette.DANGER)
-
-
-func _hold_hero(hold: bool) -> void:
-	if _player != null and is_instance_valid(_player) and &"control_enabled" in _player:
-		_player.set(&"control_enabled", not hold)
 
 
 func _hide_hud(hide: bool) -> void:
 	if hide:
-		var overlay: Variant = _director.get_parent().get(&"overlay") if _director != null and _director.get_parent() != null else null
-		if overlay is CanvasLayer:
-			_hud = (overlay as CanvasLayer).get(&"hud") as CanvasItem
-			if _hud != null:
-				_hud.visible = false
-	elif _hud != null and is_instance_valid(_hud):
-		_hud.visible = true
-		_hud = null
+		_hud_hidden = hud if is_instance_valid(hud) else null
+		if _hud_hidden != null:
+			_hud_hidden.visible = false
+	elif _hud_hidden != null and is_instance_valid(_hud_hidden):
+		_hud_hidden.visible = true
+		_hud_hidden = null
 
 
 func _build_bars() -> void:
@@ -342,3 +325,10 @@ func _build_bars() -> void:
 		bar.anchor_top = 0.0 if top else 1.0 - BAR
 		bar.anchor_bottom = BAR if top else 1.0
 		_bars.add_child(bar)
+
+
+## The talk's windows (their group kept for the tick's reads: engineering §11.2); made at the first.
+func _talk_panels() -> Array[Node]:
+	if _panels == null:
+		_panels = GroupList.new(get_tree(), TalkPanel.GROUP)
+	return _panels.nodes()

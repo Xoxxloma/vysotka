@@ -1,16 +1,6 @@
-## Rules §8яе.3 (the author's plan 26, step 11; D-078): the hero's copy - an
-## enemy of the Host's studio, the hero's model in a cold white (CopyLook: no
-## teal anywhere, an enemy's spot). Its `strength` (host/copy_scale_*: 0.5, 0.75)
-## is what its blows and shots do of the hero's own; its health is a boss's number,
-## not the hero's: host/copy_hp x strength (500 / 750) - from the hero's health a
-## copy fell to one series, and two at 0.75 killed him with any build (the
-## critic's). The pace of an enemy: before a series' first blow the windup
-## host/copy_windup 0.4 s (a red sweep of its reach), then the hero's own blows -
-## his reach, arc and interval (fists/*), his damage x strength, the third his
-## finisher. Its dash the hero's (player/dash_*): off from the hero's strong strike's
-## windup when its dash is ready, a window of host/copy_dash_window after; at a
-## distance it closes in by it. Slice A: the fists and the dash; the drum's
-## shots, the icon and the lie come with slices B-C.
+## The hero's copy (§8яе.3), an enemy of the Host's studio in a cold white (CopyLook, no teal). Its blows and shots
+## are the hero's x `strength`; its health a boss's (host/copy_hp x strength), since the hero's falls to one series.
+## An enemy's pace: a red windup host/copy_windup before the hero's series; it dodges the strong strike by dash.
 class_name HostCopy
 extends Enemy
 
@@ -45,7 +35,7 @@ var _windup_at: float = -1.0
 var _age: float = 0.0
 ## The seconds of the series' first blow after its windup began (tests read it).
 var first_blow_after: float = -1.0
-## Slice B (§8яе.3): its drum - the hero's as its wave began (the Host's; null: no shots).
+## §8яе.3: its drum - the hero's as its wave began (the Host's; null: no shots).
 var drum: CopyDrum
 ## The shot it warns of now (CopyCasts.plan) and what it fired (tests, the record:
 ## {module, class, inside}).
@@ -69,6 +59,7 @@ var lies_told: int = 0
 var _lied_now: bool = false
 var _glitch_left: float = 0.0
 var _lie_rng := RandomNumberGenerator.new()
+var _seed: int = Host.DEFAULT_SEED
 
 
 func _init() -> void:
@@ -78,7 +69,7 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
-	_lie_rng.seed = hash([get_instance_id(), &"copy_lie"])
+	seed_with(_seed)
 	if health != null:
 		health.pre_hit = _pre_hit
 	_build_mark()
@@ -92,6 +83,13 @@ func _max_hp() -> float:
 	return Host.tuned(&"host/copy_hp") * maxf(strength, 0.01)
 
 
+## Its draws (its lies, its side of a dodge) by the Host's seed (Host._call_wave gives
+## each copy its own): the same run, the same copies.
+func seed_with(value: int) -> void:
+	_seed = value
+	_lie_rng.seed = hash([value, &"copy_lie"])
+
+
 ## The hero's own number of `key` (his scripts' defaults).
 static func hero(key: StringName) -> float:
 	if Fists.TUNING.has(key):
@@ -103,11 +101,12 @@ static func hero(key: StringName) -> float:
 	return Tuning.f(key, 0.0)
 
 
-## Its blow `index` (0-based) of a series: [damage, knockback] - the hero's x strength.
+## Its blow `index` (0-based) of a series: [damage, knockback] - the hero's damage x strength; its finisher's
+## push is its own.
 func blow_numbers(index: int) -> Vector2:
 	var finisher := index >= BLOWS - 1
 	var damage := hero(&"fists/finisher_damage" if finisher else &"fists/damage")
-	var knock := hero(&"fists/finisher_knockback" if finisher else &"fists/knockback")
+	var knock := Host.tuned(&"host/copy_push") if finisher else hero(&"fists/knockback")
 	return Vector2(damage * strength, knock)
 
 
@@ -211,7 +210,7 @@ func _enter(next: State) -> void:
 			telegraph.clear()
 			separation_enabled = false
 			_ram_struck = false
-			Events.sfx.emit(&"copy_ram", global_position)  # Task 47.7, No. 133: «Таран».
+			Events.sfx.emit(&"copy_ram", global_position)  # «Таран».
 
 
 ## Stunned, grabbed or thrown: the windup, the series or the shot's warning is
@@ -231,7 +230,7 @@ func _shot_due() -> bool:
 
 ## The warning over: the chamber fires (the drum turns, the charge spent) and acts.
 func _fire_shot() -> void:
-	Events.sfx.emit(&"copy_shot", global_position)  # Task 47.7, No. 133: the hero's own shot.
+	Events.sfx.emit(&"copy_shot", global_position)  # The hero's own shot.
 	var said := drum.fire()
 	var plan := shot if not shot.is_empty() else CopyCasts.plan(self, said)
 	telegraph.clear()
@@ -271,15 +270,15 @@ func _pre_hit(hit: HitInfo) -> bool:
 
 ## «Стриж»: it rams to `to` at `speed` along its red lane; the hero struck once for `damage`.
 func ram_to(to: Vector3, speed: float, damage: float) -> void:
-	_ram_to = Enemy.flat(to)
+	_ram_to = Flat.of(to)
 	_ram_speed = speed
 	_ram_damage = damage
 	_enter(State.RAM)
-	telegraph.show_polygon(Telegraph.strip(Enemy.flat(global_position), _ram_to, CopyCasts.STRIP_WIDTH))
+	telegraph.show_polygon(Telegraph.strip(Flat.of(global_position), _ram_to, CopyCasts.STRIP_WIDTH))
 
 
 func _ram(delta: float) -> void:
-	var left := _ram_to - Enemy.flat(global_position)
+	var left := _ram_to - Flat.of(global_position)
 	if left.length() <= _ram_speed * delta or left.length() < 0.2:
 		telegraph.clear()
 		_enter(State.RECOVERY)
@@ -290,7 +289,7 @@ func _ram(delta: float) -> void:
 		return
 	for found in player_hurtboxes_near(global_position, body_radius + 0.6):
 		_ram_struck = true
-		found.take_hit(HitInfo.make(_ram_damage, HitInfo.KIND_AREA, self, left.normalized(), hero(&"fists/finisher_knockback"), &"lunge"))
+		found.take_hit(HitInfo.make(_ram_damage, HitInfo.KIND_AREA, self, left.normalized(), Host.tuned(&"host/copy_push"), &"lunge"))
 		break
 
 
@@ -306,7 +305,7 @@ func decide_lie() -> void:
 	var truth: StringName = drum.next()["module"]
 	var others: Array[StringName] = []
 	for id in drum.layout():
-		if id != DrumPresets.EMPTY and id != truth and not others.has(id):
+		if id != Drum.EMPTY and id != truth and not others.has(id):
 			others.append(id)
 	if others.is_empty():
 		return
@@ -325,10 +324,10 @@ func _unmask_lie() -> void:
 	var nearest: HostAntenna = null
 	if host != null:
 		for antenna in host.standing():
-			if nearest == null or flat_distance(antenna.global_position, global_position) < flat_distance(nearest.global_position, global_position):
+			if nearest == null or Flat.distance(antenna.global_position, global_position) < Flat.distance(nearest.global_position, global_position):
 				nearest = antenna
 	if nearest != null:
-		ChamberFx.jagged(get_parent(), nearest.global_position + RoofAntenna.LIGHT_AT, global_position + Vector3(0.0, ChamberMark.HEIGHT, 0.0), Palette.GLITCH, 0.4)
+		ChamberFx.jagged(get_parent(), nearest.global_position + RoofAntenna.LIGHT_AT, global_position + Vector3(0.0, Drum.MARK_HEIGHT, 0.0), Palette.GLITCH, 0.4)
 
 
 ## A white glow of its own glitch («Ярость»): a glitch's colour.
@@ -338,8 +337,8 @@ func flash_glitch() -> void:
 		look.flash_color(Palette.GLITCH, 0.4)
 
 
-## The icon over it (§8яе.3): its next chamber's letters, white (not the family's
-## colour: teal is the hero's alone); a misfire's grey and crossed. Slice C: the lie.
+## The icon over it (§8яе.3): its next chamber's letters, white (teal is the hero's alone); a misfire's grey and
+## crossed; the lie while an antenna stands.
 func _build_mark() -> void:
 	_mark = Label3D.new()
 	_mark.name = "CopyMark"
@@ -347,9 +346,9 @@ func _build_mark() -> void:
 	_mark.no_depth_test = true
 	_mark.fixed_size = false
 	_mark.pixel_size = 0.01
-	_mark.font_size = ChamberMark.FONT
-	_mark.outline_size = ChamberMark.OUTLINE
-	_mark.position = Vector3(0.0, ChamberMark.HEIGHT, 0.0)
+	_mark.font_size = Drum.MARK_FONT
+	_mark.outline_size = Drum.MARK_OUTLINE
+	_mark.position = Vector3(0.0, Drum.MARK_HEIGHT, 0.0)
 	_mark.visible = false
 	add_child(_mark)
 
@@ -364,7 +363,7 @@ func mark() -> Dictionary:
 		return {"text": CopyDrum.letters(said), "color": Palette.GLITCH}
 	var misfire: bool = said["kind"] == CopyDrum.MISFIRE
 	var text := CopyDrum.letters(said)
-	return {"text": "×" + text if misfire else text, "color": ChamberMark.GREY if misfire else Color.WHITE}
+	return {"text": "×" + text if misfire else text, "color": Palette.GREY if misfire else Color.WHITE}
 
 
 func _show_mark() -> void:
@@ -376,7 +375,7 @@ func _show_mark() -> void:
 	if shown.is_empty():
 		return
 	_mark.text = shown["text"]
-	_mark.modulate = Color(shown["color"], 1.0 if drum.is_charged() else ChamberMark.DIM + 0.3)
+	_mark.modulate = Color(shown["color"], 1.0 if drum.is_charged() else Drum.MARK_DIM + 0.3)
 
 
 func _chase(delta: float) -> void:
@@ -403,7 +402,7 @@ func _dodge() -> bool:
 	if distance_to_target() > hero(&"strike/range") + DODGE_MARGIN:
 		return false
 	var away := -direction_to_target()
-	var side := away.cross(Vector3.UP).normalized() * (1.0 if get_instance_id() % 2 == 0 else -1.0)
+	var side := away.cross(Vector3.UP).normalized() * (1.0 if _seed % 2 == 0 else -1.0)
 	_dash_direction = (away + side * 0.6).normalized()
 	_enter(State.DASH)
 	return true
@@ -411,7 +410,7 @@ func _dodge() -> bool:
 
 ## One blow of the series: the hero's arc and reach, his damage x strength.
 func _strike_blow() -> void:
-	Events.sfx.emit(&"copy_swing", global_position)  # Task 47.7, No. 132: the hero's own swing.
+	Events.sfx.emit(&"copy_swing", global_position)  # The hero's own swing.
 	if _blow == 0 and _windup_at >= 0.0:
 		first_blow_after = _age - _windup_at
 	_attack_direction = direction_to_target()
@@ -422,7 +421,7 @@ func _strike_blow() -> void:
 	var numbers := blow_numbers(_blow)
 	var half := _half_arc()
 	for found in player_hurtboxes_near(global_position, hero(&"fists/range")):
-		var offset := flat(found.global_position) - flat(global_position)
+		var offset := Flat.of(found.global_position) - Flat.of(global_position)
 		if offset.length() > 0.05 and _attack_direction.angle_to(offset) > half:
 			continue
 		# «Ярость»: its blows harder a while (the hero's rage scale).
@@ -433,7 +432,7 @@ func _strike_blow() -> void:
 			continue
 		found.take_hit(hit)
 		blows_struck += 1
-		Events.sfx.emit(&"copy_hit", found.global_position)  # Task 47.7, No. 132.
+		Events.sfx.emit(&"copy_hit", found.global_position)
 		# As the hero's loop: a blow that landed charges its drum.
 		if drum != null:
 			drum.charge_by_blow()

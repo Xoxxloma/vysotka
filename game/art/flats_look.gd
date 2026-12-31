@@ -1,39 +1,12 @@
-## Task 5, the author's choice for the corridors: the flats next door in a cut
-## instead of blind blocks. A block of the flats (a wall of the corridor's kind
-## 3 m thick or more, CorridorTemplate.WALL) is drawn as the flats in it seen
-## from above: their floors at the corridor's level, dark furniture of the kits
-## inside with spills of small things, one dim warm lamp a flat - the fight in
-## the corridor stays the brightest of the frame. The walls of the corridor (the
-## block's own) stand to the height of the room's walls; the walls inside are
-## cut low (INNER_HEIGHT), so the life in the flats shows over them (the lead).
-## The dark of the cut is on top of each. The block's body is as it was: nobody
-## goes in; the corridor's doors lead there only to the eye.
-##
-## The plan comes from the block's seed: the block split again and again into
-## flats of FLAT_MIN-FLAT_MAX m; a wall between two is whole with a doorway, or
-## only part of the way (the two make an L), or knocked down; the one or two
-## largest are communal kitchens (families' corners round a dinner table); a
-## wall across a big flat with a doorway; pieces of walls fallen; the floor's
-## covering; the furniture. All the walls of a block are one MultiMesh, their
-## cut another: two draws.
-##
-## Rules §8я (task 21, idea 15; D-072): a theme a flat - its furniture, its floor,
-## its lamp: on tier 1 a kitchen, a room, a bedroom, a communal flat (the one or
-## two largest), an abandoned one; on tier 2 the workshops' back rooms - a utility
-## room, a locker room, a store, a workers' rest room, an abandoned one. Only the
-## kits there are (THEME_KITS: each kit one theme's, so two themes share none); a
-## flat never takes its neighbour's theme while another is free, and never the
-## same kits (each has one thing the other has not); a stove at most once a flat
-## (STOVE_KITS), none on tier 2 (§8с.13).
-##
-## Task 31.9 (rules 8yal.9; the author on tier 2: «больше порядка, меньше
-## разрушений»; the lead: the store's corridors «без трещин и проломов яруса 1»):
-## `classic` (ClassicHall.on) - the bays kept: their walls the hall's clean plaster,
-## whole (no wall knocked down, no piece fallen out), no abandoned bay, no junk,
-## pile, shards or puddle among their kits (CLASSIC_SKIP: rather none).
+## The flats next door drawn in a cut instead of blind blocks (a corridor wall CorridorTemplate.WALL thick or more): dark kit
+## furniture, one dim warm lamp a flat, so the corridor's fight stays the frame's brightest; the block's body stays solid.
+## Rules §8я (D-072): a theme a flat; on tier 2 the workshops' back rooms (§8с.13). The plan comes from the block's seed.
 class_name FlatsLook
 extends RefCounted
 
+## A block splits into flats of FLAT_MIN-FLAT_MAX m. The corridor's walls stand to the room's height; the inner ones are cut
+## low (INNER_HEIGHT) so the life in the flats shows over them, the dark of the cut on top of each. All the walls of a block
+## are one MultiMesh, their cut another: two draws.
 const FLAT_MIN := 4.0
 const FLAT_MAX := 8.0
 const WALL := 0.25
@@ -87,7 +60,7 @@ const THEME_FLOORS: Dictionary[StringName, String] = {
 }
 ## An abandoned flat's lamp, dimmer.
 const ABANDONED_LAMP := 0.35
-## Rules §8с.13 (task 21, the critic's play-review): on tier 2 the cut is the
+## Rules §8с.13: on tier 2 the cut is the
 ## store's bays - the largest an aisle of racks; bare concrete, no stove nor kitchen.
 const STORE_LARGE := "store_aisle"
 const STORE_FLOOR := "concrete"
@@ -95,29 +68,41 @@ const STORE_FLOOR := "concrete"
 const META_THEME := &"flat_theme"
 const META_FLAT := &"flat_index"
 const META_KIT := &"flat_kit"
-## Task 31.9: kits a classic bay never takes while another fits (by a part of their name).
+## `classic` (ClassicPlan.on, §8ял.9): the bays kept whole in the hall's clean plaster, no abandoned one; kits such a bay
+## never takes while another fits (by a part of their name).
 const CLASSIC_SKIP: Array[String] = ["junk", "pile", "shards", "debris", "scrap", "collapse", "water", "wrecks", "barricade", "fled"]
-## Task 31.9: the block being built is a classic one (build's `classic`; build is
+## The block being built is a classic one (build's `classic`; build is
 ## one call, start to end, so the flag lives as long as it).
 static var _classic: bool = false
+## The dress of the place's tier while the block is built (build's `dress`): the one theme of every flat of its cut
+## (TierDress.cut_theme: tier 3's offices, tier 4's salons), its kits, floor, lamp and walls; the base - the flats' own.
+static var _dress: TierDress = null
 
 
 ## Draws the flats of the block `rect` (room space) under `holder`; `room`
 ## is the room's inner rectangle (no wall of its own where the block meets it).
-## Returns how many things were placed.
-static func build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: bool = false, classic: bool = false) -> int:
+## `dress` - the place's tier's (TierDress), null the house's; `plain` the house's walls (RoomLook.wall_material,
+## null without the art: the walls grey). Returns how many things were placed.
+static func build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: bool = false, classic: bool = false, dress: TierDress = null, plain: StandardMaterial3D = null) -> int:
 	_classic = classic
-	var placed := _build(holder, rect, room, seed, store)
+	_dress = dress if dress != null else TierDress.of(null)
+	var placed := _build(holder, rect, room, seed, store, plain)
 	_classic = false
+	_dress = null
 	return placed
 
 
-static func _build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: bool) -> int:
+## The one theme of every flat of the block being built (TierDress.cut_theme); &"" - the flats' own.
+static func _one_theme() -> StringName:
+	return _dress.cut_theme() if _dress != null else &""
+
+
+static func _build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: bool, plain: StandardMaterial3D) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var walls: Array[Transform3D] = []
 	# The block's own walls - the corridor's - where it does not meet the room's: high.
-	var high := Arena.WALL_HEIGHT
+	var high := ArenaFrame.WALL_HEIGHT
 	if rect.position.y > room.position.y + 0.01:
 		_wall_run(walls, rect.position, Vector2(rect.end.x, rect.position.y), WALL, high, rng, false)
 	if rect.end.y < room.end.y - 0.01:
@@ -135,9 +120,11 @@ static func _build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: b
 	for flat: Rect2 in by_area.slice(0, rng.randi_range(1, 2)):
 		if flat.get_area() >= COMMUNAL_AREA:
 			communal.append(flat)
-	# §8я.4: tier 2's aisle of racks once a block (two side by side were the same).
+	# §8я.4: tier 2's aisle of racks once a block.
 	if store and communal.size() > 1:
 		communal.resize(1)
+	if _one_theme() != &"":
+		communal.clear()
 	# §8я.1, 5: a theme a flat - never its neighbour's while another is free.
 	var themes: Array[StringName] = []
 	for index in flats.size():
@@ -156,7 +143,9 @@ static func _build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: b
 		var kits: Array[String] = []
 		placed += _flat(holder, walls, flats[index], themes[index], communal.has(flats[index]), store, near, rng, index, kits)
 		kits_of.append(kits)
-	holder.add_child(_walls(walls, ClassicHall.plaster() if _classic and RoomLook.available() else RoomLook.wall_material(), "FlatWalls"))
+	var own_wall := _dress.hall_paint(TierDress.HallPart.WALL)
+	var face: StandardMaterial3D = own_wall if own_wall != null else ClassicHall.plaster()
+	holder.add_child(_walls(walls, face if _classic and plain != null else plain, "FlatWalls"))
 	holder.add_child(_cuts(walls))
 	return placed + 2
 
@@ -212,6 +201,8 @@ static func touch(a: Rect2, b: Rect2) -> bool:
 ## §8я.1, 5: a flat's theme - the communal one for the largest (tier 2: the
 ## store's aisle), else drawn among those its neighbours have not (`taken`).
 static func _theme(communal: bool, store: bool, taken: Array[StringName], rng: RandomNumberGenerator) -> StringName:
+	if _one_theme() != &"":
+		return _one_theme()
 	if communal:
 		return STORE if store else COMMUNAL
 	var pool: Array[StringName] = (T2_THEMES if store else THEMES).duplicate()
@@ -227,6 +218,8 @@ static func _theme(communal: bool, store: bool, taken: Array[StringName], rng: R
 static func kits_of(theme: StringName, store: bool) -> Array:
 	if store and theme == ABANDONED:
 		return T2_ABANDONED
+	if theme != &"" and theme == _one_theme():
+		return _dress.cut_kits()
 	return THEME_KITS.get(theme, [[], []])
 
 
@@ -234,13 +227,39 @@ static func kits_of(theme: StringName, store: bool) -> Array:
 ## `near`: the kit sets of its neighbours built before it; `kits` gets its own.
 ## `communal`: the block's largest (tier 1 the communal flat, tier 2 the store's aisle).
 static func _flat(holder: Node3D, walls: Array[Transform3D], flat: Rect2, theme: StringName, communal: bool, store: bool, near: Array, rng: RandomNumberGenerator, index: int, kits: Array[String]) -> int:
+	_flat_floor(holder, flat, theme, store, index)
+	var placed := 0
+	var inner := flat
+	if store and communal:
+		# The store's large bay: an aisle of racks in its middle.
+		placed += _kit(holder, STORE_LARGE, Vector3(flat.get_center().x, 0.0, flat.get_center().y), 0.0, rng, index, kits)
+	elif communal:
+		placed += _communal_kits(holder, flat, near, rng, index, kits)
+	else:
+		inner = _partition(walls, flat, rng)
+		placed += _theme_kits(holder, inner, theme, store, near, rng, index, kits)
+	# Its dim warm lamp: the corridor stays the brightest (an abandoned one's dimmer).
+	var lamp := OmniLight3D.new()
+	lamp.name = "FlatLamp%d" % index
+	lamp.light_color = _dress.cut_lamp(COLOR_LAMP)
+	lamp.light_energy = LAMP_ENERGY * rng.randf_range(0.6, 1.1) * (ABANDONED_LAMP if theme == ABANDONED else 1.0)
+	lamp.omni_range = maxf(flat.size.x, flat.size.y) * 0.6
+	lamp.light_specular = 0.1
+	lamp.position = Vector3(inner.get_center().x, 2.3, inner.get_center().y)
+	holder.add_child(lamp)
+	return placed + 2
+
+
+## The floor of `flat` number `index`: its theme's surface (the store's own), dimmed; marked with its
+## theme and rect.
+static func _flat_floor(holder: Node3D, flat: Rect2, theme: StringName, store: bool, index: int) -> void:
 	var floor_material := StandardMaterial3D.new()
-	var surface: String = THEME_FLOORS.get(theme, "linoleum")
+	var surface: String = _dress.cut_floor() if theme != &"" and theme == _one_theme() else THEME_FLOORS.get(theme, "linoleum")
 	if store:
 		surface = STORE_FLOOR
 	var file: String = PlaceLook.SURFACES.get(surface, "")
-	if file != "" and ResourceLoader.exists(PlaceLook.FLOOR_DIR + file):
-		floor_material.albedo_texture = load(PlaceLook.FLOOR_DIR + file)
+	if file != "" and ResourceLoader.exists(RoomKit.FLOOR_DIR + file):
+		floor_material.albedo_texture = load(RoomKit.FLOOR_DIR + file)
 		floor_material.uv1_triplanar = true
 		floor_material.uv1_world_triplanar = true
 		floor_material.uv1_scale = Vector3.ONE / PlaceLook.PATCH_TILE
@@ -257,69 +276,66 @@ static func _flat(holder: Node3D, walls: Array[Transform3D], flat: Rect2, theme:
 	floor_mesh.set_meta(META_THEME, theme)
 	floor_mesh.set_meta(META_FLAT, flat)
 	holder.add_child(floor_mesh)
+
+
+## A communal flat: its kitchen by the far wall (one stove, §8я.3), the families' things along a side
+## wall, a table in the middle. Returns the props placed.
+static func _communal_kits(holder: Node3D, flat: Rect2, near: Array, rng: RandomNumberGenerator, index: int, kits: Array[String]) -> int:
 	var placed := 0
-	var inner := flat
-	if store and communal:
-		# The store's large bay: an aisle of racks in its middle.
-		placed += _kit(holder, STORE_LARGE, Vector3(flat.get_center().x, 0.0, flat.get_center().y), 0.0, rng, index, kits)
-	elif communal:
-		# A communal flat: its kitchen by the far wall (one stove, §8я.3), the
-		# families' things along a side wall, a table in the middle.
-		var main := _pick(kits_of(COMMUNAL, false)[0], near, 0, Vector2(flat.size.x - 2.0 * WALL, flat.size.y * 0.5), rng)
-		if main != "":
-			placed += _kit(holder, main, Vector3(flat.get_center().x, 0.0, flat.position.y + WALL + Kit.block_of(main).y * 0.5 + 0.05), 0.0, rng, index, kits)
-		var side := _pick(kits_of(COMMUNAL, false)[1], near, 1, Vector2(flat.size.y * 0.5, flat.size.x * 0.4), rng)
-		if side != "":
-			placed += _kit(holder, side, Vector3(flat.position.x + WALL + Kit.block_of(side).y * 0.5 + 0.05, 0.0, flat.end.y - flat.size.y * 0.3), 90.0, rng, index, kits)
-		placed += _kit(holder, "dining_table", Vector3(flat.get_center().x + 0.6, 0.0, flat.get_center().y + 0.8), rng.randf_range(-15.0, 15.0), rng, index, kits)
-	else:
-		# A wall across a big flat's longer side: a room and a kitchen, a doorway between.
-		if maxf(flat.size.x, flat.size.y) >= 5.0:
-			var at := rng.randf_range(0.4, 0.6)
-			if flat.size.x >= flat.size.y:
-				var x := flat.position.x + flat.size.x * at
-				_wall_run(walls, Vector2(x, flat.position.y), Vector2(x, flat.end.y), PARTITION, INNER_HEIGHT, rng, true)
-				inner = Rect2(flat.position, Vector2(flat.size.x * at, flat.size.y))
-			else:
-				var y := flat.position.y + flat.size.y * at
-				_wall_run(walls, Vector2(flat.position.x, y), Vector2(flat.end.x, y), PARTITION, INNER_HEIGHT, rng, true)
-				inner = Rect2(flat.position, Vector2(flat.size.x, flat.size.y * at))
-		# §8я: its theme's main kit by the far wall, a side one by the side wall,
-		# each one that fits; never all its neighbour's.
-		var sets := kits_of(theme, store)
-		var side := _pick(sets[1], near, 1, Vector2(inner.size.y - 2.0 * WALL - 0.2, inner.size.x * 0.4), rng)
-		var side_depth := Kit.block_of(side).y + 0.15 if side != "" else 0.0
-		var room_x := inner.size.x - 2.0 * WALL - side_depth - 0.1
-		var main := _pick(sets[0], near, 0, Vector2(room_x, inner.size.y * 0.55), rng)
-		if main == "" and side_depth > 0.0:
-			# No room for the main one beside the side one: the main one alone, if it fits so.
-			var alone := _pick(sets[0], near, 0, Vector2(inner.size.x - 2.0 * WALL - 0.1, inner.size.y * 0.55), rng)
-			if alone != "":
-				main = alone
-				side = ""
-				side_depth = 0.0
-		if main != "":
-			var block := Kit.block_of(main)
-			var left := inner.position.x + WALL + side_depth + 0.05 + block.x * 0.5
-			var right := inner.end.x - WALL - 0.05 - block.x * 0.5
-			var x := rng.randf_range(left, right) if right > left else (left + right) * 0.5
-			placed += _kit(holder, main, Vector3(x, 0.0, inner.position.y + WALL + block.y * 0.5 + 0.05), 0.0, rng, index, kits)
-		if side != "":
-			var block := Kit.block_of(side)
-			var top := inner.position.y + WALL + 0.05 + block.x * 0.5
-			var bottom := inner.end.y - WALL - 0.05 - block.x * 0.5
-			var z := rng.randf_range(top, bottom) if bottom > top else (top + bottom) * 0.5
-			placed += _kit(holder, side, Vector3(inner.position.x + WALL + block.y * 0.5 + 0.05, 0.0, z), 90.0, rng, index, kits)
-	# Its dim warm lamp: the corridor stays the brightest (an abandoned one's dimmer).
-	var lamp := OmniLight3D.new()
-	lamp.name = "FlatLamp%d" % index
-	lamp.light_color = COLOR_LAMP
-	lamp.light_energy = LAMP_ENERGY * rng.randf_range(0.6, 1.1) * (ABANDONED_LAMP if theme == ABANDONED else 1.0)
-	lamp.omni_range = maxf(flat.size.x, flat.size.y) * 0.6
-	lamp.light_specular = 0.1
-	lamp.position = Vector3(inner.get_center().x, 2.3, inner.get_center().y)
-	holder.add_child(lamp)
-	return placed + 2
+	var main := _pick(kits_of(COMMUNAL, false)[0], near, 0, Vector2(flat.size.x - 2.0 * WALL, flat.size.y * 0.5), rng)
+	if main != "":
+		placed += _kit(holder, main, Vector3(flat.get_center().x, 0.0, flat.position.y + WALL + Kit.block_of(main).y * 0.5 + 0.05), 0.0, rng, index, kits)
+	var side := _pick(kits_of(COMMUNAL, false)[1], near, 1, Vector2(flat.size.y * 0.5, flat.size.x * 0.4), rng)
+	if side != "":
+		placed += _kit(holder, side, Vector3(flat.position.x + WALL + Kit.block_of(side).y * 0.5 + 0.05, 0.0, flat.end.y - flat.size.y * 0.3), 90.0, rng, index, kits)
+	placed += _kit(holder, "dining_table", Vector3(flat.get_center().x + 0.6, 0.0, flat.get_center().y + 0.8), rng.randf_range(-15.0, 15.0), rng, index, kits)
+	return placed
+
+
+## A wall across a big flat's longer side: a room and a kitchen, a doorway between. Returns the room's
+## rect (the whole flat without the wall).
+static func _partition(walls: Array[Transform3D], flat: Rect2, rng: RandomNumberGenerator) -> Rect2:
+	if maxf(flat.size.x, flat.size.y) < 5.0:
+		return flat
+	var at := rng.randf_range(0.4, 0.6)
+	if flat.size.x >= flat.size.y:
+		var x := flat.position.x + flat.size.x * at
+		_wall_run(walls, Vector2(x, flat.position.y), Vector2(x, flat.end.y), PARTITION, INNER_HEIGHT, rng, true)
+		return Rect2(flat.position, Vector2(flat.size.x * at, flat.size.y))
+	var y := flat.position.y + flat.size.y * at
+	_wall_run(walls, Vector2(flat.position.x, y), Vector2(flat.end.x, y), PARTITION, INNER_HEIGHT, rng, true)
+	return Rect2(flat.position, Vector2(flat.size.x, flat.size.y * at))
+
+
+## §8я: the room `inner`'s theme's main kit by the far wall, a side one by the side wall, each one that
+## fits; never all its neighbour's. Returns the props placed.
+static func _theme_kits(holder: Node3D, inner: Rect2, theme: StringName, store: bool, near: Array, rng: RandomNumberGenerator, index: int, kits: Array[String]) -> int:
+	var sets := kits_of(theme, store)
+	var side := _pick(sets[1], near, 1, Vector2(inner.size.y - 2.0 * WALL - 0.2, inner.size.x * 0.4), rng)
+	var side_depth := Kit.block_of(side).y + 0.15 if side != "" else 0.0
+	var room_x := inner.size.x - 2.0 * WALL - side_depth - 0.1
+	var main := _pick(sets[0], near, 0, Vector2(room_x, inner.size.y * 0.55), rng)
+	if main == "" and side_depth > 0.0:
+		# No room for the main one beside the side one: the main one alone, if it fits so.
+		var alone := _pick(sets[0], near, 0, Vector2(inner.size.x - 2.0 * WALL - 0.1, inner.size.y * 0.55), rng)
+		if alone != "":
+			main = alone
+			side = ""
+			side_depth = 0.0
+	var placed := 0
+	if main != "":
+		var block := Kit.block_of(main)
+		var left := inner.position.x + WALL + side_depth + 0.05 + block.x * 0.5
+		var right := inner.end.x - WALL - 0.05 - block.x * 0.5
+		var x := rng.randf_range(left, right) if right > left else (left + right) * 0.5
+		placed += _kit(holder, main, Vector3(x, 0.0, inner.position.y + WALL + block.y * 0.5 + 0.05), 0.0, rng, index, kits)
+	if side != "":
+		var block := Kit.block_of(side)
+		var top := inner.position.y + WALL + 0.05 + block.x * 0.5
+		var bottom := inner.end.y - WALL - 0.05 - block.x * 0.5
+		var z := rng.randf_range(top, bottom) if bottom > top else (top + bottom) * 0.5
+		placed += _kit(holder, side, Vector3(inner.position.x + WALL + block.y * 0.5 + 0.05, 0.0, z), 90.0, rng, index, kits)
+	return placed
 
 
 ## §8я: one of `names` that fits `room` (its block: x along the wall, z out of
@@ -411,9 +427,9 @@ static func _cuts(walls: Array[Transform3D]) -> MultiMeshInstance3D:
 	var tops: Array[Transform3D] = []
 	for wall in walls:
 		var size := wall.basis.get_scale()
-		tops.append(Transform3D(Basis.IDENTITY.scaled(Vector3(size.x, RoomLook.CUT_HEIGHT, size.z)), Vector3(wall.origin.x, size.y + RoomLook.CUT_HEIGHT * 0.5, wall.origin.z)))
+		tops.append(Transform3D(Basis.IDENTITY.scaled(Vector3(size.x, RoomKit.CUT_HEIGHT, size.z)), Vector3(wall.origin.x, size.y + RoomKit.CUT_HEIGHT * 0.5, wall.origin.z)))
 	var dark := StandardMaterial3D.new()
-	dark.albedo_color = RoomLook.COLOR_CUT
+	dark.albedo_color = RoomKit.COLOR_CUT
 	dark.roughness = 0.9
 	var node := _walls(tops, dark, "FlatCuts")
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

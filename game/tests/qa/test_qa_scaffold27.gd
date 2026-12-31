@@ -1,20 +1,11 @@
-## Acceptance, task 27 section 7 (the author's bugs/3_scaffold.png: «этажерки» of thin sticks and two
-## boards - a stand-in): every scaffold of tiers 1 and 2, every room plain and mirrored, as built. By
-## the task:
-##   - Soviet tubular scaffolding: diagonal braces on both sides; 2 lifts of decking of boards with
-##     toe boards; a ladder leaning on it; a sagging net or tarp over the top;
-##   - the size: a span of 2.5 x 1.2 m at least, 2 lifts - a mass in the room, not furniture;
-##   - a repair round it of the ready props: a paint bucket, plaster sacks, a roll, paint spots on
-##     the floor;
-##   - an obstacle: its collision by its outline, no way under the lower lift.
-## Measured on the built geometry - the scaffold's structure probed by rays on a collision layer of
-## the test's own - not by ScaffoldLook's numbers. No signal colour on it (§10.8). The tubes and
-## couplers, the timber's look: the author's eye (the frames).
+## Acceptance: every scaffold of tiers 1 and 2, every room plain and mirrored, as built - tubular scaffolding braced on
+## both sides, 2 lifts of boards with toe boards, a leaning ladder, a sagging net, a repair round it, solid by its
+## outline; measured by rays on the built geometry, not ScaffoldLook's numbers. No signal colour on it (§10.8).
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-## §7: the span at least (the long side, the short side), this slack (the plan is measured by whole
-## cells of the rays' grid: half a cell at each edge).
+## The span at least (the long side, the short side), this slack (the plan is measured by whole cells of the rays'
+## grid: half a cell at each edge).
 const SPAN := Vector2(2.5, 1.2)
 const SLACK := 0.04
 ## The rays' layer: the test's own (nothing of the game's on it).
@@ -30,7 +21,7 @@ static func _rooms() -> Array[StringName]:
 			for id: StringName in RoomTemplates.tier_pool(path, tier):
 				if not out.has(id):
 					out.append(id)
-	for id: StringName in [RoomTemplates.TIER_BOSS, RoomTemplates.TIER_REST]:
+	for id: StringName in [RoomTemplates.TIER_BOSS, PlaceKit.TIER_REST]:
 		if not out.has(id):
 			out.append(id)
 	return out
@@ -332,14 +323,14 @@ func _solid_at(at: Vector3, body: CollisionObject3D) -> bool:
 	return false
 
 
-## Task 27 §7: each scaffold as built - its span, two lifts of boards with toe boards, a leaning ladder,
-## braces on both sides, a sagging net over it, the repair round it, solid by its outline.
+## Each scaffold as built - its span, two lifts of boards with toe boards, a leaning ladder, braces on both sides,
+## a sagging net over it, the repair round it, solid by its outline.
 func test_every_scaffold_by_section_7() -> bool:
-	if ObstacleLook.available_props().is_empty():
+	if PropModels.available_props().is_empty():
 		pending("task 27 §7: the props' models absent here - the rooms are not dressed, no scaffold built")
 		return true
 	await start_main(27701)
-	var props := ObstacleLook.available_props()
+	var props := PropModels.available_props()
 	var seen := 0
 	for id in _rooms():
 		for mirrored: bool in [false, true]:

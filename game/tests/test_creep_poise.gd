@@ -1,7 +1,6 @@
 extends TestCase
-## The creep's poise (rules 2.4, task 2 step 3): its attack cut twice within 3 s,
-## it turns hard for 2 s — a punch, the strike out of a dash too, no longer cuts
-## it (the damage goes through); it shakes and flashes red.
+## The creep's poise (rules 2.4): its attack cut twice within 3 s, it turns hard for 2 s -
+## punches and the dash strike no longer cut it (damage goes through); it shakes and flashes red.
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SOURCE := &"test_creep_poise"
@@ -15,7 +14,7 @@ class TargetStub:
 	var hurtbox: Hurtbox
 
 	func _init() -> void:
-		add_to_group(&"player")
+		add_to_group(Groups.PLAYER)
 		collision_layer = Layers.PLAYER_BODY
 		collision_mask = 0
 		health = Health.new()
@@ -35,6 +34,11 @@ class TargetStub:
 		collider.position.y = 0.9
 		hurtbox.add_child(collider)
 		add_child(hurtbox)
+
+
+## Any punch cuts the windup (creep/cut_share 1): the poise counts the cuts, not the windup's share (test_creep_cut78).
+func pinned() -> Dictionary:
+	return {&"creep/cut_share": 1.0}
 
 
 func cleanup() -> void:
@@ -69,12 +73,10 @@ func _until_windup(creep: Creep) -> bool:
 func test_numbers_come_from_the_rules() -> bool:
 	var creep := _creep()
 	await physics_frames(1)
-	var expected: Dictionary[StringName, float] = {
-		&"creep/poise_staggers": 2.0, &"creep/poise_window": 3.0, &"creep/poise_sec": 2.0,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"creep/poise_staggers", &"creep/poise_window", &"creep/poise_sec"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
 	check(not creep.is_poised(), "a creep starts soft")
 	return true
 

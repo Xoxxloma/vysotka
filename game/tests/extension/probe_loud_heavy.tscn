@@ -1,0 +1,7 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/brute.tscn" id="1_brute"]
+[ext_resource type="Script" path="res://tests/extension/probe_loud_heavy.gd" id="2_script"]
+
+[node name="ProbeLoudHeavy" instance=ExtResource("1_brute")]
+script = ExtResource("2_script")

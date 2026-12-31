@@ -1,10 +1,6 @@
-## Task 31.12c (the critic's T0 on 0e899af: seed 6, room 2.8 t2_small_shop
-## mirrored, the hero at (11.4, -3.7) - beyond the east wall of a room 20 wide -
-## 300 s, fourteen enemies inside out of his reach). In each of «Уплотнение»'s
-## small rooms, both tiers, plain and mirrored, built by the director as a run
-## builds them (their props, kits and assemblies too): a dash at each wall every
-## metre along it and at each way in, the dash as the game has
-## it - he stays inside the room and stands free.
+## No dash out through a wall: in each of «Уплотнение»'s small rooms, both tiers, plain and mirrored, built
+## as a run builds them, a dash at each wall every metre along it and at each way in leaves the hero inside,
+## standing free.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -38,7 +34,7 @@ func _knob(key: StringName, value: float) -> void:
 
 
 func test_a_dash_at_every_wall_and_way_of_the_small_rooms_stays_inside() -> bool:
-	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
+	_knob(&"decree/force", float(Decree.in_order().find(&"crowding") + 1))
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"player/dash_cooldown", 0.0)
 	_knob(&"player/max_hp", 100000.0)
@@ -52,18 +48,18 @@ func test_a_dash_at_every_wall_and_way_of_the_small_rooms_stays_inside() -> bool
 				if wanted.all(func(id: StringName) -> bool: return seen.has("%s plain" % id) and seen.has("%s mirrored" % id)):
 					break
 				await _run(tier, seed)
-				for room in _director.run.tier.size():
-					if not Decree.fits(_director.run.tier.type_of(room + 1)) or room + 1 < 2:
+				for room in _director.plan().size():
+					if not Decree.fits(_director.plan().type_of(room + 1)) or room + 1 < 2:
 						continue
 					_director.run.path = path
 					_director.run.room = room + 1
-					_director.call(&"_start_tier_room")
+					_director.start_room()
 					await physics_frames(3)
 					var decree := _director.decree()
-					if decree == null or decree.id != Decree.CROWDING:
+					if decree == null or decree.id != &"crowding":
 						continue
 					var info := _director.room_info()
-					var name := "%s %s" % [info.get("template", &"?"), "mirrored" if info.get("mirrored", false) else "plain"]
+					var name := "%s %s" % [info.template, "mirrored" if info.mirrored else "plain"]
 					if seen.has(name):
 						continue
 					seen[name] = true
@@ -94,7 +90,7 @@ func _run(tier: int, seed: int) -> void:
 ## The room's enemies gone; from each free spot FROM_WALL off a wall (every
 ## STEP along it) and off each way in, a dash straight at it: where he ends.
 func _dash_at_the_walls(name: String, out: Array[String], dashes: Array) -> void:
-	var waves := _director.get(&"_waves") as WaveDirector
+	var waves := _director.ctx.waves as WaveDirector
 	waves.stop()
 	var arena := _scene.get(&"arena") as Arena
 	var player := _scene.get(&"player") as Player

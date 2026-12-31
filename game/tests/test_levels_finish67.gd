@@ -1,0 +1,244 @@
+## The augments' and cards' levels on the loop's rewards drum (rules §8б, §8в): «Гарпун», «Хронослед» at
+## level 3, the cards' fists capped by `upgrade/fists_max`, each line saying its level's
+## numbers.
+extends TestCase
+
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const LINES := preload("res://drum/module_lines.gd")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const LEVELS := preload("res://drum/module_levels.gd")
+const AHEAD := Vector3(0.0, 0.0, -1.0)
+const SOURCE := &"test_levels_finish67"
+const DASH_UPGRADES := preload("res://run/dash_upgrades.gd")
+const TUMBLER := preload("res://player/tumbler.gd")
+const STYLE_EFFECTS := preload("res://run/style_effects.gd")
+const SAID := preload("res://tests/stubs/said.gd")
+
+var _player: Player
+var _controller: DrumController
+var _effects: ModuleEffects
+var _augments: Augments
+var _holder: Node
+## The run whose cards the dash's two ask about (RunState.has_card).
+var _run := RunState.new()
+
+
+func cleanup() -> void:
+	super.cleanup()
+	Tuning.remove_modifiers(SOURCE)
+	Tuning.remove_modifiers(LEVELS.SOURCE)
+	Upgrades.clear()
+
+
+func _knob(key: StringName, value: float) -> void:
+	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
+
+
+## The hero at the origin aiming at -Z; the rewards' drum with `ids` in chambers 1, 2 ...
+func _stage(ids: Array[StringName]) -> void:
+	Tuning.set_value(&"drum/enabled", 1.0)
+	_player = PLAYER_SCENE.instantiate() as Player
+	add_node(_player)
+	_player.set_aim_override(AHEAD)
+	_player.health.set_max_hp(100000.0)
+	_holder = Node.new()
+	add_node(_holder)
+	_run = RunState.new()
+	var rig := Stage.add_drum(_holder, _player, func() -> RunState: return _run)
+	_controller = rig.drum
+	_effects = rig.effects
+	_augments = rig.augments
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6731
+	_controller.setup(rng)
+	_controller.combat_active = true
+	for i in ids.size():
+		_controller.install(i + 1, ids[i])
+
+
+func _creep(at: Vector3) -> Creep:
+	var enemy := CREEP_SCENE.instantiate() as Creep
+	enemy.setup(null, null)
+	enemy.position = at
+	add_node(enemy)
+	enemy.health.max_hp = 100000.0
+	enemy.health.reset()
+	return enemy
+
+
+func _raise(id: StringName, level: int) -> void:
+	while _controller.drum.level_of(id) < level:
+		check(_controller.drum.raise_level(id, LEVELS.TOP), "control: «%s» up to %d" % [id, _controller.drum.level_of(id) + 1])
+	Events.drum_changed.emit()
+
+
+func _hooks_seen() -> int:
+	var looks := _effects.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool:
+		var script := n.get_script() as Script
+		return script != null and script.resource_path == "res://drum/harpoon_look.gd" and not n.is_queued_for_deletion())
+	return looks.size()
+
+
+## «Гарпун» level 1: the one nearest to the aim's point (5 m) pulled in, the next stays; level 3:
+## the two nearest to it pulled, a hook each, the third stays.
+func test_the_harpoon_at_3_hooks_two() -> bool:
+	_stage([&"harpoon"])
+	await physics_frames(2)
+	var first := _creep(Vector3(0.0, 0.0, -4.0))
+	var second := _creep(Vector3(0.0, 0.0, -7.0))
+	var third := _creep(Vector3(0.0, 0.0, -10.0))
+	await physics_frames(2)
+	_effects.cast(&"harpoon")
+	await physics_frames(1)
+	check_eq(_hooks_seen(), 1, "level 1: one hook")
+	await seconds(1.5)
+	check(absf(first.global_position.z) < 3.0, "level 1: the first pulled in (%.2f m)" % absf(first.global_position.z))
+	check(absf(second.global_position.z) > 6.0, "level 1: the second stays (%.2f m)" % absf(second.global_position.z))
+	await seconds(1.0)
+	first.global_position = Vector3(0.0, 0.0, -4.0)
+	second.global_position = Vector3(0.0, 0.0, -7.0)
+	third.global_position = Vector3(0.0, 0.0, -10.0)
+	_raise(&"harpoon", 3)
+	check_eq(Tuning.f(&"module/harpoon/hooks", 1.0), 2.0, "67 levels.csv: level 3 - two hooks")
+	await physics_frames(2)
+	var hit_before := [first.health.hp, second.health.hp, third.health.hp]
+	_effects.cast(&"harpoon")
+	await physics_frames(1)
+	check_eq(_hooks_seen(), 2, "67 level 3: a second hook in the look")
+	await seconds(1.5)
+	check(absf(first.global_position.z) < 3.0, "level 3: the first pulled in (%.2f m)" % absf(first.global_position.z))
+	check(absf(second.global_position.z) < 3.5, "67 level 3: the second pulled in too (%.2f m)" % absf(second.global_position.z))
+	check(absf(third.global_position.z) > 9.0, "the third stays (%.2f m)" % absf(third.global_position.z))
+	check(first.health.hp < hit_before[0] and second.health.hp < hit_before[1], "each hooked one bitten")
+	return true
+
+
+## «Хронослед»: a rivet flying along the strip - level 2 as fast as ever, level 3 by the
+## strip's slow (30 %); out of the strip as ever.
+func test_the_chronotrail_at_3_slows_the_shots_in_it() -> bool:
+	_stage([])
+	var dashes := _holder.find_child("DashUpgrades", true, false) as DASH_UPGRADES
+	check(dashes != null, "control: the dash upgrades beside the drum")
+	if dashes == null:
+		return true
+	for level in [2, 3]:
+		_run.upgrades[&"chronotrail"] = level
+		Upgrades.apply(_run.upgrades)
+		check_near(Tuning.f(&"chronotrail/slow", 0.0), 0.2 if level == 2 else 0.3, "control: level %d's slow" % level)
+		_player.global_position = Vector3(-8.0, 0.0, 3.0)
+		Events.player_dashed.emit()
+		_player.global_position = Vector3(8.0, 0.0, 3.0)
+		Events.player_dash_ended.emit()
+		_player.global_position = Vector3(0.0, 0.0, 30.0)
+		await physics_frames(1)
+		var inside := _rivet(Vector3(-6.0, 0.5, 3.0))
+		var outside := _rivet(Vector3(-6.0, 0.5, -3.0))
+		await seconds(0.5)
+		var ratio := inside.travelled() / maxf(outside.travelled(), 0.01)
+		if level == 2:
+			check_near(ratio, 1.0, "level 2: a shot in the strip as fast as ever (%.2f)" % ratio, 0.1)
+		else:
+			check_near(ratio, 0.7, "§8яя.2 level 3: a shot in the strip 30 %% slower (%.2f)" % ratio, 0.1)
+		inside.queue_free()
+		outside.queue_free()
+		dashes.reset()
+		await physics_frames(2)
+	return true
+
+
+func _rivet(at: Vector3) -> Rivet:
+	var rivet := Rivet.new()
+	rivet.setup(null, at, Vector3.RIGHT, 8.0, 0.0, [], null)
+	add_node(rivet)
+	return rivet
+
+
+## «Карепин» ур. 3 +68 % (power 1.5, step 2: no cap of step 1) under `upgrade/fists_max` +70 %;
+## the knob down to +50 % - held there. «Неваляшка»'s stand adds no fists (the enemies
+## near are slowed instead).
+func test_the_cards_fists_no_more_than_70() -> bool:
+	_knob(&"upgrade/power", 1.5)
+	_knob(&"upgrade/styles_step", 2.0)
+	check_near(Upgrades.LEVELS.fists_max(), 0.7, "67 levels.csv: the cards' fists +70 % at most")
+	_player = PLAYER_SCENE.instantiate() as Player
+	add_node(_player)
+	Upgrades.apply({&"karepin": 3})
+	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.675, "«Карепин» ур. 3 alone: +67.5 %, under the cap", 0.001)
+	Upgrades.apply({&"karepin": 3, &"tumbler": 3})
+	var tumbler := _player.get_node(^"Tumbler") as TUMBLER
+	await seconds(0.6)
+	check(tumbler.is_standing(), "control: he stands")
+	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.675, "81.3: the stand adds no fists", 0.001)
+	_knob(&"upgrade/fists_max", 0.5)
+	Upgrades.apply({&"karepin": 3})
+	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.5, "the knob down: «Карепин» held at +50 %", 0.001)
+	return true
+
+
+# --- the lines say the truth --------------------------------------------------------------
+
+## An augment's line at its level: the words and that level's numbers - «Импульс Гарина»
+## 23 at 1, 29 (×1.25) at 2; at 3 its longer stun. A held one's card in a choice says the rise: «было → станет».
+func test_an_augment_s_line_by_level() -> bool:
+	_stage([])
+	check(_controller.drum.module_ids().has(&"wave"), "control: «Импульс» in the rewards' drum")
+	check_eq(SAID.numbers(LINES.augment_line(&"wave", 1)), ["23", "1,2"], "level 1's numbers")
+	check_eq(SAID.numbers(LINES.augment_line(&"wave", 2)), ["29", "1,2"], "§8яу.61 level 2: ×1.25")
+	check_eq(SAID.numbers(LINES.augment_line(&"wave", 3)), ["35", "1,5"], "level 3: ×1.5 and its longer stun, told once")
+	check_eq(SAID.numbers(LINES.augment_line(&"wave", 3, null, 2)), ["29", "35", "1,2", "1,5"], "a rise to 3: the longer stun once too")
+	check_eq(SAID.numbers(LINES.augment_line(&"lunge", 3, null, 2)).slice(-2), ["1", "1,3"], "«Стриж»'s rise to 3: its stun once, the line's last")
+	check_eq(LINES.augment_line(&"wave"), LINES.augment_line(&"wave", 1), "with no level asked: level 1")
+	var card := {"id": &"wave"}
+	LINES.card_level(card, _controller.drum, &"wave")
+	check_eq([card.get("level"), card.get("level_from")], [2, 1], "control: a held one's rise")
+	check_eq(SAID.numbers(str(card["line"])), ["23", "29", "1,2"], "the card reads «было → станет»: %s" % card["line"])
+	var chamber: Dictionary = (load("res://ui/pause_build_screen.gd") as GDScript).call(&"_module_card", &"wave", &"active", 3)
+	check_eq(chamber.get("line"), LINES.augment_line(&"wave", 3), "«Прокачка»'s chamber says its level's numbers")
+	return true
+
+
+## «Картечь» strikes with the strong strike as it is: the loop's solo blow (30, 17 m/s,
+## §8ящ.5); its line says the same numbers.
+func test_buckshot_is_the_strong_strike_s_blow() -> bool:
+	_knob(&"drum/enabled", 1.0)
+	check_near(STYLE_EFFECTS.buckshot_damage(), 30.0, "in the loop: the solo blow's 30")
+	var line := Upgrades.line(&"buckshot")
+	check(SAID.numbers(line).has(str(roundi(STYLE_EFFECTS.buckshot_damage()))), "its line in the loop: %s" % line)
+	return true
+
+
+## «Пулемётная лента»: the drum's recharge alone, nothing of the wheel (§8яяг.12); «Больше хрома» with it - an overclocked chamber stands twice as long; «Заслон» - armed by the click.
+func test_the_wheel_s_cards_say_the_click() -> bool:
+	_knob(&"upgrade/styles_step", 2.0)
+	var wheel := preload("res://drum/drum_wheel.gd")
+	Upgrades.apply({&"belt": 1, &"double_count": 1})
+	check_near(Tuning.f(&"drum/wheel_min", 0.0), wheel.TUNING[&"drum/wheel_min"], "the wheel's wait as ever")
+	check_eq(SAID.numbers(Upgrades.line(&"belt")), ["20"], "the belt's line")
+	check(Upgrades.line(&"double_count").contains("вертушка стоит на перепрошитой каморе вдвое дольше"), "«Больше хрома» under the wheel: %s" % Upgrades.line(&"double_count"))
+	check(LINES.augment_line(&"screen").begins_with("Каждый третий выстрел барабана ставит заслон"), "«Заслон» by the drum's shots")
+	var drum := Drum.new()
+	drum.install(0, &"wave")
+	drum.overclock(&"wave")
+	drum.install(1, &"chain")
+	var clock = wheel.new()
+	drum.hammer = 0
+	clock.draw_wait(null, drum)
+	check_near(clock.total, Tuning.f(&"drum/wheel_min", 0.0) * 2.0, "«Больше хрома»: on an overclocked chamber twice the wait")
+	drum.hammer = 1
+	clock.draw_wait(null, drum)
+	check_near(clock.total, Tuning.f(&"drum/wheel_min", 0.0), "a clean one as ever")
+	return true
+
+
+## §8яу.45: with the psychosis ladder on its cards' numbers ×1.05 - «Замыкание»'s line says so.
+func test_the_ladder_s_share_in_the_psych_cards_lines() -> bool:
+	_knob(&"upgrade/styles_step", 2.0)
+	_knob(&"psychosis/ladder", 0.0)
+	Upgrades.apply({&"on_demand": 1})
+	var bare := roundi(Upgrades.powered_at(&"upgrade/on_demand", 1))
+	check(SAID.numbers(Upgrades.line(&"on_demand")).has(str(bare)), "control: no ladder - %d: %s" % [bare, Upgrades.line(&"on_demand")])
+	_knob(&"psychosis/ladder", 1.0)
+	var scaled := roundi(Upgrades.powered_at(&"upgrade/on_demand", 1) * preload("res://drum/psychosis_ladder.gd").tuned(&"ladder/psych_cards"))
+	check(scaled != bare, "control: the ladder moves it")
+	check(SAID.numbers(Upgrades.line(&"on_demand")).has(str(scaled)), "§8яу.45 the ladder's ×1.05 in the line: %d: %s" % [scaled, Upgrades.line(&"on_demand")])
+	return true

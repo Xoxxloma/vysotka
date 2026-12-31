@@ -1,19 +1,19 @@
-## Acceptance, rules 7.3 (D-039, task 2 step 4; code 5c9d340): attack tokens.
-## No more than 3 enemies attack the hero up close at once; one shooter's burst
-## at a time. An enemy without a token circles 3-4 m from the hero, works round
-## to his back and feints without damage. The brute takes no token. (No leaping
-## enemy is in the game yet.)
+## Acceptance, rules §7.3: attack tokens - no more than 3 enemies attack the hero up close at once, two shooters'
+## bursts at a time; an enemy without a token circles 3-4 m off, works round to his back and feints without damage;
+## the brute takes no token.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-2.0, 0.0, 1.0)
 const OPEN := Vector3(0.0, 0.0, 0.75)
-const STURDY := {&"player/max_hp": 5000.0, &"creep/hp": 500.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0}
+const STURDY := {&"player/max_hp": 5000.0, &"creep/hp": 500.0, &"env/count_max": 0.0}
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, STURDY.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -54,7 +54,7 @@ func test_no_more_than_3_creeps_attack_at_once() -> bool:
 ## the hero's back and feints without damage or a floor zone.
 func test_without_a_token_a_creep_circles_3_to_4_m_works_round_and_feints() -> bool:
 	await _setup(3902, {&"ai/melee_tokens": 0.0})
-	# The open middle of room 1·1: no block within 5 m. Next to a block the ring is
+	# The open middle of the grey room: no block within 5 m. Next to a block the ring is
 	# cut and the creep goes round it inside (measured to 2.6 m); in the open its
 	# straight steps round a ring of 3 m cut the arc by up to 0.25 m - hence 0.3.
 	place_player(OPEN)
@@ -83,11 +83,9 @@ func test_without_a_token_a_creep_circles_3_to_4_m_works_round_and_feints() -> b
 			zone_seen = true
 		if attacking(creep):
 			check(false, "§7.3 without a token it never attacks")
-	# The rule's ring of 3-4 m (§7.3), as the lead set the measure (O-1): the median of
-	# the circling 2.8 m at least, and 80 % of it within 2.5-4.5 m. The creep's ring
-	# lies on ai/circle_min-max, so its median sits on 3.0 give or take a step; in
-	# full gates side by side it has come out 2.89 and 2.98. A ring moved to 2-2.5 m
-	# still fails (median 2.31).
+	# The rule's ring of 3-4 m (§7.3), measured as: the median of the circling 2.8 m at least, and 80 % of it within
+	# 2.5-4.5 m. The creep's ring lies on ai/circle_min-max, so its median sits on 3.0 give or take a step;
+	# a ring moved to 2-2.5 m still fails (median 2.31).
 	circling.sort()
 	var median: float = circling[circling.size() / 2] if not circling.is_empty() else 0.0
 	var inside := circling.filter(func(d: float) -> bool: return d >= 2.5 and d <= 4.5).size()
@@ -130,7 +128,7 @@ func test_a_token_goes_back_when_its_holder_dies() -> bool:
 	return true
 
 
-## Rules 7.3 (819ebdb, ai/shot_tokens 2): two bursts at once, never a third.
+## Rules §7.3 (ai/shot_tokens 2): two bursts at once, never a third.
 func test_two_shooters_fire_at_once_never_three() -> bool:
 	await _setup(3904, {&"shooter/rivet_damage": 0.0})
 	var shooters: Array[Shooter] = [

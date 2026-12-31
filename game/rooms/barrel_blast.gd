@@ -1,22 +1,10 @@
-## Task 51.6 (the author on build task-50: «баллон (проп) взрывается тоже крайне
-## плохо»): how a barrel or a gas cylinder (EnvTarget.KIND_BARREL) blows up -
-## nothing of its rules (the reach, the damage, the push are EnvTarget's). What it
-## was: punched open by the hero, nothing at all - the prop vanished with a sound;
-## an enemy thrown into it, a pale flat ball 0.35 m swelling to 1.1 m for a third
-## of a second in a blast that reaches 3 m. Now, in its order:
-## - a warm flash on the floor and the walls, a short glare;
-## - the fireball: three lobes of boiling fire (ChamberFx.FIREBALL, the kamikaze's
-##   colours) out to BALL_SHARE of the reach in GROW_SEC, burning down to soot in
-##   BURN_SEC, rising and thinning, gone by BALL_SEC - a fast hit, a quick fall;
-## - the air's shock ring and a skirt of dust out to the blast's reach (where it
-##   hurts), burning scraps thrown up and falling, chips flung;
-## - dark smoke rising from where it stood a few seconds;
-## - what is left: a scorch on the floor and its torn bottom with plates of its
-##   wall round it, sooty - till the room ends; the prop itself is gone.
-## Its colours the fire's red-orange (a danger), soot and steel; no teal, no
-## violet, no gold. Engineering §7: one material of each kind kept for the game,
-## the whole look drawn once under the floor as the room is built (warm).
+## The look of a barrel or gas cylinder blowing up (RoomLayout.HAZARD_BARREL; its reach, damage and push are
+## EnvTarget's): flash, a lobed fireball, shock ring and dust, scraps, smoke, and a sooty scorch left till the room
+## ends. Fire's red-orange (a danger), soot and steel; materials kept and warmed under the floor (§11.1).
 extends RefCounted
+
+## The fire bottle's look: its materials are kept with the blast's (warm).
+const BOTTLE_LOOK := preload("res://enemies/bottle_look.gd")
 
 ## The flash: warm, short, lighting the blast's floor.
 const FLASH := Color(1.0, 0.62, 0.3)
@@ -121,7 +109,7 @@ static func warm(target: Node3D) -> void:
 	for node in parts.find_children("*", "", true, false):
 		if node is Light3D:
 			(node as Light3D).visible = false
-		for material in FireBottle.BOTTLE_LOOK.materials_of(node):
+		for material in BOTTLE_LOOK.materials_of(node):
 			if not _kept.has(material):
 				_kept.append(material)
 
@@ -254,9 +242,9 @@ static func _smoke(parent: Node, at: Vector3) -> Node3D:
 	grow.add_point(Vector2(0.0, 0.5))
 	grow.add_point(Vector2(1.0, 2.2))
 	column.scale_amount_curve = grow
-	column.mesh = ChamberFx._soft_puff(1.0)
+	column.mesh = ChamberFx.soft_puff(1.0)
 	# Its own dark, unshaded: lit, a puff a few metres up reads black or is lost.
-	column.material_override = ChamberFx._soft_smoke()
+	column.material_override = ChamberFx.soft_smoke()
 	column.color = Color.WHITE
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(SMOKE, 0.0))
@@ -309,7 +297,7 @@ static func _lay_remains(holder: Node3D, radius: float, size: Vector3, world: Wo
 			var query := PhysicsRayQueryParameters3D.create(from + Vector3(0.0, 0.3, 0.0), from + way * (reach + 0.4) + Vector3(0.0, 0.3, 0.0), Layers.WORLD)
 			var hit := world.direct_space_state.intersect_ray(query)
 			if hit.has("position"):
-				reach = Enemy.flat((hit["position"] as Vector3) - from).length() - 0.4
+				reach = Flat.of((hit["position"] as Vector3) - from).length() - 0.4
 		if reach < size.x * 0.5:
 			continue
 		var sheet := BoxMesh.new()
@@ -335,8 +323,8 @@ static func _steel_material() -> StandardMaterial3D:
 	return _steel
 
 
-## The scorch: soot burnt into the floor, its own dark whatever lights the room
-## (lit, ChamberFx's mark was lost on a light floor), ragged at its edge.
+## The scorch: soot burnt into the floor, its own dark whatever lights the room (a lit mark is lost on a light
+## floor), ragged at its edge.
 static func _scorch_material() -> StandardMaterial3D:
 	if _scorch == null:
 		_scorch = StandardMaterial3D.new()

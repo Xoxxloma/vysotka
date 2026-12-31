@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="RealWheel" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+wall_in_frame = true
+after_breakthrough = 3
+
+[node name="Wheel" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 1.14, 0.1)
+rotation_degrees = Vector3(0.0, 0.0, 14.0)
+prop = "real_steering_wheel"
+size = Vector3(0.56, 0.56, 0.18)

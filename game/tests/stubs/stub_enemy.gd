@@ -1,25 +1,28 @@
-## Minimal enemy for tests of the systems around enemies (waves, run flow):
-## it has the spawner contract and a Health child, and nothing else.
-## No class_name on purpose: test files declare their own local stubs, and a
-## global name would collide with them. Use preload().
-extends Node3D
-
-@export var display_name: String = "Заглушка"
-@export var role: StringName = &""
+## Minimal enemy for tests of the systems around enemies (waves, run flow): an Actor (core/actor.gd) with the
+## spawner contract and a Health child, nothing else - no Enemy, so no system takes it for one. No class_name:
+## test files declare their own local stubs, use preload().
+extends Actor
 
 var target: Node3D
 var nav: RoomNav
 var spawn_duration: float = -1.0
-var is_elite: bool = false
-var health: Health
+## Still coming in (an enemy on its way is not active yet).
+var on_its_way: bool = false
 
 
 func _init() -> void:
+	# Its name and role are the Actor's (display_name, role); the stand-in's own name.
+	display_name = "Заглушка"
 	health = Health.new()
 	health.name = "Health"
 	health.max_hp = 1.0
 	add_child(health)
 	health.died.connect(_on_died)
+
+
+## The stand-in's role packs with its scene (make_scene): the Actor's role is no stored property.
+func _get_property_list() -> Array[Dictionary]:
+	return [{"name": "role", "type": TYPE_STRING_NAME, "usage": PROPERTY_USAGE_STORAGE}]
 
 
 func setup(p_target: Node3D, p_nav: RoomNav) -> void:
@@ -36,7 +39,7 @@ func spawn_in(duration: float) -> void:
 
 
 func is_active() -> bool:
-	return not health.is_dead()
+	return not health.is_dead() and not on_its_way
 
 
 ## A scene that instantiates one stub enemy of `p_role`.

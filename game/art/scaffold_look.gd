@@ -1,15 +1,6 @@
-## Task 27, §7 (the author's bugs/3_scaffold.png: «этажерки» of thin sticks and two
-## boards - a stub): the repair brigade's scaffolding as Soviet tubular scaffolds
-## are - steel tubes, couplers at their joints, base plates on timber sole boards;
-## diagonal braces in every bay on both long sides; two lifts of decking, boards
-## with a gap between, a toe board along each long side and guard rails (mid and
-## top) round each lift but the ladder's end; a ladder leaning on its short end;
-## a sagging net over the top. A repair's corner beside it in the same rect (the
-## obstacle's, its collision the rect whole - no way under the lower lift): paint
-## buckets, plaster sacks, a roll of roofing felt; paint spilt round the feet.
-## Built from the obstacle's `rect` (its long side the scaffold's run), all of it
-## procedural but the props (ObstacleLook.scene_of). No signal colour: galvanised
-## grey tubes, timber, a grey-green net, dirty white paint.
+## The repair brigade's scaffolding as Soviet tubular scaffolds are (tubes, couplers, braces, two
+## decked lifts, a ladder, a sagging net) with a repair's corner beside it, built from the obstacle's
+## `rect`. No signal colour: galvanised grey, timber, grey-green net, dirty white paint.
 class_name ScaffoldLook
 extends RefCounted
 
@@ -17,8 +8,6 @@ extends RefCounted
 const DECKS: Array[float] = [1.05, 2.1]
 const RAIL_MID := 0.5
 const RAIL_TOP := 1.0
-## The standards' tops: the top lift's top rail and a little over it.
-const TOP := 3.2
 ## A bay along the run, about; a run at least this long gets a repair's corner.
 const BAY := 1.3
 const CORNER := 0.8
@@ -41,8 +30,8 @@ const COLOR_TUBE := Color(0.5, 0.53, 0.57)
 const COLOR_COUPLER := Color(0.27, 0.29, 0.32)
 const COLOR_TIMBER := Color(0.45, 0.4, 0.33)
 const COLOR_NET := Color(0.22, 0.29, 0.23, 0.85)
-## Dirty white (the critic: clean white rounds read as the interface's marks or
-## spots of light): greyed, a little yellow, each spot its own shade of it.
+## Dirty white (clean white rounds read as the interface's marks or spots of light): greyed, a
+## little yellow, each spot its own shade of it.
 const COLOR_PAINT := Color(0.7, 0.68, 0.62)
 const PAINT_SHADE := 0.07
 ## A spot's radius (m) and how ragged its edge (share of the radius).
@@ -81,8 +70,6 @@ class Parts:
 		root.add_child(frame)
 
 
-## The scaffold and its repair's corner in `rect` (the holder's floor plane, its
-## x and z): the number of parts made.
 ## The scaffold's own span in `rect` (m): its standards' run along its long side
 ## (the ladder's room and the repair's corner out) and their depth across.
 static func span(rect: Rect2) -> Vector2:
@@ -92,6 +79,8 @@ static func span(rect: Rect2) -> Vector2:
 	return Vector2(run - LADDER_ROOM - corner - EDGE * 2.0, depth - EDGE * 2.0)
 
 
+## The scaffold and its repair's corner in `rect` (the holder's floor plane, its
+## x and z): the number of parts made.
 static func build(holder: Node3D, rect: Rect2, index: int) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([&"scaffold", index, rect])
@@ -118,42 +107,74 @@ static func build(holder: Node3D, rect: Rect2, index: int) -> int:
 	for i in bays + 1:
 		xs.append(lerpf(left + EDGE, right - EDGE, float(i) / bays))
 	var parts := Parts.new()
+	var made := _standards(parts, xs, front, back, tube, coupler, timber)
+	for deck in DECKS:
+		made += _lift(parts, deck, xs, front, back, tube, coupler, timber)
+		made += _boards(parts, deck, xs, front, back, shades, rng)
+	made += _braces(parts, xs, front, back, tube, coupler)
+	made += _ladder(parts, xs[0], front, back, tube)
+	parts.commit(root)
+	# §8як.11: its two decks hide the floor as a column does - what is behind them shows through
+	# (its tubes and boards marked: SeeThrough).
+	SeeThrough.mark_column(root.get_node(^"Frame") as Node3D)
+	made += _net(root, xs[0], xs[-1], front, back)
+	if corner > 0.0:
+		made += _repair(root, right, run * 0.5, front, back, rng)
+	made += _paint(root, left, run * 0.5, depth * 0.5, rng)
+	return made
+
+
+## The standards at `xs` on the front and the back on base plates, the plates on sole boards.
+static func _standards(parts: Parts, xs: Array[float], front: float, back: float, tube: Material, coupler: Material, timber: Material) -> int:
 	var made := 0
-	# The standards on base plates, the plates on sole boards.
 	for z: float in [front, back]:
 		made += _box(parts, Vector3((xs[0] + xs[-1]) * 0.5, 0.02, z), Vector3(xs[-1] - xs[0] + 0.3, 0.04, 0.22), timber, "SoleBoard")
 		for x in xs:
 			made += _box(parts, Vector3(x, 0.046, z), Vector3(0.16, 0.012, 0.16), coupler, "BasePlate")
-			made += _tube(parts, Vector3(x, 0.05, z), Vector3(x, TOP, z), TUBE, tube, "Standard")
-	# Each lift: transoms across at every standard, ledgers along both sides at the
-	# deck, the boards, the toe boards, the guard rails (mid, top) round it but the
-	# ladder's end.
-	for deck in DECKS:
-		for x in xs:
-			made += _tube(parts, Vector3(x, deck - 0.05, front), Vector3(x, deck - 0.05, back), TUBE, tube, "Transom")
-			for z: float in [front, back]:
-				made += _box(parts, Vector3(x, deck - 0.05, z), COUPLER, coupler, "Coupler")
+			made += _tube(parts, Vector3(x, 0.05, z), Vector3(x, RoomKit.SCAFFOLD_TOP, z), TUBE, tube, "Standard")
+	return made
+
+
+## The lift at `deck`: transoms across at every standard, ledgers along both sides at the deck, the toe
+## boards, the guard rails (mid, top) round it but the ladder's end.
+static func _lift(parts: Parts, deck: float, xs: Array[float], front: float, back: float, tube: Material, coupler: Material, timber: Material) -> int:
+	var made := 0
+	for x in xs:
+		made += _tube(parts, Vector3(x, deck - 0.05, front), Vector3(x, deck - 0.05, back), TUBE, tube, "Transom")
 		for z: float in [front, back]:
-			made += _tube(parts, Vector3(xs[0] - 0.05, deck - 0.05, z), Vector3(xs[-1] + 0.05, deck - 0.05, z), TUBE, tube, "Ledger")
-			for rail: float in [RAIL_MID, RAIL_TOP]:
-				made += _tube(parts, Vector3(xs[0] - 0.05, deck + rail, z), Vector3(xs[-1] + 0.05, deck + rail, z), TUBE, tube, "GuardRail")
-				for x in xs:
-					made += _box(parts, Vector3(x, deck + rail, z), COUPLER * 0.8, coupler, "Coupler")
-			made += _box(parts, Vector3((xs[0] + xs[-1]) * 0.5, deck + BOARD_THICK + TOE_BOARD * 0.5, z + (0.03 if z < 0.0 else -0.03)), Vector3(xs[-1] - xs[0], TOE_BOARD, 0.025), timber, "ToeBoard")
-		# The far end's rails (the ladder's end open).
+			made += _box(parts, Vector3(x, deck - 0.05, z), COUPLER, coupler, "Coupler")
+	for z: float in [front, back]:
+		made += _tube(parts, Vector3(xs[0] - 0.05, deck - 0.05, z), Vector3(xs[-1] + 0.05, deck - 0.05, z), TUBE, tube, "Ledger")
 		for rail: float in [RAIL_MID, RAIL_TOP]:
-			made += _tube(parts, Vector3(xs[-1], deck + rail, front), Vector3(xs[-1], deck + rail, back), TUBE, tube, "EndRail")
-		var boards := maxi(2, floori((back - front) / (BOARD_WIDTH + BOARD_GAP)))
-		var span := back - front
-		for b in boards:
-			var z := front + span * (float(b) + 0.5) / boards
-			var shade: Material = shades[rng.randi_range(0, shades.size() - 1)]
-			made += _box(parts, Vector3((xs[0] + xs[-1]) * 0.5 + rng.randf_range(-0.04, 0.04), deck + BOARD_THICK * 0.5, z),
-				Vector3(xs[-1] - xs[0] + 0.18, BOARD_THICK, span / boards - BOARD_GAP), shade, "Board")
-	# The diagonal braces: every bay on both long sides, from a foot to the next
-	# standard's top lift, the way changing bay by bay.
+			made += _tube(parts, Vector3(xs[0] - 0.05, deck + rail, z), Vector3(xs[-1] + 0.05, deck + rail, z), TUBE, tube, "GuardRail")
+			for x in xs:
+				made += _box(parts, Vector3(x, deck + rail, z), COUPLER * 0.8, coupler, "Coupler")
+		made += _box(parts, Vector3((xs[0] + xs[-1]) * 0.5, deck + BOARD_THICK + TOE_BOARD * 0.5, z + (0.03 if z < 0.0 else -0.03)), Vector3(xs[-1] - xs[0], TOE_BOARD, 0.025), timber, "ToeBoard")
+	# The far end's rails (the ladder's end open).
+	for rail: float in [RAIL_MID, RAIL_TOP]:
+		made += _tube(parts, Vector3(xs[-1], deck + rail, front), Vector3(xs[-1], deck + rail, back), TUBE, tube, "EndRail")
+	return made
+
+
+## The boards of the deck at `deck`, each of one of `shades`, a little off along the run.
+static func _boards(parts: Parts, deck: float, xs: Array[float], front: float, back: float, shades: Array[Material], rng: RandomNumberGenerator) -> int:
+	var made := 0
+	var boards := maxi(2, floori((back - front) / (BOARD_WIDTH + BOARD_GAP)))
+	var span := back - front
+	for b in boards:
+		var z := front + span * (float(b) + 0.5) / boards
+		var shade: Material = shades[rng.randi_range(0, shades.size() - 1)]
+		made += _box(parts, Vector3((xs[0] + xs[-1]) * 0.5 + rng.randf_range(-0.04, 0.04), deck + BOARD_THICK * 0.5, z),
+			Vector3(xs[-1] - xs[0] + 0.18, BOARD_THICK, span / boards - BOARD_GAP), shade, "Board")
+	return made
+
+
+## The diagonal braces: every bay on both long sides, from a foot to the next standard's top lift, the
+## way changing bay by bay.
+static func _braces(parts: Parts, xs: Array[float], front: float, back: float, tube: Material, coupler: Material) -> int:
+	var made := 0
 	for z: float in [front - 0.04, back + 0.04]:
-		for i in bays:
+		for i in xs.size() - 1:
 			var low := Vector3(xs[i], 0.15, z)
 			var high := Vector3(xs[i + 1], DECKS[1] - 0.1, z)
 			if i % 2 == 1:
@@ -162,15 +183,6 @@ static func build(holder: Node3D, rect: Rect2, index: int) -> int:
 			made += _tube(parts, low, high, TUBE * 0.85, tube, "Brace")
 			made += _box(parts, low, COUPLER * 0.8, coupler, "Coupler")
 			made += _box(parts, high, COUPLER * 0.8, coupler, "Coupler")
-	made += _ladder(parts, xs[0], front, back, tube)
-	parts.commit(root)
-	# §8як.11 (the critic): its two decks hide the floor as a column does - what is
-	# behind them shows through (its tubes and boards marked: SeeThrough).
-	SeeThrough.mark_column(root.get_node(^"Frame") as Node3D)
-	made += _net(root, xs[0], xs[-1], front, back)
-	if corner > 0.0:
-		made += _repair(root, right, run * 0.5, front, back, rng)
-	made += _paint(root, left, run * 0.5, depth * 0.5, rng)
 	return made
 
 
@@ -328,10 +340,10 @@ static func _blob(surface: SurfaceTool, at: Vector2, radius: float, stretch: Vec
 
 
 static func _prop(root: Node3D, name: String, at: Vector3, size: Vector3, yaw_deg: float) -> int:
-	var scene := ObstacleLook.scene_of(name)
+	var scene := PropModels.scene_of(name)
 	if scene == null:
 		return 0
-	var box := ObstacleLook.bounds_of(name)
+	var box := PropModels.bounds_of(name)
 	var scale := minf(size.x / maxf(box.size.x, 0.001), minf(size.y / maxf(box.size.y, 0.001), size.z / maxf(box.size.z, 0.001)))
 	var prop := scene.instantiate() as Node3D
 	prop.set_meta(&"prop", name)

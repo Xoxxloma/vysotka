@@ -1,32 +1,16 @@
-## Rules §8у (task 21, idea 5), slice A: the Brigade - five workers (the brute
-## at 0.8 in steel, the foreman in the middle at 1.0, red visors), one bar
-## «Бригада» t2boss/hp 3600 for all (§8у.14); §8у.13: one action of the hero's takes from
-## it once, the most of those it touched (one kind and tag in one physics frame;
-## a throw's or a ram's within 0.25 s; a body twice opens a new action); the
-## workers never down; the chain between them strikes only taut and moving, the
-## dash goes through; the HUD's bar; tier 2's boss room with t2boss/brigade 1.
+## Rules §8у, §8у.13, §8у.14: the Brigade - five workers, one bar t2boss/hp for all, one hero's action takes from it once (the most it touched);
+## the workers never down; the chain strikes only taut and moving, the dash goes through; the HUD's bar; tier 2's boss room.
 extends TestCase
 
 const SOURCE := &"test_brigade21"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const BOSS_BLOWS := preload("res://tests/stubs/boss_blows.gd")
 
 var _director: RunDirector
 var _arena: Arena
 var _waves: WaveDirector
-var _ended: Array[Dictionary] = []
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
+var _ended: Array[RunSummary] = []
 
 
 func cleanup() -> void:
@@ -41,13 +25,12 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## The Brigade out of its break (slice B: a break takes ×1.25) - gathering a
-## line: a hit on it worth its own.
+## The Brigade out of its break (a break takes more) - gathering a line: a hit on it worth its own.
 func _brigade() -> Brigade:
 	var brigade := (load(Brigade.SCENE) as PackedScene).instantiate() as Brigade
 	brigade.next_override = Brigade.Form.LINE
 	add_node(brigade)
-	brigade.call(&"_begin", Brigade.Form.LINE)
+	brigade.begin_form(Brigade.Form.LINE)
 	return brigade
 
 
@@ -85,15 +68,13 @@ func test_five_on_one_bar_the_foreman_in_the_middle() -> bool:
 	check(foreman != null and foreman.foreman and brigade.workers.find(foreman) == Brigade.FOREMAN_AT, "§8у.1 the foreman the middle one of the chain")
 	if foreman != null:
 		var worker := brigade.workers[0]
-		# Task 28, §3 (the author's table on their models): the worker 2.4 m,
-		# radius 0.6, the foreman 2.6 m, radius 0.75 - the bigger.
+		# The foreman bigger than a worker.
 		check(foreman.body_radius > worker.body_radius, "the foreman bigger")
 		check_near(worker.body_radius, BrigadeWorker.WORKER_BODY.y, "§3 the worker's radius 0.6")
 		check_near(foreman.body_radius, BrigadeWorker.FOREMAN_BODY.y, "§3 the foreman's 0.75")
 	check_eq(brigade.chains.size(), 4, "§8у.2 a chain between neighbours")
 	for worker in brigade.workers:
-		check(not worker.can_be_grabbed(), "on the chain: not grabbed")
-		check(worker.is_in_group(Enemy.GROUP), "an enemy for the fists and the drum")
+		check(worker.is_in_group(Groups.ENEMIES), "an enemy for the fists and the drum")
 		var look := worker.visual.get_node_or_null(^"Look") as CharacterVisual
 		if look != null and look.has_model():
 			check(worker.visor != null and (worker.visor.material_override as StandardMaterial3D).albedo_color == BrigadeWorker.VISOR_LIT, "§8у.1 (the author, 7 Dec: red) the red visor")
@@ -132,10 +113,40 @@ func test_one_action_takes_from_the_bar_once_its_most() -> bool:
 	return true
 
 
+## §8у.13: «Молот»'s ring is of the same strong strike as its arc: one worker in the arc and one in the ring - the bar
+## loses the strike once.
+func test_the_strike_and_its_ring_take_from_the_bar_once() -> bool:
+	_knob(&"crit/chance", 0.0)  # a crit is no rule here
+	_knob(&"strike/hammer", 0.9)  # «Молот» held, the share of its level 3
+	var brigade := _brigade()
+	var hero := (load("res://player/player.tscn") as PackedScene).instantiate() as Player
+	hero.position = Vector3(0.0, 0.0, 30.0)
+	add_node(hero)
+	hero.set_aim_override(Vector3.FORWARD)
+	brigade.set_physics_process(false)
+	for worker in brigade.workers:
+		worker.set_physics_process(false)
+	brigade.workers[0].global_position = hero.global_position + Vector3(0.0, 0.0, -1.5)
+	brigade.workers[1].global_position = hero.global_position + Vector3(0.0, 0.0, 2.0)
+	var amounts: Array[float] = []
+	for worker in brigade.workers:
+		worker.health.damaged.connect(func(hit: HitInfo) -> void: amounts.append(hit.amount))
+	await physics_frames(3)
+	var start := brigade.health.hp
+	var strike := hero.weapon_mount.get_node(^"Strike") as Strike
+	check(strike.try_strike(), "control: the strike")
+	await seconds(strike.windup() + 0.1)
+	check_eq(amounts.size(), 2, "control: one in the arc, one in the ring: %s" % [amounts])
+	if amounts.size() == 2:
+		check_near(amounts[1], amounts[0] * 0.9, "each worker's number is his own blow's")
+		check_near(start - brigade.health.hp, amounts[0], "the bar: the strike's most, once", 0.01)
+	return true
+
+
 func test_the_workers_never_down_the_bar_is() -> bool:
 	var brigade := _brigade()
 	await physics_frames(2)
-	brigade.workers[4].health.apply_hit(_melee(5000.0))
+	BOSS_BLOWS.fell(brigade.workers[4].health)
 	await physics_frames(2)
 	check(brigade.health.is_dead() and not brigade.is_active(), "the bar out")
 	for worker in brigade.workers:
@@ -183,12 +194,11 @@ func test_the_chain_strikes_only_taut_and_moving_the_dash_goes_through() -> bool
 	return true
 
 
-## Task 64.13 (the author: «попробуй ослабь цепь бригады да»; the critic in 63.4: 80-96 % of
-## the chain's damage in series of 2-4 bites in 0.3-0.8 s): the Brigade's chain - two of its
-## pieces on the hero at once - bites him once in t2boss/chain_rehit 0.8 s, then again.
-## Red on the old code: each piece bit every 0.5 s, 4 bites in that time.
+## The Brigade's chain - two of its pieces on the hero at once - bites him once in t2boss/chain_rehit, then again.
 func test_the_chain_bites_the_hero_once_in_0_8_s() -> bool:
-	check_near(Tuning.default_of(&"t2boss/chain_rehit"), 0.8, "64.13 t2boss/chain_rehit 0.8 s", 0.0001)
+	# Tuning registers a key at its first read (Tuning.f), and a chain reads this one only at a second bite of the
+	# same Brigade: read it here, or default_of() is 0 unless an earlier test of the process bit twice (red by order).
+	HeroBite.tuned(&"t2boss/chain_rehit")
 	var brigade := Node.new()
 	add_node(brigade)
 	var ends: Array[Node3D] = []
@@ -228,10 +238,9 @@ func test_the_hud_s_bar_brigade() -> bool:
 	await physics_frames(2)
 	check(hud.is_boss_bar_shown(), "§8у.13 the bar «Бригада» in the HUD")
 	check_near(hud.get_boss_bar().value, 100.0, "full")
-	brigade.workers[0].health.apply_hit(_melee(brigade.health.max_hp * 0.5))
-	check_near(hud.get_boss_bar().value, 50.0, "a half")
-	# Another action (its own tag): the rest of the bar.
-	brigade.workers[1].health.apply_hit(_melee(brigade.health.max_hp * 0.8, &"another"))
+	brigade.workers[0].health.apply_hit(_melee(brigade.health.max_hp * 0.25))
+	check_near(hud.get_boss_bar().value, 75.0, "a quarter gone")
+	BOSS_BLOWS.fell(brigade.workers[1].health)
 	await physics_frames(1)
 	check(not hud.is_boss_bar_shown(), "down: the bar gone")
 	return true
@@ -272,39 +281,38 @@ func test_a_chain_torn_past_1_25_bites_not_its_attack_in_the_log() -> bool:
 	return true
 
 
-## A director with stub enemies at tier 2's boss (run/tiers 2, tier 2 open).
+## A director with stub enemies at tier 2's boss (run/tiers 2, tier 2 open) - the run's last (§8ф.1 no roof).
 func _to_tier_two_boss() -> void:
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 2.0)
-	_knob(&"meta/shop", 0.0)
+	_knob(&"run/roof", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)
 	MetaPerks.open_tier(2)
 	_arena = Arena.new()
 	add_node(_arena)
-	var player := PlayerStub.new()
+	var player := HeroStub.new()
 	add_node(player)
 	_waves = WaveDirector.new()
 	add_node(_waves)
 	_director = RunDirector.new()
 	add_node(_director)
 	var scenes: Dictionary[StringName, PackedScene] = {}
-	for role: StringName in [&"creep", &"brute", &"support", &"shooter", LevelTable.JUMPER, LevelTable.KAMIKAZE, RunDirector.BOSS]:
+	for role: StringName in [&"creep", &"brute", &"support", &"shooter", Roles.JUMPER, Roles.KAMIKAZE, RunDirector.BOSS]:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	_director.setup(_arena, player, _waves, scenes)
 	_ended = []
-	_director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
+	_director.run_ended.connect(func(summary: RunSummary) -> void: _ended.append(summary))
 	_director.begin(8181)
 	await physics_frames(3)
-	_director.call(&"_enter_tier", 2, true)
+	_director.services.rooms.enter_tier(2, true)
 	await physics_frames(5)
 
 
 func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
-	check_eq(RunDirector.TUNING[&"t2boss/brigade"], 1.0, "§8у whole: the Brigade by default (TestCase pins the stand-in)")
+	check_eq(RunDirector.TUNING[&"t2boss/brigade"], 1.0, "§8у whole: the Brigade by default")
 	_knob(&"t2boss/brigade", 1.0)
 	await _to_tier_two_boss()
-	check_eq(_director.room_type(), TierPlan.BOSS, "control: tier 2's boss room")
+	check_eq(_director.room_type(), Tiers.BOSS, "control: tier 2's boss room")
 	var found: Brigade = null
 	for enemy in _waves.get_enemies():
 		if enemy is Brigade:
@@ -318,14 +326,14 @@ func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
 	# here); §8у.14 by the hall's ways in, not nearer the hero than
 	# wave/entry_min_distance.
 	var before := _waves.alive_count()
-	# (31.8b: every t2boss/extras_every-th break - each one here: the letting in itself.)
+	# Every t2boss/extras_every-th break lets in - each one here.
 	Tuning.add_modifier(SOURCE, &"t2boss/extras_every", Tuning.Op.SET, 1.0)
 	found.phase = 2
-	found.call(&"_begin_break", 1.0)
+	found.begin_break(1.0)
 	check(await _until_alive(before + Brigade.BREAK_EXTRAS, 6.0), "§8у.13 a break of phase 2: two let in (WaveDirector.send_in): %d" % _waves.alive_count())
 	var ways := _arena.entry_points()
 	check_eq(ways.size(), AssemblyHall.WAYS.size(), "§8у.14 the hall's ways in")
-	var hero := _director.get(&"_player") as Node3D
+	var hero := _director.ctx.hero as Node3D
 	for enemy in _waves.get_enemies():
 		if enemy is Brigade:
 			continue
@@ -335,18 +343,15 @@ func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
 			nearest = minf(nearest, Vector2(at.x - enemy.global_position.x, at.z - enemy.global_position.z).length())
 		check(nearest < 2.5, "§8у.14 come in by a way in (%.1f m from the nearest)" % nearest)
 		check(Vector2(enemy.global_position.x - hero.global_position.x, enemy.global_position.z - hero.global_position.z).length() >= Tuning.f(&"wave/entry_min_distance", WaveDirector.TUNING_DEFAULTS[&"wave/entry_min_distance"]) - 0.5, "§8у.14 not next to the hero")
-	# §8у.14: t2boss/extras_max 3 - with two standing a break lets in one, with three none.
-	found.call(&"_begin_break", 1.0)
+	# §8у.14: t2boss/extras_max - with two standing a break lets in one, with three none.
+	found.begin_break(1.0)
 	check(await _until_alive(before + 3, 6.0), "§8у.14 one more: three")
-	found.call(&"_begin_break", 1.0)
+	found.begin_break(1.0)
 	await seconds(4.0)
 	check_eq(_waves.alive_count(), before + 3, "§8у.14 three standing: a break lets nobody in")
-	check_eq(_director.brigade_extras(), 3, "the director's count of them")
-	for step in 10:
-		if not found.is_active():
-			break
-		found.workers[step % 5].health.apply_hit(_melee(400.0, StringName("blow%d" % step)))
-		await physics_frames(2)
+	check_eq(_director.services.bosses.extras(), 3, "the run's count of them")
+	BOSS_BLOWS.fell(found.workers[0].health)
+	await physics_frames(2)
 	# The two let in at the break down too: the room cleared.
 	for enemy in _waves.get_enemies():
 		if enemy != found and enemy.get_node_or_null(^"Health") is Health:

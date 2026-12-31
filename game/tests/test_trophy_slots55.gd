@@ -1,14 +1,11 @@
-## Rules §8яф.2-6 (task 55; the author: «посередине барабана сделать … отсеки под …
-## перка от боссов (вне камор)», «можно сделать 4 слота под 4 улучшения в целом»,
-## «нет конечно нельзя взять два трофея с одного босса»): the trophies' slots - four,
-## outside the chambers, one a boss of tiers 1-4 (tier 1's the first), nothing
-## replaced, empty in a new run; the two bosses the game has not yet - their slots
-## closed; what the widget reads of a slot (DrumController.trophy_slot) and the
-## signal of a change (Events.trophy_slots_changed).
+## Rules §8яф.2-6: the trophies' slots - four, outside the chambers, one a boss of tiers 1-4, nothing replaced,
+## empty in a new run, the slots of bosses not in the game closed; what the widget reads of a slot
+## (DrumController.trophy_slot) and the signal of a change (Events.trophy_slots_changed).
 extends TestCase
 
 const SOURCE := &"test_trophy_slots55"
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -19,7 +16,6 @@ var _changes: int = 0
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 	if Events.trophy_slots_changed.is_connected(_on_changed):
 		Events.trophy_slots_changed.disconnect(_on_changed)
 
@@ -35,10 +31,6 @@ func _knob(key: StringName, value: float) -> void:
 ## The hero and the rewards' drum as Stage.add_drum lays it, a run begun, in a fight.
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
-	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	var holder := Node.new()
@@ -104,7 +96,7 @@ func test_no_chamber_takes_a_trophy() -> bool:
 		for chamber in drum.chamber_count():
 			check(not drum.can_install(chamber, id), "§8яф.2 no chamber takes %s (chamber %d)" % [id, chamber + 1])
 		check(not drum.can_exchange(0, id), "nor the storekeeper's exchange: %s" % id)
-		check(not drum.replace_start(0, id), "nor the run's starting chamber: %s" % id)
+		check(not drum.choose_own(id), "nor the run's starting chamber: %s" % id)
 	return true
 
 
@@ -131,8 +123,12 @@ func test_what_the_widget_reads_of_a_slot() -> bool:
 	check_eq(_controller.trophy_slot(0)["boss"], &"trio", "slot 1 the Trio's")
 	check_eq(_controller.trophy_slot(1)["boss"], &"brigade", "slot 2 the Brigade's")
 	check(not bool(_controller.trophy_slot(0)["locked"]) and not bool(_controller.trophy_slot(1)["locked"]), "the two bosses the game has: their slots open")
-	check(bool(_controller.trophy_slot(2)["locked"]) and bool(_controller.trophy_slot(3)["locked"]), "§8яф.3 tiers 3 and 4 have no boss yet: their slots closed")
-	check_eq(_controller.trophy_slot(2)["boss"], &"", "nobody's yet")
+	# §8яф.22: the Kadrovik's trophies open the third.
+	check_eq(_controller.trophy_slot(2)["boss"], &"kadrovik", "slot 3 the Kadrovik's")
+	check(not bool(_controller.trophy_slot(2)["locked"]), "§8яф.22 the third slot open")
+	# §8яф.24: the Conductor's open the fourth.
+	check_eq(_controller.trophy_slot(3)["boss"], &"conductor", "slot 4 the Conductor's")
+	check(not bool(_controller.trophy_slot(3)["locked"]), "§8яф.24 the fourth slot open")
 	check(bool(_controller.trophy_slot(7)["locked"]) and _controller.trophy_slot(-1)["id"] == &"", "an index outside the four: an empty closed one")
 	_controller.take_trophy(&"thermo_loop")
 	var taken := _controller.trophy_slot(0)

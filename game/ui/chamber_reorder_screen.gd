@@ -1,77 +1,40 @@
-## «Перестановка» (rules §8м.3, task 18, the engineer's lasting purchase): in a
-## rest room E shows the drum's circle, large, as the choice of a chamber does
-## (ChamberChoiceScreen: the chambers as the HUD's dial draws them - §8як.8, task
-## 43 - the number and the short name of each). The player picks a chamber, then
-## a second - they trade what they hold; as many times as he likes. The cursed
-## chamber stays where it is and is not picked (dimmed); the hammer stays where it
-## is (its mark outside the circle) - what comes under it fires next. The game
-## stands still (the tree paused, put back as found).
-##
-## Keys: 1-7 (the top row or the numpad) a chamber at once; the arrows, a
-## gamepad's cross or stick move the cursor round the circle; Enter or A picks
-## the chamber under it; a click picks one; Esc, B or Start - the mark off, with
-## none the screen shut; Space does nothing (the dash by reflex).
-##
-## It knows no director: open() is given the drum and a call that swaps two
-## chambers (RunDirector.reorder_chambers); closed() tells its owner it shut.
+## «Перестановка» (§8м.3, the engineer's lasting purchase): in a rest room, pick two places on the drum's circle
+## (DrumCircle: the run's own chamber stands beside and stays) and they trade what they hold, as often as wanted. Tree
+## paused. Number keys, arrows/cross/stick + Enter or A, Esc/B/Start unmark then shut. The screen of the run's reorder offer
+## (ui/screens.gd): its trades go by the offer, its shutting closes the offer (the run settles the hammer, §8м.3).
 class_name ChamberReorderScreen
-extends Control
+extends OfferScreen
 
-## Shut (Esc, B, Start, or close()).
-signal closed
-
+## §8э.3: the device of an input event (the keys' line follows it).
 const GROUP := &"chamber_reorder"
 const TITLE := &"REORDER_TITLE"
 const SUBTITLE := &"REORDER_SUBTITLE"
 const NOTE := &"REORDER_NOTE"
+const NOTE_WIDTH := 1400.0
 const KEYS := &"REORDER_KEYS"
 const KEYS_PICKED := &"REORDER_KEYS_PICKED"
-const KEYS_PAD := &"REORDER_KEYS_PAD"
-const KEYS_PICKED_PAD := &"REORDER_KEYS_PICKED_PAD"
-const HAMMER_TEXT := &"REORDER_HAMMER"
-const CIRCLE_RADIUS := ChamberChoiceScreen.CIRCLE_RADIUS
-const CHAMBER_RADIUS := ChamberChoiceScreen.CHAMBER_RADIUS
-const NAME_FONT := ChamberChoiceScreen.NAME_FONT
-const NAME_GAP := ChamberChoiceScreen.NAME_GAP
-const CHAMBER_KEYS := ChamberChoiceScreen.CHAMBER_KEYS
-const CHAMBER_PAD_KEYS := ChamberChoiceScreen.CHAMBER_PAD_KEYS
-## Task 43: the HUD dial's chamber, drawn large.
-const DialChamber := preload("res://ui/dial_chamber.gd")
-const COLOR_DIM := Color(0.0, 0.0, 0.0, 0.55)
+const DRUM_CIRCLE := preload("res://ui/drum_circle.gd")
+## The ring round the places, the circle a little tighter than the choice's: the keys stay clear of the HUD's hint at the
+## bottom of 900 px.
+const RING_RADIUS := DRUM_CIRCLE.RADIUS + DRUM_CIRCLE.CHAMBER_RADIUS + 18.0
+const CIRCLE_TALL := (DRUM_CIRCLE.RADIUS + DRUM_CIRCLE.CHAMBER_RADIUS + 48.0) * 2.0
+const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
+## The modules in words by the circle, as the choice of a chamber has them.
+const MODULE_ROWS := preload("res://ui/module_rows.gd")
 ## The cursor's ring: white, as the choice of a chamber rings what may be chosen.
 const COLOR_CURSOR := Color(1.0, 1.0, 1.0)
-## The chamber picked first: the ochre of our own (the purchase is the engineer's).
-const COLOR_PICKED := Palette.ALLY
-const COLOR_HAMMER := Color(1.0, 1.0, 1.0)
-const HAMMER_SIZE := 16.0
+## The place picked first: the interface's ochre (art bible §2: the three's gold is theirs alone).
+const COLOR_PICKED := Palette.UI_HEAD
 
 var _drum: Drum
-var _swap: Callable
+## The offer shown (null while shut): its drum, its trades.
+var _offer: REORDER_OFFER
 var _cursor: int = -1
 var _picked: int = -1
 var _frozen_before: bool = false
-var _gamepad: bool = false
-var _circle: Circle
+var _circle: DRUM_CIRCLE
 var _keys: Label
-var _names: Array[Label] = []
-
-
-## The circle itself, drawn: the frames, the cursor, the mark, the hammer.
-class Circle:
-	extends Control
-
-	var screen: ChamberReorderScreen
-
-	func _draw() -> void:
-		screen.draw_circle_on(self)
-
-	func _gui_input(event: InputEvent) -> void:
-		var click := event as InputEventMouseButton
-		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-			var chamber := screen.chamber_at(click.position)
-			if chamber >= 0:
-				accept_event()
-				screen.pick(chamber)
+var _rows: MODULE_ROWS
 
 
 func _ready() -> void:
@@ -82,15 +45,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	_build_ui()
+	Settings.device_changed.connect(_refresh_keys.unbind(1))
 
 
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
-		_refresh_keys()
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		back()
@@ -101,13 +61,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if key != null and key.pressed and not key.echo:
-		var index := CHAMBER_KEYS.find(key.physical_keycode)
-		if index < 0:
-			index = CHAMBER_PAD_KEYS.find(key.physical_keycode)
-		if index >= 0:
+		var number := DRUM_CIRCLE.number_key(key)
+		if number > 0:
 			get_viewport().set_input_as_handled()
-			if _drum != null and index < _drum.chamber_count():
-				pick(index)
+			pick(_circle.place_numbered(number))
 			return
 		# W/A back round the circle, S/D on (the arrows and the cross below).
 		if key.physical_keycode == KEY_W or key.physical_keycode == KEY_A:
@@ -129,50 +86,48 @@ func _input(event: InputEvent) -> void:
 		pick(_cursor)
 
 
-## Shows `drum`'s circle; `swap` is called with two chambers (0-based) to trade
-## them and says whether it did (RunDirector.reorder_chambers).
-func open(drum: Drum, swap: Callable) -> void:
+## Shows the reorder offer's circle (its drum); another kind is not this screen's.
+func show_offer(offer: Offer) -> bool:
+	var reorder := offer as REORDER_OFFER
+	if reorder == null or reorder.drum == null:
+		return false
 	if not visible:
 		_frozen_before = get_tree().paused
-	_drum = drum
-	_swap = swap
+	_drum = reorder.drum
+	_offer = reorder
 	_picked = -1
-	_cursor = -1
-	for chamber in _drum.chamber_count():
-		if can_pick(chamber):
-			_cursor = chamber
-			break
+	_circle.show_drum(_drum)
+	_cursor = _circle.place_numbered(1)
 	visible = true
 	get_tree().paused = true
 	refresh()
+	return true
 
 
 ## Rereads the drum: the names, the frames, the keys.
 func refresh() -> void:
 	if _drum == null:
 		return
-	for chamber in _names.size():
-		var label := _names[chamber]
-		label.visible = chamber < _drum.chamber_count()
-		if label.visible:
-			label.text = name_of(chamber)
-			label.add_theme_color_override(&"font_color", UiStyle.COLOR_TEXT if can_pick(chamber) else UiStyle.COLOR_TEXT_DIM)
+	_circle.show_drum(_drum)
 	_refresh_keys()
-	_layout_names()
-	_circle.queue_redraw()
+	_rows.show_drum(_drum)
+	_light()
 
 
-## Shuts the screen: closed() (the owner settles the hammer, §8м.3).
+## Shuts the screen: its offer closed (the run settles the hammer, §8м.3).
 func close() -> void:
 	if not visible:
 		return
 	visible = false
 	_picked = -1
 	_drum = null
-	_swap = Callable()
+	var offer := _offer
+	_offer = null
 	get_tree().paused = _frozen_before
 	_frozen_before = false
-	closed.emit()
+	_shut_hold()
+	if offer != null:
+		offer.close()
 
 
 ## Esc: the mark off; with none, the screen shut.
@@ -186,28 +141,24 @@ func back() -> void:
 		close()
 
 
-func is_open() -> bool:
-	return visible
-
-
-## The chamber picked first (0-based), -1 with none.
+## The place picked first (Drum's), -1 with none.
 func picked() -> int:
 	return _picked
 
 
-## The chamber under the cursor (0-based), -1 with none.
+## The place under the cursor (Drum's), -1 with none.
 func cursor() -> int:
 	return _cursor
 
 
-## True when `chamber` may be picked: in the drum, not the cursed one.
+## True when `chamber` may be picked: a place for a passive, never the run's own chamber's.
 func can_pick(chamber: int) -> bool:
-	return _drum != null and _drum.can_reorder(chamber)
+	return _drum != null and _circle.places().has(chamber)
 
 
 ## What a key, a click or Enter on `chamber` does: the first marks it, a second
-## one trades places with it (the owner's swap), the same one again takes the
-## mark off. False when nothing happened (closed, the cursed chamber, the swap refused).
+## one trades places with it (the offer's trade), the same one again takes the
+## mark off. False when nothing happened (closed or the trade refused).
 func pick(chamber: int) -> bool:
 	if not visible or not can_pick(chamber):
 		return false
@@ -222,138 +173,59 @@ func pick(chamber: int) -> bool:
 		return true
 	var first := _picked
 	_picked = -1
-	var done := _swap.is_valid() and bool(_swap.call(first, chamber))
+	var done := _offer != null and _offer.trade(first, chamber)
 	if done:
-		Events.sfx.emit(&"chamber_swap", Vector3.INF)  # Task 47.7b, No. 49.
+		Events.sfx.emit(&"chamber_swap", Vector3.INF)
 	refresh()
 	return done
 
 
-## The number and the short name a chamber shows: «3 · Импульс», «4 · пусто».
-func name_of(chamber: int) -> String:
-	if _drum == null:
-		return ""
-	var what := tr(&"CHAMBER_EMPTY")
-	var def := ModuleDb.get_def(_drum.module_at(chamber))
-	if def != null:
-		what = def.short
-	return "%d · %s" % [chamber + 1, what]
-
-
 func get_text() -> String:
-	var parts := PackedStringArray([Strings.of(TITLE), Strings.of(SUBTITLE), Strings.of(NOTE), _keys.text])
-	for label in _names:
-		if label.visible:
-			parts.append(label.text)
+	var parts := PackedStringArray([Strings.of(TITLE), Strings.of(SUBTITLE), Strings.of(NOTE), _keys.text, _circle.said(), _rows.said()])
 	return "\n".join(parts)
 
 
-## The centre of `chamber` in the circle's own space: the first at twelve
-## o'clock, the rest clockwise (as the choice of a chamber).
-func chamber_centre(chamber: int) -> Vector2:
-	var count := _drum.chamber_count() if _drum != null else Drum.CHAMBERS
-	var angle := -PI / 2.0 + TAU * float(chamber) / float(count)
-	return _circle.size * 0.5 + Vector2(cos(angle), sin(angle)) * CIRCLE_RADIUS
-
-
-## The chamber under `point` (the circle's space), -1 when none.
-func chamber_at(point: Vector2) -> int:
-	if _drum == null:
-		return -1
-	for chamber in _drum.chamber_count():
-		if point.distance_to(chamber_centre(chamber)) <= CHAMBER_RADIUS:
-			return chamber
-	return -1
-
-
-func draw_circle_on(canvas: Control) -> void:
-	if _drum == null:
-		return
-	DialChamber.draw_ring(canvas, canvas.size * 0.5, CIRCLE_RADIUS + CHAMBER_RADIUS + 18.0)
-	for chamber in _drum.chamber_count():
-		var at := chamber_centre(chamber)
-		# Task 43 (§8як.8): the chamber as the HUD's dial draws it, its halo under the hammer.
-		DialChamber.draw(canvas, _drum, chamber, at, CHAMBER_RADIUS, chamber == _drum.hammer)
-		if not can_pick(chamber):
-			canvas.draw_circle(at, CHAMBER_RADIUS + 2.0, COLOR_DIM)
-			continue
-		if chamber == _picked:
-			canvas.draw_arc(at, CHAMBER_RADIUS + 8.0, 0.0, TAU, 48, COLOR_PICKED, 7.0, true)
-		if chamber == _cursor:
-			canvas.draw_arc(at, CHAMBER_RADIUS + (17.0 if chamber == _picked else 7.0), 0.0, TAU, 48, COLOR_CURSOR, 3.0, true)
-	_draw_hammer(canvas)
-
-
-## The hammer: a white wedge at the circle's centre pointing at its chamber.
-func _draw_hammer(canvas: Control) -> void:
-	var hammer := _drum.hammer
-	if hammer < 0 or hammer >= _drum.chamber_count():
-		return
-	var middle := canvas.size * 0.5
-	var toward := (chamber_centre(hammer) - middle).normalized()
-	var side := Vector2(-toward.y, toward.x)
-	var tip := middle + toward * (CIRCLE_RADIUS - CHAMBER_RADIUS - 10.0)
-	var base := tip - toward * HAMMER_SIZE * 2.2
-	canvas.draw_colored_polygon(PackedVector2Array([tip, base + side * HAMMER_SIZE, base - side * HAMMER_SIZE]), COLOR_HAMMER)
-	# Its word behind the wedge, towards the middle.
-	var font := canvas.get_theme_default_font()
-	var text_size := font.get_string_size(Strings.of(HAMMER_TEXT), HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FONT)
-	var centre := base - toward * (text_size.length() * 0.5 + 4.0)
-	var at := centre + Vector2(-text_size.x * 0.5, text_size.y * 0.3)
-	canvas.draw_string(font, at, Strings.of(HAMMER_TEXT), HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FONT, UiStyle.COLOR_TEXT_DIM)
+## What a place on the circle wears: the cursor's ring, the ochre one of the place picked first.
+func _mark_place(place: int, at: Vector2) -> void:
+	if place == _picked:
+		_circle.draw_arc(at, DRUM_CIRCLE.CHAMBER_RADIUS + 8.0, 0.0, TAU, 48, COLOR_PICKED, 7.0, true)
+	if place == _cursor:
+		_circle.draw_arc(at, DRUM_CIRCLE.CHAMBER_RADIUS + (17.0 if place == _picked else 7.0), 0.0, TAU, 48, COLOR_CURSOR, 3.0, true)
 
 
 func _step_cursor(step: int) -> void:
 	if _drum == null:
 		return
-	var count := _drum.chamber_count()
-	var at := _cursor if _cursor >= 0 else 0
-	for i in count:
-		at = posmod(at + step, count)
-		if can_pick(at):
-			_cursor = at
-			break
+	var places := _circle.places()
+	_cursor = places[posmod(places.find(_cursor) + step, places.size())]
+	_light()
+
+
+## The mouse over `chamber`, on the circle or its row: the cursor there, as the stick brings it.
+func point_at(chamber: int) -> void:
+	if visible and can_pick(chamber) and chamber != _cursor:
+		_cursor = chamber
+		_light()
+
+
+## The cursor and the chamber picked first, on the circle and their rows.
+func _light() -> void:
+	_rows.light(_cursor, _picked)
 	_circle.queue_redraw()
 
 
 func _refresh_keys() -> void:
-	var count := _drum.chamber_count() if _drum != null else Drum.CHAMBERS
-	if _gamepad:
-		_keys.text = UiFocus.with_count(UiFocus.keys_for(KEYS_PICKED if _picked >= 0 else KEYS, true), count)
-	else:
-		_keys.text = UiFocus.with_count(UiFocus.keys_for(KEYS_PICKED if _picked >= 0 else KEYS, false), count)
-
-
-func _layout_names() -> void:
-	for chamber in _names.size():
-		var label := _names[chamber]
-		if not label.visible:
-			continue
-		var at := chamber_centre(chamber)
-		var outward := (at - _circle.size * 0.5).normalized()
-		label.size = label.get_minimum_size()
-		var half := label.size * 0.5
-		var reach := CHAMBER_RADIUS + NAME_GAP + absf(outward.x) * half.x + absf(outward.y) * half.y
-		label.position = at + outward * reach - half
+	_keys.text = UiFocus.with_count(UiFocus.keys(KEYS_PICKED if _picked >= 0 else KEYS), _circle.places().size())
 
 
 func _build_ui() -> void:
-	var dim := ColorRect.new()
-	dim.name = "Dim"
-	dim.color = UiStyle.COLOR_DIM
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(dim)
-	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(centre)
+	var centre := UiStyle.modal_centre(self)
 	var column := VBoxContainer.new()
 	column.name = "Column"
 	column.add_theme_constant_override(&"separation", 10)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	centre.add_child(column)
-	var title := UiStyle.label(Strings.of(TITLE), UiStyle.FONT_TITLE, Palette.ALLY)
+	var title := UiStyle.label(Strings.of(TITLE), UiStyle.FONT_TITLE, Palette.UI_HEAD)
 	title.name = "Title"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
@@ -364,25 +236,24 @@ func _build_ui() -> void:
 	var note := UiStyle.label(Strings.of(NOTE), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	note.name = "Note"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = NOTE_WIDTH
 	column.add_child(note)
-	_circle = Circle.new()
-	_circle.name = "Circle"
-	_circle.screen = self
-	# A little tighter than the choice of a chamber: the keys stay clear of the
-	# HUD's hint at the bottom of 900 px.
-	var side := (CIRCLE_RADIUS + CHAMBER_RADIUS + 48.0) * 2.0
-	_circle.custom_minimum_size = Vector2(side, side)
-	_circle.mouse_filter = Control.MOUSE_FILTER_STOP
-	column.add_child(_circle)
-	for chamber in Drum.CHAMBERS:
-		var label := UiStyle.label("", NAME_FONT)
-		label.name = "Chamber%d" % (chamber + 1)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_circle.add_child(label)
-		_names.append(label)
-	_circle.resized.connect(_layout_names)
+	_circle = DRUM_CIRCLE.new(RING_RADIUS, CIRCLE_TALL)
+	_circle.marks = _mark_place
+	_circle.pointed.connect(point_at)
+	_circle.picked.connect(pick)
+	var sides := HBoxContainer.new()
+	sides.name = "Sides"
+	sides.add_theme_constant_override(&"separation", ChamberChoiceScreen.SIDE_GAP)
+	sides.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(sides)
+	sides.add_child(_circle)
+	_rows = MODULE_ROWS.new()
+	_rows.name = "Rows"
+	_rows.pointed.connect(point_at)
+	_rows.picked.connect(pick)
+	sides.add_child(_rows)
 	_keys = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

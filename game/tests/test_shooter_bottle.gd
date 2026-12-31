@@ -1,19 +1,14 @@
-## The shooter's fire bottle and its covers (rules §7, D-040, task 3): it takes
-## turns between a burst of rivets and the bottle (`shooter/attack_mode` 1;
-## 0 rivets only, 2 the bottle only); the bottle: a windup of 0.6 s with a short
-## aim line, then a throw along an arc at where the hero stands or will be in
-## 0.5 s, a circle of 1.5 m on the floor, 1 s of flight, 10 in the circle on
-## landing and a puddle of fire for 5 s, 4 every 0.5 s to everyone in it, its
-## own too. It keeps behind the covers and falls back to the next one when the
-## hero comes nearer than 5 m. Numbers are the rules', not the code's.
+## The shooter's fire bottle and its covers (§7, D-040): rivets and the bottle in turns, rivets first; the bottle
+## winds up 0.6 s, arcs 1 s at where the hero is or will be in 0.5 s, 10 in 1.5 m and a 5 s fire puddle (4 every
+## 0.5 s), sparing the shooter and its own (§7.4); it keeps behind covers, falling back when the hero is in 5 m.
 extends TestCase
 
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const SHOOTER_SCENE := preload("res://enemies/shooter.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SOURCE := &"test_shooter_bottle"
 const RULES: Dictionary[StringName, float] = {
-	&"shooter/attack_mode": 1.0,
 	&"shooter/bottle_windup": 0.6,
 	&"shooter/bottle_lead": 0.5,
 	&"shooter/bottle_radius": 1.5,
@@ -29,10 +24,9 @@ var _arena: Arena
 var _player: Player
 
 
-func _begin(obstacles: Array[Rect2] = [], mode: float = 2.0) -> void:
+func _begin(obstacles: Array[Rect2] = []) -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, &"shooter/attack_mode", Tuning.Op.SET, mode)
 	var layout := RoomLayout.new()
 	layout.id = &"bottle_room"
 	layout.size = Vector2(30.0, 24.0)
@@ -83,11 +77,12 @@ func test_the_numbers_are_the_rules() -> bool:
 func test_the_bottle_winds_up_0_6_s_with_a_short_line_then_flies_1_s() -> bool:
 	_begin()
 	var shooter := _shooter(Vector3(0.0, 0.0, -3.0))
+	shooter.set_bottle_next(true)
 	var waited := 0.0
 	while not shooter.is_winding_up() and waited < 3.0:
 		await physics_frames(1)
 		waited += 1.0 / 60.0
-	check(shooter.is_winding_up(), "control: mode 2, it winds up the bottle")
+	check(shooter.is_winding_up(), "control: its attack the bottle, it winds it up")
 	check(shooter.telegraph.visible, "§7 a short aim line on the floor")
 	var line := shooter.telegraph.get_aabb()
 	check(maxf(line.size.x, line.size.z) < 3.0, "§7 a short one: %.1f m" % maxf(line.size.x, line.size.z))
@@ -110,7 +105,7 @@ func test_the_bottle_winds_up_0_6_s_with_a_short_line_then_flies_1_s() -> bool:
 
 func test_the_bottle_leads_a_moving_target_by_0_5_s() -> bool:
 	_begin()
-	var runner := CharacterBody3D.new()
+	var runner := HeroStub.new()
 	runner.position = Vector3(-4.0, 0.0, 6.0)
 	add_node(runner)
 	var shooter := _shooter(Vector3(0.0, 0.0, -3.0), runner)
@@ -128,7 +123,7 @@ func test_the_bottle_leads_a_moving_target_by_0_5_s() -> bool:
 	return true
 
 
-func test_landing_10_in_the_circle_then_fire_5_s_4_every_0_5_s_to_everyone() -> bool:
+func test_landing_10_in_the_circle_then_fire_5_s_4_every_0_5_s_to_the_hero() -> bool:
 	_begin()
 	Tuning.add_modifier(SOURCE, &"creep/hp", Tuning.Op.SET, 500.0)
 	var shooter := _shooter(Vector3(0.0, 0.0, -3.0))
@@ -147,18 +142,19 @@ func test_landing_10_in_the_circle_then_fire_5_s_4_every_0_5_s_to_everyone() -> 
 	check_near(_player.health.hp, hp, "nothing before it lands", 0.01)
 	await seconds(0.1)
 	check_near(hp - _player.health.hp, 10.0, "§7 10 to the hero in the circle on landing", 0.01)
-	check_near(in_it.health.max_hp - in_it.health.hp, 10.0, "and to an enemy in it", 0.01)
-	check_near(outside.health.hp, outside.health.max_hp, "not to one 2.3 m off", 0.01)
+	check_near(in_it.health.hp, in_it.health.max_hp, "task 110: not to an enemy in it", 0.01)
+	check_near(outside.health.hp, outside.health.max_hp, "nor to one 2.3 m off", 0.01)
 	check_eq(_puddles().size(), 1, "§7 a puddle of fire is left")
 	await seconds(5.1)
 	check_near(hp - _player.health.hp, 10.0 + 40.0, "§7 then 4 every 0.5 s for 5 s", 0.01)
-	check_near(in_it.health.max_hp - in_it.health.hp, 10.0 + 40.0, "§7 to the enemies in it too", 0.01)
+	check_near(in_it.health.hp, in_it.health.max_hp, "task 110: the fire burns no enemy in it", 0.01)
 	check(_puddles().is_empty(), "§7 the fire is out after 5 s")
 	_end()
 	return true
 
 
-func test_its_own_fire_burns_the_shooter_too() -> bool:
+## Its own fire spares it (no friendly fire among creeps).
+func test_its_own_fire_spares_the_shooter() -> bool:
 	_begin()
 	var shooter := _shooter(Vector3(4.0, 0.0, 0.0))
 	await physics_frames(2)
@@ -167,13 +163,14 @@ func test_its_own_fire_burns_the_shooter_too() -> bool:
 	var puddle := FirePuddle.new().setup(shooter, at, shooter.blast_outline(at, 1.5), 1.5, FirePuddle.room_of(shooter))
 	shooter.get_parent().add_child(puddle)
 	await seconds(1.05)
-	check_near(shooter.health.max_hp - shooter.health.hp, 8.0, "§7 «и своим»: its own fire burns it, 4 every 0.5 s", 0.01)
+	check(puddle.covers(at), "control: it stands in its fire")
+	check_near(shooter.health.hp, shooter.health.max_hp, "task 110: its own fire burns it no more", 0.01)
 	_end()
 	return true
 
 
-func test_mode_1_takes_turns_rivets_first() -> bool:
-	_begin([], 1.0)
+func test_it_takes_turns_rivets_first() -> bool:
+	_begin()
 	var shooter := _shooter(Vector3(0.0, 0.0, -3.0))
 	var seen: Array[String] = []
 	var waited := 0.0
@@ -188,48 +185,39 @@ func test_mode_1_takes_turns_rivets_first() -> bool:
 				seen.append("rivets")
 			elif last == Shooter.State.WINDUP:
 				seen.append("bottle")
-	check_eq(seen, ["rivets", "bottle", "rivets"] as Array[String], "§7 mode 1: rivets, the bottle, rivets")
-	_end()
-	_begin([], 0.0)
-	shooter = _shooter(Vector3(0.0, 0.0, -3.0))
-	var bottles := 0
-	waited = 0.0
-	while waited < 9.0:
-		await physics_frames(1)
-		waited += 1.0 / 60.0
-		_player.global_position = HERO
-		if shooter.is_winding_up():
-			bottles += 1
-	check_eq(bottles, 0, "mode 0: rivets only")
+	check_eq(seen, ["rivets", "bottle", "rivets"] as Array[String], "§7 turns: rivets, the bottle, rivets")
 	_end()
 	return true
 
 
 func test_it_keeps_behind_a_cover_and_falls_back_when_the_hero_comes() -> bool:
 	# A block between the hero (0, 6) and the far side; another one off to the left.
-	_begin([Rect2(-1.0, -1.0, 2.0, 2.0), Rect2(-7.0, -4.0, 2.0, 2.0)] as Array[Rect2], 2.0)
+	_begin([Rect2(-1.0, -1.0, 2.0, 2.0), Rect2(-7.0, -4.0, 2.0, 2.0)] as Array[Rect2])
 	# §8яз: a creep far off is its company - the room's last keeps no cover.
 	_creep(Vector3(13.0, 0.0, 10.0))
 	var shooter := _shooter(Vector3(4.0, 0.0, -4.0))
+	# The bottle its every attack: it needs no line and keeps behind its cover.
 	var waited := 0.0
 	while waited < 4.0:
+		shooter.set_bottle_next(true)
 		await physics_frames(1)
 		waited += 1.0 / 60.0
 		_player.global_position = HERO
 	var spot := shooter.cover()
 	check(spot != Vector3.INF, "control: it found a cover")
-	check(Shooter.flat_distance(shooter.global_position, Vector3(0.0, 0.0, -1.8)) < 0.6, "§7 it stands behind the block, seen from the hero: %s" % shooter.global_position)
+	check(Flat.distance(shooter.global_position, Vector3(0.0, 0.0, -1.8)) < 0.6, "§7 it stands behind the block, seen from the hero: %s" % shooter.global_position)
 	check(not shooter.line_is_clear(HERO + Vector3(0.0, 1.0, 0.0), shooter.global_position + Vector3(0.0, 1.0, 0.0)), "the block is between them")
 	# The hero comes round the block, 3 m from it: it falls back to the other cover.
 	_player.global_position = Vector3(1.5, 0.0, -3.0)
 	waited = 0.0
 	while waited < 4.0:
+		shooter.set_bottle_next(true)
 		await physics_frames(1)
 		waited += 1.0 / 60.0
 		_player.global_position = Vector3(1.5, 0.0, -3.0)
-	var away := Shooter.flat_distance(shooter.global_position, _player.global_position)
+	var away := Flat.distance(shooter.global_position, _player.global_position)
 	check(away >= 5.0, "§7 nearer than 5 m, it falls back: %.1f m" % away)
-	check(shooter.cover() != Vector3.INF and Shooter.flat_distance(shooter.cover(), Vector3(-7.8, 0.0, -3.0)) < 0.5, "to the next cover, behind the other block: %s" % shooter.cover())
+	check(shooter.cover() != Vector3.INF and Flat.distance(shooter.cover(), Vector3(-7.8, 0.0, -3.0)) < 0.5, "to the next cover, behind the other block: %s" % shooter.cover())
 	_end()
 	return true
 

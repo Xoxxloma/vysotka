@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0oi3a8a40vfa"
-path="res://.godot/imported/fixed_Emission.png-37e07e303014582ceaecde263bb54221.ctex"
+path.bptc="res://.godot/imported/fixed_Emission.png-37e07e303014582ceaecde263bb54221.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f89e19be54ff84b16b43d1d089ea65c5"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/brigadier/fixed_Emission.png"
-dest_files=["res://.godot/imported/fixed_Emission.png-37e07e303014582ceaecde263bb54221.ctex"]
+dest_files=["res://.godot/imported/fixed_Emission.png-37e07e303014582ceaecde263bb54221.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -1,0 +1,146 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="OfficeCabin" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(6, 4)
+break_class = &"bearing"
+
+
+[node name="StubGlassNorth" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, -1.95)
+prop = ""
+size = Vector3(5.9, 2.3, 0.05)
+glass = true
+color = Color(0.74, 0.75, 0.75, 1)
+
+[node name="StubGlassSouth" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 1.95)
+prop = ""
+size = Vector3(5.9, 2.3, 0.05)
+glass = true
+color = Color(0.74, 0.75, 0.75, 1)
+
+[node name="StubGlassWest" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-2.95, 0, 0)
+rotation_degrees = Vector3(0, 90, 0)
+prop = ""
+size = Vector3(3.9, 2.3, 0.05)
+glass = true
+color = Color(0.74, 0.75, 0.75, 1)
+
+[node name="StubGlassEast" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(2.95, 0, 0)
+rotation_degrees = Vector3(0, 90, 0)
+prop = ""
+size = Vector3(3.9, 2.3, 0.05)
+glass = true
+color = Color(0.74, 0.75, 0.75, 1)
+
+[node name="StubRailNorth" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, -1.95)
+prop = ""
+size = Vector3(6, 0.12, 0.1)
+color = Color(0.3, 0.31, 0.32, 1)
+
+[node name="StubRailSouth" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 1.95)
+prop = ""
+size = Vector3(6, 0.12, 0.1)
+color = Color(0.3, 0.31, 0.32, 1)
+
+[node name="StubRailWest" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-2.95, 0, 0)
+rotation_degrees = Vector3(0, 90, 0)
+prop = ""
+size = Vector3(4, 0.12, 0.1)
+color = Color(0.3, 0.31, 0.32, 1)
+
+[node name="StubRailEast" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(2.95, 0, 0)
+rotation_degrees = Vector3(0, 90, 0)
+prop = ""
+size = Vector3(4, 0.12, 0.1)
+color = Color(0.3, 0.31, 0.32, 1)
+
+[node name="StubPost0" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-2.95, 0, -1.95)
+prop = ""
+size = Vector3(0.1, 2.35, 0.1)
+color = Color(0.3, 0.31, 0.32, 1)
+
+[node name="StubPost1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(2.95, 0, -1.95)
+prop = ""
+size = Vector3(0.1, 2.35, 0.1)
+color = Color(0.3, 0.31, 0.32, 1)
+
+[node name="StubPost2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-2.95, 0, 1.95)
+prop = ""
+size = Vector3(0.1, 2.35, 0.1)
+color = Color(0.3, 0.31, 0.32, 1)
+
+[node name="StubPost3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(2.95, 0, 1.95)
+prop = ""
+size = Vector3(0.1, 2.35, 0.1)
+color = Color(0.3, 0.31, 0.32, 1)
+
+[node name="StubPost4" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, -1.95)
+prop = ""
+size = Vector3(0.1, 2.35, 0.1)
+color = Color(0.3, 0.31, 0.32, 1)
+
+[node name="StubPost5" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 1.95)
+prop = ""
+size = Vector3(0.1, 2.35, 0.1)
+color = Color(0.3, 0.31, 0.32, 1)
+
+[node name="Desk" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, -1.1)
+prop = "clerk_desk"
+size = Vector3(1.6, 1.9, 0.88)
+glow_map = 1.3
+
+[node name="Chair" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, -0.35)
+rotation_degrees = Vector3(0, 180, 0)
+prop = "clerk_chair"
+size = Vector3(0.62, 1.0, 0.6)
+
+[node name="Cabinet" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-2.3, 0, -1.55)
+prop = "cartridge_cabinet"
+size = Vector3(0.62, 1.8, 0.6)
+
+[node name="Holo" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.9, 0, 1.2)
+prop = "holo_projector"
+size = Vector3(0.6, 0.9, 0.6)
+cold = true
+holo = "holo_form.png"
+holo_at = Vector3(0, 1.45, 0)
+holo_height = 0.8

@@ -1,16 +1,16 @@
-## Rules §8ям.7 (task 31.12, 31.12b after QA's acceptance and 65c1800):
-## «Уплотнение». Its room a small one - small_kitchen on the flats' path,
+## Rules §8ям.7: «Уплотнение». Its room a small one - small_kitchen on the flats' path,
 ## small_landing on the stairs'; on tier 2 as the workshops, «Склад» the kitchen
 ## and «Цех» small_shop - about 40 % less floor than the ordinary rooms of its
 ## path on its tier, a fight room as any (the shaft, 4-6 ways in, spawns free
 ## and reaching the hero, the same every run); the enemies as the place's; 2-3
 ## tenants moved in through the room's doors, the first as the second wave
 ## comes, then every 6 s - at once when the waves are over and the room empty;
-## each comes in (sent after the waves' clear they never did, QA on 4fa7801)
+## each comes in (also when sent after the waves' clear)
 ## and the room clears once they are in and down.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const CROWDING := preload("res://run/decrees/crowding.gd")
 const SOURCE := &"test_crowding31"
 
@@ -40,8 +40,8 @@ func test_the_numbers_and_the_places() -> bool:
 	check_near(CROWDING.TUNING_OWN[&"decree/crowding_extra"], 3.0, "§8ям.7 2-3 moved in (the most 3)")
 	check_near(CROWDING.TUNING_OWN[&"decree/crowding_gap"], 6.0, "§8ям.7 every 6 s")
 	check_near(CROWDING.TUNING_OWN[&"decree/crowding_burst"], 1.0, "§8ям.7 (31.12d, question 48) the crush by default")
-	check(Decree.exists(Decree.CROWDING), "its script there")
-	var decree := Decree.make(Decree.CROWDING)
+	check(Decree.exists(&"crowding"), "its script there")
+	var decree := Decree.make(&"crowding")
 	check_eq(decree.templates(RoomTemplates.PATH_FLATS, 1), [&"small_kitchen"] as Array[StringName], "the flats: the small kitchen")
 	check_eq(decree.templates(RoomTemplates.PATH_STAIRS, 1), [&"small_landing"] as Array[StringName], "the stairs: the small landing")
 	check_eq(decree.templates(RoomTemplates.PATH_FLATS, 2), [&"t2_small_kitchen"] as Array[StringName], "tier 2's «Склад»: the kitchen as the workshops")
@@ -81,15 +81,15 @@ func test_the_small_rooms_are_small() -> bool:
 ## A fight room as any, plain and mirrored, tier 1 and as the workshops.
 func test_each_small_room_a_fight_room() -> bool:
 	for id: StringName in RoomTemplates.SmallRooms.IDS:
-		check(RoomTemplates.IDS.has(id) and RoomTemplates.FIGHT_IDS.has(id), "%s among the templates and the fight rooms" % id)
-		for made: StringName in [id, StringName(RoomTemplates.T2_PREFIX + String(id))]:
+		check(RoomTemplates.IDS.has(id) and RoomForms.FIGHT_IDS.has(id), "%s among the templates and the fight rooms" % id)
+		for made: StringName in [id, StringName(PlaceKit.T2_PREFIX + String(id))]:
 			for mirrored: bool in [false, true]:
 				var label := "%s%s" % [made, " mirrored" if mirrored else ""]
 				var layout := RoomTemplates.make(made, mirrored, AssemblyPicks.new(), 31012)
 				check(layout.has_shaft(), "%s: the lift shaft" % label)
 				check(layout.entry_points.size() >= 4 and layout.entry_points.size() <= 6, "%s: 4-6 ways in: %d" % [label, layout.entry_points.size()])
 				check(layout.doors.size() >= 2, "%s: its doors out: %d" % [label, layout.doors.size()])
-				check(layout.entry_kinds.has(EntryPoint.KIND_DOOR), "65c1800 %s: door ways for the tenants" % label)
+				check(layout.entry_kinds.has(RoomLayout.ENTRY_DOOR), "65c1800 %s: door ways for the tenants" % label)
 				var nav := RoomNav.new(layout)
 				for spawn in layout.enemy_spawns:
 					check(layout.is_free(spawn, 0.7), "%s: the spawn %s free" % [label, spawn])
@@ -108,10 +108,11 @@ func test_in_a_run_the_tenants_come() -> bool:
 	if decree == null:
 		return true
 	var layout: RoomLayout = (_scene.get(&"arena") as Arena).layout
-	check_eq(layout.id, &"small_kitchen", "§8ям.7 the small room of the flats")
+	# §8а.8: a mirrored room is another room for the tier - its id ends «_mirrored».
+	check_eq(String(layout.id).trim_suffix("_mirrored"), "small_kitchen", "§8ям.7 the small room of the flats")
 	var due := int(decree.get(&"due"))
 	check(due >= 2 and due <= 3, "§8ям.7 2-3 to move in: %d" % due)
-	var waves := _director.get(&"_waves") as WaveDirector
+	var waves := _director.ctx.waves as WaveDirector
 	# The first wave down: the second comes, the first tenant with it.
 	await _kill_wave(waves, 0)
 	var waited := 0
@@ -148,7 +149,7 @@ func test_killed_as_they_come_each_tenant_comes_in_by_a_door() -> bool:
 	if decree == null:
 		return true
 	var due := int(decree.get(&"due"))
-	var waves := _director.get(&"_waves") as WaveDirector
+	var waves := _director.ctx.waves as WaveDirector
 	var table := 0
 	for index in waves.wave_count:
 		table += waves.wave_def(index).enemy_count()
@@ -181,7 +182,7 @@ func test_killed_as_they_come_each_tenant_comes_in_by_a_door() -> bool:
 		for row: Array in lit:
 			if int(row[0]) == k:
 				kind = row[1]
-		check_eq(kind, EntryPoint.KIND_DOOR, "65c1800 tenant %d by a door way" % (k + 1))
+		check_eq(kind, RoomLayout.ENTRY_DOOR, "65c1800 tenant %d by a door way" % (k + 1))
 	return true
 
 
@@ -193,7 +194,7 @@ func test_the_crush_all_at_once_by_one_door() -> bool:
 	if decree == null:
 		return true
 	var due := int(decree.get(&"due"))
-	var waves := _director.get(&"_waves") as WaveDirector
+	var waves := _director.ctx.waves as WaveDirector
 	await _kill_wave(waves, 0)
 	var waited := 0
 	while int(decree.get(&"sent")) < due and waited < 120:
@@ -205,7 +206,7 @@ func test_the_crush_all_at_once_by_one_door() -> bool:
 	check_eq(ways.size(), 1, "§8ям.7 all by one way: %s" % [ways])
 	var all_ways: Array[Dictionary] = (_scene.get(&"arena") as Arena).entry_points()
 	if ways.size() == 1:
-		check_eq(StringName(all_ways[ways[0]].get("kind", &"")), EntryPoint.KIND_DOOR, "a door way")
+		check_eq(StringName(all_ways[ways[0]].get("kind", &"")), RoomLayout.ENTRY_DOOR, "a door way")
 	check(waves.pending_count() >= due, "control: they are on their way: %d" % waves.pending_count())
 	check_eq(int(decree.counters.get("moved_in", -1.0)), due, "its record: moved_in %d" % due)
 	var cleared := false
@@ -222,9 +223,84 @@ func test_the_crush_all_at_once_by_one_door() -> bool:
 	return true
 
 
+## §8ям.7 with §8ж.1-2: the ambush is one wave - no second for the tenants to come with; they crush in where the
+## second would have come, once 60 % of the ambush is down (`tier/wave_next_share`), all of them by one door.
+func test_in_the_ambush_they_come_at_its_share_killed() -> bool:
+	var decree := await _crowded_room(true)
+	if decree == null:
+		return true
+	var waves := _director.ctx.waves as WaveDirector
+	check_eq(waves.wave_count, 1, "control: the ambush one wave")
+	var crowding := decree as CROWDING
+	var due := crowding.due
+	# All of the ambush in first (it comes out of its ways one after another).
+	var waited := 0
+	while waves.pending_count() > 0 and waited < 600:
+		await physics_frames(1)
+		waited += 1
+	var size := waves.wave_size()
+	check(size >= 5 and waves.pending_count() == 0, "control: the ambush in: %d (%d frames)" % [size, waited])
+	var share := 1.0 - TierPlan.tuned(&"tier/wave_next_share")
+	# One killed at a time: how many were down when they were sent.
+	var kills := 0
+	var sent_after := -1
+	for i in 600:
+		if crowding.sent > 0:
+			sent_after = kills
+			break
+		for enemy in waves.get_enemies():
+			if is_instance_valid(enemy) and (enemy as Enemy).health != null and not (enemy as Enemy).health.is_dead() and (enemy as Enemy).is_active():
+				(enemy as Enemy).health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_AREA))
+				kills += 1
+				break
+		await physics_frames(3)
+	var want := size - floori(share * size + 0.0001)
+	check_eq(sent_after, want, "§8ям.7 the tenants once %d of the ambush's %d are down (60 %% of it killed)" % [want, size])
+	check_eq(crowding.sent, due, "§8ям.7 all %d at once" % due)
+	var ways: Array[int] = crowding.last_ways
+	check_eq(ways.size(), 1, "§8ям.7 all by one way: %s" % [ways])
+	return true
+
+
+## §8ям.7 with §8ж.2: nothing of the ambush killed - the tenants come where its second wave would, at its
+## timeout (`tier/wave_timeout`); the room clears once they are in and down.
+func test_in_the_ambush_they_come_at_its_timeout() -> bool:
+	_knob(&"brute/damage", 0.0)
+	_knob(&"shooter/rivet_damage", 0.0)
+	_knob(&"shooter/bottle_damage", 0.0)
+	var decree := await _crowded_room(true)
+	if decree == null:
+		return true
+	var waves := _director.ctx.waves as WaveDirector
+	check_eq(waves.wave_count, 1, "control: the ambush one wave")
+	var crowding := decree as CROWDING
+	var due := crowding.due
+	var clock := 3.0 / 60.0
+	while crowding.sent == 0 and clock < 30.0:
+		await physics_frames(1)
+		clock += 1.0 / 60.0
+	check_near(clock, TierPlan.tuned(&"tier/wave_timeout"), "§8ям.7 nothing killed: all %d at the ambush's timeout" % due, 0.1)
+	check_eq(crowding.sent, due, "§8ям.7 all at once")
+	var cleared := false
+	for i in 900:
+		for enemy in waves.get_enemies():
+			if is_instance_valid(enemy) and (enemy as Enemy).health != null and not (enemy as Enemy).health.is_dead():
+				(enemy as Enemy).health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_AREA))
+		await physics_frames(2)
+		if _director.state != RunDirector.State.FIGHT:
+			cleared = true
+			break
+	check(cleared, "control: the room cleared")
+	check_eq(waves.pending_count(), 0, "none of them left on the way")
+	var moved: float = crowding.counters.get("moved_in", -1.0)
+	check_eq(roundi(moved), due, "its record: moved_in %d" % due)
+	return true
+
+
 ## A run's ordinary fighting room on the flats' path of tier 1, «Уплотнение»
-## forced (F1); its decree, null with none.
-func _crowded_room() -> Decree:
+## forced (F1): a room of two waves and more, or (`ambush`) a skirmish - the ambush of one wave (§8ж.1);
+## its decree, null with none.
+func _crowded_room(ambush: bool = false) -> Decree:
 	_knob(&"run/tiers", 1.0)
 	_knob(&"player/max_hp", 5000.0)
 	_knob(&"creep/damage", 0.0)
@@ -235,19 +311,22 @@ func _crowded_room() -> Decree:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	_director.run.path = RoomTemplates.PATH_FLATS
 	var room := 0
-	for index in _director.run.tier.size():
-		if Decree.fits(_director.run.tier.type_of(index + 1)) and index + 1 >= 2:
+	for index in _director.plan().size():
+		var type := _director.plan().type_of(index + 1)
+		if Decree.fits(type) and index + 1 >= 2 and (type == Tiers.SKIRMISH) == ambush:
 			room = index + 1
 			break
-	check(room > 0, "control: an ordinary fighting room")
-	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
+	check(room > 0, "control: an ordinary fighting room (%s)" % ("the ambush" if ambush else "of two waves and more"))
+	_knob(&"decree/force", float(Decree.in_order().find(&"crowding") + 1))
 	_director.run.room = room
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	var decree := _director.decree()
-	check(decree != null and decree.id == Decree.CROWDING, "control: its decree")
+	check(decree != null and decree.id == &"crowding", "control: its decree")
 	return decree
 
 

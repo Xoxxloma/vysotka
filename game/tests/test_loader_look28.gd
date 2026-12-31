@@ -1,12 +1,6 @@
-## Task 28, §5: the loader on its own model (LoaderLook): the model 2.1 m (its
-## scene 1.75 m times the brute's growth 1.2), its body a capsule of radius
-## 0.625 (0.75 grown: §3); its clips borrowed onto its skeleton - two_cycle_sprint
-## its run (dev1's frames, x1.27 at 6 m/s); its forks held in its body's axes as
-## it runs (ForkHold: the hands turn, the forks stay level); a red beacon on its
-## battery (the lead); no primitives on its model. Task 28's ram blow: its body
-## and its forks' box ahead - the hero just before its forks' tips struck, the
-## hero as near behind it not (the brute's charge struck all round); the strip
-## as wide as the forks.
+## The loader on its own model (LoaderLook): 2.1 m, a capsule body, clips borrowed onto its
+## skeleton, forks held level as it runs (ForkHold), a red beacon, no primitives; its ram strikes
+## with its body and the forks' box ahead, not behind; the strip as wide as the forks.
 extends TestCase
 
 const SOURCE := &"test_loader_look28"
@@ -25,7 +19,6 @@ func cleanup() -> void:
 func _begin(hero: Vector3) -> void:
 	Tuning.add_modifier(SOURCE, &"player/max_hp", Tuning.Op.SET, 1000.0)
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, &"drum/preset", Tuning.Op.SET, 1.0)
 	var layout := RoomLayout.new()
 	layout.id = &"loader_look_room"
 	layout.size = Vector2(26.0, 36.0)
@@ -66,10 +59,10 @@ func test_its_model_size_clips_forks_and_beacon() -> bool:
 		return true
 	check(absf(look.height * loader.body_size - 2.1) < 0.01, "§3 its height 2.1 m grown")
 	for clip_name: String in [LoaderLook.RUN_CLIP, LoaderLook.WALL_CLIP, LoaderLook.SKID_CLIP, LoaderLook.DIZZY_CLIP, LoaderLook.POSE_CLIP, LoaderLook.JAB_CLIP]:
-		check(look.animation_player.has_animation(look._named(clip_name)), "its clip %s" % clip_name)
+		check(look.animation_player.has_animation(look.library_clip(clip_name)), "its clip %s" % clip_name)
 	var rate := loader.tune(&"loader/speed") / look.natural_run_speed
 	var window := sqrt(1.8 / 2.1)
-	# (planted_pace within 5 % of dev1's frames, a56d360: the window's edges as loose.)
+	# (planted_pace within 5 % of the measured clip: the window's edges as loose.)
 	check(rate >= 0.8 * window / 1.05 and rate <= 1.4 * window * 1.05, "§8як.14 its run at x%.2f (its height's window)" % rate)
 	check(loader.visual.get_node_or_null(^"Fork") == null and loader.visual.get_node_or_null(^"Battery") == null, "no primitives on its model")
 	check(look.fork_hold != null and look.fork_hold.forks.size() == 2, "its two forks held (ForkHold)")
@@ -88,7 +81,7 @@ func test_its_model_size_clips_forks_and_beacon() -> bool:
 		probes.append(probe)
 	await physics_frames(30)
 	await frames(2)
-	check(look.animation_player.current_animation == look._named(LoaderLook.RUN_CLIP), "control: it runs")
+	check(look.animation_player.current_animation == look.library_clip(LoaderLook.RUN_CLIP), "control: it runs")
 	var front := (look.model.global_basis * Vector3.BACK).normalized()
 	for probe in probes:
 		var tine := (probe.global_basis * Vector3.BACK).normalized()

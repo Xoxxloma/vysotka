@@ -1,12 +1,6 @@
-## Rules §8с.5 with §8с.12 (task 21, idea 3): the machines of the workshops.
-## The belt carries whoever stands on it along at t2/belt_speed (the hero, an
-## enemy), the hero's dash over it is as over the floor, nobody in the air; the
-## press strikes on its timer only - t2/press_damage to every enemy in its zone (the
-## hero none: task 44, §2.17), not before t2/press_warn of its red outline, a brute's
-## armour broken; an enemy thrown into the zone under the outline lies there
-## till the blow. The generator: in every second fighting room of tier 2, off
-## the room's things, ways in and spawn points; the room's hazards 2-4 in all;
-## the belt no free point (RoomLayout.on_machine).
+## Rules §8с.5, §8с.12: the workshops' machines. The belt carries whoever stands on it at t2/belt_speed, a dash over
+## it as over the floor; the press strikes on its timer only, t2/press_damage to every enemy in its zone (the hero
+## none) after t2/press_warn of red outline. The generator lays them in every second tier 2 fighting room.
 extends TestCase
 
 const SOURCE := &"test_workshops"
@@ -185,7 +179,7 @@ func test_the_odd_fighting_rooms_of_tier_two_have_machines() -> bool:
 				with += 1
 			check(machines <= 2, "1-2 machines")
 			var hazards := layout.panels.size() + layout.pipes.size() + layout.barrels.size() + layout.hatches.size() + layout.drops.size() + machines
-			check(hazards <= roundi(EnvTargets.tuned(&"env/count_max")), "%s: 2-4 hazards in all, %d" % [template, hazards])
+			check(hazards <= roundi(EnvKnobs.tuned(&"env/count_max")), "%s: 2-4 hazards in all, %d" % [template, hazards])
 			for belt: Dictionary in layout.belts:
 				var rect: Rect2 = belt["rect"]
 				check(not rect.has_point(layout.player_spawn), "the hero's way in off the belt")
@@ -216,8 +210,7 @@ func test_the_odd_fighting_rooms_of_tier_two_have_machines() -> bool:
 	return true
 
 
-## §8с.13 (the critic: 30 of 30 missed): what the belt carries to its end stops
-## in the middle of the pair's plate - the blow finds it.
+## §8с.13: what the belt carries to its end stops in the middle of the pair's plate - the blow finds it.
 func test_the_belt_brings_a_body_under_the_pairs_press() -> bool:
 	var arena := _floor()
 	var belt := {"rect": Rect2(-4.0, -0.875, 6.0, 1.75), "along": Vector2.RIGHT}

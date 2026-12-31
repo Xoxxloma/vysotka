@@ -1,15 +1,6 @@
-## The dash's autotest (rules §8г.10): `count` random dashes in the room the
-## hero stands in, with a crowd round him, and the report of where he got stuck.
-## The F1 panel runs it (DebugHud.run_dash_check), the gate's test too.
-##
-## The crowd is stand-ins: bodies on the enemies' layer with the creep's and the
-## brute's own shapes, on free points round the hero; the room's own enemies
-## stand frozen meanwhile and are part of it. A dash goes into a body of the
-## crowd, at a wall or a prop at an angle, or anywhere; never over a pit (a fall
-## is no stuck, D-040). Stuck: after the dash his body is inside a wall, a prop
-## or an enemy, or it can make no step in any direction even through enemies.
-## After it the crowd is gone, the enemies move again, the hero is back where he
-## stood. Nothing hurts him meanwhile, the dash recharges at once.
+## The dash's autotest (§8г.10, run from F1 and a test): random dashes in the hero's room among a crowd of
+## stand-in bodies; stuck = inside a wall, prop or enemy, or no step possible. Never over a pit (a fall is
+## no stuck, D-040). After it the room is as it was; meanwhile nothing hurts him and the dash recharges.
 class_name DashCheck
 extends RefCounted
 
@@ -72,7 +63,7 @@ func run(player: Player, count: int = COUNT, seed: int = -1) -> Dictionary:
 		report["text"] = REPORT % [0, 0]
 		return report
 	var tree := player.get_tree()
-	var arena := tree.get_first_node_in_group(Arena.GROUP) as Arena
+	var arena := tree.get_first_node_in_group(Groups.ARENA) as Arena
 	var rng := RandomNumberGenerator.new()
 	if seed >= 0:
 		rng.seed = seed
@@ -236,7 +227,7 @@ func _free_point(player: Player, arena: Arena, centre: Vector3, radius: float, r
 
 func _near_crowd(point: Vector3, reach: float) -> bool:
 	for body in _crowd:
-		if Enemy.flat_distance(body.global_position, point) < reach:
+		if Flat.distance(body.global_position, point) < reach:
 			return true
 	return false
 
@@ -303,7 +294,7 @@ static func _shape_of(path: String) -> CollisionShape3D:
 ## leaves the physics unless told to keep it); the small things do not break
 ## under the dashes.
 func _freeze(tree: SceneTree) -> void:
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		_frozen[node] = node.process_mode
 		var body := node as CollisionObject3D
 		if body != null:

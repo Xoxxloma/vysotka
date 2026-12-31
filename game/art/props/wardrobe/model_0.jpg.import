@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://0bw05fa3ykdr"
-path="res://.godot/imported/model_0.jpg-eebb5a998bd23431467e2c7638e0373e.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-eebb5a998bd23431467e2c7638e0373e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b8a2cdfbbf770d9203e6349adfedf2e2"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/wardrobe/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-eebb5a998bd23431467e2c7638e0373e.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-eebb5a998bd23431467e2c7638e0373e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

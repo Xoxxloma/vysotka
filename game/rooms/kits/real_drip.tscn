@@ -1,0 +1,24 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="RealDrip" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+after_breakthrough = 3
+
+[node name="Drip" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.37)
+prop = "drip_stand"
+size = Vector3(0.7, 1.8, 0.7)
+yaw_jitter = 25.0
+
+[node name="Shoes" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.4, 0.0, 0.45)
+rotation_degrees = Vector3(0.0, 12.0, 0.0)
+prop = "shoes"
+size = Vector3(0.32, 0.14, 0.32)
+yaw_jitter = 15.0

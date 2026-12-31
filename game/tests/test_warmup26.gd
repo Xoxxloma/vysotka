@@ -1,8 +1,6 @@
-## The author's plan 26, А7 (the route in a window: the first fight room's build
-## frame 0.46-0.6 s, 276 ms of it every kind of enemy warmed at once): the kinds
-## are warmed in the shelter, one a frame while the hero stands
-## (EnemyWarmup.warm_idle); none while he walks; none once the place is left - the
-## first fight room warms what is left, at once, in its fade's dark.
+## Enemy kinds are warmed in the shelter one a frame while the hero stands (EnemyWarmup.warm_idle), so the first
+## fight room's build frame does not warm them all at once; none while he walks or once the place is left - the
+## first fight room warms what is left at once, in its fade's dark.
 extends TestCase
 
 const KINDS: Array[String] = ["res://enemies/creep.tscn", "res://enemies/shooter.tscn"]
@@ -10,8 +8,8 @@ const KINDS: Array[String] = ["res://enemies/creep.tscn", "res://enemies/shooter
 
 func test_warmed_one_a_frame_only_while_he_stands() -> bool:
 	var scenes: Array[PackedScene] = []
+	EnemyWarmup.forget(KINDS)
 	for path in KINDS:
-		EnemyWarmup._warmed.erase(path)
 		scenes.append(load(path) as PackedScene)
 	var parent := Node3D.new()
 	add_node(parent)
@@ -36,8 +34,8 @@ func test_warmed_one_a_frame_only_while_he_stands() -> bool:
 
 func test_none_once_the_place_is_left() -> bool:
 	var scenes: Array[PackedScene] = []
+	EnemyWarmup.forget(KINDS)
 	for path in KINDS:
-		EnemyWarmup._warmed.erase(path)
 		scenes.append(load(path) as PackedScene)
 	var parent := Node3D.new()
 	add_node(parent)
@@ -63,3 +61,24 @@ func _built(parent: Node) -> int:
 		if String(child.name).begins_with("Warmup_"):
 			count += 1
 	return count
+
+
+## A kind's first body in a fight measures nothing: its warm-up measured how high it stands in every clip it may move
+## on (CharacterVisual.ground_lifts) - the runs a creep draws, the stun's sway - on each of the kind's models.
+func test_a_warmed_kind_has_its_lifts_measured() -> bool:
+	EnemyWarmup.forget()
+	var room := Node3D.new()
+	add_node(room)
+	var scenes: Array[PackedScene] = [Roles.packed_scene_of(&"creep"), Roles.packed_scene_of(&"department")]
+	check_eq(EnemyWarmup.warm(room, scenes, Vector3.ZERO), 1 + DepartmentLook.CLERKS.size(), "a body for each model")
+	var models := {}
+	for look: CharacterVisual in room.find_children("*", "CharacterVisual", true, false):
+		models[look.model_name] = true
+		var swayed := look.ground_lifts.keys().filter(func(clip: String) -> bool: return clip.ends_with("/dizzy"))
+		check(not swayed.is_empty(), "%s: the stun's sway" % look.model_name)
+		check(look.ground_lifts.has(look.run_animation) and (look.idle_animation.is_empty() or look.ground_lifts.has(look.idle_animation)), "%s: its stand and its run" % look.model_name)
+		if look is CreepLook:
+			for move in CreepLook.runs():
+				check(look.ground_lifts.keys().any(func(clip: String) -> bool: return clip.get_file() == move), "a creep's %s" % move)
+	check_eq(models.size(), 1 + DepartmentLook.CLERKS.size(), "each clerk's model")
+	return true

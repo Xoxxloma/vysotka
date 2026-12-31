@@ -1,39 +1,24 @@
-## A doorway in the far wall of a room, with its sign in front of it. Closed
-## while the room is fought; open(kind, label) lights it up and the player leaves
-## by walking into it: `entered(kind)` is emitted once.
-##
-## Rules §8б.19 (task 47.4, the author: «подписи стремные… без белого шрифта»;
-## «мне нравится трафарет на полу»): its sign is painted on the floor before it
-## (DoorStencil: the way's pictogram and word, the decrees beside them); what the
-## way gives is its line, shown while the hero is at the door (HINT_NEAR of its
-## entry point), in the interface's muted ochre (Palette.UI_HEAD) - no white sign over a door.
-## The line stands SIGN_OUT in front of the doorway, SIGN_HEIGHT up, wrapped to
-## SIGN_WIDTH, in the door's colour. Above the door, or on it, it went under the
-## room line of the interface: the camera keeps the far wall at the top edge of
-## the screen once the player walks up to the doors.
-##
-## Walking past is not walking in: the player must stand in the doorway and push
-## into the wall (his move input points into the door) for PUSH_SEC without a
-## break. Somebody who runs along the wall and brushes the doorway stays in the
-## room, and so does one who slides along it on a diagonal key.
-##
-## The node stands on the inner face of the wall and its +Z points into the room
-## (Arena places it from RoomLayout.doors).
+## A doorway in the far wall of a room (§8б.19): closed while the room is fought; open(kind, label) paints its
+## sign on the floor (DoorStencil) and shows its ochre line near it; the player leaves by pushing into it for
+## PUSH_SEC (walking past is not walking in): `entered(kind)` once, the door open till the next room. Whoever lets him
+## go sees him out through it (see_out). +Z points into the room.
 class_name Door
 extends Node3D
 
 ## The player walked in. `kind` is what open() was given.
 signal entered(kind: StringName)
+## Held shut (hold), the hero came up to it: once each time he comes.
+signal called
 
 ## Every door of the room is in this group.
 const GROUP := &"doors"
+## §8ям.2: the decrees' names and signs (the room's, below the run).
+const DECREE_LOOK := preload("res://rooms/decree_look.gd")
 const KIND_NEXT := &"next"
 const KIND_FIGHT := &"fight"
 const KIND_REST := &"rest"
-## Task 6, the forks of the tier (rules §8а.5): the ways up by the building -
-## the stairs, the ventilation, the flats (game-developer's TierPlan names the
-## paths the same). Such a doorway opens dark: what is beyond it is drawn as a
-## part of the building (DoorLook), the hint over it.
+## The forks of the tier (§8а.5): the ways up by the building. Such a doorway opens dark: what is beyond is
+## drawn as a part of the building (DoorLook), the hint over it.
 const KIND_STAIRS := &"stairs"
 const KIND_VENT := &"vent"
 const KIND_FLATS := &"flats"
@@ -45,9 +30,20 @@ const HEIGHT := 2.6
 const DEPTH := 1.2
 ## How long the player has to push into the doorway to go through it.
 const PUSH_SEC := 0.15
-## The move input counts as pushing into the door within this many degrees of
-## straight into the wall, the edge included (rules, section 8.3). A keyboard
-## diagonal (45 degrees) is running along the wall, not into it.
+## A run pushing in from this far off the wall or farther is through as he reaches it, and so is a dash: a faster one
+## than PUSH_SEC never stops against the wall.
+const RUN_IN := 1.0
+## A run or a dash begun before it opened is no way out yet: open this long (a dash's time) it takes them.
+const RUN_IN_AFTER := 0.2
+## Where the way out ends, past the wall's face: in the passage beyond a doorway cut through it, before the first
+## step of its stairs, else inside the wall - out of sight behind the dark of the doorway.
+const WAY_THROUGH := 3.0
+const WAY_STAIRS := 0.9
+const WAY_WALL := 0.5
+## He goes through this far off the sides of the opening.
+const WAY_SLACK := 0.2
+## The move input counts as pushing into the door within this many degrees of straight into the wall, the
+## edge included (§8.3): a keyboard diagonal (45 degrees) runs along the wall.
 const PUSH_DEG := 30.0
 ## Rounding slack of the edge: a push of exactly PUSH_DEG counts.
 const PUSH_EDGE := 0.000001
@@ -67,15 +63,12 @@ const SIGN_PIXEL := 0.008
 ## and smaller.
 const SIGN_LONG_WIDTH := 10.0
 const SIGN_LONG_FONT_SIZE := 36
-## Rules §10.9: no sign under the room line at the top of the screen. The line
-## (GameHud) ends at about this share of the screen's height; a sign whose top
-## comes within SIGN_FADE_PX of it fades out, and is gone when it reaches it (the
-## hero far south of the doors, the camera following him: the signs scroll up).
+## §10.9: no sign under the room line at the top of the screen. The line (GameHud) ends at about this share
+## of the screen's height; a sign whose top comes within SIGN_FADE_PX of it fades out, gone at the line.
 const ROOM_LINE_SHARE := 0.065
 const SIGN_FADE_PX := 24.0
-## §8яп.2 (35.3): a room's own signs - the layout's meta, per door in order:
-## [its spot (x, up, out of the doorway), its width (m), its font size]
-## (EventRoom: the small room's two signs apart, off the resident's name).
+## §8яп.2: a room's own signs - the layout's meta, per door in order: [its spot (x, up, out of the doorway),
+## its width (m), its font size] (EventRoom: the small room's two signs apart, off the resident's name).
 const SIGNS_META := &"door_signs"
 
 ## This door's sign: where, how wide, how large (a room's own: SIGNS_META).
@@ -85,10 +78,9 @@ var sign_font: int = SIGN_FONT_SIZE
 ## The no-break space a dash on a sign keeps to its word with.
 const NBSP := "\u00a0"
 const COLOR_FRAME := Color(0.3, 0.32, 0.4)
-## Rules §8л (task 17, the teacher's «Разведка путей»): under a fork's hint the
-## rooms of its way in order, «стычка · бой · элитка» - smaller, in the ochre of
-## our own (the teacher's scouting), the camera's up from the sign. Wrapped to
-## about a doorway's spacing: the lines of a fork's three never run into each other.
+## §8л («Разведка путей»): under a fork's hint the rooms of its way in order, «стычка · бой · элитка» -
+## smaller, in ochre, the camera's up from the sign; wrapped to about a doorway's spacing so a fork's three
+## lines never run into each other.
 const SCOUT_FONT_SIZE := 44
 const SCOUT_WIDTH := 3.4
 const SCOUT_GAP := 0.08
@@ -98,9 +90,8 @@ const COLOR_SCOUT := Palette.ALLY
 ## hint's foot and between two of them, m.
 const DECREE_SIZE := 0.62
 const DECREE_GAP := 0.1
-## The interface's muted ochre (Palette.UI_HEAD, rules §8н.3, §8б.19: no white; gold
-## is the three's in the basement and the elite's): the line says where a door leads;
-## the rest is told by green, never by a signal colour.
+## The interface's muted ochre (Palette.UI_HEAD, §8н.3, §8б.19): the line says where a door leads; the rest
+## is told by green, never by a signal colour.
 const COLORS: Dictionary[StringName, Color] = {
 	KIND_NEXT: Palette.UI_HEAD,
 	KIND_FIGHT: Palette.UI_HEAD,
@@ -125,14 +116,25 @@ var kind: StringName = &""
 ## §8б.19: the pictogram painted before it (open()'s `sign`, else its kind).
 var _sign: StringName = &""
 var _stencil: STENCIL
-## Rules §8б.19 (47.4): its doorway is cut through the wall (Arena, before it is
-## built) - its frame a frame round the opening, what is beyond shown when open (DoorLook).
+## §8б.19: its doorway is cut through the wall (Arena, before it is built) - its frame round the opening,
+## what is beyond shown when open (DoorLook).
 var through: bool = false
+## How wide its opening is (Arena: a resident's room's way on is narrower).
+var opening: float = WIDTH
 
 var _open: bool = false
-## Rules §8ц.7 (task 21): shut with its sign shown («НА ПРОФИЛАКТИКЕ»).
+## §8ц.7: shut with its sign shown («НА ПРОФИЛАКТИКЕ»).
 var _locked: bool = false
+## §8б.13а: shut as in the fight till the room's rewards are taken (hold); the hero at it, told of already.
+var _held: bool = false
+var _called: bool = false
+## The seconds it stands open.
+var _open_sec: float = 0.0
 var _pushed: float = 0.0
+## How far off the wall the push began.
+var _pushed_from: float = 0.0
+## The hero it took (entered told of): it takes nobody more; null - none yet.
+var _taken: Hero
 ## A push on it shut heard already (_rattle).
 var _rattled: bool = false
 var _panel: MeshInstance3D
@@ -140,16 +142,19 @@ var _panel_material: StandardMaterial3D
 var _label: Label3D
 ## The sign's words as open() got them (the label shows them with no-break spaces).
 var _text: String = ""
+## The text its stencil's head is of (open).
+var _word: String = ""
 ## §8л: the scouting's line under a fork's hint; "" for none.
 var _scout: Label3D
 var _scout_text: String = ""
-## Rules §8ям.2 (task 31): the decrees of the way behind it - their signs under
-## its hint, the Housekeeper's amber, side by side (set_decrees).
+## §8ям.2: the decrees of the way behind it - their signs under its hint, the Housekeeper's amber, side by
+## side (set_decrees).
 var _decree_ids: Array[StringName] = []
 ## Half the sign's height, m: its text laid out by its font, wrapped to its width
 ## (open() measures it; the fade of §10.9 takes its top from it).
 var _half_height: float = 0.0
-var _trigger: Area3D
+## The hero, for the sign (engineering §11.2: no search of the tree in a tick); made at the first read.
+var _heroes: GroupList
 
 
 func _ready() -> void:
@@ -160,13 +165,19 @@ func _ready() -> void:
 
 ## Opens the doorway: `p_kind` says where it leads, `label` is its line; `sign` the
 ## pictogram painted before it (§8б.19; its kind's by default).
-func open(p_kind: StringName, label: String, sign: StringName = &"") -> void:
+## `word` - the head of the stencil painted before it, the house's own (Strings.world: Russian in every language);
+## with none the label's.
+func open(p_kind: StringName, label: String, sign: StringName = &"", word: String = "") -> void:
 	kind = p_kind
 	_sign = sign if sign != &"" else p_kind
 	_open = true
 	_locked = false
+	_held = false
+	_taken = null
+	_open_sec = 0.0
 	_pushed = 0.0
 	_text = label
+	_word = word if not word.is_empty() else label
 	# A dash keeps to the word before it (the long hints of §8б.18 wrap on a narrow sign).
 	_label.text = label.replace(" — ", NBSP + "— ")
 	var long := label.contains("\n")
@@ -182,23 +193,54 @@ func open(p_kind: StringName, label: String, sign: StringName = &"") -> void:
 
 func close() -> void:
 	_open = false
+	_taken = null
 	_locked = false
+	_held = false
 	_sign = &""
 	_scout_text = ""
 	set_decrees([])
 	_show()
 
 
-## Rules §8ц.7 (task 21, the house remembers): shut, its sign `label` shown
-## grey - the way of `p_kind` closed for maintenance.
-func lock(p_kind: StringName, label: String) -> void:
-	open(p_kind, label)
+## §8ц.7: shut, its sign `label` shown grey - the way of `p_kind` closed for maintenance; `word` its stencil's (open).
+func lock(p_kind: StringName, label: String, word: String = "") -> void:
+	open(p_kind, label, &"", word)
 	_open = false
 	_locked = true
 	_paint()
 	_label.modulate = COLOR_LOCKED
 	_show()
 	_label.modulate = COLOR_LOCKED
+
+
+## Rules §8б.13а: the room done, its reward still lying - shut as in the fight, `called` as the hero comes up.
+func hold() -> void:
+	if _held:
+		return
+	close()
+	_held = true
+	_called = false
+
+
+func is_held() -> bool:
+	return _held
+
+
+## The hero it took is let go: out through the opening, never through the wall by it.
+func see_out() -> void:
+	if not is_instance_valid(_taken):
+		return
+	var here := to_local(_taken.global_position)
+	var side := maxf(opening * 0.5 - Hero.BODY_RADIUS - WAY_SLACK, 0.0)
+	var x := clampf(here.x, -side, side)
+	var points := PackedVector3Array()
+	if not is_equal_approx(x, here.x):
+		points.append(to_global(Vector3(x, 0.0, minf(here.z, Hero.BODY_RADIUS))))
+	var deep := WAY_WALL
+	if through:
+		deep = WAY_STAIRS if kind == KIND_STAIRS else WAY_THROUGH
+	points.append(to_global(Vector3(x, 0.0, -deep)))
+	_taken.way_out.begin(points)
 
 
 func is_locked() -> bool:
@@ -211,12 +253,12 @@ func is_locked() -> bool:
 ## name theirs - «стычка · бой (Капремонт) · элитка».
 func set_scout(types: Array, decrees: Array = []) -> void:
 	var words := PackedStringArray()
-	for index in types.size():
+	for index: int in types.size():
 		var type: StringName = types[index]
-		var word := TierPlan.title_of(type) if TierPlan.TITLES.has(type) else String(type)
+		var word := Tiers.title_of(type) if Tiers.TITLES.has(type) else String(type)
 		var decree: StringName = decrees[index] if index < decrees.size() else &""
 		if decree != &"":
-			word += " (%s)" % Decree.name_of(decree)
+			word += " (%s)" % DECREE_LOOK.name_of(decree)
 		words.append(word)
 	_scout_text = SCOUT_SEPARATOR.join(words)
 	_show()
@@ -227,7 +269,7 @@ func set_scout(types: Array, decrees: Array = []) -> void:
 func set_decrees(ids: Array) -> void:
 	_decree_ids.clear()
 	for id: StringName in ids:
-		if Decree.icon(id) != null:
+		if DECREE_LOOK.icon(id) != null:
 			_decree_ids.append(id)
 	if is_inside_tree():
 		_show()
@@ -253,7 +295,7 @@ func _paint() -> void:
 	if not (_open or _locked) or _sign == &"":
 		_stencil.visible = false
 		return
-	var head := _text.split("\n")[0].split(":")[0].strip_edges().to_upper()
+	var head := _word.split("\n")[0].split(":")[0].strip_edges().to_upper()
 	var small := not sign_spot.is_equal_approx(Vector3(0.0, SIGN_HEIGHT, SIGN_OUT))
 	var aside := STENCIL.LEAF_SIDE if _sign == KIND_FLATS and not through else 0.0
 	_stencil.paint(String(_sign if not _locked else kind), head, _decree_ids, STENCIL.SMALL if small else STENCIL.SIZE, _locked, aside)
@@ -267,6 +309,16 @@ func get_decrees() -> Array[StringName]:
 ## The scouting's line under the hint, "" when there is none.
 func get_scout() -> String:
 	return _scout_text if _open else ""
+
+
+## The floor its painted sign takes, in the room's plane: the pictogram and its word, painted by now or not (a word
+## moved off a neighbour's is not told of: a boss's room opens one door alone).
+func sign_floor() -> Rect2:
+	var icon := Vector3(0.0, 0.0, STENCIL.FROM_WALL + STENCIL.SIZE * 0.5)
+	var far := STENCIL.WORDS.under(icon, STENCIL.SIZE).z + STENCIL.WORDS.HIGH * 0.5
+	var a := transform * Vector3(-STENCIL.SIZE * 0.5, 0.0, STENCIL.FROM_WALL)
+	var b := transform * Vector3(STENCIL.SIZE * 0.5, 0.0, far)
+	return Rect2(Vector2(a.x, a.z), Vector2.ZERO).expand(Vector2(b.x, b.z))
 
 
 func is_open() -> bool:
@@ -299,9 +351,6 @@ func _show() -> void:
 	_paint()
 	if _open or _locked:
 		_fade_under_room_line()
-	# Deferred: a door may be opened from inside a physics callback. A shut one
-	# (§8ц.7) hears the hero push it (47.7b, No. 69).
-	_trigger.set_deferred(&"monitoring", _open or _locked)
 
 
 ## Its frame: round the opening (a doorway cut through the wall, §8б.19) or a
@@ -385,20 +434,6 @@ func _build() -> void:
 	_stencil.visible = false
 	add_child(_stencil)
 
-	_trigger = Area3D.new()
-	_trigger.name = "Trigger"
-	_trigger.collision_layer = Layers.PICKUP
-	_trigger.collision_mask = Layers.PLAYER_BODY
-	_trigger.monitorable = false
-	_trigger.monitoring = false
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(WIDTH, 2.0, DEPTH)
-	var collider := CollisionShape3D.new()
-	collider.shape = shape
-	collider.position = Vector3(0.0, 1.0, DEPTH * 0.5)
-	_trigger.add_child(collider)
-	add_child(_trigger)
-
 
 func _process(_delta: float) -> void:
 	if _open or _locked:
@@ -408,12 +443,20 @@ func _process(_delta: float) -> void:
 
 ## §8б.19: 1 with the hero within HINT_NEAR of the entry point, 0 past HINT_FADE more.
 func _near() -> float:
-	var hero := get_tree().get_first_node_in_group(&"player") as Node3D if is_inside_tree() else null
+	var hero := _hero()
 	if hero == null:
 		return 0.0
 	var away := get_entry_point() - hero.global_position
 	away.y = 0.0
 	return clampf((HINT_NEAR + HINT_FADE - away.length()) / HINT_FADE, 0.0, 1.0)
+
+
+func _hero() -> Hero:
+	if not is_inside_tree():
+		return null
+	if _heroes == null:
+		_heroes = GroupList.new(get_tree(), Groups.PLAYER)
+	return _heroes.first() as Hero
 
 
 ## The sign's alpha by where its top is on the screen (§10.9): 0 at the room
@@ -438,52 +481,68 @@ func _fade_under_room_line() -> void:
 		_scout.outline_modulate.a = alpha
 
 
-## The sign's alpha now (§10.9: 0 while it would stand under the room line).
-func get_sign_alpha() -> float:
-	return _label.modulate.a if _open else 0.0
-
-
 func _physics_process(delta: float) -> void:
 	if _locked:
 		_rattle()
 		return
-	if not _open:
+	if _held:
+		_tell_called()
 		return
-	if _player_pushes_in():
-		_pushed += delta
-	else:
+	if not _open or _taken != null:
+		return
+	_open_sec += delta
+	var hero := _pushing_in()
+	if hero == null:
 		_pushed = 0.0
-	if _pushed >= PUSH_SEC - 0.0001:
-		# One doorway, one exit: whoever listens changes the room.
-		_open = false
+		return
+	if _pushed <= 0.0:
+		_pushed_from = to_local(hero.global_position).z
+	_pushed += delta
+	if _pushed >= PUSH_SEC - 0.0001 or _runs_in(hero, delta):
+		# One doorway, one exit: whoever listens changes the room, the door open till then.
+		_taken = hero
 		_pushed = 0.0
-		_show()
 		entered.emit(kind)
 
 
-## Task 47.7b (No. 69): the hero pushing a door shut for maintenance - it rattles,
-## once a push.
+## The hero at a run (RUN_IN) or a dash is at the wall within this step.
+func _runs_in(hero: Hero, delta: float) -> bool:
+	if _open_sec < RUN_IN_AFTER or (_pushed_from < RUN_IN and not hero.is_dashing()):
+		return false
+	var step := hero.velocity.dot(-global_basis.z) * delta
+	return step > 0.0 and to_local(hero.global_position).z - step <= Hero.BODY_RADIUS
+
+
+## The hero within the reach of its line while it is held: told as he comes, not while he stays.
+func _tell_called() -> void:
+	var near := _near() > 0.0
+	var comes := near and not _called
+	_called = near
+	if comes:
+		called.emit()
+
+
+## The hero pushing a door shut for maintenance: it rattles, once a push.
 func _rattle() -> void:
-	var pushing := _player_pushes_in()
+	var pushing := _pushing_in() != null
 	if pushing and not _rattled:
 		Events.sfx.emit(&"door_locked", global_position)
 	_rattled = pushing
 
 
-## True while a player stands in the doorway and steers into the wall. A player
-## without control (stunned, dead, behind a screen) asks for no walk at all.
-func _player_pushes_in() -> bool:
-	if not _trigger.monitoring:
-		return false
+## The player who stands in the doorway (WIDTH by DEPTH before it, his body over its edge) and steers into the wall;
+## null none. By his place, not by an area: a dash takes his body off its layer (rules §8г.9) and an area loses him.
+## A player without control (stunned, dead, behind a screen) asks for no walk at all.
+func _pushing_in() -> Hero:
+	var hero := _hero()
+	if hero == null:
+		return null
+	var here := to_local(hero.global_position)
+	var nearest := Vector2(clampf(here.x, -WIDTH * 0.5, WIDTH * 0.5), clampf(here.z, 0.0, DEPTH))
+	if nearest.distance_to(Vector2(here.x, here.z)) > Hero.BODY_RADIUS:
+		return null
+	var wanted := hero.get_move_input()
+	if wanted.length() < PUSH_MIN_INPUT:
+		return null
 	var into := -global_basis.z
-	var edge := cos(deg_to_rad(PUSH_DEG)) - PUSH_EDGE
-	for body: Node3D in _trigger.get_overlapping_bodies():
-		var player := body as Player
-		if player == null:
-			continue
-		var wanted := player.get_move_input()
-		if wanted.length() < PUSH_MIN_INPUT:
-			continue
-		if wanted.normalized().dot(into) >= edge:
-			return true
-	return false
+	return hero if wanted.normalized().dot(into) >= cos(deg_to_rad(PUSH_DEG)) - PUSH_EDGE else null

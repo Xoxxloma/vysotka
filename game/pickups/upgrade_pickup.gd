@@ -1,51 +1,46 @@
-## An upgrade lying in a cleared room (rules §8б.13, task 8): after every second
-## cleared fighting room, at the free point nearest the room's centre. «Паёк»
-## (FindLook; a steel ring on its edge till task 35.8) with «УЛУЧШЕНИЕ» above it;
-## near it the key's hint;
-## `interact` within REACH emits `taken`. The RunDirector opens the choice of
-## three. Gone when the player leaves the room.
-## No signal colour: an upgrade is cold steel, not the hero's, not an enemy's.
-## Task 35.8, slice 1: its look «Паёк» (FindLook) - a state parcel turning slowly, a
-## soft amber ring of light under it, over it an amber hologram going through the
-## posters of the upgrades the run may still draw.
+## An upgrade lying in a cleared room after every second cleared fighting room (§8б.13): the «Паёк» look
+## (FindLook) tells it, no word over it; `interact` within REACH emits `taken`, the RunDirector opens the choice.
+## Gone when the player leaves the room; no signal colour.
 class_name UpgradePickup
 extends Node3D
 
 ## The player pressed `interact` beside it.
 signal taken(pickup: UpgradePickup)
 
-const GROUP := &"upgrade_pickups"
 const REACH := 1.5
-const TITLE := &"PICKUP_UPGRADE"
-const HINT_TEXT := "E"
-const HINT_TEXT_GAMEPAD := "Y"
+const REACH_OF := preload("res://pickups/pickup_reach.gd")
 ## Its parcel turning slowly (rad/s).
 const SPIN := 0.45
-const COLOR := CardFrame.STEEL
+const COLOR := Palette.STEEL
+
+## The upgrades its hologram's posters are of (FindLook.upgrade_shows): the ones the run may still draw, given by
+## whoever lays it, before it enters the tree (RewardsPart.make_upgrade_pickup).
+var poster_ids: Array[StringName] = []
+## The cards more its choice has: what the place that laid it pays (§8яь.3, RewardsPart.lay_upgrades).
+var more_cards: int = 0
 
 var _model: Node3D
-var _title: Label3D
 var _hint: Label3D
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(Groups.UPGRADE_PICKUPS)
 	var shows: Array[String] = []
 	var tints: Array[Color] = []
-	FindLook.upgrade_shows(get_tree().get_first_node_in_group(RunDirector.GROUP), shows, tints)
-	var find := FindLook.build(self, FindLook.Kind.RATION, shows, tints)
+	FindLook.upgrade_shows(poster_ids, shows, tints)
+	var find := FindLook.build(self, FindLook.Kind.RATION, FindLook.AMBER, shows, tints)
 	_model = find.get_node_or_null(^"Model") as Node3D
 	if _model != null:
 		_model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_title = _label("Title", Strings.of(TITLE), 32, 1.55, Color.WHITE)
-	_hint = _label("Hint", HINT_TEXT, 64, 2.15, COLOR)
-	_hint.visible = false
+	add_child(FindLook.BEAM.new(FindLook.AMBER))
+	_hint = _make_hint()
+	add_child(_hint)
 
 
 func _physics_process(delta: float) -> void:
 	if _model != null:
 		_model.rotate(Vector3.UP, SPIN * delta)
-	var near := _player_in_reach()
+	var near := REACH_OF.hero_near(self, REACH)
 	_hint.visible = near
 	if near:
 		_hint.text = _hint_text()
@@ -57,38 +52,23 @@ func is_hint_visible() -> bool:
 	return _hint.visible
 
 
+## The key of taking it, the device's touched last.
 func _hint_text() -> String:
-	var player := get_tree().get_first_node_in_group(&"player")
-	if player != null and player.has_method(&"is_gamepad_mode") and player.call(&"is_gamepad_mode"):
-		return HINT_TEXT_GAMEPAD
-	return HINT_TEXT
+	return Settings.key_name(&"interact", Settings.is_gamepad())
 
 
-func _player_in_reach() -> bool:
-	var player := get_tree().get_first_node_in_group(&"player") as Node3D
-	if player == null:
-		return false
-	var control: Variant = player.get(&"control_enabled")
-	if control is bool and not control:
-		return false
-	var health := player.get_node_or_null(^"Health") as Health
-	if health != null and health.is_dead():
-		return false
-	var offset := player.global_position - global_position
-	return Vector2(offset.x, offset.z).length() <= REACH
-
-
-func _label(label_name: String, text: String, font_size: int, height: float, color: Color) -> Label3D:
+## The key over it, hidden till the hero is near.
+func _make_hint() -> Label3D:
 	var label := Label3D.new()
-	label.name = label_name
-	label.text = text
-	label.font_size = font_size
+	label.name = "Hint"
+	label.text = _hint_text()
+	label.font_size = 64
 	label.outline_size = 20
 	label.pixel_size = 0.008
-	label.modulate = color
+	label.modulate = COLOR
 	label.outline_modulate = Color.BLACK
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
-	label.position = Vector3(0.0, height, 0.0)
-	add_child(label)
+	label.position = Vector3(0.0, 2.15, 0.0)
+	label.visible = false
 	return label

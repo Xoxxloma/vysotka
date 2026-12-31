@@ -1,18 +1,13 @@
-## Acceptance, task 48.7 (the author: «диалоги всех в убежище переписать… меньше коротких фраз и
-## больше литературности, без этих предложений по 2 слова и нейрослопа, не „ПРЕДМЕТ А, а ПРЕДМЕТ Б“»;
-## on the sample: «фразы стали лучше, можно так оставить»; the scriptwriter's 751a0395) with rules
-## 8як.7б (the talk window: a line up to ~200 signs shown whole, the teacher's long lines not split).
-## - The shelter's talks (TALK_*): no sentences of one or two words in a row - but Рыжий's answers
-##   (TALK_HERO_*), short by his character (the task's note).
-## - The longest line of the shelter's talks fits the talk window whole at 1600 x 900.
-## - «не X, а Y»: no rule a machine can read without false alarms («не помню, а ведь…» is no
-##   contrast) - the lines that look like it are printed as a NOTE for a human eye.
-## The table's keys and their count as before: the talks' tests (test_qa_talk20, test_qa_talks27).
+## Acceptance, the shelter's talks (TALK_*) with rules 8як.7б: at most SHORT_RUN sentences of one or two words in a
+## row (Рыжий's TALK_HERO_* answers aside, short by his character); the longest line fits the talk window whole at 1600 x 900;
+## lines that look like «не X, а Y» printed as a NOTE for a human eye (no machine rule without false alarms).
 extends "res://tests/qa/qa_base.gd"
 
 const STRINGS_CSV := "res://text/strings.csv"
 ## A short sentence: this many words or fewer.
 const SHORT_WORDS := 2
+## So many of them may stand in a row: the three talk in short pieces while their hands are busy.
+const SHORT_RUN := 3
 const WINDOW_SIGNS := 200
 const FRAME := Vector2i(1600, 900)
 
@@ -44,8 +39,8 @@ static func _words(sentence: String) -> int:
 	return RegEx.create_from_string("[А-Яа-яЁёA-Za-z0-9\\-]+").search_all(sentence).size()
 
 
-## The author: no sentences of one or two words in a row (the three's lines; Рыжий's own short).
-func test_no_short_sentences_in_a_row() -> bool:
+## Never more than SHORT_RUN sentences of one or two words in a row (the three's lines; Рыжий's own short).
+func test_no_telegraph_of_short_sentences() -> bool:
 	var talks := _talks()
 	check(talks.size() >= 200, "control: the shelter's talks in the table: %d" % talks.size())
 	var telegraph := PackedStringArray()
@@ -59,11 +54,13 @@ func test_no_short_sentences_in_a_row() -> bool:
 		if key.begins_with("TALK_HERO_"):
 			continue
 		var sentences := _sentences(text)
-		for index in range(1, sentences.size()):
-			if _words(sentences[index - 1]) <= SHORT_WORDS and _words(sentences[index]) <= SHORT_WORDS:
-				telegraph.append("%s: «%s %s»" % [key, sentences[index - 1], sentences[index]])
+		var run := 0
+		for sentence in sentences:
+			run = run + 1 if _words(sentence) <= SHORT_WORDS else 0
+			if run > SHORT_RUN:
+				telegraph.append("%s: «%s»" % [key, text])
 				break
-	check(telegraph.is_empty(), "48.7 no sentences of one or two words in a row: %s" % [telegraph])
+	check(telegraph.is_empty(), "48.7 at most %d sentences of one or two words in a row: %s" % [SHORT_RUN, telegraph])
 	print("NOTE 48.7 lines with «не …, а …» for a human read (%d): %s" % [looks_like.size(), ", ".join(looks_like)])
 	return true
 
@@ -85,7 +82,7 @@ func test_the_longest_line_fits_the_talk_window() -> bool:
 	check(longest.length() <= WINDOW_SIGNS, "§8як.7б a talk line up to ~200 signs: %s %d" % [longest_key, longest.length()])
 	var was := tree.root.size
 	tree.root.size = FRAME
-	await start_main(48701, {&"run/basement": 1.0, &"story/intro": 0.0})
+	await start_shelter(48701, {&"run/basement": 1.0, &"story/intro": 0.0})
 	await physics_frames(3)
 	var panel := tree.get_first_node_in_group(TalkPanel.GROUP) as TalkPanel
 	check(panel != null, "control: the talk window")

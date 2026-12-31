@@ -1,9 +1,9 @@
-## The signs of the doors (rules §8.4, D-038; the lead's frame of D-037): the
-## rest door says it heals and how much psychosis it takes, and no sign goes
-## under the room line of the interface at the top of the screen, even when the
-## player stands at the doors and the camera is as far north as it goes.
+## The doors' signs (D-037): none goes under the interface's room line at the top, even with the
+## player at the doors and the camera as far north as it goes; two side by side do not overlap.
 extends TestCase
 
+const CAMERA_VIEW := preload("res://core/camera_view.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const MAIN_SCENE := preload("res://main.tscn")
 ## The window of the game (project.godot, display/window/size).
 const SCREEN := Vector2i(1600, 900)
@@ -17,23 +17,14 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 
 
-func test_the_rest_door_says_it_heals() -> bool:
-	var heal := Tuning.f(&"rest/heal", RunDirector.TUNING[&"rest/heal"])
-	var relief := Tuning.f(RunDirector.RELIEF_KEY, Psychosis.DEFAULTS[RunDirector.RELIEF_KEY])
-	check_eq(Strings.of(RunDirector.LABEL_REST) % [roundi(heal), roundi(relief)], "ОТДЫХ: здоровье +30, психоз −25", "§8.4 the rest door's sign")
-	check_eq(Strings.of(RunDirector.LABEL_FIGHT), "БОЙ", "§8.4 the fight door's")
-	return true
-
-
 func test_no_sign_goes_under_the_room_line() -> bool:
 	var before := tree.root.size
 	tree.root.size = SCREEN
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 7)
-	# The tier's screen before the climb (rules §8а.14а) off: the first room at once.
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	await frames(5)
+	await RunSteps.out_of_basement(scene.get(&"director") as RunDirector)
 	check_eq(Vector2i(tree.root.get_visible_rect().size), SCREEN, "control: the screen of the game")
 	var arena: Arena = scene.get(&"arena")
 	var player: Player = scene.get(&"player")
@@ -43,15 +34,16 @@ func test_no_sign_goes_under_the_room_line() -> bool:
 	var line := overlay.hud.find_child("RoomLine", true, false) as Control
 	check(line != null and not line.text.is_empty(), "control: the room line is shown")
 	var camera := tree.root.get_camera_3d()
-	for id in RoomTemplates.FIGHT_IDS:
+	for id in RoomForms.FIGHT_IDS:
 		waves.stop()
 		arena.build(RoomTemplates.make(id, false))
 		# As main.gd does for every room: the camera goes as far as this room lets it.
-		rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
+		rig.set_bounds(CAMERA_VIEW.bounds(arena.get_view_bounds()))
 		var doors := arena.get_doors()
 		if doors.size() >= 2:
-			doors[0].open(Door.KIND_REST, Strings.of(RunDirector.LABEL_REST) % [30, 25])
-			doors[1].open(Door.KIND_FIGHT, Strings.of(RunDirector.LABEL_FIGHT))
+			# Two long signs side by side, as a fork's are.
+			doors[0].open(Door.KIND_REST, "ОТДЫХ: здоровье +30, психоз −25")
+			doors[1].open(Door.KIND_FIGHT, "БОЙ")
 		else:
 			doors[0].open(Door.KIND_NEXT, Strings.of(RunDirector.LABEL_NEXT))
 		for door in doors:
@@ -72,7 +64,7 @@ func test_no_sign_goes_under_the_room_line() -> bool:
 	return true
 
 
-## Rules §10.9 with the long hints of §8б.18 (the lead's review of 8.1): the hero
+## Rules §10.9 with the long hints of §8б.18: the hero
 ## walking south from the doors, the camera after him, the signs scroll up the
 ## screen - a sign fades out before it comes under the room line and is gone there;
 ## whatever is drawn of it stays below the line.
@@ -80,10 +72,10 @@ func test_a_sign_scrolling_up_fades_out_before_the_room_line() -> bool:
 	var before := tree.root.size
 	tree.root.size = SCREEN
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 7)
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	await frames(5)
+	await RunSteps.out_of_basement(scene.get(&"director") as RunDirector)
 	var arena: Arena = scene.get(&"arena")
 	var player: Player = scene.get(&"player")
 	var rig: CameraRig = scene.get(&"camera_rig")
@@ -96,9 +88,9 @@ func test_a_sign_scrolling_up_fades_out_before_the_room_line() -> bool:
 	for id: StringName in [&"corridor_t", &"gallery_v2", &"kitchen_v2"]:
 		waves.stop()
 		arena.build(RoomTemplates.make(id, false))
-		rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
+		rig.set_bounds(CAMERA_VIEW.bounds(arena.get_view_bounds()))
 		var door := arena.get_doors()[0]
-		door.open(TierPlan.STAIRS, Strings.of(TierPlan.HINT_STAIRS_8B))
+		door.open(Tiers.STAIRS, Strings.of(TierPlan.HINT_STAIRS_8B))
 		var label := door.get_node(^"Label") as Label3D
 		for step in 24:
 			var at := door.get_entry_point() + door.global_basis.z * (1.0 + step * 0.75)
@@ -107,7 +99,7 @@ func test_a_sign_scrolling_up_fades_out_before_the_room_line() -> bool:
 			player.teleport(at)
 			rig.snap_to_target()
 			await frames(2)
-			var alpha := door.get_sign_alpha()
+			var alpha := label.modulate.a
 			var shown := _on_screen(label, camera)
 			var room_line := line.get_global_rect()
 			if alpha > 0.01:
@@ -122,21 +114,20 @@ func test_a_sign_scrolling_up_fades_out_before_the_room_line() -> bool:
 	return true
 
 
-## The gallery (the lead, after 8e2385e): with the hero at its edge with no
+## The gallery: with the hero at its edge with no
 ## railing, the strip of the edge and the hero stand clear of the panel of the
 ## interface at the bottom, as the signs keep clear of the room line at the top.
-## Rules §8як.8 (task 27): the panel is the dial with its plate in the bottom-left
+## Rules §8як.8: the panel is the dial with its plate in the bottom-left
 ## corner and the controls' lines in the bottom-right - a point is covered when it
 ## is inside one of them (GAP round it), not merely lower than the dial's top.
 func test_the_gallery_s_edge_stays_above_the_panel_at_the_bottom() -> bool:
 	var before := tree.root.size
 	tree.root.size = SCREEN
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 7)
-	# The tier's screen before the climb (rules §8а.14а) off: the first room at once.
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	await frames(5)
+	await RunSteps.out_of_basement(scene.get(&"director") as RunDirector)
 	var arena: Arena = scene.get(&"arena")
 	var player: Player = scene.get(&"player")
 	var rig: CameraRig = scene.get(&"camera_rig")
@@ -155,14 +146,16 @@ func test_the_gallery_s_edge_stays_above_the_panel_at_the_bottom() -> bool:
 		for mark: Node in side.get_children():
 			if mark is Control and (mark as Control).visible:
 				panel.append(mark as Control)
-	var dial: Array[Control] = [overlay.hud.find_child("Dial", true, false) as Control]
-	check(dial[0] != null, "control: the panel's dial")
+	var dial: Array[Control] = []
+	for part: String in ["DialDrum", "OwnChamber"]:
+		dial.append(overlay.hud.find_child(part, true, false) as Control)
+		check(dial.back() != null, "control: the panel's %s" % part)
 	var under_dial := 0
 	var camera := tree.root.get_camera_3d()
 	for mirrored: bool in [false, true]:
 		waves.stop()
 		arena.build(RoomTemplates.make(&"gallery", mirrored))
-		rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
+		rig.set_bounds(CAMERA_VIEW.bounds(arena.get_view_bounds()))
 		var edge := arena.layout.drops[0]
 		for along: float in [0.15, 0.5, 0.85]:
 			# The hero right by the edge, along it.
@@ -181,9 +174,8 @@ func test_the_gallery_s_edge_stays_above_the_panel_at_the_bottom() -> bool:
 				check(_covering(panel, point).is_empty(), "%s: the edge's strip is clear of the panel at x %.1f (%s under %s)" % [label, far.x, point, _covering(panel, point)])
 				if not _covering(dial, point).is_empty():
 					under_dial += 1
-	# Task 27 §10: at the left wall the edge's far points pass under the dial (the
-	# camera stops at the room's bottom); whether the camera keeps a margin for it
-	# is the lead's and the author's call on before/after frames - told, not failed.
+	# At the left wall the edge's far points pass under the dial (the camera stops at the
+	# room's bottom); a camera margin for it is a call on frames - told, not failed.
 	if under_dial > 0:
 		print("NOTE test_door_signs: %d points of the gallery's edge under the HUD's dial (task 27 §10: the camera's bottom margin, the lead's call)" % under_dial)
 	tree.root.size = before

@@ -1,11 +1,15 @@
 extends TestCase
-## The ten drum modules against docs/features/drum-brawl/design.md, section 4,
-## on the real player and real enemies (training dummies and a brute).
+## The drum modules against docs/features/drum-brawl/design.md, section 4 with §3а's numbers
+## (the loop's, §8д.21; the wave's, the chain's, the arson's and the heartburst's own numbers are
+## test_qa_modules_3a's), on the real player and real enemies (training dummies and a brute).
 ## The player stands at the origin and aims at -Z unless a test says otherwise.
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
+## The rage's and the rewind's effects (their time left, their history).
+const RAGE := preload("res://drum/effects/rage.gd")
+const REWIND := preload("res://drum/effects/rewind.gd")
 
 const DAMAGE_KEY := &"player/damage_scale"
 const FISTS_KEY := &"fists/damage_scale"
@@ -14,10 +18,7 @@ const AHEAD := Vector3(0.0, 0.0, -1.0)
 const TOUGH := 1000.0
 const KNOBS: Dictionary[StringName, float] = {
 	&"drum/cooldown": 10.0,
-	&"drum/mode": 0.0,
-	&"drum/peek": 0.0,
 	&"drum/enabled": 1.0,
-	&"drum/start_modules": 3.0,
 	&"drum/misfire_per_strong": 0.1,
 	&"psychosis/start_accumulated": 0.0,
 }
@@ -28,31 +29,16 @@ var _effects: ModuleEffects
 var _hits: Array[HitInfo] = []
 
 
-## Counts calls of drop(): stands where the player's Grab stands.
-class GrabProbe:
-	extends Node3D
-
-	var reasons: Array[StringName] = []
-
-	func drop(reason: StringName) -> void:
-		reasons.append(reason)
-
-
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+## Its numbers are of a hero of 100 hp, not the game's default.
+## KNOBS pinned too: put back after each test (drum/cooldown is no default of theirs).
 func pinned() -> Dictionary:
-	# §8яа (task 22): psychosis's old model too.
-	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
-	return OLD_PRESETS.merged(OLD_PSYCHOSIS).merged(OLD_HERO)
+	return OLD_HERO.merged(KNOBS)
 
 
-## The player, a drum controller and the effects. `started` false keeps the
-## controller idle: no psychosis, so damage is the plain number of the rules.
+## The player, a drum controller (the game's: the loop, §8в) and the effects. `started`
+## false keeps the controller idle.
 func _stage(started: bool = false) -> void:
-	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
-	Tuning.set_value(&"drum/preset", -1.0)
-	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
-	DrumPresets.apply_numbers(DrumPresets.LEGACY)
-	DrumController.numbers_of = DrumPresets.LEGACY
+	# The loop's numbers laid anew at setup(); the test's own values stand after this.
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -96,8 +82,12 @@ func _dummy(at: Vector3, hp: float = 0.0) -> Dummy:
 	return dummy
 
 
-func _lost(enemy: Enemy) -> float:
-	return enemy.health.max_hp - enemy.health.hp
+## What `enemy` lost; a dummy killed (respawn off: freed) - INF, named, not a script error.
+func _lost(enemy: Variant) -> float:
+	if not is_instance_valid(enemy):
+		check(false, "a dummy was killed (freed) where the test reads its health")
+		return INF
+	return (enemy as Enemy).health.max_hp - (enemy as Enemy).health.hp
 
 
 func _traces() -> int:
@@ -106,24 +96,10 @@ func _traces() -> int:
 
 func test_knobs_are_the_numbers_of_the_rules() -> bool:
 	_stage()
-	var rules: Dictionary[StringName, float] = {
-		&"mod/wave_radius": 4.5, &"mod/wave_damage": 30.0, &"mod/wave_knockback": 14.0,
-		&"mod/ram_distance": 7.0, &"mod/ram_duration": 0.27, &"mod/ram_width": 1.6,
-		&"mod/ram_damage": 30.0, &"mod/ram_knockback": 10.0,
-		&"mod/uppercut_arc_deg": 120.0, &"mod/uppercut_range": 3.0, &"mod/uppercut_damage": 15.0,
-		&"mod/uppercut_stun": 1.0,
-		&"mod/chain_targets": 4.0, &"mod/chain_damage": 35.0, &"mod/chain_first_range": 7.0,
-		&"mod/chain_jump_range": 5.0, &"mod/chain_stun": 0.3,
-		&"mod/arson_length": 5.0, &"mod/arson_width": 3.0, &"mod/arson_sec": 3.0,
-		&"mod/arson_tick_damage": 3.0, &"mod/arson_tick_sec": 0.25,
-		&"mod/stim_heal": 30.0, &"mod/casing_hits": 2.0,
-		&"mod/heartburst_radius": 7.0, &"mod/heartburst_damage": 60.0, &"mod/heartburst_knockback": 16.0,
-		&"mod/rage_sec": 5.0, &"mod/rage_scale": 2.0, &"mod/rage_psychosis": 6.0,
-		&"mod/rewind_sec": 3.0,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var rules: Array[StringName] = [&"mod/ram_distance", &"mod/ram_duration", &"mod/ram_width", &"mod/ram_damage", &"mod/ram_knockback", &"mod/uppercut_arc_deg", &"mod/uppercut_range", &"mod/uppercut_damage", &"mod/uppercut_stun", &"mod/stim_heal", &"mod/rage_sec", &"mod/rage_scale", &"mod/rage_psychosis", &"mod/rewind_sec"]
 	for key: StringName in rules:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), rules[key], "`%s` default" % key)
 	_finish()
 	return true
 
@@ -143,80 +119,27 @@ func test_every_module_goes_off_without_a_target() -> bool:
 	return true
 
 
-func test_wave_hits_everyone_within_its_radius() -> bool:
-	_stage()
-	var near := _dummy(Vector3(0.0, 0.0, -3.0))
-	var edge := _dummy(Vector3(4.4, 0.0, 0.0))
-	var behind := _dummy(Vector3(0.0, 0.0, 2.0))
-	var far := _dummy(Vector3(-4.7, 0.0, 0.0))
-	_effects.cast(&"wave")
-	check_near(_lost(near), 30.0, "3 m ahead: 30 damage")
-	check_near(_lost(edge), 30.0, "4.4 m to the side: 30 damage")
-	check_near(_lost(behind), 30.0, "behind the player: the wave goes all round")
-	check_near(_lost(far), 0.0, "4.7 m away: outside the 4.5 m radius")
-	check(near.knockback_velocity().is_equal_approx(Vector3(0.0, 0.0, -14.0)), "thrown away from the player at 14 m/s: %s" % near.knockback_velocity())
-	check(edge.knockback_velocity().is_equal_approx(Vector3(14.0, 0.0, 0.0)), "each along its own line: %s" % edge.knockback_velocity())
-	check(behind.knockback_velocity().is_equal_approx(Vector3(0.0, 0.0, 14.0)), "the one behind goes further back")
-	check(far.knockback_velocity().is_zero_approx(), "the far one is not pushed")
-	check_eq(_hits.size(), 3, "three enemies were hit")
-	for hit in _hits:
-		check_eq(hit.kind, HitInfo.KIND_DRUM, "the hit is a drum hit")
-		check_eq(hit.tag, &"wave", "tagged with the module")
-		check(hit.source == _player, "dealt by the player")
-	check_near(_player.health.hp, 100.0, "the wave does not touch the player")
-	_finish()
-	return true
-
-
-func test_heartburst_is_a_bigger_wave_that_costs_psychosis() -> bool:
-	_stage()
-	var near := _dummy(Vector3(0.0, 0.0, -2.0), TOUGH)
-	var edge := _dummy(Vector3(-6.9, 0.0, 0.0), TOUGH)
-	var far := _dummy(Vector3(0.0, 0.0, 7.2), TOUGH)
-	var weak := _dummy(Vector3(3.0, 0.0, 3.0))
-	_effects.cast(&"heartburst")
-	check_near(_lost(near), 60.0, "2 m away: 60 damage")
-	check_near(_lost(edge), 60.0, "6.9 m away: inside the 7 m radius")
-	check_near(_lost(far), 0.0, "7.2 m away: outside")
-	check(weak.health.is_dead(), "a 60 hp enemy dies of it")
-	check(near.knockback_velocity().is_equal_approx(Vector3(0.0, 0.0, -16.0)), "thrown at 16 m/s: %s" % near.knockback_velocity())
-	check(edge.knockback_velocity().is_equal_approx(Vector3(-16.0, 0.0, 0.0)), "away from the player: %s" % edge.knockback_velocity())
-	_finish()
-	return true
-
-
-## §8яу.3 (task 50): «Синтез» is overclocked always - its +10 is its shot's (the
-## drum's, test_drum_presets, test_overclock50); the cast alone adds none.
-func test_heartburst_s_cast_adds_no_psychosis() -> bool:
-	_stage(true)
-	var near := _dummy(Vector3(0.0, 0.0, -2.0), TOUGH)
-	check_near(_controller.psychosis_total(), 9.0, "psychosis 9 before the cast")
-	_effects.cast(&"heartburst")
-	check(not Tuning.has_key(&"mod/heartburst_psychosis"), "§8яу.3 no knob of its own")
-	check_near(_controller.psychosis_accumulated(), 0.0, "§8яу.3 the cast alone: none")
-	check_near(_lost(near), 60.0 * 1.045, "60 damage with the 4.5 % bonus of psychosis 9", 0.01)
-	_finish()
-	return true
-
-
 func test_ram_flies_7_metres_and_ploughs_its_lane() -> bool:
 	_stage()
 	var in_lane := _dummy(Vector3(0.5, 0.0, -3.0))
 	var other_side := _dummy(Vector3(-0.7, 0.0, -6.0))
-	var beside := _dummy(Vector3(1.2, 0.0, -4.0))
+	# Rules §8яш.1: one flown at 6 m/s or faster into another hits both - `in_lane`, thrown
+	# forward-right at 10 m/s, would hit a dummy 1.2 m right of the line ahead of it (30 + 30 = its 60:
+	# dead). `beside` stands 1.2 m off on the left, behind `other_side`: nobody's flight crosses it.
+	var beside := _dummy(Vector3(-1.2, 0.0, -3.5))
 	var beyond := _dummy(Vector3(0.0, 0.0, -9.0))
 	var behind := _dummy(Vector3(0.0, 0.0, 2.0))
 	_player.health.invulnerable = false
 	_effects.cast(&"ram")
+	# He takes off at the step after the cast.
+	await physics_frames(2)
 	check(_player.is_launching(), "the player is in flight")
 	check(_player.health.invulnerable, "and cannot be hurt in it")
-	check(_effects.is_ramming(), "the ram is on")
-	await physics_frames(8)
+	await physics_frames(6)
 	check(_player.is_launching(), "still flying at 0.13 s")
 	check(_player.global_position.z < -2.0 and _player.global_position.z > -5.0, "about half way: %s" % _player.global_position)
 	await physics_frames(14)
 	check(not _player.is_launching(), "landed after 0.27 s")
-	check(not _effects.is_ramming(), "the ram is over")
 	check_near(_player.global_position.z, -7.0, "7 m along the aim", 0.05)
 	check_near(_player.global_position.x, 0.0, "straight", 0.05)
 	check_near(_lost(in_lane), 30.0, "0.5 m off the line: 30 damage, once")
@@ -253,7 +176,7 @@ func test_ram_stops_at_a_wall() -> bool:
 	await physics_frames(2)
 	_effects.cast(&"ram")
 	await physics_frames(22)
-	check(not _effects.is_ramming(), "the ram is over")
+	check(not _player.is_launching(), "the ram is over")
 	check(_player.global_position.z > -3.5, "the player stopped at the wall: %s" % _player.global_position)
 	check(_player.global_position.z < -2.5, "having flown up to it: %s" % _player.global_position)
 	check_near(_lost(before_wall), 30.0, "the enemy before the wall was hit")
@@ -300,119 +223,6 @@ func test_uppercut_stuns_the_brute_too() -> bool:
 	return true
 
 
-func test_chain_jumps_to_four_targets() -> bool:
-	_stage()
-	var line: Array[Dummy] = []
-	for i in 6:
-		line.append(_dummy(Vector3(0.0, 0.0, -5.0 - 3.0 * i)))
-	_effects.cast(&"chain")
-	for i in 4:
-		check_near(_lost(line[i]), 35.0, "target %d of the chain: 35 damage" % (i + 1))
-		check(line[i].is_stunned(), "target %d is stunned" % (i + 1))
-	for i in [4, 5]:
-		check_near(_lost(line[i]), 0.0, "enemy %d: the chain ends after four" % (i + 1))
-		check(not line[i].is_stunned(), "enemy %d is not stunned" % (i + 1))
-	check_eq(_hits.size(), 4, "four hits, nobody twice")
-	for hit in _hits:
-		check_eq(hit.tag, &"chain", "tagged with the module")
-		check_near(hit.knockback, 0.0, "the chain does not push")
-	await physics_frames(12)
-	check(line[0].is_stunned(), "still stunned at 0.2 s")
-	await physics_frames(12)
-	check(not line[0].is_stunned(), "over after 0.3 s")
-	_finish()
-	return true
-
-
-func test_chain_takes_the_nearest_and_respects_its_ranges() -> bool:
-	_stage()
-	# The nearest first, whatever the aim; then the nearest to that one.
-	var nearest := _dummy(Vector3(3.0, 0.0, 0.0))
-	var second := _dummy(Vector3(6.0, 0.0, 0.0))
-	var third := _dummy(Vector3(6.0, 0.0, 4.0))
-	# 6 m from the third: one jump is 5 m at most.
-	var out_of_jump := _dummy(Vector3(6.0, 0.0, 10.0))
-	_effects.cast(&"chain")
-	check_eq(_hits.size(), 3, "three targets")
-	check_near(_lost(nearest), 35.0, "the nearest enemy is hit")
-	check_near(_lost(second), 35.0, "then the one nearest to it")
-	check_near(_lost(third), 35.0, "then the next")
-	check_near(_lost(out_of_jump), 0.0, "6 m from the last one is too far for a jump")
-	if _hits.size() == 3:
-		check(_hits[0].direction.is_equal_approx(Vector3(1.0, 0.0, 0.0)), "the first bolt comes from the player")
-		check(_hits[2].direction.is_equal_approx(Vector3(0.0, 0.0, 1.0)), "the third from the second target")
-	_finish()
-	return true
-
-
-func test_chain_needs_a_first_target_within_7_metres() -> bool:
-	_stage()
-	var far := _dummy(Vector3(0.0, 0.0, -7.3))
-	var further := _dummy(Vector3(0.0, 0.0, -9.0))
-	_effects.cast(&"chain")
-	check_eq(_hits.size(), 0, "nobody within 7 m: nobody is hit")
-	check_near(_lost(far) + _lost(further), 0.0, "no damage")
-	_player.teleport(Vector3(0.0, 0.0, -0.5))
-	_effects.cast(&"chain")
-	check_near(_lost(far), 35.0, "6.8 m away: the first target")
-	check_near(_lost(further), 35.0, "and the bolt jumps on")
-	_finish()
-	return true
-
-
-func test_arson_burns_its_strip_for_3_seconds() -> bool:
-	_stage()
-	var inside := _dummy(Vector3(1.0, 0.0, -2.5))
-	var far_end := _dummy(Vector3(-1.4, 0.0, -4.9))
-	var beside := _dummy(Vector3(1.8, 0.0, -2.5))
-	var beyond := _dummy(Vector3(0.0, 0.0, -5.4))
-	var behind := _dummy(Vector3(0.0, 0.0, 0.6))
-	_effects.cast(&"arson")
-	check_eq(_effects.zone_count(), 1, "a zone of fire appears")
-	check_near(_lost(inside), 3.0, "the first tick lands at once: 3 damage")
-	for tick in range(2, 13):
-		_effects.advance(0.25)
-		check_near(_lost(inside), 3.0 * tick, "tick %d at %s s" % [tick, 0.25 * (tick - 1)])
-	check_near(_lost(far_end), 36.0, "the far corner of the 5 x 3 m strip burns the same")
-	check_eq(_effects.zone_count(), 1, "the fire is still there at 2.75 s")
-	_effects.advance(0.25)
-	check_eq(_effects.zone_count(), 0, "and gone at 3 s")
-	_effects.advance(1.0)
-	check_near(_lost(inside), 36.0, "12 ticks of 3 in all")
-	check_near(_lost(beside), 0.0, "1.8 m off the middle: outside the 3 m width")
-	check_near(_lost(beyond), 0.0, "5.4 m ahead: past the 5 m length")
-	check_near(_lost(behind), 0.0, "behind the player: not in the fire")
-	check_near(_player.health.hp, 100.0, "the fire does not burn the player")
-	for hit in _hits:
-		check_eq(hit.tag, &"arson", "tagged with the module")
-		check_near(hit.knockback, 0.0, "fire does not push")
-	_finish()
-	return true
-
-
-func test_arson_burns_whoever_walks_in_and_stays_where_it_was_lit() -> bool:
-	_stage()
-	var walker := _dummy(Vector3(6.0, 0.0, -2.0))
-	_effects.cast(&"arson")
-	_effects.advance(0.25)
-	check_near(_lost(walker), 0.0, "outside the fire: no damage")
-	walker.global_position = Vector3(0.0, 0.0, -2.0)
-	_effects.advance(0.25)
-	check_near(_lost(walker), 3.0, "walked in: the next tick burns")
-	# The player leaves and turns: the strip stays.
-	_player.teleport(Vector3(10.0, 0.0, 10.0))
-	_player.set_aim_override(Vector3(1.0, 0.0, 0.0))
-	_effects.advance(0.25)
-	check_near(_lost(walker), 6.0, "the fire stays where it was lit")
-	walker.global_position = Vector3(6.0, 0.0, -2.0)
-	_effects.advance(0.25)
-	check_near(_lost(walker), 6.0, "walked out: no more damage")
-	_effects.clear_zones()
-	check_eq(_effects.zone_count(), 0, "a new room puts the fire out")
-	_finish()
-	return true
-
-
 func test_stim_heals_30() -> bool:
 	_stage()
 	_player.health.apply_hit(HitInfo.make(50.0, HitInfo.KIND_AREA))
@@ -454,13 +264,13 @@ func test_rage_doubles_the_fists_for_5_seconds() -> bool:
 	_stage(true)
 	check_near(Tuning.f(FISTS_KEY, 1.0), 1.0, "plain fists before")
 	_effects.cast(&"rage")
-	check(_effects.is_raging(), "rage is on")
+	check(_effects.acting(&"rage"), "rage is on")
 	check_near(Tuning.f(FISTS_KEY, 1.0), 2.0, "fists hit twice as hard")
 	check_near(_controller.psychosis_accumulated(), 6.0, "+6 psychosis")
 	_effects.advance(4.9)
 	check_near(Tuning.f(FISTS_KEY, 1.0), 2.0, "still doubled at 4.9 s")
 	_effects.advance(0.2)
-	check(not _effects.is_raging(), "over after 5 s")
+	check(not _effects.acting(&"rage"), "over after 5 s")
 	check_near(Tuning.f(FISTS_KEY, 1.0), 1.0, "the fists are plain again")
 	check(not Tuning.has_modifiers(FISTS_KEY), "the modifier is gone")
 	_finish()
@@ -473,12 +283,12 @@ func test_rage_cast_again_starts_its_time_over() -> bool:
 	_effects.advance(3.0)
 	_effects.cast(&"rage")
 	check_near(Tuning.f(FISTS_KEY, 1.0), 2.0, "doubled, not quadrupled")
-	check_near(_effects.rage_left(), 5.0, "5 s from the second cast")
+	check_near((_effects.effect_of(&"rage") as RAGE).left(), 5.0, "5 s from the second cast")
 	check_near(_controller.psychosis_accumulated(), 12.0, "each cast adds 6 psychosis")
 	_effects.advance(4.9)
-	check(_effects.is_raging(), "still on 7.9 s after the first cast")
+	check(_effects.acting(&"rage"), "still on 7.9 s after the first cast")
 	_effects.advance(0.2)
-	check(not _effects.is_raging(), "over 5 s after the second")
+	check(not _effects.acting(&"rage"), "over 5 s after the second")
 	check_near(Tuning.f(FISTS_KEY, 1.0), 1.0, "the fists are plain again")
 	_finish()
 	return true
@@ -491,7 +301,7 @@ func test_rage_ends_with_the_player_and_with_the_scene() -> bool:
 	_player.health.invulnerable = false
 	_player.health.apply_hit(HitInfo.make(500.0, HitInfo.KIND_AREA))
 	check(_player.health.is_dead(), "the player died")
-	check(not _effects.is_raging(), "rage ends with him")
+	check(not _effects.acting(&"rage"), "rage ends with him")
 	check_near(Tuning.f(FISTS_KEY, 1.0), 1.0, "the modifier is taken off")
 	_finish()
 	_stage()
@@ -524,7 +334,7 @@ func test_rewind_returns_to_3_seconds_ago() -> bool:
 	for i in 15:
 		_effects.advance(0.1)
 	check_near(_player.health.hp, 40.0, "40 health now, 3.5 s in")
-	check_near(_effects.history_span(), 3.0, "the history goes 3 s back", 0.11)
+	check_near((_effects.effect_of(&"rewind") as REWIND).span(), 3.0, "the history goes 3 s back", 0.11)
 	_effects.cast(&"rewind")
 	check(_player.global_position.is_equal_approx(first), "back where the player was 3 s ago: %s" % _player.global_position)
 	check_near(_player.health.hp, 60.0, "with the health of that moment")
@@ -538,7 +348,7 @@ func test_rewind_with_a_short_history_goes_to_its_start() -> bool:
 	_player.teleport(entry)
 	# A new room: what was before it is forgotten.
 	_effects.reset_history()
-	check_near(_effects.history_span(), 0.0, "no history right after the room is entered")
+	check_near((_effects.effect_of(&"rewind") as REWIND).span(), 0.0, "no history right after the room is entered")
 	for i in 10:
 		_effects.advance(0.1)
 	_player.teleport(Vector3(-3.0, 0.0, -2.0))
@@ -571,73 +381,60 @@ func test_rewind_never_lowers_health_and_survives_no_history() -> bool:
 	return true
 
 
-func test_ram_and_rewind_break_the_grab() -> bool:
-	_stage()
-	var grab := _player.weapon_mount.get_node_or_null(^"Grab")
-	if grab != null:
-		# The real grab is in place: hold a dummy and see the hold break at the cast.
-		_dummy(Vector3(0.0, 0.0, -1.2), TOUGH)
+## §4 «Перемотка» with §8ял.4: 3 s ago he was inside a machine (a dash passes them; mid-dash his place is in
+## one) - a lone lathe, the middle one of an island of three. Back there, he steps out as a dash ended in it
+## does: out at once, near that place.
+func test_rewind_into_a_machine_steps_him_out() -> bool:
+	var block := Kit.block_of("cnc_lathe")
+	var kind := StringName(PropScale.KIT_PREFIX + "cnc_lathe")
+	var inside := Vector3(0.0, 0.0, -3.0)
+	var lone: Array[Rect2] = [Rect2(Vector2(-block.x * 0.5, inside.z - block.y * 0.5), block)]
+	var island: Array[Rect2] = []
+	for row in [-1, 0, 1]:
+		island.append(Rect2(Vector2(-block.x * 0.5, inside.z - block.y * 0.5 + row * (block.y + 0.05)), block))
+	for machines: Array[Rect2] in [lone, island]:
+		var label := "%d lathe(s)" % machines.size()
+		var layout := RoomLayout.new()
+		layout.id = &"rewind_machine_room"
+		layout.size = Vector2(20.0, 20.0)
+		layout.player_spawn = Vector2(0.0, 8.0)
+		layout.obstacles = machines
+		for machine in machines:
+			layout.obstacle_kinds.append(kind)
+			layout.obstacle_breaks.append(Kit.break_class_of("cnc_lathe"))
+		var arena := Arena.new()
+		arena.layout = layout
+		add_node(arena)
+		_stage()
+		_player.teleport(Vector3(0.0, 0.0, 6.0))
 		await physics_frames(2)
-		grab.call(&"try_grab")
-		check(grab.call(&"is_holding"), "the grab holds the dummy")
-		_effects.cast(&"wave")
-		_effects.cast(&"stim")
-		check(grab.call(&"is_holding"), "a wave and a stim leave the hold alone")
-		# No history: the rewind moves nobody, the hold breaks all the same.
+		check(_player.body_blocked_at(inside), "control %s: %s is inside the lathe" % [label, inside])
 		_effects.reset_history()
+		_player.teleport(inside)
+		for i in 10:
+			_effects.advance(0.1)
+		_player.teleport(Vector3(0.0, 0.0, 6.0))
+		for i in 25:
+			_effects.advance(0.1)
 		_effects.cast(&"rewind")
-		check(not grab.call(&"is_holding"), "a rewind breaks the hold")
-		grab.call(&"try_grab")
-		check(grab.call(&"is_holding"), "the dummy is taken again")
-		_effects.cast(&"ram")
-		check(not grab.call(&"is_holding"), "a ram breaks the hold at the cast")
-		await physics_frames(20)
+		var back := _player.global_position
+		check(not _player.body_blocked_at(back), "§8ял.4 %s: rewound into one, out of it at once: %s" % [label, back.snappedf(0.01)])
+		check(Flat.distance(back, inside) < block.y * 1.5 + 1.0, "%s: near where he was 3 s ago: %s" % [label, back.snappedf(0.01)])
+		# The island alone keeps him: its next lathe's body is where the physics shoves him out to.
+		await physics_frames(10)
+		check(not _player.body_blocked_at(_player.global_position), "§8ял.4 %s: and not inside after: %s" % [label, _player.global_position.snappedf(0.01)])
 		_finish()
-		return true
-	var probe := GrabProbe.new()
-	probe.name = "Grab"
-	_player.weapon_mount.add_child(probe)
-	_effects.cast(&"wave")
-	_effects.cast(&"stim")
-	check_eq(probe.reasons.size(), 0, "a wave and a stim leave the grab alone")
-	_effects.cast(&"rewind")
-	var broken: Array[StringName] = [&"broken"]
-	check_eq(probe.reasons, broken, "a rewind breaks the hold")
-	_effects.cast(&"ram")
-	broken.append(&"broken")
-	check_eq(probe.reasons, broken, "and so does a ram")
-	await physics_frames(20)
-	_finish()
-	return true
-
-
-func test_psychosis_bonus_multiplies_module_damage() -> bool:
-	_stage(true)
-	_controller.add_psychosis(91.0)
-	check_near(_controller.psychosis_total(), 100.0, "psychosis 100")
-	check_near(Tuning.f(DAMAGE_KEY, 1.0), 1.5, "the bonus is +50 %")
-	var near := _dummy(Vector3(0.0, 0.0, -2.0), TOUGH)
-	_effects.cast(&"wave")
-	check_near(_lost(near), 45.0, "the wave: 30 x 1.5")
-	_effects.cast(&"uppercut")
-	check_near(_lost(near), 45.0 + 22.5, "the uppercut: 15 x 1.5")
-	_effects.cast(&"chain")
-	check_near(_lost(near), 67.5 + 52.5, "the chain: 35 x 1.5")
-	_effects.cast(&"arson")
-	check_near(_lost(near), 120.0 + 4.5, "a tick of fire: 3 x 1.5")
-	_controller.relieve_rest()
-	_effects.advance(0.25)
-	check_near(_lost(near), 124.5 + 3.0 * 1.375, "the next tick goes by psychosis 75", 0.01)
-	_finish()
+		for node: Node in [arena, _player, _controller, _effects]:
+			node.queue_free()
+		await physics_frames(2)
 	return true
 
 
 func test_a_shot_of_the_drum_casts_the_module() -> bool:
 	_stage(true)
-	Tuning.set_value(&"drum/mode", 1.0)
 	var near := _dummy(Vector3(0.0, 0.0, -3.0))
-	check(_controller.fire(), "the revolver fires chamber 1")
-	check_near(_lost(near), 30.0 * 1.045, "the wave hit: 30 with the bonus of psychosis 9", 0.01)
+	check_eq(_controller.loop_shot()["outcome"], DrumController.LOOP_SHOT, "§8в.6 the loop's F fires the chamber under the hammer (§8б.2: the wave)")
+	check_near(_lost(near), 23.0, "§3а the wave hit: 23", 0.01)
 	check(near.knockback_velocity().length() > 13.0, "and threw the enemy")
 	_finish()
 	return true
@@ -654,7 +451,7 @@ func test_enemies_under_their_spawn_mark_are_left_alone() -> bool:
 	check_near(_lost(spawning), 0.0, "the one under its mark is not a target")
 	check(not spawning.is_stunned(), "nor stunned")
 	for i in 4:
-		check_near(_lost(active[i]), 35.0, "active enemy %d is hit: the bolt spent none of its four jumps on the mark" % (i + 1))
+		check_near(_lost(active[i]), 23.0, "§3а active enemy %d is hit for 23: the bolt spent none of its jumps on the mark" % (i + 1))
 	_effects.cast(&"wave")
 	check(spawning.knockback_velocity().is_zero_approx(), "a wave does not push it either")
 	_finish()
@@ -669,14 +466,14 @@ func test_a_dead_player_casts_nothing() -> bool:
 	for id in ModuleDb.ids():
 		_effects.cast(id)
 	check_near(_lost(near), 0.0, "no module of a dead player hurts anybody")
-	check_eq(_effects.zone_count(), 0, "no fire is lit")
-	check(not _effects.is_raging(), "no rage starts")
+	check(_effects.find_children("FirePool*", "", false, false).is_empty(), "no fire is lit")
+	check(not _effects.acting(&"rage"), "no rage starts")
 	_finish()
 	return true
 
 
-## Task 41 (rules §2.13, the lead's [РЕШЕНИЕ]: the ram a dash along the aim): a
-## room of 20 x 20 m round the player with the shaft 3 m across on the ram's 7 m.
+## Rules §2.13 (the ram a dash along the aim): a room of 20 x 20 m round the player with
+## the shaft 3 m across on the ram's 7 m.
 func _shaft_room(shaft: Rect2) -> Arena:
 	var layout := RoomLayout.new()
 	layout.id = &"ram_shaft_room"
@@ -689,7 +486,7 @@ func _shaft_room(shaft: Rect2) -> Arena:
 	return arena
 
 
-## Task 41: the ram ending on the floor past the shaft (z -4 to -1) carried him
+## The ram ending on the floor past the shaft (z -4 to -1) carried him
 ## over it - no fall, its 7 m flown, the one past the shaft in its lane struck.
 func test_ram_ending_past_a_hole_carries_him_over() -> bool:
 	var arena := _shaft_room(Rect2(-1.5, -4.0, 3.0, 3.0))
@@ -703,7 +500,7 @@ func test_ram_ending_past_a_hole_carries_him_over() -> bool:
 	_effects.cast(&"ram")
 	await physics_frames(24)
 	Events.player_fell.disconnect(on_fell)
-	check(not _effects.is_ramming(), "the ram is over")
+	check(not _player.is_launching(), "the ram is over")
 	check(fell.is_empty(), "§2.13 (task 41) ended past the shaft: no fall")
 	check_near(_player.global_position.z, -7.0, "carried over it, 7 m along the aim", 0.05)
 	check(not arena.over_pit(_player.global_position, Player.BODY_RADIUS), "on the floor past it: %s" % _player.global_position)
@@ -713,7 +510,7 @@ func test_ram_ending_past_a_hole_carries_him_over() -> bool:
 	return true
 
 
-## Task 41: the ram ending over the shaft (z -8.5 to -5.5) - he falls as it ends,
+## The ram ending over the shaft (z -8.5 to -5.5) - he falls as it ends,
 ## where it ended: 25, back on the floor by its edge; the same stopped over it by
 ## the wall (the shaft at the room's wall, z -10 to -7).
 func test_ram_ending_over_a_hole_drops_him() -> bool:
@@ -758,8 +555,3 @@ func test_ram_ending_over_a_hole_drops_him() -> bool:
 		await physics_frames(2)
 	return true
 
-
-func cleanup() -> void:
-	super.cleanup()
-	# After the nodes are queued away: no overlay of this test starts a run for it.
-	Tuning.set_value(&"drum/preset", 1.0)

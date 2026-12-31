@@ -2,7 +2,7 @@
 ## (signed with what a glitch does from there: "ток", "ярость"), the mark of the
 ## base (signed "база" under it) and what psychosis gives: "урон и защита +4.5 %".
 ## It listens to Events.psychosis_changed and reads the bonus from the
-## DrumController given to bind(). Everything is laid out from the control's `size`.
+## DrumLive given to bind(). Everything is laid out from the control's `size`.
 ## Rules: docs/features/drum-brawl/design.md, section 10.4. In the drum's loop
 ## (rules §8в.12, R-51): 40 «фантомы», 70 «больше фантомов», 100 «срыв», no
 ## bonus line (no bonus there).
@@ -12,11 +12,7 @@ extends Control
 const SCALE_MAX := 100.0
 const CAPTION := &"PSY_CAPTION"
 const VALUE_TEXT := "%d"
-const BONUS_TEXT := "+%s %%"
 ## The bonus raises the damage dealt and lowers the damage taken (section 5.4).
-const BONUS_LABEL_TEXT := &"PSY_BONUS"
-const MID_TEXT := &"PSY_MID"
-const HIGH_TEXT := &"PSY_HIGH"
 const LOOP_MID_TEXT := &"PSY_LOOP_MID"
 const LOOP_HIGH_TEXT := &"PSY_LOOP_HIGH"
 const LOOP_TOP_TEXT := &"PSY_LOOP_TOP"
@@ -41,13 +37,10 @@ const BACKING_PAD := 8.0
 ## Rules §8яд (task 25, section 6): a rest's drain to the floor drawn this long.
 const DRAIN_SEC := 1.0
 ## Task 58 (rules §8яу.36, 44): the psychosis ladder - the game's node in
-## LADDER_GROUP (step() 0..4, step_changed(step, previous), swap_started(room)).
+## Groups.PSYCHOSIS_LADDER (step() 0..4, step_changed(step, previous), swap_started(room)).
 ## Its four thresholds are the knobs STEP_KEYS, their defaults the ladder's
 ## («Порог» moves all four); `psychosis/ladder` 0 - no ladder, the scale as
 ## before task 58. Looked for every LADDER_LOOK_SEC (it may come after the HUD).
-const LADDER_GROUP := &"psychosis_ladder"
-const LADDER_KEY := &"psychosis/ladder"
-const STEP_KEYS: Array[StringName] = [&"psychosis/step_noise", &"psychosis/step_double", &"psychosis/step_swap", &"psychosis/step_lie"]
 const LADDER_LOOK_SEC := 0.5
 
 
@@ -84,7 +77,7 @@ const MARK_WIDTH := 3.0
 ## The caption takes this share of the width on the text line, the bonus the rest.
 const CAPTION_SHARE := 0.38
 
-var _controller: DrumController
+var _controller: DrumLive
 var _backing: ColorRect
 var _back: ColorRect
 var _fill: ColorRect
@@ -93,7 +86,6 @@ var _high_mark: ColorRect
 var _base_mark: ColorRect
 var _top_mark: ColorRect
 var _caption: Label
-var _bonus: Label
 var _mid_label: Label
 var _high_label: Label
 var _ampoule: Label
@@ -102,7 +94,6 @@ var _floor_fill: ColorRect
 var _floor: bool = false
 var _base_label: Label
 var _top_label: Label
-var _loop: bool = false
 var _total: float = 0.0
 var _base: float = 0.0
 ## §8яд: a rest's drain drawn - from what, how long still.
@@ -110,6 +101,8 @@ var _drain_from: float = 0.0
 var _drain_left: float = 0.0
 var _ladder: Node
 var _ladder_wait: float = 0.0
+## The ladder's group, kept for the tick's look (engineering §11.2); made at the first look in the tree.
+var _ladders: GroupList
 
 
 func _init() -> void:
@@ -147,13 +140,8 @@ func _ready() -> void:
 	_caption.name = "Caption"
 	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_caption)
-	_bonus = UiStyle.label("", UiStyle.FONT_SMALL)
-	_bonus.name = "Bonus"
-	_bonus.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_bonus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	add_child(_bonus)
-	_mid_label = _tick_label("MidLabel", tr(MID_TEXT), COLOR_SIGN)
-	_high_label = _tick_label("HighLabel", tr(HIGH_TEXT), COLOR_SIGN)
+	_mid_label = _tick_label("MidLabel", tr(LOOP_MID_TEXT), COLOR_SIGN)
+	_high_label = _tick_label("HighLabel", tr(LOOP_HIGH_TEXT), COLOR_SIGN)
 	_base_label = _tick_label("BaseLabel", tr(BASE_TEXT), COLOR_BASE)
 	_top_label = _tick_label("TopLabel", tr(LOOP_TOP_TEXT), COLOR_SIGN)
 	resized.connect(_layout)
@@ -164,7 +152,7 @@ func _ready() -> void:
 
 
 ## The controller whose psychosis is shown.
-func bind(controller: DrumController) -> void:
+func bind(controller: DrumLive) -> void:
 	_controller = controller
 	if is_node_ready():
 		refresh()
@@ -175,31 +163,26 @@ func refresh() -> void:
 	if not is_node_ready():
 		return
 	if is_instance_valid(_controller):
-		# Rules §3а.9: no scale in the presets without psychosis (DrumPresets.has_psychosis).
+		# No scale with the drum off.
 		visible = _controller.is_enabled() and _controller.psychosis_shown()
 		_total = _controller.psychosis_total()
 		# §8яа.1: with the floor its mark and sign are the floor's.
 		_floor = _controller.floor_on()
 		_base = _controller.psychosis_floor() if _floor else _controller.psychosis_base()
-		_loop = _controller.is_loop()
 	_base_label.text = tr(FLOOR_TEXT if _floor else BASE_TEXT)
 	_floor_fill.visible = _floor and _base > 0.0
 	_show_ampoule()
 	_caption.text = "%s %s" % [tr(CAPTION), VALUE_TEXT % roundi(drawn_total())]
-	_bonus.text = "" if _loop else bonus_label_text()
-	_bonus.visible = not _loop
-	_mid_label.text = tr(LOOP_MID_TEXT if _loop else MID_TEXT)
-	_high_label.text = tr(LOOP_HIGH_TEXT if _loop else HIGH_TEXT)
-	_top_mark.visible = _loop
-	_top_label.visible = _loop
+	_mid_label.text = tr(LOOP_MID_TEXT)
+	_high_label.text = tr(LOOP_HIGH_TEXT)
 	_fill.color = fill_color()
 	STATIC.set_power(_total)
 	_layout()
 
 
-## §8яа.3: «АМПУЛА ×N · C — ампула: психоз до дна», grey when it may not be pricked.
+## §8яа.3: «АМПУЛА ×N · C — ампула: психоз до дна», grey when it may not be pricked; none in a run that gives none.
 func _show_ampoule() -> void:
-	var on := _floor and is_instance_valid(_controller)
+	var on := is_instance_valid(_controller) and _controller.has_ampoules()
 	_ampoule.visible = on
 	_ring.visible = on
 	if not on:
@@ -257,22 +240,6 @@ func shown_base() -> float:
 	return _base
 
 
-## The bonus as written next to the scale: "+4.5 %", "+50 %".
-func bonus_text() -> String:
-	var percent := 0.0
-	if is_instance_valid(_controller):
-		percent = _controller.psychosis_bonus() * 100.0
-	var whole := roundf(percent)
-	if absf(percent - whole) < 0.05:
-		return BONUS_TEXT % ("%d" % int(whole))
-	return BONUS_TEXT % ("%.1f" % percent)
-
-
-## The bonus line next to the scale: "урон и защита +4.5 %".
-func bonus_label_text() -> String:
-	return tr(BONUS_LABEL_TEXT) % bonus_text()
-
-
 ## Task 57: the static's key at every height (the grain's power tells the tier).
 func fill_color() -> Color:
 	return COLOR_FILL
@@ -296,10 +263,6 @@ func get_high_mark() -> ColorRect:
 
 func get_base_mark() -> ColorRect:
 	return _base_mark
-
-
-func get_bonus_label() -> Label:
-	return _bonus
 
 
 func get_caption_label() -> Label:
@@ -354,8 +317,6 @@ func _layout() -> void:
 	_place_label(_top_label, SCALE_MAX, text_height, tick_height)
 	_caption.position = Vector2.ZERO
 	_caption.size = Vector2(size.x * CAPTION_SHARE, text_height)
-	_bonus.position = Vector2(size.x * CAPTION_SHARE, 0.0)
-	_bonus.size = Vector2(size.x * (1.0 - CAPTION_SHARE), text_height)
 	# §8яа.3: the ampoules' row over the bar, by its right edge, its ring before it
 	# (under the bar it lay on the controls' hint and ran off the screen's edge).
 	_ampoule.reset_size()
@@ -425,7 +386,11 @@ func _on_psychosis_changed(total: float, base: float, _accumulated: float) -> vo
 static func ladder_of(tree: SceneTree) -> Node:
 	if tree == null:
 		return null
-	var node := tree.get_first_node_in_group(LADDER_GROUP)
+	return _ladder_in(tree.get_first_node_in_group(Groups.PSYCHOSIS_LADDER))
+
+
+## `node` (the group's first) when it is a ladder (null: none).
+static func _ladder_in(node: Node) -> Node:
 	return node if node != null and node.has_method(&"step") else null
 
 
@@ -433,9 +398,7 @@ static func ladder_of(tree: SceneTree) -> Node:
 static func ladder_on(node: Node) -> bool:
 	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
 		return false
-	if node.has_method(&"on"):
-		return bool(node.call(&"on"))
-	return not Tuning.has_key(LADDER_KEY) or Tuning.f(LADDER_KEY, Tuning.default_of(LADDER_KEY)) > 0.5
+	return Psychosis.ladder_on()
 
 
 ## The step the ladder `node` stands on, 0..4 (0: none, or no ladder).
@@ -443,7 +406,7 @@ static func step_of(node: Node) -> int:
 	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
 		return 0
 	# Read first: the ladder's reading registers its knobs.
-	var step := clampi(int(node.call(&"step")), 0, STEP_KEYS.size())
+	var step := clampi(int(node.call(&"step")), 0, Psychosis.STEP_KEYS.size())
 	return step if ladder_on(node) else 0
 
 
@@ -451,10 +414,9 @@ static func step_of(node: Node) -> int:
 ## gives them (thresholds()), else its knobs; [] until it has read them.
 static func step_values(node: Node = null) -> Array[float]:
 	var out: Array[float] = []
-	if node != null and is_instance_valid(node) and node.has_method(&"thresholds"):
-		out.assign(node.call(&"thresholds"))
-		return out
-	for key in STEP_KEYS:
+	if node != null and is_instance_valid(node):
+		return Psychosis.thresholds()
+	for key in Psychosis.STEP_KEYS:
 		if not Tuning.has_key(key):
 			return []
 		out.append(Tuning.f(key, Tuning.default_of(key)))
@@ -465,7 +427,13 @@ static func step_values(node: Node = null) -> Array[float]:
 func ladder() -> Node:
 	if _ladder != null and is_instance_valid(_ladder) and _ladder.is_inside_tree():
 		return _ladder
-	_ladder = ladder_of(get_tree()) if is_inside_tree() else null
+	if is_inside_tree():
+		# ladder_of(get_tree()) through the kept group.
+		if _ladders == null:
+			_ladders = GroupList.new(get_tree(), Groups.PSYCHOSIS_LADDER)
+		_ladder = _ladder_in(_ladders.first())
+	else:
+		_ladder = null
 	if _ladder != null and _ladder.has_signal(&"step_changed") and not _ladder.is_connected(&"step_changed", _on_step_changed):
 		_ladder.connect(&"step_changed", _on_step_changed)
 		refresh.call_deferred()

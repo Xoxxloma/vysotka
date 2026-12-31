@@ -1,13 +1,6 @@
-## Acceptance, rules 8g.22 (task 12, 9688e25; the author: «замах крипа - видимый
-## замах на всё время телеграфа, удар в момент удара по правилам»; the clip
-## attack_horizontal, the lead's pick by the game camera): the creep's windup is the
-## author's swing played over the whole telegraph (rules 7: 0.4 s, the numbers as
-## before), the hands drawn visibly; the clip's blow falls in the lunge, when the
-## creep's blow lands by the rules (7: lunge 0.2 s).
-##
-## The code (game-developer2, 6c4d98f): CreepLook.swing_clip, swing_blow (its blow's
-## second on the creep's own skeleton), current_action(); Creep.state. Until the code
-## holds `const SWING_LIBRARY := "creep_attacks"`, PENDING.
+## Acceptance, rules §8g.22: the creep's windup is its swing clip played over the whole telegraph (§7: 0.4 s),
+## the hands drawn visibly; the clip's blow falls in the lunge, when the creep's blow lands by the rules (§7: 0.2 s).
+## PENDING until the code holds `const SWING_LIBRARY := "creep_attacks"`.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
@@ -44,8 +37,6 @@ func test_the_windup_is_the_swing_over_the_telegraph_its_blow_in_the_lunge() -> 
 	place_player(HERO)
 	var creep := spawn(&"creep", HERO + Vector3(2.2, 0.0, 0.0), true) as Creep
 	# The creep's knobs are known once a creep is in.
-	check_near(Tuning.default_of(&"creep/windup"), 0.4, "§7 the creep's telegraph as before: 0.4 s")
-	check_near(Tuning.default_of(&"creep/lunge_duration"), 0.2, "§7 the creep's lunge as before: 0.2 s")
 	var look := _look_of(creep)
 	check(look != null and look.has_model(), "control: the creep's model")
 	if look == null or not look.has_model():

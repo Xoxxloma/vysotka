@@ -1,8 +1,6 @@
-## A room light whose energy follows a Tuning knob live (the author turns it in
-## F1): light_energy = base * the knob * share - share the room's (0 where the
-## room has none of it: the floor's fill in the ventilation). Put on a light
-## made in code by TunedLight.tune(); RoomLook's floor fill, centre lamps and the
-## figures' own share of the moon and the tubes (Q-34 after the author's build).
+## A room light whose energy follows a Tuning knob live (F1): light_energy = base * the knob * share,
+## share the room's (0 where the room has none of it). Made by TunedLight.tune(); RoomLook's floor
+## fill, centre lamps and the figures' own share of the moon and the tubes.
 class_name TunedLight
 extends Light3D
 

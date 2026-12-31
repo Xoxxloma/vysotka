@@ -1,8 +1,6 @@
-## The healer (rules §8як.18, the author's rework of section 7 and D-039; the
-## lead's: hp 35, a hit never stops the aura): an aura of 5 m - the enemies in it
-## heal 4 % of their most a second (never the armour) and rage +25 % (their walk,
-## their attacks' pauses), two auras as one; it keeps to the middle of the crowd,
-## never runs; its death pops the aura - the rage off, those in it stand 0.5 s.
+## The healer (§8як.18, D-039; hp 35, a hit never stops the aura): an aura of 5 m - enemies in it heal 4 % of
+## their most a second (never armour) and rage +25 %, two auras as one; it keeps to the crowd's middle, never
+## runs; its death pops the aura - the rage off, those in it stand 0.5 s.
 extends TestCase
 
 const SUPPORT_SCENE := preload("res://enemies/support.tscn")
@@ -14,10 +12,9 @@ const SHOOTER_SCENE := preload("res://enemies/shooter.tscn")
 var _world: Node3D
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+## Its numbers are of a hero of 100.
 func pinned() -> Dictionary:
-	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
-	return OLD_PRESETS.merged(OLD_HERO)
+	return OLD_HERO
 
 
 func _begin() -> void:
@@ -69,15 +66,15 @@ func test_numbers_come_from_the_rules() -> bool:
 	check_eq(support.role, &"support", "the role")
 	check_eq(support.display_name, "Хилер", "the name: the healer")
 	check_near(support.health.max_hp, 35.0, "35 hp: one series of fists (the lead)")
-	check(support.can_be_grabbed(), "it can be grabbed")
 	check(support.has_aura(), "§8як.18 the healer has the aura")
-	var expected: Dictionary[StringName, float] = {
-		&"support/hp": 35.0, &"support/speed": 4.9, &"support/aura_radius": 5.0, &"support/aura_heal": 0.04,
-		&"support/aura_rage": 0.25, &"support/aura_pulse": 1.2, &"support/death_stun": 0.5,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"support/hp", &"support/speed", &"support/aura_radius", &"support/aura_heal", &"support/aura_rage", &"support/death_stun"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
+	# Not in design.md: their numbers stay here till the rules have them.
+	var unruled: Dictionary[StringName, float] = {&"support/aura_pulse": 1.2}
+	for key: StringName in unruled:
+		check_near(Tuning.default_of(key), unruled[key], "default of `%s` (not in the rules)" % key)
 	for gone: StringName in [&"support/beam_heal", &"support/beam_range", &"support/beam_cooldown"]:
 		check(not Support.TUNING.has(gone), "§8як.18 the beam is gone: `%s`" % gone)
 	return true
@@ -157,7 +154,7 @@ func test_the_brute_s_armour_stays_broken() -> bool:
 	return true
 
 
-## The lead: a hit does not stop the aura - nor stun it.
+## A hit does not stop the aura - nor stun it.
 func test_a_hit_does_not_stop_the_aura() -> bool:
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, 20.0))
@@ -181,11 +178,11 @@ func test_it_keeps_to_the_middle_of_the_crowd() -> bool:
 	var support := _support(Vector3(6.0, 0.0, 2.0), target)
 	await seconds(2.5)
 	var middle := Vector3(0.0, 0.0, -3.0)
-	check(Enemy.flat(support.global_position).distance_to(middle) < Support.ARRIVED + 0.3, "§8як.18 in the crowd's middle: %.2f m off it" % Enemy.flat(support.global_position).distance_to(middle))
+	check(Flat.of(support.global_position).distance_to(middle) < Support.ARRIVED + 0.3, "§8як.18 in the crowd's middle: %.2f m off it" % Flat.of(support.global_position).distance_to(middle))
 	target.position = Vector3(0.0, 0.0, -1.5)
 	var stood := support.global_position
 	await seconds(1.0)
-	check(Enemy.flat(support.global_position).distance_to(Enemy.flat(stood)) < 0.3, "the hero by it: it stays (never runs)")
+	check(Flat.of(support.global_position).distance_to(Flat.of(stood)) < 0.3, "the hero by it: it stays (never runs)")
 	return true
 
 
@@ -220,9 +217,8 @@ func test_its_death_pops_the_aura_and_stuns_them_half_a_second() -> bool:
 	return true
 
 
-## §8яз (task 42, the author's run 253900: four healers left of a wave stood by
-## their way in, the room unending till he walked there): alone, it comes up to
-## the hero - CLOSE_UP off him, facing him - and stays there.
+## §8яз: alone, it comes up to the hero - CLOSE_UP off him, facing him - and stays there (a wave's last
+## healers must not stand by their way in with the room unending).
 func test_alone_it_comes_up_to_the_hero() -> bool:
 	_begin()
 	var target := _target(Vector3.ZERO)
@@ -236,9 +232,9 @@ func test_alone_it_comes_up_to_the_hero() -> bool:
 		check(healer.distance_to_target() <= Support.CLOSE_UP + 0.2, "§8яз alone, it comes up to the hero within 2 s: %.2f m" % healer.distance_to_target())
 		check(healer.distance_to_target() >= Support.CLOSE_UP - 0.6, "and stops short of him: %.2f m" % healer.distance_to_target())
 		check(healer.facing.dot(healer.direction_to_target()) > 0.9, "facing him")
-	var at := Enemy.flat(support.global_position)
+	var at := Flat.of(support.global_position)
 	await seconds(1.0)
-	check(Enemy.flat(support.global_position).distance_to(at) < 0.3, "there it stays")
+	check(Flat.of(support.global_position).distance_to(at) < 0.3, "there it stays")
 	return true
 
 

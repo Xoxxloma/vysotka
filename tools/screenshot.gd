@@ -3,8 +3,13 @@
 #   godot --path game --script <abs>/tools/screenshot.gd -- <abs out.png> [frames] [res://scene.tscn]
 extends SceneTree
 
+## Its user:// only under .logs (engineering §9.4): the runner's check.
+const RUNNER := preload("res://tests/test_runner.gd")
+
 
 func _initialize() -> void:
+	if RUNNER.refuses_user_dir(self):
+		return
 	var args := OS.get_cmdline_user_args()
 	if args.is_empty():
 		printerr("usage: -- <out.png> [frames] [res://scene.tscn]")

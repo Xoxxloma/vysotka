@@ -1,0 +1,44 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="OfficeMail" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3.6, 2.2)
+break_class = &"cover"
+
+[node name="Sorter" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -0.9, 0, -0.15)
+script = ExtResource("2_item")
+prop = "capsule_sorter"
+size = Vector3(1.65, 2, 1.81)
+glow_map = 3.0
+color = Color(0.92, 0.94, 0.95, 1)
+light_energy = 1.1
+light_reach = 3.2
+
+[node name="Caps" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.905, 0, -0.55)
+script = ExtResource("2_item")
+prop = "capsule_rack"
+size = Vector3(1.79, 2.2, 1.05)
+glow_map = 2.0
+
+[node name="Cart" type="Node3D" parent="."]
+transform = Transform3D(0.95106, 0, 0.30902, 0, 1, 0, -0.30902, 0, 0.95106, 0.85, 0, 0.408)
+script = ExtResource("2_item")
+prop = "parcel_cart"
+size = Vector3(1.4, 1, 1)
+
+[node name="Stool" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -0, 0, 0.8)
+script = ExtResource("2_item")
+prop = "stool"
+size = Vector3(0.35, 0.45, 0.35)
+
+[node name="Box" type="Node3D" parent="."]
+transform = Transform3D(0.25882, 0, 0.96593, 0, 1, 0, -0.96593, 0, 0.25882, 1.5, 0, 0.1)
+script = ExtResource("2_item")
+prop = "cardboard_stack"
+size = Vector3(0.48, 0.51, 0.372)

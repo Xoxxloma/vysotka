@@ -1,21 +1,10 @@
-## Rules §8ям.11 (task 31.16, the author's tasks/31_roomds.md): «Бег трусцой»,
-## tier 2 on. While the room fights the hero must not stand idle:
-## - idle - slower than IDLE_SPEED 0.5 m/s and doing nothing; idle longer than
-##   `decree/jog_grace` 0.5 s (31.16b, question 46: was 1 s - a fighter's stands
-##   are shorter, 22 rooms gave 0 harm) he takes `decree/jog_dps` 3 a second, a
-##   hazard's harm (no source: never the mark's +25 %), in JOG_TICK ticks;
-## - the trail (31.16b): where he stood burning (a circle of TRAIL_RADIUS) burns on
-##   `decree/jog_trail_sec` 2 s after he left it - the same harm if he comes back
-##   into it (not on his way off it), the same hot floor cooling;
-## - not idle: the strong strike's windup and blow, the fists' series, the grab
-##   (holding) and the throw, a shot of the drum, a stun, E (a pick-up, a talk) -
-##   and BUSY_AFTER 0.3 s after each;
-## - from HEAT_SHARE of the grace idle the floor under him heats: a spot from a
-##   dark amber to the danger's red with a haze over it (HeatLook);
-## - the enemies as ever;
-## - its record: the harm of standing (§8ям.5: idle_damage), the trail's of it
-##   (trail_damage).
+## «Бег трусцой» (rules §8ям.11), tiers 1-2: while the room fights the hero idle past `decree/jog_grace`
+## takes a hazard's harm, the floor under him heating first, and where he stood burning burns on behind
+## him (`decree/jog_trail_sec`). Record (§8ям.5): idle_damage, trail_damage.
 extends Decree
+
+## §8ям.4: its place in the decrees' order (`decree/force` 5).
+const ORDER := 5
 
 const TUNING_OWN: Dictionary[StringName, float] = {
 	&"decree/jog_grace": 0.5,
@@ -24,16 +13,15 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 }
 const IDLE_SPEED := 0.5
 const BUSY_AFTER := 0.3
-## The floor under him warms from this share of the grace (it was 0.5 s of 1).
+## The floor under him warms from this share of the grace.
 const HEAT_SHARE := 0.5
-## The trail's circle (31.16b: «круг 1 м») and the most of them at once.
+## The trail's circle and the most of them at once.
 const TRAIL_RADIUS := 1.0
 const TRAILS_MOST := 6
 ## The harm comes in ticks this long (a hazard's: the hurt's sound not every frame).
 const JOG_TICK := 0.5
 const TAG := &"jog"
 const STRIKE_PATH := ^"WeaponMount/Strike"
-const GRAB_PATH := ^"WeaponMount/Grab"
 ## The spot under him: its radius, its height over the floor, its colours (a
 ## dark amber, then the danger's red once it burns).
 const SPOT_RADIUS := 0.65
@@ -85,18 +73,16 @@ func begin() -> void:
 	for key: StringName in TUNING_OWN:
 		own_tuned(key)
 	_build_look()
-	for pair: Array in [[Events.player_swung, _busy], [Events.player_dash_struck, _busy_one], [Events.grab_started, _busy_one],
-			[Events.enemy_thrown, _busy_one], [Events.drum_fired, _busy_one], [Events.strike_struck, _busy_one],
-			[Events.module_picked, _busy_one], [Events.player_stunned, _busy_one]]:
+	for pair: Array in [[Events.player_swung, _busy], [Events.player_dash_struck, _busy_one], [Events.drum_fired, _busy_one],
+			[Events.strike_struck, _busy_one], [Events.player_stunned, _busy_one]]:
 		var heard: Signal = pair[0]
 		if not heard.is_connected(pair[1]):
 			heard.connect(pair[1])
 
 
 func end() -> void:
-	for pair: Array in [[Events.player_swung, _busy], [Events.player_dash_struck, _busy_one], [Events.grab_started, _busy_one],
-			[Events.enemy_thrown, _busy_one], [Events.drum_fired, _busy_one], [Events.strike_struck, _busy_one],
-			[Events.module_picked, _busy_one], [Events.player_stunned, _busy_one]]:
+	for pair: Array in [[Events.player_swung, _busy], [Events.player_dash_struck, _busy_one], [Events.drum_fired, _busy_one],
+			[Events.strike_struck, _busy_one], [Events.player_stunned, _busy_one]]:
 		var heard: Signal = pair[0]
 		if heard.is_connected(pair[1]):
 			heard.disconnect(pair[1])
@@ -208,15 +194,12 @@ func trails() -> Array[Dictionary]:
 
 
 ## True while he does something that counts (not idle) - the strike's windup,
-## the grab held, a stun, E held.
+## a stun, E held.
 func _acting(hero: Node3D) -> bool:
 	var strike := hero.get_node_or_null(STRIKE_PATH) as Strike
-	if strike != null and (strike.is_winding_up() or strike.is_aiming()):
+	if strike != null and strike.is_winding_up():
 		return true
-	var grab := hero.get_node_or_null(GRAB_PATH)
-	if grab != null and grab.has_method(&"is_holding") and bool(grab.call(&"is_holding")):
-		return true
-	if hero.has_method(&"is_stunned") and bool(hero.call(&"is_stunned")):
+	if hero is Hero and (hero as Hero).is_stunned():
 		return true
 	return InputMap.has_action(&"interact") and Input.is_action_pressed(&"interact")
 
@@ -231,10 +214,11 @@ func _busy_one(_what: Variant = null) -> void:
 
 
 func _harm(hero: Node3D, amount: float, of_trail: bool = false) -> void:
-	var box := hero.get(&"hurtbox") as Hurtbox
+	var body := hero as Player
+	var box: Hurtbox = body.hurtbox if body != null else null
 	if box == null or amount <= 0.0:
 		return
-	var health := hero.get(&"health") as Health
+	var health := body.health
 	var before := health.hp if health != null else 0.0
 	box.take_hit(HitInfo.make(amount, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, TAG))
 	if health != null:

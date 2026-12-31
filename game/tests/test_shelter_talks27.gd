@@ -1,12 +1,6 @@
-## Task 27 §2-3 (ShelterTalks): what the three say as the hero comes back - the
-## lead's order of the conditions (a breakthrough > the first meeting > a record
-## > a streak at one place > what killed him > the psychosis > how far he went >
-## nothing special); §8як.1: one of them, a set of his whole in its order, never
-## the set said last, another speaker when there is one; the talks («Поговорить») - the meeting first, after a breakthrough
-## its talk, then the open ones in order, none again till all open are heard;
-## the scenes of the three once each; the run's facts kept in the save
-## (MetaStore.note_run_end: record, streak, reach_best); F1's pose() and reset.
-## Its own lines (Dialogues.use_data): the scriptwriter's live in the file.
+## ShelterTalks, §8як.1: the conditions' order (breakthrough > first meeting > record > streak > killer >
+## psychosis > reach > nothing special); one speaker's set whole, never the set said last; the talks - meeting
+## first, then the open ones in turn; scenes once; run facts in the save; F1's pose() and reset. Own lines.
 extends TestCase
 
 const DATA := {
@@ -45,8 +39,27 @@ const DATA := {
 }
 
 
+## The director's rooms the kills are judged in.
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const KADR_STAMP := preload("res://enemies/kadr_stamp.gd")
+const KADR_SHEET := preload("res://enemies/kadr_sheet.gd")
+const SOURCE := &"test_shelter_talks27"
+## The hero: the stand-in of his contract, 100 health.
+const PlayerStub := preload("res://tests/stubs/hero_stub.gd")
+
+
+var _loose: Array[Node] = []
+
+
 func cleanup() -> void:
+	for node in _loose:
+		if is_instance_valid(node):
+			node.free()
+	_loose.clear()
 	Dialogues.reload()
+	Tuning.remove_modifiers(SOURCE)
+	Tiers.clear_numbers()
+	KadrSeal.clear()
 	super()
 
 
@@ -64,11 +77,63 @@ func test_the_conditions_in_the_lead_s_order() -> bool:
 	check_eq(ShelterTalks.conditions({"end": "victory", "killer": "brute"}), [&"general"] as Array[StringName], "a victory names no killer")
 	check_eq(ShelterTalks.conditions({"end": "death", "killer": "works"}), [&"death_works", &"general"] as Array[StringName], "the lead: tier 2's enemies «цеха»")
 	check_eq(ShelterTalks.conditions({"end": "death", "killer": "brigade"}), [&"death_brigade", &"death_works", &"general"] as Array[StringName], "the author: the Brigade its own, then the works'")
+	check_eq(ShelterTalks.conditions({"end": "death", "killer": "kadrovik"}), [&"death_kadrovik", &"general"] as Array[StringName], "task 100: the Kadrovik his own, never the works' (tier 2's)")
+	check_eq(ShelterTalks.rank_of(&"death_kadrovik"), ShelterTalks.rank_of(&"death_brigade"), "task 100: of the deaths' rank")
 	check_eq(ShelterTalks.conditions({"streak": 2}), [&"general"] as Array[StringName], "two in a row is no streak (from %d)" % ShelterTalks.STREAK_FROM)
-	check_eq(ShelterTalks.psy_of(100.0), "break", "the breakdown at 100")
-	check_eq(ShelterTalks.psy_of(75.0), "high", "high from 70")
-	check_eq(ShelterTalks.psy_of(50.0), "", "between: none")
-	check_eq(ShelterTalks.psy_of(10.0), "low", "low under 40")
+	check_eq(Psychosis.peak_word(100.0), "break", "the breakdown at 100")
+	check_eq(Psychosis.peak_word(75.0), "high", "high from 70")
+	check_eq(Psychosis.peak_word(50.0), "", "between: none")
+	check_eq(Psychosis.peak_word(10.0), "low", "low under 40")
+	return true
+
+
+## The conditions come from the levels' rows: every tier's boss and every reach is one, in its own rank.
+func test_every_boss_and_every_tier_is_a_condition() -> bool:
+	for tier in range(1, Tiers.MOST + 1):
+		var def := Tiers.def(tier)
+		var got := ShelterTalks.conditions({"end": "death", "killer": String(def.boss.id), "reach": def.reach})
+		check_eq(got[0], StringName("death_%s" % def.boss.id), "tier %d: killed by its boss" % tier)
+		check_eq(ShelterTalks.rank_of(got[0]), ShelterTalks.rank_of(&"death_fall"), "of the deaths' rank")
+		check(got.has(StringName("reach_" + def.reach)), "tier %d: how far he went: %s" % [tier, got])
+		check_eq(ShelterTalks.rank_of(StringName("reach_" + def.reach)), ShelterTalks.rank_of(&"reach_t1"), "of the reaches' rank")
+	return true
+
+
+## A condition with no lines yet is as if it were not true: a scene or a common line, never silence.
+func test_a_condition_with_no_lines_yet_leaves_the_common_ones() -> bool:
+	Dialogues.use_data(DATA)
+	ShelterTalks.seed_with(5)
+	for cond: StringName in [&"death_conductor", &"reach_t3", &"reach_t4"]:
+		MetaStore.reset_talks()
+		ShelterTalks.pose(cond)
+		check_eq(ShelterTalks.conditions(ShelterTalks.facts())[0], cond, "control: %s posed" % cond)
+		check_eq(ShelterTalks.entry()[0]["cond"], ShelterTalks.SCENE, "%s: the three's scene, as with nothing to say of" % cond)
+		check_eq(ShelterTalks.entry()[0]["cond"], ShelterTalks.GENERAL, "%s: the scenes heard - a common line" % cond)
+	return true
+
+
+## Killed by the Conductor again and again: each of the three still says a line of his, shown in words, and none of them
+## tells of the duel that is no more (his glowing sticks, his wave, a blow a pair of hands).
+func test_after_the_conductor_nobody_tells_of_the_old_duel() -> bool:
+	Dialogues.reload()
+	ShelterTalks.seed_with(3)
+	var old: Array[StringName] = []
+	for number: int in [2, 3]:
+		for part: String in ["A", "B"]:
+			for who: String in ["TEACHER", "ENGINEER"]:
+				old.append(StringName("TALK_%s_IN_DEATH_CONDUCTOR_%d%s" % [who, number, part]))
+	MetaStore.reset_talks()
+	var said_of_him := 0
+	for _death in 12:
+		ShelterTalks.pose(&"death_conductor")
+		var said := ShelterTalks.entry()
+		check(not said.is_empty(), "never silence")
+		for line in said:
+			var key: StringName = line["text"]
+			check(not old.has(key), "the old duel: %s" % key)
+			check(Strings.of(key) != String(key), "words, not a key: %s" % key)
+			said_of_him += int(line["cond"] == &"death_conductor")
+	check(said_of_him > 0, "control: they do speak of him")
 	return true
 
 
@@ -189,7 +254,7 @@ func test_talks_meeting_then_after_then_open_ones_round_again() -> bool:
 	check_eq((c1[1]["answers"] as Array).size(), 2, "§2 the hero's two answers after line 2")
 	check_eq(c1[1]["answers"][0]["reply"], &"T_C1_3B", "the first one's reply")
 	check(ShelterTalks.answers_on(), "F1 «Рыжий отвечает» on by default")
-	# The scriptwriter's way: the meeting a conv of its own ("meet") - first, once, never in the round.
+	# The meeting a conv of its own ("meet") - first, once, never in the round.
 	var data := DATA.duplicate(true)
 	(data["engineer"] as Dictionary)["conv"] = [{"id": "meet", "lines": ["E_MEET_1"]}, {"id": "c1", "lines": ["E_C1_1"]}]
 	Dialogues.use_data(data)
@@ -219,4 +284,92 @@ func test_the_run_s_facts_in_the_save() -> bool:
 	MetaStore.set_talk_value(&"teacher", "x", 1)
 	MetaStore.reset_talks()
 	check_eq(MetaStore.talk_value(&"teacher", "x"), 0, "F1 «сбросить услышанное»")
+	return true
+
+
+## A run begun on tier `tier` (at its boss's room with `boss`) through the director.
+func _director_at(tier: int, boss: bool) -> RunDirector:
+	for pair: Array in [[&"run/tiers", 3.0], [&"run/roof", 1.0], [&"run/start_tier", float(tier)],
+			[&"run/start_at_boss", 1.0 if boss else 0.0], [&"wave/spawn_telegraph", 0.0]]:
+		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
+	var arena := Arena.new()
+	add_node(arena)
+	var stub := PlayerStub.new()
+	add_node(stub)
+	var waves := WaveDirector.new()
+	add_node(waves)
+	var director := RunDirector.new()
+	add_node(director)
+	var scenes: Dictionary[StringName, PackedScene] = {}
+	for role: StringName in [Roles.CREEP, Roles.BRUTE, Roles.SUPPORT, Roles.SHOOTER, Roles.JUMPER, Roles.KAMIKAZE,
+			Roles.SHOCK, Roles.LOADER, Roles.WELDER, Roles.INSPECTOR, Roles.FIXER, Roles.FUSED]:
+		scenes[role] = StubEnemy.make_scene(role, String(role))
+	director.setup(arena, stub, waves, scenes)
+	director.begin(10000 + tier)
+	await physics_frames(3)
+	return director
+
+
+## An enemy (out of the tree: only its being an enemy counts); `scene` a real one, else a bare Enemy.
+func _an_enemy(scene: String = "") -> Enemy:
+	var enemy := (load(scene) as PackedScene).instantiate() as Enemy if scene != "" else Enemy.new()
+	_loose.append(enemy)
+	return enemy
+
+
+## A death by the Kadrovik - his own blow, an attack of his that outlived him, his called clerks' in his hall,
+## a sheet whose thrower is gone - is "kadrovik"; the three answer with their set death_kadrovik_1, never the
+## works' («цеха», tier 2's). Red on the old code: every enemy of tier 2 and on gave "works".
+func test_a_death_by_the_kadrovik_his_own_set() -> bool:
+	var director := await _director_at(3, true)
+	check_eq(director.tier_number(), 3, "control: tier 3")
+	check_eq(director.room_type(), Tiers.BOSS, "control: its boss's room, his hall")
+	var kadr: Kadrovik = null
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
+		if node is Kadrovik:
+			kadr = node as Kadrovik
+	check(kadr != null, "control: the Kadrovik came")
+	var endings := director.services.endings
+	if kadr != null:
+		check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_MELEE, kadr)), "kadrovik", "his own blow")
+	# Out of the tree: only its being his kind of attack counts.
+	var stamp := KADR_STAMP.new() as Node3D
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_AREA, stamp, Vector3.ZERO, 0.0, KADR_STAMP.TAG)), "kadrovik", "his stamp that outlived him (its source itself)")
+	stamp.free()
+	var clerk := _an_enemy("res://enemies/department.tscn")
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_MELEE, clerk)), "kadrovik", "the lead: a clerk of his call in his hall")
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_CONTACT, null, Vector3.ZERO, 0.0, KADR_SHEET.SHEET_TAG)), "kadrovik", "a sheet whose thrower is gone")
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, Player.FALL_TAG)), "fall", "a pit is a pit")
+	# The whole way: his clerk kills the hero, the three come with their set of him.
+	Events.player_died.emit(HitInfo.make(999.0, HitInfo.KIND_MELEE, clerk))
+	await physics_frames(2)
+	var conditions := ShelterTalks.conditions(ShelterTalks.facts())
+	check(conditions.has(&"death_kadrovik") and not conditions.has(&"death_works"), "task 100: death_kadrovik, no works': %s" % [conditions])
+	# Their set in the file: each of the three has death_kadrovik_1.
+	Dialogues.reload()
+	for who: StringName in ShelterTalks.WHO:
+		var sets := ShelterTalks.entry_sets(who, &"death_kadrovik", {"end": "death", "killer": "kadrovik"})
+		check_eq(sets.map(func(e: Dictionary) -> String: return e["id"]), ["death_kadrovik_1"], "task 100: %s's set of him" % who)
+		for n in [1, 2]:
+			var key := "TALK_%s_IN_DEATH_KADROVIK_%d" % [String(who).to_upper(), n]
+			check(Strings.of(StringName(key)) != key, "its line %s in the table" % key)
+	return true
+
+
+## «Цеха» are tier 2's - an enemy's death there "works"; on tier 3 and on, out of his hall, none (no set:
+## the entry goes on down the order). Red on the old code: tier 3 gave "works".
+func test_the_works_are_tier_2_s_only() -> bool:
+	var director := await _director_at(2, false)
+	check_eq(director.tier_number(), 2, "control: tier 2")
+	var endings := director.services.endings
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_MELEE, _an_enemy())), "works", "tier 2's enemy: «цеха»")
+	return true
+
+
+func test_no_works_above_tier_2() -> bool:
+	var director := await _director_at(3, false)
+	check(director.tier_number() == 3 and director.room_type() != Tiers.BOSS, "control: tier 3, not his hall: %s" % director.room_type())
+	var endings := director.services.endings
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_MELEE, _an_enemy())), "", "task 100: tier 3's enemy - no set of his death")
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_CONTACT, null, Vector3.ZERO, 0.0, Rivet.TAG)), "", "a shot whose shooter is gone, out of his hall: nobody")
 	return true

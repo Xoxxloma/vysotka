@@ -1,14 +1,6 @@
-## Rules §8ям.6 (31.11c, rules b5fcb23; the critic's soak 31.19 on tier 2,
-## t2_capital_shop: a back corner behind a lathe cut off by falls the sections'
-## shared sides called joined): «Капремонт»'s floor as it is walked - a grid of
-## FLOOR_STEP cells, each its room to stand (its distance to the walls and to every
-## thing unbroken, the shaft, a hatch, a pit or a block not the decree's own, as
-## RoomLayout.is_free grows them); per walker (a body's radius) the cells it reached
-## from the doors as the room began. joined(): with some sections down, every such
-## cell reached still but those under them and by their edges.
-## Task 33.11 (the author on seed 691527, room 7: «резкая просадка фпс»): the open
-## cells of a fall state laid once (each line's test copies them), the walk from
-## the doors with no array made a cell.
+## «Капремонт»'s floor as it is walked (rules §8ям.6): a grid of FLOOR_STEP cells, each its room to stand
+## as RoomLayout.is_free grows things; per walker (a body's radius) the cells it reached from the doors.
+## joined(): with some sections down, every such cell reached still but those under them and by their edges.
 extends RefCounted
 
 const FLOOR_STEP := 0.5
@@ -114,7 +106,7 @@ func _close_near(open: PackedByteArray, rect: Rect2, radius: float) -> void:
 
 ## The open cells walked to from the doors (each door's nearest open cell, up to
 ## DOOR_REACH from it), side by side: 1 reached. One array of the cells' states
-## (1 open, 2 reached) as it goes, no array made a cell (33.11).
+## (1 open, 2 reached) as it goes, no array made a cell (a fall's lines test many states).
 func _from_doors(open: PackedByteArray) -> PackedByteArray:
 	var state := open.duplicate()
 	var queue := PackedInt32Array()

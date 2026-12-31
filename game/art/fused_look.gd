@@ -1,22 +1,10 @@
-## Task 28, §5: the fused (приросший) on his own model (assets/characters/fused:
-## fixed_t28.glb - dev2's rig 2eef90a: Cart a root of its own holding the cart,
-## its wheels and its tank, Claw on the left forearm; game-developer-3's red map
-## 4ba91d2), ~1.7 m with his cart. His cart rigid (§2): the clips move only his
-## arms, neck and head (TRACKS - dev1's sheet, its second pass: his hips and spine
-## still in every clip, else the torso tears at the rim); the cart stands as he
-## was put (§8як.9 since the author's question 41: no rail, he never moves) and
-## only his torso turns to the hero, in its socket (Hips, dev2's: the belt over
-## the rim turns with it; TURN_MOST either way).
-## His clips (CLIPS): the hero's idle_breathing; the blow the creep's
-## attack_horizontal mirrored (that one swings the right arm: his claw is on the
-## left) - drawn back over the telegraph to WINDUP_SHARE of the way to its blow,
-## then through the blow fast; a stun the hero's hurt_small. Switched off after
-## the last wave or dead, his torso slumps forward on the cart (SLUMP; the corpse
-## sinks as anyone's). Behaviour and numbers Fused's, as they were.
+## The fused (приросший) on his own model, his cart rigid (§2): clips move only arms, neck and head (TRACKS); the cart
+## stands where put (§8як.9: no rail), his torso turns to the hero in its socket (Hips) and slumps as he dies (SLUMP).
+## His blow is the creep's attack_horizontal mirrored: his claw is on the left.
 class_name FusedLook
 extends CharacterVisual
 
-enum Mode { MOVE, RAISE, STRIKE, STUN, LIMP }
+enum Mode { MOVE, RAISE, STRIKE, STUN }
 
 const LIBRARY := &"fused"
 const CLIP_DIR := "res://art/characters/%s/anims/mixamo/%s.fbx"
@@ -44,7 +32,7 @@ const HURT_BY := 0.6
 ## fast it follows (radians a second).
 const TURN_MOST := deg_to_rad(135.0)
 const TURN_SPEED := 6.0
-## Switched off or dead: his chest, neck and head bowed forward (radians) over
+## Dead: his chest, neck and head bowed forward (radians) over
 ## SLUMP_SEC.
 const SLUMP: Dictionary[String, float] = {"Spine2": 0.3, "Neck": 0.35, "Head": 0.3}
 const SLUMP_SEC := 0.6
@@ -59,7 +47,7 @@ var _strike_left: float = 0.0
 var _strikes_seen: int = 0
 
 
-## Turns his torso in its socket (Hips) to the hero and bows it when he is off -
+## Turns his torso in its socket (Hips) to the hero and bows it as he dies -
 ## after the clips (a modifier: his hips and spine are no clip's).
 class Torso extends SkeletonModifier3D:
 	var hips: int = -1
@@ -87,8 +75,8 @@ class Torso extends SkeletonModifier3D:
 				skeleton.set_bone_global_pose(bone, Transform3D(Basis(Quaternion(axis, bows[bone] * slump)) * pose.basis, pose.origin))
 
 
-## Polish backlog 29 (task 46; as InspectorLook's 53bb7acd): Its clips (model's scene|clip -> Animation) and the claw's blow (clip -> seconds) made once a model
-## a process - every spawn retargeted them from the FBX again (its frame's cost).
+## Its clips (model's scene|clip -> Animation) and the claw's blow (clip -> seconds), made once a model a
+## process: retargeting from the FBX on every spawn cost a frame.
 static var _kept_clips: Dictionary = {}
 static var _kept_blows: Dictionary = {}
 
@@ -183,13 +171,11 @@ func _hold_cart(_fused: Fused, delta: float) -> void:
 		cart_yaw = visual.global_rotation.y
 	rotation.y = angle_difference(visual.global_rotation.y, cart_yaw)
 	if torso != null:
-		var wanted := 0.0 if mode == Mode.LIMP else clampf(angle_difference(cart_yaw, visual.global_rotation.y), -TURN_MOST, TURN_MOST)
+		var wanted := clampf(angle_difference(cart_yaw, visual.global_rotation.y), -TURN_MOST, TURN_MOST)
 		torso.turn = move_toward(torso.turn, wanted, TURN_SPEED * delta)
 
 
 func _mode_of(fused: Fused) -> Mode:
-	if not fused.powered:
-		return Mode.LIMP
 	if fused.is_stunned():
 		return Mode.STUN
 	if fused.is_winding_up():
@@ -217,14 +203,11 @@ func _enter(fused: Fused) -> void:
 				play_action(claw, STRIKE_SEC, claw_blow * WINDUP_SHARE, end, STRIKE_HOLD)
 		Mode.STUN:
 			play_action(hurt, STUN_SEC, 0.0, _hurt_by(), INF)
-		Mode.LIMP:
-			end_action()
-			_slump()
 		_:
 			end_action()
 
 
-## His torso bowed forward over SLUMP_SEC (switched off, or dead: the corpse keeps it).
+## His torso bowed forward over SLUMP_SEC (the corpse keeps it).
 func _slump() -> void:
 	if torso == null or torso.slump > 0.0:
 		return

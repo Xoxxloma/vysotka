@@ -1,14 +1,11 @@
-## Rules §8ч.3 (task 21, idea 9), slice B: the teacher's notebook reads the
-## archive. Archive's pages for it (the notes found in their numbers' order, the
-## cards open in the archive's, read or not; the stranger's read from the
-## first); a read one tells meta_changed once; the teacher's «новое K» counts the
-## unread. In the shelter: his talk line «E — тетрадь · лом N · новое K»; E opens
-## his notebook; Tab to «Записки» - the first unread shown and read in the
-## archive (the screen anew keeps its tab and focus); Esc back to the talk -
-## «новое» one less.
+## Rules §8ч.3: the teacher's notebook reads the archive - its pages, «новое K» of the unread, his
+## shelter line «E — тетрадь · лом N · новое K»; E opens it, Tab to «Записки» shows and reads the
+## first unread, Esc back to the talk with «новое» one less.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const KIT := preload("res://ui/perk_shop_kit.gd")
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 
 
 func pinned() -> Dictionary:
@@ -49,7 +46,7 @@ func test_the_archive_s_pages_and_its_reads() -> bool:
 	check_eq(String(notes[0]["title"]), Archive.note_title(1), "its title")
 	check_eq(String(notes[0]["text"]), Archive.note_text(1), "its text")
 	check(not bool(notes[0]["read"]), "unread")
-	# Task 27, §9: every card listed, the met ones by `met`.
+	# Every card listed, the met ones by `met`.
 	var cards := Archive.cards_page().filter(func(card: Dictionary) -> bool: return bool(card["met"]))
 	check_eq(cards.map(func(card: Dictionary) -> String: return card["id"]), ["hero", "creep"], "§8ч.3 the cards open: the stranger's first")
 	check(bool(cards[0]["read"]) and not bool(cards[1]["read"]), "the stranger's read from the first; the creep's not")
@@ -89,13 +86,13 @@ func test_the_teacher_s_line_and_his_notebook_in_the_shelter() -> bool:
 	check(teacher != null, "control: the teacher")
 	if teacher == null:
 		return true
-	player.call(&"teleport", teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
+	player.teleport(teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
 	await physics_frames(3)
 	check(teacher.is_hint_visible() and teacher.hint_text() == "E — поговорить · новое 2", "§8ч.6 his hint from afar: «E — поговорить · новое N»: %s" % teacher.hint_text())
 	await _tap(&"interact")
 	var talk := director.basement_talk()
 	var panel := overlay.talk_panel
-	# Task 27 §2: the meeting's talk longer, with the hero's answer (E picks it).
+	# The meeting's talk is longer, with the hero's answer (E picks it).
 	for i in 24:
 		if talk.at_choice():
 			break
@@ -104,18 +101,18 @@ func test_the_teacher_s_line_and_his_notebook_in_the_shelter() -> bool:
 	check_eq(panel.offer_text(), "E — тетрадь · лом 145 · новое 2", "§8ч.3 his line: the new ones of the notebook")
 	await _tap(&"interact")
 	await frames(3)
-	var screen := overlay.perk_shop
+	var screen := (overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen)
 	check(screen.is_open() and screen.who() == &"teacher", "§8ч.3 E: his notebook")
 	if not screen.is_open():
 		return true
-	check(screen.tab_has_new(PerkShopScreen.TAB_NOTES), "a dot on «Записки»")
+	check(screen.tab_has_new(KIT.TAB_NOTES), "a dot on «Записки»")
 	await _key(KEY_TAB)
-	check_eq(screen.tab(), PerkShopScreen.TAB_NOTES, "§8ч.3 Tab: «Записки»")
+	check_eq(screen.tab(), KIT.TAB_NOTES, "§8ч.3 Tab: «Записки»")
 	check_eq(screen.archive_ids(), PackedStringArray(["2", "5"]), "the two found")
 	check(screen.archive_text().begins_with(Archive.note_title(2)), "the first unread shown: %s" % screen.archive_text())
 	await frames(3)
 	check(Archive.is_note_read(2) and not Archive.is_note_read(5), "§8ч.3 shown - read in the archive (that one only)")
-	check(screen.is_open() and screen.tab() == PerkShopScreen.TAB_NOTES, "the screen anew keeps its tab")
+	check(screen.is_open() and screen.tab() == KIT.TAB_NOTES, "the screen anew keeps its tab")
 	check(screen.archive_button("2") != null and screen.archive_button("2").has_focus(), "and its focus")
 	check(not screen.is_unread("2") and screen.is_unread("5"), "its dot off, the other's on")
 	await _key(KEY_ESCAPE)

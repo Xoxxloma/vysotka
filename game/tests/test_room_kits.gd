@@ -1,12 +1,9 @@
-## Task 5 §1, the rules of laying the rooms out with kits (tasks/05_items.md):
-## groups of things (Kit) that load, ways of at least 3 m for the fight (rule 8),
-## two or three bearing covers in the open part of each room (rules 2a), the
-## things that break marked for game-developer's Breakables, a stand-in box for
-## a thing whose model has not come yet. Task 13 (§8д.3, R-75): the rooms as
-## the run makes them - set with their assemblies, on several seeds.
+## Laying the rooms out with kits: groups of things (Kit) that load, fight ways of at least 3 m, two or three bearing
+## covers in each room's open part (§2a), breakable things marked for Breakables, a stand-in box for a missing model;
+## §8д.3: the rooms as the run makes them, with their assemblies, on several seeds.
 extends TestCase
 
-## Rule 8: a way for the fight is at least this wide.
+## A way for the fight is at least this wide.
 const WAY := 3.0
 ## The open part: this far from the walls at least.
 const OPEN_FROM_WALL := 2.0
@@ -26,8 +23,8 @@ func test_every_kit_a_room_names_is_there() -> bool:
 	for layout in _layouts():
 		for index in layout.obstacles.size():
 			var kind := String(layout.obstacle_kind(index))
-			if kind.begins_with(PlaceRooms.KIT_PREFIX):
-				check(Kit.scene_of(kind.trim_prefix(PlaceRooms.KIT_PREFIX)) != null, "%s: kit %s" % [layout.id, kind])
+			if kind.begins_with(PropScale.KIT_PREFIX):
+				check(Kit.scene_of(kind.trim_prefix(PropScale.KIT_PREFIX)) != null, "%s: kit %s" % [layout.id, kind])
 		for item in layout.decor:
 			if item.get("kind") == "kit":
 				check(Kit.scene_of(String(item["kit"])) != null, "%s: kit %s" % [layout.id, item["kit"]])
@@ -61,7 +58,7 @@ func test_each_room_has_two_or_three_bearing_covers_in_its_open_part() -> bool:
 			var rect := layout.obstacles[index]
 			if layout.obstacle_kind(index) == PlaceRooms.WALL:
 				continue
-			# (§2a.7: its middle in the open part, as QA's test_qa_break counts.)
+			# (§2a.7: its middle in the open part, as test_qa_break counts.)
 			if layout.obstacle_break(index) == RoomLayout.BREAK_BEARING and inner.has_point(rect.get_center()):
 				bearing += 1
 		check(bearing >= 2, "rules 2a, %s: %d bearing covers in the open part" % [layout.id, bearing])
@@ -75,7 +72,7 @@ func test_covers_break_and_the_landmarks_do_not() -> bool:
 			var kind := String(layout.obstacle_kind(index))
 			if layout.obstacle_break(index) == RoomLayout.BREAK_COVER:
 				covers += 1
-			if kind == "props:chandelier_fallen" or kind.ends_with("stage") or kind == String(RoomTemplates.PILLAR) or kind == String(PlaceRooms.SCAFFOLD):
+			if kind == "props:chandelier_fallen" or kind.ends_with("stage") or kind == String(PlaceKit.PILLAR) or kind == String(PlaceRooms.SCAFFOLD):
 				check_eq(layout.obstacle_break(index), RoomLayout.BREAK_BEARING, "§3 %s: %s is bearing" % [layout.id, kind])
 		check(covers >= Assemblies.MIN_BREAKING, "§3 R-75 %s: covers that break: %d" % [layout.id, covers])
 	return true
@@ -94,7 +91,7 @@ func test_a_kit_marks_its_breaking_things_and_stands_in_for_a_missing_model() ->
 			continue
 		if item.break_class == RoomLayout.BREAK_SMALL:
 			small += 1
-			check(item.is_in_group(KitItem.GROUP) and item.get_meta(KitItem.META) == RoomLayout.BREAK_SMALL, "§3 %s is marked for Breakables" % item.name)
+			check(item.is_in_group(Groups.BREAKABLE) and item.get_meta(KitItem.META) == RoomLayout.BREAK_SMALL, "§3 %s is marked for Breakables" % item.name)
 		check(item.get_child_count() == 1, "%s is drawn" % item.name)
 	check(small >= 2, "§3 small things that break round the table: %d" % small)
 	# A thing whose model has not come is a grey box of its size.
@@ -139,16 +136,15 @@ func test_no_trap_between_an_obstacle_and_a_wall() -> bool:
 	return true
 
 
-## The three layers of time (art bible §1): in every room a group of the future
-## and a sign of the Housekeeper (its eye or its terminal). Task 13: an
-## assembly with the things of 2146 is a group of the future (Assemblies.FUTURE).
+## The three layers of time (art bible §1): in every room a group of the future and a sign of the
+## Housekeeper (its eye or its terminal); an assembly with the things of 2146 counts (Assemblies.FUTURE).
 func test_every_room_has_the_future_and_the_housekeeper() -> bool:
-	# §8г.20 (R-58): in a duct the future is its cables' LED strip.
+	# §8г.20: in a duct the future is its cables' LED strip.
 	const FUTURE: Array[String] = ["family_corner_tv", "dive_seat", "wall_neon", "wall_notice", "wall_cables"]
 	for layout in _layouts():
 		var kits: Array[String] = []
 		for index in layout.obstacles.size():
-			kits.append(String(layout.obstacle_kind(index)).trim_prefix(PlaceRooms.KIT_PREFIX))
+			kits.append(String(layout.obstacle_kind(index)).trim_prefix(PropScale.KIT_PREFIX))
 		for item in layout.decor:
 			if item.get("kind") == "kit":
 				kits.append(String(item["kit"]))
@@ -157,11 +153,11 @@ func test_every_room_has_the_future_and_the_housekeeper() -> bool:
 	return true
 
 
-## §8е.6 (R-67): the Housekeeper's eye is his sign in every room - the rest
+## §8е.6: the Housekeeper's eye is his sign in every room - the rest
 ## room too, plain and mirrored, on a wall clear of its hatch and its ways in.
 func test_the_rest_room_has_the_housekeepers_eye() -> bool:
 	for mirrored: bool in [false, true]:
-		var layout := RoomTemplates.make(RoomTemplates.TIER_REST, mirrored)
+		var layout := RoomTemplates.make(PlaceKit.TIER_REST, mirrored)
 		var eyes := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kit", "") == "upravdom_eye")
 		check_eq(eyes.size(), 1, "§8е.6 the rest room%s: the Housekeeper's eye" % (" mirrored" if mirrored else ""))
 		for eye: Dictionary in eyes:

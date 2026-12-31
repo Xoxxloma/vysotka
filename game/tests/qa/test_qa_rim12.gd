@@ -1,17 +1,11 @@
-## Acceptance, rules 8g.22 (R-65, ff7682c): a hit on the Triple-Faced flashes only a
-## white rim along the edge of her silhouette, not her whole body - under a run of
-## blows her persona's colours and her tool stay seen. The other enemies' flash as
-## before (a white cover over the body).
-##
-## The code (game-developer): BossLook.flash() puts a ShaderMaterial of RIM_SHADER
-## (rim_flash()). Until the code holds `const RIM_SHADER :=`, PENDING. The headless
-## renderer draws nothing: the rim is read off its shader - white, its strength by the
-## angle between the view and the surface (a Fresnel), none on her own materials.
+## Acceptance, rules §8g.22: a hit on the Triple-Faced flashes only a white rim along her silhouette's edge (her
+## colours and tool stay seen), the other enemies a white cover. PENDING until `const RIM_SHADER :=` is in; headless
+## draws nothing, so the rim is read off its shader: white, a Fresnel by the view's angle, none on her own materials.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const HERO := Vector3(-3.0, 0.0, 0.75)
-const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0, &"boss/cook/speed": 0.0}
+const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0, &"boss/cook/speed": 0.0}
 
 
 func _look_of(enemy: Node) -> CharacterVisual:
@@ -67,7 +61,7 @@ func test_a_hit_on_her_flashes_a_rim_the_others_a_white_body() -> bool:
 	boss.setup(player, arena.nav)
 	boss.position = HERO + Vector3(5.0, 0.0, 0.0)
 	waves.add_child(boss)
-	waves.call(&"_track", boss)
+	waves.track(boss)
 	var until := clock.now + 3.0
 	while clock.now < until and not boss.is_active():
 		await physics_frames(1)
@@ -92,7 +86,8 @@ func test_a_hit_on_her_flashes_a_rim_the_others_a_white_body() -> bool:
 	# Her own materials and her tool's untouched: no override put on them.
 	var overridden := her.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return (m as MeshInstance3D).material_override != null and _white_cover((m as MeshInstance3D).material_override))
 	check(overridden.is_empty(), "§8g.22 (R-65) her colours stay: no white override on %s" % [overridden.map(func(m: Node) -> String: return String(m.name))])
-	var tool: Variant = (boss.get(&"_tools") as Dictionary).get(boss.get(&"persona")) if boss.get(&"_tools") is Dictionary else null
+	var trio := boss as Boss
+	var tool: Node3D = trio.figure.tools.get(trio.persona) if trio != null else null
 	if tool is Node3D:
 		var tool_covers := _overlays(tool as Node3D).keys().filter(func(m: Material) -> bool: return _white_cover(m))
 		check(tool_covers.is_empty(), "§8g.22 (R-65) her tool stays seen: no white cover on it")

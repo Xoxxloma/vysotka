@@ -1,21 +1,9 @@
-## Rules §8ч (task 21, idea 9): the teacher's archive - his notes of what he
-## noticed that the player gathers: the residents' notes from the rooms and the
-## cards of the enemies (the scriptwriter's NOTE_<N>_TITLE / _TEXT, CARD_<ROLE>_
-## TITLE / _TEXT). Kept in meta.cfg through MetaStore ([archive], game-
-## developer's И12 keeps it crash-safe); «Новая игра» wipes it.
-## - Notes: 10 of tier 1 (1-10), 10 of tier 2 (11-20), 4 «things from the
-##   reality» (21-24: the teacher's plan, a petrol receipt, an ambulance's call
-##   card, a list of tools) - those only after breakthrough 2, by psychosis
-##   (§8ч.6: none under REAL_FROM_PSYCHOSIS, ×1 to REAL_PSYCHOSIS, ×2 from it);
-##   the stray thing's touch (§8ш) lays one at the thing at once (real_note).
-##   No repeat till all of the tier's are found.
-## - Cards: a role's at its first switching off; the stranger's (the hero
-##   himself) open from the first.
+## Rules §8ч: the teacher's archive - the residents' notes from the rooms and the enemies' cards
+## (a role's at its first switching off) that the player gathers. Kept in meta.cfg through
+## MetaStore ([archive]); «Новая игра» wipes it.
 class_name Archive
 extends RefCounted
 
-const NOTES_TIER_1: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-const NOTES_TIER_2: Array[int] = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 const NOTES_REAL: Array[int] = [21, 22, 23, 24]
 const NOTE_TITLE := "NOTE_%d_TITLE"
 const NOTE_TEXT := "NOTE_%d_TEXT"
@@ -31,29 +19,27 @@ const REAL_FROM_PSYCHOSIS := 40.0
 const REAL_PSYCHOSIS := 70.0
 const REAL_WEIGHT := 2.0
 ## The cards in the archive's order: the stranger first, tier 1's six, the
-## workshops' three, the elite, the phantom, the bosses, the core. Role -> its
-## strings' name (CARD_<NAME>_TITLE).
+## workshops' three, the elite, the phantom, the bosses, the core (cards(): a role's card not here comes before
+## the elite's). A role's strings' name (CARD_<NAME>_TITLE) is its row's (RoleDef.card).
 const CARDS: Array[StringName] = [
 	&"hero", &"creep", &"shooter", &"support", &"brute", &"jumper", &"kamikaze",
 	&"fixer", &"fused", &"shock", &"loader", &"welder", &"inspector", &"elite", &"phantom", &"boss", &"brigade", &"house_core",
 ]
-const CARD_NAMES: Dictionary[StringName, String] = {
-	&"hero": "HERO", &"creep": "CREEP", &"shooter": "SHOOTER", &"support": "HEALER",
-	&"brute": "BRUTE", &"jumper": "JUMPER", &"kamikaze": "KAMIKAZE", &"fixer": "FIXER",
-	&"fused": "FUSED", &"shock": "SHOCK", &"loader": "LOADER", &"welder": "WELDER", &"inspector": "INSPECTOR",
-	&"elite": "ELITE", &"phantom": "PHANTOM",
-	&"boss": "TRIO", &"brigade": "BRIGADE", &"house_core": "CORE",
+## The strings' names of the cards that are no role's of the registry.
+const OWN_CARDS: Dictionary[StringName, String] = {
+	&"hero": "HERO", &"elite": "ELITE", &"phantom": "PHANTOM", &"boss": "TRIO", &"brigade": "BRIGADE", &"house_core": "CORE",
 }
+## A role's card not in CARDS comes before this one.
+const ROLES_END := &"elite"
 ## Open from the first (§8ч.2): the stranger - Рыжий himself.
 const OPEN_AT_ONCE: Array[StringName] = [&"hero"]
-## Task 27, §9: a card not met yet - its title (its picture a dark silhouette, no text).
+## A card not met yet - its title (its picture a dark silhouette, no text).
 const UNKNOWN_TITLE := &"CARD_UNKNOWN_TITLE"
 
 
+## The notes the cleared rooms of `tier` give (its TierDef.notes).
 static func notes_of_tier(tier: int) -> Array[int]:
-	if tier >= 2:
-		return NOTES_TIER_2
-	return NOTES_TIER_1
+	return Tiers.def(tier).notes
 
 
 static func is_real(note: int) -> bool:
@@ -79,13 +65,16 @@ static func notes_found() -> Array[int]:
 ## The next note of a cleared room of tier `tier` (0: none left to give - never
 ## happens: a tier's all found, they come again): the tier's not found yet (all
 ## of them once they are all found); the real ones after breakthrough REAL_FROM,
-## each weighing real_weight(`psychosis`); `real_due` - a real one.
+## each weighing real_weight(`psychosis`); `real_due` - a real one. §8ц.10: the note about the tier's boss never comes
+## last - half of the tier's found without it, it is the tier's next.
 static func next_note(tier: int, rng: RandomNumberGenerator, real_due: bool = false, psychosis: float = 0.0) -> int:
 	var found := notes_found()
 	var own: Array[int] = []
 	for note in notes_of_tier(tier):
 		if not found.has(note):
 			own.append(note)
+	var of_boss := Tiers.def(tier).boss.note
+	var boss_due := own.has(of_boss) and own.size() * 2 <= notes_of_tier(tier).size()
 	if own.is_empty():
 		own = notes_of_tier(tier).duplicate()
 	var real: Array[int] = []
@@ -101,7 +90,7 @@ static func next_note(tier: int, rng: RandomNumberGenerator, real_due: bool = fa
 	var total := float(own.size()) + float(real.size()) * weight
 	var pick := rng.randf() * total
 	if pick < float(own.size()) or real.is_empty() or weight <= 0.0:
-		return own[mini(int(pick), own.size() - 1)]
+		return of_boss if boss_due else own[mini(int(pick), own.size() - 1)]
 	return real[mini(int((pick - float(own.size())) / weight), real.size() - 1)]
 
 
@@ -141,11 +130,30 @@ static func is_note_read(note: int) -> bool:
 	return MetaStore.archive_list("notes_read").has(str(note))
 
 
+## Every card in the archive's order: CARDS with the registry's roles' cards it has not got before ROLES_END.
+static func cards() -> Array[StringName]:
+	var out: Array[StringName] = CARDS.duplicate()
+	var at := out.find(ROLES_END)
+	for def: RoleDef in Roles.all():
+		if def.card != "" and not out.has(def.id):
+			out.insert(at, def.id)
+			at += 1
+	return out
+
+
+## The strings' name of card `role` (OWN_CARDS, else its role's row); "" for none.
+static func card_name(role: StringName) -> String:
+	if OWN_CARDS.has(role):
+		return OWN_CARDS[role]
+	var def := Roles.of(role)
+	return def.card if def != null else ""
+
+
 ## The roles whose cards are open, in the archive's order.
 static func cards_open() -> Array[StringName]:
 	var opened := MetaStore.archive_list("cards")
 	var out: Array[StringName] = []
-	for role in CARDS:
+	for role in cards():
 		if OPEN_AT_ONCE.has(role) or opened.has(String(role)):
 			out.append(role)
 	return out
@@ -153,7 +161,7 @@ static func cards_open() -> Array[StringName]:
 
 ## Role `role`'s card opened (once); false when it was, or it has none.
 static func open_card(role: StringName) -> bool:
-	if not CARD_NAMES.has(role) or OPEN_AT_ONCE.has(role):
+	if card_name(role) == "" or OPEN_AT_ONCE.has(role):
 		return false
 	return MetaStore.archive_add("cards", String(role))
 
@@ -170,11 +178,11 @@ static func is_card_read(role: StringName) -> bool:
 
 
 static func card_title(role: StringName) -> String:
-	return Strings.of(StringName("CARD_%s_TITLE" % CARD_NAMES.get(role, "")))
+	return Strings.of(StringName("CARD_%s_TITLE" % card_name(role)))
 
 
 static func card_text(role: StringName) -> String:
-	return Strings.of(StringName("CARD_%s_TEXT" % CARD_NAMES.get(role, "")))
+	return Strings.of(StringName("CARD_%s_TEXT" % card_name(role)))
 
 
 ## The cards an enemy switched off opens: its role's, the elite's if it was
@@ -187,7 +195,7 @@ static func roles_of(enemy: Node) -> Array[StringName]:
 		out.append(&"phantom")
 		return out
 	var role: Variant = enemy.get(&"role")
-	if role is StringName and CARD_NAMES.has(role):
+	if role is StringName and card_name(role as StringName) != "":
 		out.append(role)
 	var elite: Variant = enemy.get(&"is_elite")
 	if elite is bool and elite:
@@ -223,9 +231,14 @@ static func new_line() -> String:
 	return Strings.of(NEW_TEXT) % count if count > 0 else ""
 
 
-## All the notes there are (24).
+## All the notes there are: the tiers' (TierDef.notes) and the real ones.
 static func notes_total() -> int:
-	return NOTES_TIER_1.size() + NOTES_TIER_2.size() + NOTES_REAL.size()
+	var all: Array[int] = NOTES_REAL.duplicate()
+	for tier in range(1, Tiers.MOST + 1):
+		for note in Tiers.def(tier).notes:
+			if not all.has(note):
+				all.append(note)
+	return all.size()
 
 
 ## §8ч.3: the notebook's «Записки» (PerkShopScreen's page "notes") - the notes
@@ -243,14 +256,13 @@ static func notes_page() -> Array[Dictionary]:
 
 ## §8ч.3: its «Картотека» ("cards") - the cards open in the archive's order:
 ## [{"id" (the role), "title", "text", "read"}]; the stranger's read from the first.
-## Task 27, §9: every card in the archive's order - the met ones (`met`) their
-## title and text, read or not; the others «Наблюдений нет», no text, nothing to
-## read (their picture a silhouette, the screen's).
+## Every card in the archive's order - the met ones (`met`) their title and text, read or not;
+## the others «Наблюдений нет», no text, nothing to read (their picture a silhouette, the screen's).
 static func cards_page() -> Array[Dictionary]:
 	var read := MetaStore.archive_list("cards_read")
 	var open := cards_open()
 	var out: Array[Dictionary] = []
-	for role in CARDS:
+	for role in cards():
 		if open.has(role):
 			out.append({"id": String(role), "title": card_title(role), "text": card_text(role),
 				"read": OPEN_AT_ONCE.has(role) or read.has(String(role)), "met": true})

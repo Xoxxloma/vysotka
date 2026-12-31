@@ -1,19 +1,11 @@
-## Acceptance, task 27 sections 1 and 3 (the intro comic; game-developer's slice 5, the scriptwriter's
-## game/story/comics/intro_c.json - its variants A and B dropped in task 32 T3): by the task.
-##   - 6-9 panels on 2-3 pages; a caption of the monologue one or two a panel at most; till the art
-##     grey panels with the description's text (each panel its stub); every caption's key in the table;
-##   - «Новая игра»: the comic, then the basement - the hero there under it; the skip (holding E) ends
-##     it into the basement too; once seen, a new run does not play it again;
-##   - seen again from the menu (MainMenu.press_intro): over the menu, the menu there after it.
-## The knob story/intro_comic: 1 the comic (variant C, the author's pick), 0 none (task 32 T3).
-## PENDING till `func play_intro(` (game-developer's StoryDirector) is in the code.
+## Acceptance: the intro comic - its panels and pages, a caption or two a panel with its key in the table, grey
+## stub panels till the art; «Новая игра» plays it then the basement (held E skips it there), once seen a new run
+## skips it; story/intro_comic 1 plays it, 0 none.
 extends "res://tests/qa/qa_base.gd"
 
 const COMICS := "res://story/comics/%s.json"
-## Rules 8як.10 (7c6bbbf, the author's pick; the task's 6-9 on 2-3 were the old storyboard): variant C,
-## intro_c, 12 panels on 4 pages, ~1.5 min, one caption a panel of 1-2 long phrases. Task 49 (8885b38d,
-## the author: the city only): variant Г, intro_d, the one played (story/intro_comic 1) - 12 panels on
-## 4 pages, ~2 min; 49.P2 (a40279a2): played as a film, its end 121.5 s on the comic's clock.
+## Rules 8як.10: variant Г (intro_d), the one played (story/intro_comic 1) - 12 panels on 4 pages, ~2 min,
+## played as a film, its end 121.5 s on the comic's clock.
 const VARIANTS: Array[String] = ["intro_d"]
 const PANELS := Vector2i(12, 12)
 const PAGES := Vector2i(4, 4)
@@ -22,8 +14,8 @@ const CAPTIONS_MAX := 2
 const LENGTH := Vector2(100.0, 140.0)
 const FILM_END := 121.5
 ## A new game with the story on, the comics on, the run opening in the basement (the knob at its default).
-const NEW_GAME := {&"story/intro": 1.0, &"story/comics": 1.0, &"run/basement": 1.0, &"run/structure": 1.0, &"run/end_screen": 0.0}
-## The comics' skip held (Cutscene.HOLD_SEC 1 s) and a little more.
+const NEW_GAME := {&"story/intro": 1.0, &"story/comics": 1.0, &"run/basement": 1.0}
+## The comics' skip held (HoldSkip.HOLD_SEC 1 s) and a little more.
 const HOLD := 1.4
 
 
@@ -41,8 +33,8 @@ func _strings() -> Dictionary:
 
 
 func _comic() -> Node:
-	for node in tree.get_nodes_in_group(&"comics"):
-		if node.has_method(&"is_running") and bool(node.call(&"is_running")):
+	for node in tree.get_nodes_in_group(ComicPlayer.GROUP):
+		if node is ComicPlayer and (node as ComicPlayer).is_running():
 			return node
 	return null
 
@@ -94,20 +86,20 @@ func test_the_intro_6_to_9_panels_on_2_to_3_pages() -> bool:
 ## it into the basement; seen once, the next run opens without it.
 func test_a_new_game_plays_the_intro_then_the_basement() -> bool:
 	_meta_fresh("intro27")
-	await start_main(27701, NEW_GAME)
+	await start_shelter(27701, NEW_GAME)
 	await physics_frames(5)
 	var comic := _comic()
 	check(comic != null, "§3 «Новая игра»: the intro's comic plays")
-	check(bool(director.call(&"in_basement")), "§1 under it the hero already in the basement")
+	check(director.in_basement(), "§1 under it the hero already in the basement")
 	if comic != null:
 		hold(&"interact")
 		await game_seconds(HOLD)
 		release(&"interact")
 		await game_seconds(0.5)
 		check(_comic() == null, "§1 holding E skips the comic")
-		check(bool(director.call(&"in_basement")), "§1 after the comic - the basement")
+		check(director.in_basement(), "§1 after the comic - the basement")
 	await finish()
-	await start_main(27702, NEW_GAME)
+	await start_shelter(27702, NEW_GAME)
 	await physics_frames(5)
 	check(_comic() == null, "§3 the intro seen once: the next run opens without it")
 	await finish()

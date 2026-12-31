@@ -1,8 +1,5 @@
-## The plan 26 A1 sheet (the critic: «замедленная съёмка»; the lead; §8яд.6's
-## window x0.8-1.4 for every role): the shooter's run fits its speed - its
-## clip's own pace (the planted foot's, MixamoClip.planted_pace) at most 1.4 and
-## at least 0.8 of the way under its speed - for the shooter (the welder and the
-## fixer on their own looks since task 28: test_welder_look28, test_fixer_look28).
+## §8яд.6's window x0.8-1.4: the shooter's run fits its speed - its clip's own pace (the planted foot's,
+## MixamoClip.planted_pace) at most 1.4 and at least 0.8 of the way under its speed.
 extends TestCase
 
 const SCENES := {
@@ -19,7 +16,7 @@ func _look_of(host: Node) -> CharacterVisual:
 
 func test_their_run_fits_their_speed() -> bool:
 	for who: String in SCENES:
-		var host := (load(SCENES[who][0]) as PackedScene).instantiate() as CharacterBody3D
+		var host := (load(SCENES[who][0]) as PackedScene).instantiate() as Enemy
 		add_node(host)
 		await frames(3)
 		var look := _look_of(host)
@@ -29,7 +26,7 @@ func test_their_run_fits_their_speed() -> bool:
 			continue
 		var run := "%s/%s" % [ShooterLook.RUN_LIBRARY, ShooterLook.RUN_NAME]
 		check(look.animation_player.has_animation(run), "§8яд A1: %s has Mixamo's Run Forward" % who)
-		var speed := float(host.call(&"tune", SCENES[who][1]))
+		var speed := host.tune(SCENES[who][1] as StringName)
 		var pace := ShooterLook._run_pace * look.model_scale
 		check(pace > 3.0 and pace < 5.0, "%s: its run's pace as measured (4.64 by the foot flat on the floor, task 28; 3.88 before): %.2f m/s" % [who, pace])
 		var rate := speed / pace
@@ -50,12 +47,11 @@ func test_their_run_fits_their_speed() -> bool:
 	return true
 
 
-## The lead after ab3a185: its walk played x1.92 at 2.7 m/s - three gaits, the
-## walk, the hero's jog and the run, each handing over where both clips sit in
-## their windows (x0.8-1.4 of their own paces) or, past a gap between them, in
-## the gap's middle (each out by as little: within 15 % of its window).
+## Three gaits - the walk, the hero's jog and the run - each handing over where both clips sit in their
+## windows (x0.8-1.4 of their own paces) or, past a gap between them, in the gap's middle (each out by as
+## little: within 15 % of its window).
 func test_its_walk_jog_and_run_by_the_speed() -> bool:
-	var host := (load(SCENES["shooter"][0]) as PackedScene).instantiate() as CharacterBody3D
+	var host := (load(SCENES["shooter"][0]) as PackedScene).instantiate() as Enemy
 	add_node(host)
 	await frames(3)
 	var look := _look_of(host) as ShooterLook
@@ -75,7 +71,7 @@ func test_its_walk_jog_and_run_by_the_speed() -> bool:
 		if node != look and not look.is_ancestor_of(node):
 			node.set_process(false)
 			node.set_physics_process(false)
-	var speed := float(host.call(&"tune", &"shooter/speed"))
+	var speed := host.tune(&"shooter/speed")
 	for share: float in [0.25, 0.3, 0.45, 0.6, 0.75, 1.0]:
 		var at := speed * share
 		for i in 8:

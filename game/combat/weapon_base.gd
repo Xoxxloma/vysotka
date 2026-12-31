@@ -1,25 +1,23 @@
-## Shared plumbing of what the player attacks with: who aims, where an attack
-## starts and a buffered press of the input action.
-##
-## A weapon never knows the player class. It asks `aimer` (any node with
-## get_aim_direction(); the nearest such parent when none is given) and falls
-## back to its own -Z. It does not act for an owner that is dead or has
-## `control_enabled` false, and a click on a panel of the interface is not a press.
+## Shared plumbing of what the player attacks with: who aims, where an attack starts and a buffered press.
+## A weapon never knows the player class: it asks `aimer` (the Hero contract) and falls back to its own -Z.
 class_name WeaponBase
 extends Node3D
 
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 ## World height attacks are cast at: the middle of a standing actor (floor is y = 0).
 const ATTACK_HEIGHT := 1.0
-## Rules §8г.15 (task 12): the arc of a swing is a thin edge at its reach - the
-## filled fan hid the flash of a hit and the fist's trail through a hit-stop -
-## this wide, this bright, gone in its seconds of the game's time unscaled: a
-## hit-stop slowing the game does not hold it.
+## §8г.15: a swing's arc is a thin edge at its reach (a filled fan hid the hit's flash), this wide,
+## this bright, fading over unscaled seconds so a hit-stop does not hold it.
 const ARC_EDGE := 0.08
 const ARC_ALPHA := 0.25
 ## A press is tried at least once even when the tuned buffer is zero.
 const MIN_BUFFER_SEC := 0.001
-## Node with get_aim_direction() (the player). Empty: found among the parents in _ready().
-var aimer: Node = null
+## `fists/damage_scale` scales every blow of the hero's hands, the Fists' and the Strike's. Its default lives
+## here, under both (Fists.TUNING names it): the Fists name the Strike, so the Strike reads it without naming
+## them back - that load cycle left scripts in use at exit.
+const HAND_SCALE_DEFAULT := 1.0
+## The hero who holds it. Empty: found among the parents in _ready().
+var aimer: Hero = null
 ## False: input is ignored, a buffered press is dropped and an attack in progress
 ## is cancelled (the owner died, a menu opened). Direct try_*() calls still work.
 var enabled: bool = true:
@@ -30,6 +28,13 @@ var enabled: bool = true:
 			_cancel()
 
 var _buffer_left: float = 0.0
+## The physics frame the tree unpaused on: the press that shut a screen is no blow (§8э.1).
+var _unpaused_at: int = -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_UNPAUSED:
+		_unpaused_at = Engine.get_physics_frames()
 
 
 func _ready() -> void:
@@ -42,7 +47,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_advance(delta)
-	if Input.is_action_just_pressed(_action()) and not _pointer_on_interface():
+	if INPUT_DEVICE.pressed_in_world(_action(), _unpaused_at) and not _pointer_on_interface():
 		press()
 	if not owner_in_control():
 		_buffer_left = 0.0
@@ -70,52 +75,45 @@ func tune(key: StringName) -> float:
 	return Tuning.f(key, _tuning()[key])
 
 
-## True while the owner is in its dash: no attack comes out of the i-frames.
+## `fists/damage_scale` now: what every blow of the hero's hands is multiplied by.
+static func hand_scale() -> float:
+	return Tuning.f(&"fists/damage_scale", HAND_SCALE_DEFAULT)
+
+
+## True while the owner is in its dash (a flight that counts as one too): no attack comes out of the i-frames.
 func owner_is_dashing() -> bool:
-	if not is_instance_valid(aimer) or not aimer.has_method(&"is_dashing"):
-		return false
-	var dashing: Variant = aimer.call(&"is_dashing")
-	return dashing is bool and dashing
+	return is_instance_valid(aimer) and aimer.is_dashing()
 
 
-## True when the owner has a Health child and it is dead.
+## True when the owner has a Health child and it is dead (the Actor's `health`: that child, §11.2).
 func owner_is_dead() -> bool:
 	if not is_instance_valid(aimer):
 		return false
-	var node := aimer.get_node_or_null(^"Health")
-	if node is Health:
-		var owner_health: Health = node
-		return owner_health.is_dead()
-	return false
+	return is_instance_valid(aimer.health) and aimer.health.is_dead()
 
 
-## False when the owner is dead, stunned, in a flight it does not steer, calm
-## (Player.calm, the shelter: §8к.7, R-84) or its `control_enabled` is off (the
-## run is over, a screen is open): the weapon then starts nothing.
+## False when the owner is dead, stunned, in a flight it does not steer, calm (the shelter, §8к.7) or its
+## `control_enabled` is off: the weapon then starts nothing.
 func owner_in_control() -> bool:
 	if owner_is_dead():
 		return false
 	if not is_instance_valid(aimer):
 		return true
-	for state: StringName in [&"is_stunned", &"is_launching"]:
-		if aimer.has_method(state) and aimer.call(state):
-			return false
-	var calm: Variant = aimer.get(&"calm")
-	if calm is bool and calm:
+	# A flight that counts as a dash holds a press as a dash does (owner_is_dashing).
+	if aimer.is_stunned() or (aimer.is_launching() and not aimer.is_dashing()):
 		return false
-	var control: Variant = aimer.get(&"control_enabled")
-	return control is not bool or control
+	if aimer.is_calm():
+		return false
+	return aimer.control_enabled
 
 
 ## Flat, normalized, never zero.
 func aim_direction() -> Vector3:
-	if is_instance_valid(aimer) and aimer.has_method(&"get_aim_direction"):
-		var raw: Variant = aimer.call(&"get_aim_direction")
-		if raw is Vector3:
-			var aimed: Vector3 = raw
-			var flat := Vector3(aimed.x, 0.0, aimed.z)
-			if flat.length_squared() > 0.0001:
-				return flat.normalized()
+	if is_instance_valid(aimer):
+		var aimed := aimer.get_aim_direction()
+		var flat := Vector3(aimed.x, 0.0, aimed.z)
+		if flat.length_squared() > 0.0001:
+			return flat.normalized()
 	var forward := -global_basis.z
 	forward.y = 0.0
 	if forward.length_squared() > 0.0001:
@@ -135,10 +133,10 @@ func attacker() -> Node:
 	return self
 
 
-func _find_aimer() -> Node:
+func _find_aimer() -> Hero:
 	var node := get_parent()
 	while node != null:
-		if node.has_method(&"get_aim_direction"):
+		if node is Hero:
 			return node
 		node = node.get_parent()
 	return null

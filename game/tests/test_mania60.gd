@@ -1,9 +1,6 @@
-## Task 60.8 (the author: «думаю что у вечного двигателя должно быть что то типа урон
-## всем кто попал под рывок + время восстановления рывка -50%»; rules §8яу.20): the
-## crossing «Вечный двигатель» - at psychosis `mania/from` 60 and over his dash strikes
-## every enemy his body passes through for `mania/dash_damage` 15 (the hero's damage,
-## no push), once a dash; his dash comes back ×`mania/recharge_scale` 0.5. At 59 none
-## of it. The charge given back once in 3 s (`mania/every`) is gone.
+## Rules §8яу.20: the crossing «Вечный двигатель» - at psychosis `mania/from` and over his dash strikes
+## every enemy it passes through for `mania/dash_damage` (no push), once a dash, and comes back
+## ×`mania/recharge_scale`; below `mania/from` none of it; no charge given back by `mania/every`.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -20,8 +17,6 @@ var _hits: Array[HitInfo] = []
 func cleanup() -> void:
 	Upgrades.clear()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
 	super()
 
 
@@ -32,10 +27,8 @@ func _knob(key: StringName, value: float) -> void:
 ## The hero with the drum of the loop and the card, psychosis `psychosis` (no floor).
 func _stage(psychosis: float) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumController.numbers_of = -99
-	for row: Array in [[&"run/rewards", 1.0], [&"run/structure", 1.0], [&"psychosis/start_accumulated", 0.0], [&"psychosis/gain_scale", 1.0],
-			[&"psychosis/floor_mode", 1.0], [&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0], [&"psychosis/bonus_max", 0.0],
+	for row: Array in [[&"psychosis/start_accumulated", 0.0], [&"psychosis/gain_scale", 1.0],
+			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0],
 			[&"upgrade/power", 1.0], [&"player/dash_charges", 1.0]]:
 		_knob(row[0], row[1])
 	_player = PLAYER_SCENE.instantiate() as Player

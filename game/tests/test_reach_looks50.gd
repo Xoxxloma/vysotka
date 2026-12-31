@@ -1,18 +1,12 @@
-## Rules §8яу.32 (task 50; the critic's 50b, the author: «сразу делай»): the looks of
-## the two long-range chambers, before their mechanics (game-developer's slice 2).
-## «Гиперболоид» (`rail`, the rules' «Рельса»): a thin amber beam with a bright
-## core and sparks along its line, up to
-## 18 m, 1.2 m wide, at once, its trace on the floor 0.35 s. «Гарпун»: an amber
-## cable with a hook - it flies to a point up to 14 m off, holds on and is seen
-## while it pulls the enemy to the hero, then it is gone. Amber is the technics'
-## (art bible §2.7), white the heat; no red, teal, violet or the three's gold.
-## Engineering §7: every kind of material they draw is kept for the game.
+## §8яу.32 the long-range chambers' looks: «Гиперболоид» (`rail`) a thin amber beam with a bright core and sparks,
+## 18 x 1.2 m, at once, its floor trace 0.35 s; «Гарпун» an amber cable with a hook, seen while it pulls, then gone.
+## Amber and white only (art bible §2.7); engineering §11: every material kind they draw is kept for the game.
 extends TestCase
 
 const RAIL := preload("res://drum/rail_look.gd")
 const HARPOON := preload("res://drum/harpoon_look.gd")
 const REACH_FX := preload("res://drum/reach_fx.gd")
-const COLOURS := "res://tests/qa/test_qa_colors.gd"
+const QaColors := preload("res://tests/qa/qa_colors.gd")
 ## The rules' numbers (§8яу.32): the rail's length and width, the hook's reach, the pull.
 const RAIL_LENGTH := 18.0
 const RAIL_WIDTH := 1.2
@@ -35,12 +29,12 @@ func _on_reached(at: Vector3) -> void:
 	_reached.append(at)
 
 
-## The art bible's signal a colour reads as (QA's own bands), "" for none.
+## The art bible's signal a colour reads as (the QA bands), "" for none.
 func _signal(color: Color) -> StringName:
-	return (load(COLOURS) as GDScript).call(&"signal_of", color)
+	return QaColors.signal_of(color)
 
 
-## An amber: the technics' orange (a hue of 0.05-0.11, saturated, lit) - QA's band.
+## An amber: the technics' orange (a hue of 0.05-0.11, saturated, lit) - the QA band.
 static func _amber(color: Color) -> bool:
 	return color.a >= 0.15 and color.s >= 0.5 and color.v >= 0.3 and color.h >= 0.05 and color.h <= 0.11
 
@@ -186,13 +180,13 @@ func test_the_hook_flies_out_and_stops_where_it_was_fired() -> bool:
 	var look := HARPOON.fire(hero, point)
 	look.connect(&"reached", _on_reached)
 	check(look.get_parent() == world, "the look under the hero's world")
-	var hand: Vector3 = look.call(&"hand_point")
-	check((look.call(&"hook_position") as Vector3).distance_to(hand) < 0.05, "the hook leaves from the hand")
+	var hand: Vector3 = look.hand_point()
+	check(look.hook_position().distance_to(hand) < 0.05, "the hook leaves from the hand")
 	check(hand.y > 0.8, "the hand is up at the fists: %.2f m" % hand.y)
 	var flight := HARPOON.flight_sec(hand, point)
 	check(flight > 0.05 and flight < 0.5, "it flies 14 m fast: %.2f s" % flight)
 	await seconds(flight * 0.5)
-	var half: Vector3 = look.call(&"hook_position")
+	var half: Vector3 = look.hook_position()
 	check(half.z < -2.0 and half.z > -HOOK_REACH + 1.0, "half way it is on its way: %s" % half)
 	await seconds(flight * 0.5 + 0.04)
 	check_eq(_reached.size(), 1, "it says once it got there")
@@ -210,7 +204,7 @@ func test_a_hook_that_hooked_nobody_comes_back_and_is_gone() -> bool:
 	world.add_child(hero)
 	var look := HARPOON.fire(hero, Vector3(0.0, 0.0, -10.0))
 	await seconds(0.3)
-	check(is_instance_valid(look) and bool(look.call(&"is_coming_back")), "having hooked nobody, it comes back")
+	check(is_instance_valid(look) and look.is_coming_back(), "having hooked nobody, it comes back")
 	await seconds(0.5)
 	check(not is_instance_valid(look), "back at the hand, it is gone")
 	return true
@@ -236,14 +230,14 @@ func test_hooked_it_holds_the_enemy_all_the_pull_then_goes() -> bool:
 	for _frame in 12:
 		enemy.global_position += toward * PULL_SPEED / 60.0
 		await physics_frames(1)
-		lag = maxf(lag, (look.call(&"hook_position") as Vector3).distance_to(enemy.global_position + Vector3(0.0, HARPOON.ENEMY_HEIGHT, 0.0)))
+		lag = maxf(lag, look.hook_position().distance_to(enemy.global_position + Vector3(0.0, HARPOON.ENEMY_HEIGHT, 0.0)))
 	check(lag < PULL_SPEED / 60.0 * 1.6, "it keeps on the enemy as it is pulled: %.2f m behind at most" % lag)
 	await physics_frames(3)
-	check((look.call(&"hook_position") as Vector3).distance_to(enemy.global_position + Vector3(0.0, HARPOON.ENEMY_HEIGHT, 0.0)) < 0.05, "it is in the enemy's chest")
-	check(bool(look.call(&"is_hooked")), "it holds all the pull")
+	check(look.hook_position().distance_to(enemy.global_position + Vector3(0.0, HARPOON.ENEMY_HEIGHT, 0.0)) < 0.05, "it is in the enemy's chest")
+	check(look.is_hooked(), "it holds all the pull")
 	var cable := look.get_node(^"Cable") as MeshInstance3D
 	check_eq(cable.mesh.get_surface_count(), 2, "the cable is drawn, its body and its glow")
-	look.call(&"release")
+	look.release()
 	await seconds(0.3)
 	check(not is_instance_valid(look), "let go, it is gone")
 	return true
@@ -258,9 +252,9 @@ func test_a_body_gone_ends_it() -> bool:
 	world.add_child(enemy)
 	enemy.global_position = Vector3(0.0, 0.0, -5.0)
 	var look := HARPOON.fire(hero, enemy.global_position)
-	look.call(&"attach", enemy)
+	look.attach(enemy)
 	await seconds(0.15)
-	check(bool(look.call(&"is_hooked")), "control: hooked")
+	check(look.is_hooked(), "control: hooked")
 	enemy.queue_free()
 	await seconds(0.3)
 	check(not is_instance_valid(look), "the enemy gone, it lets go")
@@ -281,7 +275,7 @@ func test_the_harpoon_wears_amber_and_steel_only() -> bool:
 	world.add_child(enemy)
 	enemy.global_position = Vector3(0.0, 0.0, -4.0)
 	var look := HARPOON.fire(hero, enemy.global_position)
-	look.call(&"attach", enemy)
+	look.attach(enemy)
 	await seconds(0.12)
 	var colours := _colours(world)
 	for surface in (look.get_node(^"Cable") as MeshInstance3D).mesh.get_surface_count():
@@ -293,7 +287,7 @@ func test_the_harpoon_wears_amber_and_steel_only() -> bool:
 	return true
 
 
-## Engineering §7: whatever the two draw is of the kinds kept for the game (no shader
+## Engineering §11: whatever the two draw is of the kinds kept for the game (no shader
 ## made at a shot); warm() draws every kind once, out of sight.
 func test_their_materials_are_of_the_kinds_kept() -> bool:
 	var world := _world()
@@ -309,7 +303,7 @@ func test_their_materials_are_of_the_kinds_kept() -> bool:
 	world.add_child(enemy)
 	enemy.global_position = Vector3(0.0, 0.0, -3.0)
 	var look := HARPOON.fire(hero, enemy.global_position)
-	look.call(&"attach", enemy)
+	look.attach(enemy)
 	await seconds(0.1)
 	var drawn := _materials(world)
 	for surface in (look.get_node(^"Cable") as MeshInstance3D).mesh.get_surface_count():

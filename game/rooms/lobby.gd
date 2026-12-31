@@ -1,13 +1,6 @@
-## Rules §8н.7 (task 19): the hall - the entrance hall of the stairwell between
-## the shelter and the tier's first room, in a new game's first run only. No
-## fight: no enemies, hazards, ways in, waves or rewards. About 10 x 8 m of the
-## tier's own kits and models, nothing new: the mailboxes on the west wall,
-## crates in its north-west corner, coats by the south-west one; a bench along
-## the east wall, the rubbish chute in the north-east corner. Its way on, a door
-## as a fight room's, in the middle of the north wall; over it the Housekeeper's
-## LED board (HallBoard, PlaceLook), his eye beside it; the pipes and the cables
-## along the walls. The hero comes in at the south. Between things and walls
-## flush (under 0.5 m) or a way (1.6 m and more): the soak bot's.
+## §8н.7: the hall - the stairwell's entrance between the shelter and the tier's first room, in a new game's
+## first run only. No fight; about 10 x 8 m of the tier's own kits, the way on in the north wall under the
+## Housekeeper's LED board. Things flush with walls (under 0.5 m) or 1.6 m off, for the soak bot.
 class_name Lobby
 extends RefCounted
 
@@ -36,9 +29,9 @@ static func make() -> RoomLayout:
 	layout.enemy_spawns = PackedVector2Array()
 	layout.calm_floor = true
 	layout.themes.assign([])
-	PlaceRooms._kits(layout, KITS)
+	PlaceKit.add_kits(layout, KITS)
 	layout.doors = PackedVector2Array([DOOR])
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", EYE, 0.0],
 		[&"wall_cables", Vector2(-3.2, -3.98), 0.0],
 		[&"wall_pipes", Vector2(-4.98, 1.4), 90.0],

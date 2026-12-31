@@ -1,11 +1,8 @@
-## Task 31 (the full check of 07b3068: a mesh, two materials and a shader alive
-## at the process's exit - suspected a decree's Telegraph unhooked and queued;
-## QA's --verbose found the hero's ring, this kept safe all the same): a decree's
-## own nodes and the decree itself are never left out of the tree alive. Its
-## room freed (a test's cleanup, the run's end) takes them at once; a decree
-## out of the tree frees what it holds; the director's end of a decree leaves
-## nothing hanging (Decree.drop).
+## A decree and its own nodes are never left alive out of the tree: its room freed takes them at
+## once, a decree out of the tree frees what it holds, the director's end of a decree
+## (Decree.drop) leaves nothing hanging.
 extends TestCase
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 
 const LAYOUT_SIZE := Vector2(16.0, 12.0)
 
@@ -39,7 +36,7 @@ func test_its_room_freed_takes_its_nodes_at_once() -> bool:
 	await physics_frames(2)
 	var geometry := arena.get_node(^"Geometry")
 	var decree := Plain.new()
-	decree.setup(null, arena, null, null, 1)
+	decree.setup(null, arena, null, null, 1, {}, null)
 	geometry.add_child(decree)
 	decree.start()
 	var mesh := decree.own(_mesh("Owned")) as MeshInstance3D
@@ -91,6 +88,7 @@ func test_the_director_s_end_leaves_nothing_hanging() -> bool:
 	add_node(scene)
 	await physics_frames(4)
 	var director := scene.get(&"director") as RunDirector
+	await RunSteps.out_of_basement(director)
 	var waited := 0
 	while director.state != RunDirector.State.FIGHT and waited < 600:
 		await physics_frames(1)
@@ -103,7 +101,7 @@ func test_the_director_s_end_leaves_nothing_hanging() -> bool:
 		return true
 	var mesh := decree.own(_mesh("RunOwned")) as MeshInstance3D
 	var ids: Array[int] = [decree.get_instance_id(), mesh.get_instance_id()]
-	director.call(&"_end_decree")
+	director.services.decrees.end_decree()
 	check(director.decree() == null, "no decree after its end")
 	await physics_frames(2)
 	for id in ids:

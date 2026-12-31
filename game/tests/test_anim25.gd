@@ -1,26 +1,36 @@
-## Task 25, section 8 (rules §8яд, the animations by frames): the hero's legs under
-## a blow walk the way he goes (Mixamo's backwards walk and run, side steps); the
-## brute's piston and ram windups reach their pose at a blow's speed and hold it,
-## trembling, the piston hissing and steaming, and he stands on his stance; the
-## three's wrists stay by their forearms (their hands' A pose turned onto the T by
-## another finger's bone: they have no HandMiddle1).
+## Rules §8яд (animations by frames): the hero's legs under a blow walk his way; the brute's windups of his
+## own choice («Наскок», wound up as the piston was, and the ram) reach their pose at a blow's speed and hold
+## it, trembling and steaming; the three's wrists stay by their forearms (their hands' A pose turned onto the T
+## by another finger's bone).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const SOURCE := &"test_anim25"
-## The most a hand bends off its forearm's line in any of their clips (degrees):
-## 76 after the fix, 107-114 before it.
+## The most a hand bends off its forearm's line in any of their clips (degrees).
 const WRIST_MOST := 80.0
+## A legs clip's pace measured here: moments over its length, and how near its lowest a foot stands (m).
+const PACE_SAMPLES := 60
+const FOOT_LOW := 0.03
+## Holds the brute from a blow of his own choice (no «Наскок», no ram) while the test sets the distance.
+const HOLD := &"test_anim25_hold"
+## Where the brute stands for each windup; the hero `distance` m ahead of him along +z.
+const BRUTE_AT := Vector3(0.0, 0.0, -1.0)
+## «Наскок» from brute/leap_from to brute/charge_min_range; the ram from there to brute/charge_max.
+const LEAP_DISTANCE := 4.5
+const RAM_DISTANCE := 8.0
 
 var _arena: Arena
 var _player: Player
+## Where _seconds() keeps the hero.
+var _hero_at: Vector3 = Vector3(0.0, 0.0, 4.0)
 
 
 func cleanup() -> void:
 	for action: StringName in [&"move_right", &"move_left", &"punch"]:
 		Input.action_release(action)
 	Tuning.remove_modifiers(SOURCE)
+	Tuning.remove_modifiers(HOLD)
 	super.cleanup()
 
 
@@ -39,6 +49,38 @@ func _room() -> void:
 
 # --- the hero's legs ------------------------------------------------------------------
 
+## His clip of `move` in the look's library (HeroLook.MIXAMO_LIBRARY).
+static func _clip_of(move: StringName) -> String:
+	return "%s/%s" % [HeroLook.MIXAMO_LIBRARY, move]
+
+
+## The pace (m/s, in his look's space) clip `clip_name`'s planted foot goes over the floor, any way: the median
+## speed of a foot standing within FOOT_LOW of its lowest at two moments next to each other. 0 with no such step.
+func _planted_speed(look: HeroLook, clip_name: String) -> float:
+	var clip := look.animation_player.get_animation(clip_name)
+	var to_look := look.model.transform * ArtModel.to_root(look.skeleton, look.model)
+	var step := clip.length / PACE_SAMPLES
+	var speeds: Array[float] = []
+	for side: String in ["Left", "Right"]:
+		var foot := look.skeleton.find_bone(MixamoClip.BONE_PREFIX + side + "Foot")
+		if foot < 0 or step <= 0.0:
+			continue
+		var track: Array[Vector3] = []
+		for i in PACE_SAMPLES + 1:
+			var pose := MixamoClip.pose_at(clip, look.skeleton, minf(i * step, clip.length))
+			track.append(to_look * (pose[foot] as Transform3D).origin)
+		var lowest := INF
+		for at: Vector3 in track:
+			lowest = minf(lowest, at.y)
+		for i in PACE_SAMPLES:
+			if track[i].y <= lowest + FOOT_LOW and track[i + 1].y <= lowest + FOOT_LOW:
+				speeds.append(Vector2(track[i + 1].x - track[i].x, track[i + 1].z - track[i].z).length() / step)
+	if speeds.is_empty():
+		return 0.0
+	speeds.sort()
+	return speeds[floori(speeds.size() / 2.0)]
+
+
 func test_the_legs_take_the_way_he_goes() -> bool:
 	check_eq(HeroLook.legs_move_for(1.0, 0.0, false), &"", "within 45° of his front: his walk")
 	check_eq(HeroLook.legs_move_for(0.75, 0.66, true), &"", "and his run")
@@ -54,12 +96,12 @@ func test_the_legs_take_the_way_he_goes() -> bool:
 		check(not ArtModel.models_on(), "control: his model there with the art on")
 		return true
 	for move: StringName in HeroLook.LEGS_MOVES:
-		var name := look._clip_name(move)
+		var name := _clip_of(move)
 		check(look.animation_player.has_animation(name), "§8яд.8 the lead's clip on him: %s" % name)
 		if not look.animation_player.has_animation(name):
 			continue
 		check_eq(look.animation_player.get_animation(name).loop_mode, Animation.LOOP_LINEAR, "%s round" % move)
-		var own := look._legs_speed(name)
+		var own := _planted_speed(look, name)
 		check(own > 0.4 and own < 8.0, "%s: its own speed by its planted foot %.2f m/s" % [move, own])
 	return true
 
@@ -86,7 +128,7 @@ func test_punching_back_while_going_on_the_legs_go_backwards() -> bool:
 			clips[legs.clip.resource_name if legs.clip.resource_name != "" else str(legs.clip.get_instance_id())] = legs.clip
 			times.append(legs.time)
 	Input.action_release(&"move_right")
-	var backs := [look.animation_player.get_animation(look._clip_name(HeroLook.RUN_BACK)), look.animation_player.get_animation(look._clip_name(HeroLook.WALK_BACK))]
+	var backs := [look.animation_player.get_animation(_clip_of(HeroLook.RUN_BACK)), look.animation_player.get_animation(_clip_of(HeroLook.WALK_BACK))]
 	check(times.size() >= 5, "punching while going back (%d frames)" % times.size())
 	var on_back := not clips.is_empty()
 	for clip: Animation in clips.values():
@@ -105,16 +147,46 @@ func test_punching_back_while_going_on_the_legs_go_backwards() -> bool:
 func _brute() -> Brute:
 	Tuning.add_modifier(SOURCE, &"brute/speed", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"brute/damage", Tuning.Op.SET, 0.0)
-	# No blow of his own choice: the test enters the windups.
-	Tuning.add_modifier(SOURCE, &"brute/leap_length", Tuning.Op.SET, 0.0)  # Task 60.9: no «Наскок».
-	Tuning.add_modifier(SOURCE, &"brute/slam_close", Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, &"brute/charge_min_range", Tuning.Op.SET, 100.0)
+	_hold(true)
+	_hero_at = BRUTE_AT + Vector3(0.0, 0.0, 5.0)
 	_room()
 	var brute := BRUTE_SCENE.instantiate() as Brute
 	brute.setup(_player, _arena.nav)
-	brute.position = Vector3(0.0, 0.0, -1.0)
+	brute.position = BRUTE_AT
 	add_node(brute)
 	return brute
+
+
+func _hold(on: bool) -> void:
+	Tuning.remove_modifiers(HOLD)
+	if on:
+		Tuning.add_modifier(HOLD, &"brute/leap_length", Tuning.Op.SET, 0.0)
+		Tuning.add_modifier(HOLD, &"brute/charge_min_range", Tuning.Op.SET, 100.0)
+
+
+## The hero `distance` m ahead of him, then let go: he chooses his blow by it (rules «Громила задания 60.9»).
+## True once he winds up `windup`.
+func _let_him_choose(brute: Brute, windup: Brute.State, distance: float) -> bool:
+	_hold(true)
+	var waited := 0.0
+	while (brute.is_charging() or brute.state == Brute.State.LEAP_WINDUP or brute.state == Brute.State.LEAP) and waited < 3.0:
+		await _seconds(0.1)
+		waited += 0.1
+	brute.global_position = BRUTE_AT
+	_hero_at = BRUTE_AT + Vector3(0.0, 0.0, distance)
+	await _seconds(0.05)
+	_hold(false)
+	waited = 0.0
+	while brute.state != windup and waited < 4.0:
+		await physics_frames(1)
+		_pin_hero()
+		waited += 1.0 / 60.0
+	return brute.state == windup
+
+
+func _pin_hero() -> void:
+	_player.global_position = _hero_at
+	_player.health.heal(1000.0)
 
 
 func _seconds(seconds: float) -> void:
@@ -122,8 +194,7 @@ func _seconds(seconds: float) -> void:
 	while waited < seconds:
 		await physics_frames(1)
 		waited += 1.0 / 60.0
-		_player.global_position = Vector3(0.0, 0.0, 4.0)
-		_player.health.heal(1000.0)
+		_pin_hero()
 
 
 func test_the_brute_s_windups_reach_their_pose_and_hold_it() -> bool:
@@ -134,26 +205,40 @@ func test_the_brute_s_windups_reach_their_pose_and_hold_it() -> bool:
 		check(not ArtModel.models_on(), "control: his model there with the art on")
 		return true
 	var hisses := [0]
-	var count := func(_who: Node3D) -> void: hisses[0] += 1
-	Events.brute_piston_windup.connect(count)
-	for move: Array in [[Brute.State.PISTON, BruteLook.LEAN_BACK, "the piston's lean back"], [Brute.State.CHARGE_WINDUP, BruteLook.HUNCH, "the ram's hunch"]]:
-		brute.global_position = Vector3(0.0, 0.0, -1.0)
-		brute._enter(move[0])
+	var count := func(id: StringName, _at: Vector3) -> void:
+		if id == &"brute_piston_windup":
+			hisses[0] += 1
+	Events.sfx.connect(count)
+	# «Наскок» winds up as the piston did: its clip (with none, the piston's lean back), hissing and steaming.
+	check(await _let_him_choose(brute, Brute.State.LEAP_WINDUP, LEAP_DISTANCE), "control: «Наскок» of his own choice at %.1f m" % LEAP_DISTANCE)
+	await _seconds(BruteLook.WINDUP_TO_POSE + 0.05)
+	if look.leap_clip.is_empty():
+		check(look.pose.distance_to(BruteLook.LEAN_BACK) <= BruteLook.TREMBLE + 0.005, "§8яд.8 «Наскок»'s lean back reached: %s" % look.pose)
+	else:
+		check_eq(look.current_action(), look.leap_clip, "§8яд.8 «Наскок» winds up on its clip")
+	check(look.steam() != null and look.steam().emitting, "§8яд.8 the piston steams while «Наскок» winds up")
+	await _seconds(brute.tune(&"brute/leap_windup") - BruteLook.WINDUP_TO_POSE - 0.1)
+	check(brute.state == Brute.State.LEAP_WINDUP and look.steam().emitting, "and to the windup's end")
+	# The ram: the hunch at a blow's speed, held trembling and steaming.
+	check(await _let_him_choose(brute, Brute.State.CHARGE_WINDUP, RAM_DISTANCE), "control: the ram of his own choice at %.1f m" % RAM_DISTANCE)
+	await _seconds(0.1)
+	check(look.pose.distance_to(BruteLook.HUNCH) > BruteLook.TREMBLE * 2.0, "§8яд.8 the ram's hunch on its way at 0.1 s")
+	await _seconds(BruteLook.WINDUP_TO_POSE + 0.05 - 0.1)
+	check(look.pose.distance_to(BruteLook.HUNCH) <= BruteLook.TREMBLE + 0.005, "§8яд.8 the ram's hunch reached in %.2f s at a blow's speed: %s" % [BruteLook.WINDUP_TO_POSE, look.pose])
+	check(look.steam() != null and look.steam().emitting, "§8яд.8 the piston steams while the ram's hunch holds")
+	# Held to 0.05 s before the windup's end.
+	await _seconds(brute.tune(&"brute/charge_windup") - BruteLook.WINDUP_TO_POSE - 0.1)
+	check(look.pose.distance_to(BruteLook.HUNCH) <= BruteLook.TREMBLE + 0.005, "held to the windup's end: %s" % look.pose)
+	Events.sfx.disconnect(count)
+	check_eq(hisses[0], 1, "§8яд.8 «Наскок»'s windup hisses (brute_piston_windup), the ram's has its own")
+	# Out of the windups (held from new ones): no steam.
+	_hold(true)
+	var waited := 0.0
+	while brute.is_charging() and waited < 3.0:
 		await _seconds(0.1)
-		var early := look.pose
-		check(early.distance_to(move[1]) > BruteLook.TREMBLE * 2.0, "§8яд.8 %s on its way at 0.1 s" % move[2])
-		await _seconds(BruteLook.WINDUP_TO_POSE + 0.05 - 0.1)
-		check(look.pose.distance_to(move[1]) <= BruteLook.TREMBLE + 0.005, "§8яд.8 %s reached in %.2f s at a blow's speed: %s" % [move[2], BruteLook.WINDUP_TO_POSE, look.pose])
-		var steam := look.steam()
-		check(steam != null and steam.emitting, "§8яд.8 the piston steams while %s holds" % move[2])
-		await _seconds(0.3)
-		check(look.pose.distance_to(move[1]) <= BruteLook.TREMBLE + 0.005, "held to the windup's end: %s" % look.pose)
-		await _seconds(2.5)
-	Events.brute_piston_windup.disconnect(count)
-	check_eq(hisses[0], 1, "§8яд.8 the piston's windup hisses (Events.brute_piston_windup)")
-	brute._enter(Brute.State.IDLE)
+		waited += 0.1
 	await _seconds(0.4)
-	check(look.steam() == null or not look.steam().emitting, "no steam out of a windup")
+	check(look.steam() == null or not look.steam().emitting, "no steam out of a windup (%s)" % Brute.State.keys()[brute.state])
 	return true
 
 
@@ -167,9 +252,9 @@ func test_the_brute_stands_on_his_stance() -> bool:
 	var stance := "%s/%s" % [BruteLook.GRAB_LIBRARY, BruteLook.STANCE]
 	check(look.animation_player.has_animation(stance), "§8яд.8 his stance: the grab clip's first frame")
 	check_eq(look.idle_animation, stance, "standing, his stance - not a walk's frame frozen")
-	brute._enter(Brute.State.PISTON)
+	check(await _let_him_choose(brute, Brute.State.CHARGE_WINDUP, RAM_DISTANCE), "control: the ram of his own choice")
 	await _seconds(0.2)
-	check_eq(String(look.animation_player.current_animation), stance, "§8яд.8 under the piston's windup he stands on it")
+	check_eq(String(look.animation_player.current_animation), stance, "§8яд.8 under the ram's windup he stands on it")
 	return true
 
 
@@ -217,11 +302,10 @@ func test_the_three_s_wrists_stay_by_their_forearms() -> bool:
 	return true
 
 
-## game-developer-3's find (task 25): soft dust, smoke and steam sprites keep the
-## particle's scale - without it the slots not yet emitted drew as full-size black
-## squares at the emitter, and the scale curves did nothing.
+## Soft dust, smoke and steam sprites keep the particle's scale - without it the slots not yet
+## emitted drew as full-size black squares at the emitter.
 func test_soft_puffs_keep_their_scale() -> bool:
-	var material := ChamberFx._soft_particles()
+	var material := ChamberFx.soft_particles()
 	check_eq(material.billboard_mode, BaseMaterial3D.BILLBOARD_PARTICLES, "turned to the camera")
 	check(material.billboard_keep_scale, "§8яд.5в their scale kept: no black squares, the curves work")
 	return true

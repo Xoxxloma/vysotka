@@ -1,11 +1,6 @@
-## Task 30.4 (the author: «очень странные растягивающиеся руки у тяжёлого крипа
-## на втором уровне - будто текстура ломается»): the loader's forks are bones of
-## their own (LeftFork / RightFork) that ForkHold slides out along the thrust's
-## strip (up to ~4 m) and turns over its head in the lift's toss; Meshy had laid
-## 269 triangles between each fork and the hand or forearm gripping it, and those
-## stretched from its hands to its forks (dev2's frames: .logs/game-developer2/
-## t30/arms). tools/models/rig/loader_glue.py cut them: no triangle of its skin
-## joins a vertex its fork leads to one another bone leads.
+## The loader's forks are bones of their own (LeftFork / RightFork, slid and turned by ForkHold):
+## no triangle of its skin joins a fork's vertex to another bone's, so nothing stretches from its
+## hands to its forks (tools/models/rig/loader_glue.py).
 extends TestCase
 
 

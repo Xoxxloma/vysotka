@@ -1,23 +1,11 @@
-## The author (7 December): «обводку крипам нужно сделать такую же, как у ГГ, по-
-## моему, она у них тоже битая» - an enemy's outline as the hero's (§8яд.5г: a
-## line round the silhouette only, the stencil of 4.7), in red (art bible §2: a
-## red outline is an enemy's sign). Before it an enemy wore the toon's ink: an
-## inverted hull (toon_ink.gdshader) dark, not red, broken where its parts
-## overlap and at its hard edges, and the ink of its inner edges (ink_rim,
-## ink_lines) drawn over its body.
-## Its toon (a copy, no ink inside) is followed by MASK_SHADER (its pixels
-## marked REF, every enemy's alike) then LINE_SHADER - an inverted hull WIDTH_PX
-## wide drawn only off the mask: the line never crosses its own body, nor
-## another enemy's (they share the mark: a crowd's outline is the crowd's).
-## The order: the column's mark (115) < the masks (116) < the red seen through a
-## column (117) < this line (118) < the hero's teal line (119) and x-ray (120).
-## The author's «да» on the frame (design.md §8як.13): every enemy, the spot under
-## its feet kept. Put on by CharacterVisual for an Enemy host; again by ArtToon
-## after a mode's change (META_AFTER). With the toon OFF (a debug mode) no line.
+## An enemy's red outline as the hero's (§8яд.5г, §8як.13; art bible §2): MASK_SHADER marks every enemy's pixels REF, then
+## LINE_SHADER draws an inverted hull only off the mask - the line never crosses its own body nor another enemy's.
+## Put on by CharacterVisual, again by ArtToon after a mode's change.
 class_name EnemyLine
 extends RefCounted
 
 const REF := 8
+## Draw order: column mark 115 < masks 116 < red through a column 117 < this line 118 < the hero's teal line 119, x-ray 120.
 const MASK_PRIORITY := 116
 const LINE_PRIORITY := 118
 const COLOR := Palette.DANGER
@@ -62,9 +50,8 @@ static var _passes: ShaderMaterial
 ## A toon's lined copy (every enemy of the model alike) is kept in the toon's
 ## metadata (as ArtToon keeps a toon in its source's): it goes with the model.
 const META_LINED := &"enemy_lined"
-## The toons lined (their ids) -> the toon, weak (polish backlog 26, T5b: held,
-## every enemy model's toon and copy ever met stayed for the run, their pictures
-## with them) - for drop() to put each back.
+## The toons lined (their ids) -> the toon, weak (held, every toon and copy met stayed for the run with
+## its pictures) - for drop() to put each back.
 static var _lined: Dictionary = {}
 ## The cache's size at its last sweep of the gone ones.
 static var _swept_at: int = 16
@@ -73,20 +60,26 @@ static var _swept_at: int = 16
 ## Its mask then its line, one for every enemy.
 static func passes() -> ShaderMaterial:
 	if _passes == null:
-		var mask_shader := Shader.new()
-		mask_shader.code = MASK_SHADER
-		_passes = ShaderMaterial.new()
-		_passes.shader = mask_shader
-		_passes.render_priority = MASK_PRIORITY
-		var line_shader := Shader.new()
-		line_shader.code = LINE_SHADER
-		var line := ShaderMaterial.new()
-		line.shader = line_shader
-		line.render_priority = LINE_PRIORITY
-		line.set_shader_parameter(&"line_color", COLOR)
-		line.set_shader_parameter(&"width_px", WIDTH_PX)
-		_passes.next_pass = line
+		_passes = passes_of(COLOR, REF)
 	return _passes
+
+
+## The same pair for a figure that is no enemy: its line in `colour`, its pixels marked `ref`. The caller keeps it.
+static func passes_of(colour: Color, ref: int) -> ShaderMaterial:
+	var made := _pass(MASK_SHADER, ref, MASK_PRIORITY)
+	var line := _pass(LINE_SHADER, ref, LINE_PRIORITY)
+	line.set_shader_parameter(&"line_color", colour)
+	line.set_shader_parameter(&"width_px", WIDTH_PX)
+	made.next_pass = line
+	return made
+
+
+static func _pass(code: String, ref: int, priority: int) -> ShaderMaterial:
+	var made := ShaderMaterial.new()
+	made.shader = Shader.new()
+	made.shader.code = code.replace(", %d;" % REF, ", %d;" % ref)
+	made.render_priority = priority
+	return made
 
 
 ## `material` (a toon) lined: its copy with no ink inside, then passes(); made

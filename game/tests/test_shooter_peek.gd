@@ -1,8 +1,6 @@
-## The shooter peeks out and hides (rules §7, task 5): for the rivets it waits
-## behind its cover till it may shoot, steps out onto the hero's line to aim, and
-## the reload takes it back behind the cover. Behind a row with two ends it does
-## not pace between them (the probe of the run 1: picked afresh every frame, the
-## spot to step out to flipped from one end of a row of chairs to the other).
+## The shooter peeks out and hides (§7): for the rivets it waits behind its cover till it may shoot, steps out
+## onto the hero's line to aim, and the reload takes it back. Behind a row with two ends it does not pace between
+## them (a spot picked afresh every frame flipped from one end of a row to the other).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -22,7 +20,6 @@ var _player: Player
 func _begin() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, &"shooter/attack_mode", Tuning.Op.SET, float(Shooter.MODE_RIVETS))
 	var layout := RoomLayout.new()
 	layout.id = &"peek_room"
 	layout.size = Vector2(30.0, 24.0)
@@ -71,13 +68,13 @@ func test_it_waits_behind_the_row_steps_out_to_aim_and_hides_to_reload() -> bool
 	var ready := shooter.tune(&"shooter/first_shot") - shooter.tune(&"shooter/aim")
 	await _until(shooter, func(_s: Shooter) -> bool: return false, ready - 0.2)
 	check_eq(shooter.state, Shooter.State.MOVE, "control: not aiming before its first shot")
-	check(Shooter.flat_distance(shooter.global_position, BEHIND) < 0.6, "§7 it waits behind its cover: %s" % shooter.global_position)
+	check(Flat.distance(shooter.global_position, BEHIND) < 0.6, "§7 it waits behind its cover: %s" % shooter.global_position)
 	check(_hidden(shooter), "§7 the row hides it from the hero")
 	# Then it steps out onto the hero's line and aims, without pacing.
 	var out := await _until(shooter, func(s: Shooter) -> bool: return s.state == Shooter.State.AIM, 4.0)
 	check(out < 2.0, "§7 it steps out and aims in under 2 s: %.2f s" % out)
 	check(not _hidden(shooter), "§7 it aims in the open, the hero sees it")
-	check(Shooter.flat_distance(shooter.global_position, BEHIND) > 1.0, "§7 out from behind the row: %s" % shooter.global_position)
+	check(Flat.distance(shooter.global_position, BEHIND) > 1.0, "§7 out from behind the row: %s" % shooter.global_position)
 	# The burst over, the reload takes it back behind the row.
 	await _until(shooter, func(s: Shooter) -> bool: return s.state == Shooter.State.RELOAD, 4.0)
 	check_eq(shooter.state, Shooter.State.RELOAD, "control: it reloads")

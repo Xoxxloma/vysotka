@@ -1,0 +1,16 @@
+{
+  "id": "01a299b2-bc15-7031-9e0d-7ed5588856e2",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A cheerful woman television presenter of the year 2091 selling a useless new gadget, a fitted short-sleeved jacket with sharp wide shoulders, a pencil skirt, a short bob haircut, presenting with one open palm, a fictional person, not a real face. Full body, standing, front three-quarter view at eye level, single character, plain flat light grey background, even soft lighting. Style: dark graphic noir game art, poster cyberpunk. Cold near-monochrome grey palette. No red anywhere, no rim light, no outline glow, no purple. Bold flat shapes, clean readable materials, strong silhouette readable from far away. Ink outlines, minimal fine detail. No text, no logos, no flags or state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797874957582,
+  "started_at": 1797874957591,
+  "finished_at": 1797874980752,
+  "expires_at": 1798134180752,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299b2-bc15-7031-9e0d-7ed5588856e2_0.png?Expires=1798134180&Signature=iUNbpzIiZyYmGB-C2Vlfe12EQ9fO8IuU5zKvCCGmMavU91MRxGQs6XkKj~yydiMiz7zLilFczWvfGaRgGGLFLnN~OpbvXYDqxZUB-KzpnOXCv8MtdiyZJxy828pNgeCJ1N4JSjCKoTTwZJT9hn~VEp2gtbSkNWd3k-UzGwTT5tWFckozCm2fpbSAZoggeJwwmJhRsBKTqnwlOuajvuYExKaxTh2cKvyikTm6JeQ3AFYLx0Rxo3Tpky~aEZoqzFfa7kvx8DtBHpBCE0yrBlW3VODMyLk45-wvX8V7qUS62-h9D5HWwHiMgXe~qPeFV0Cehoz0Umbpi9B0VqervzJkWA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

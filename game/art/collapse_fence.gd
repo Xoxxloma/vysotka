@@ -1,10 +1,7 @@
 extends RefCounted
 
-## Task 31.9c (rules §8ял.9, the author on the gallery's edge: «непонятно,
-## неуместно, на звёзды непохоже»): tier 1's collapse to the floor below fenced
-## off for now - posts every FENCE_STEP along it, a span of two boards or a tape
-## (the yellow and the white of a works' tape, no red), the slab's rebar out over
-## the edge every REBAR_STEP.
+## Rules §8ял.9: tier 1's collapse to the floor below fenced off - posts every FENCE_STEP, a span of
+## two boards or a works' tape (yellow and white, no red), the slab's rebar out every REBAR_STEP.
 const FENCE_STEP := 2.0
 const FENCE_IN := 0.25
 const FENCE_POST := Vector3(0.08, 1.0, 0.08)
@@ -21,13 +18,11 @@ const REBAR_STEP := 1.6
 const COLOR_REBAR := Color(0.35, 0.2, 0.12)
 
 
-## Task 31.9c: the collapse's fence and its rebar - tier 1's only (tier 2's
-## trench has its steel edge and rails, EnvTargets). Along `item`'s y from `from` to
-## `to`, FENCE_IN on the floor's side of the edge; its drop the side of larger y
-## (`edge`). The number of things placed.
+## The collapse's fence and its rebar where the place's tier fences it (TierDress.fences_collapse: not tier 2's
+## trench - its steel edge and rails, EnvTargets). Along `item`'s y from `from` to `to`, FENCE_IN on the floor's side of the edge; its
+## drop the side of larger y (`edge`). The number of things placed.
 static func build(look: Node3D, item: Dictionary, layout: RoomLayout, index: int) -> int:
-	# (Tier 2's form by its id - no preload of WorkshopFloor here: it reads RoomLook, a cycle.)
-	if String(layout.id).begins_with(RoomTemplates.T2_PREFIX):
+	if not TierDress.of(layout).fences_collapse():
 		return 0
 	var y := float(item.get("y", 0.0))
 	var from := float(item.get("from", -10.0))

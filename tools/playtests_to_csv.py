@@ -10,7 +10,8 @@ Writes, into --out (default: the folder read):
   playtest_rooms.csv — one row per room: who, which drum preset, the room, time, damage,
                        kills and the drum's share of them, what the hero used, the drum's
                        shots by module, misfires, overclocked shots (task 50), Q and R, shots into the void,
-                       the brute's hits on the hero by attack;
+                       the brute's hits on the hero by attack; the perks that struck («id:damage/hits/procs»),
+                       F's second presses, the chamber's shots that struck nobody;
   playtest_runs.csv  — one row per run: the same numbers summed over its rooms, how it ended
                        and what killed the hero.
 Both are UTF-8 with a BOM and ";" between columns, so Excel opens them with Cyrillic as is.
@@ -38,6 +39,8 @@ BREAK_COUNTS = ["throws_through_cover", "hazards_set_off", "covers_by_brute", "c
 SOURCES = ["punch", "throw", "drum", "other"]
 # Task 6: the boss's personalities (game/run/playtest_export.gd, tier.boss).
 PERSONAS = ["cook", "cleaner", "concierge"]
+# Rules 8v.17: the tiers whose exit health gets a column of its own (4 tiers and the roof).
+TIERS = 4
 
 
 def tier_columns(tier: dict, death: dict) -> dict:
@@ -118,6 +121,11 @@ def tier_columns(tier: dict, death: dict) -> dict:
     row["first_brute_room"] = tier.get("first_brute_room", 0)
     row["first_brute_sec"] = tier.get("first_brute_sec", -1)
     row["nanorem_healed"] = tier.get("nanorem_healed", 0)
+    # Rules 8v.17: the health he left each tier with, up its stairs too ("": not left).
+    hp_exit = tier.get("hp_exit")
+    hp_exit = hp_exit if isinstance(hp_exit, dict) else {}
+    for number in range(1, TIERS + 1):
+        row[f"tier{number}_hp_exit"] = hp_exit.get(str(number), "")
     # Rules 8c.17 (task 10): what broke the brutes' armour, and the elites' shields.
     guards = tier.get("guards") or {}
     armor = guards.get("armor") or {}
@@ -200,6 +208,23 @@ def numbers(source: dict, by_module: dict, brute_hits: dict, brute_damage: dict)
     return row
 
 
+def build_columns(build: dict) -> dict:
+    """What of the hero's build worked (game/run/run_log_build.gd): the perks that struck, most damage first, F's second
+    presses the chamber took and the presses that went to the drum, the chamber's shots that struck nobody. A record made
+    before it has none: empty cells."""
+    if not build:
+        return {"perks": "", "no_owner_damage": "", "again_taken": "", "again_to_drum": "", "chamber_missed": ""}
+    perks = sorted((build.get("perks") or {}).items(), key=lambda item: (-item[1].get("damage", 0), item[0]))
+    again = (build.get("again") or {}).values()
+    return {
+        "perks": " ".join(f"{perk}:{line.get('damage', 0):g}/{line.get('hits', 0)}/{line.get('procs', 0)}" for perk, line in perks),
+        "no_owner_damage": (build.get("no_owner") or {}).get("damage", 0),
+        "again_taken": sum(row.get("taken", 0) for row in again),
+        "again_to_drum": sum(row.get("to_drum", 0) for row in again),
+        "chamber_missed": build.get("missed", 0),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", nargs="?", default=None, help="folder with playtest_*.json (default: the game's user folder)")
@@ -231,6 +256,7 @@ def main() -> int:
             br = room.get("breaks") or {}
             row.update(breaks(br.get("by_class") or {}, br.get("by_cause") or {}, br.get("counts") or {}))
             row["first_cover_broken_sec"] = br.get("first_cover_sec", -1)
+            row.update(build_columns(room.get("build") or {}))
             rooms_rows.append(row)
         totals = record.get("totals") or {}
         row = dict(head)
@@ -239,6 +265,8 @@ def main() -> int:
         flat = dict(totals)
         row.update(numbers(flat, totals.get("drum_by_module") or {}, totals.get("brute_hits_by") or {}, totals.get("brute_damage_by") or {}))
         row.update(breaks(totals.get("breaks_by_class") or {}, totals.get("breaks_by_cause") or {}, totals.get("breaks") or {}))
+        for part, build in (("rooms", (totals.get("build") or {}).get("rooms")), ("bosses", (totals.get("build") or {}).get("bosses"))):
+            row.update({f"{part}_{key}": value for key, value in build_columns(build or {}).items()})
         row.update(tier_columns(record.get("tier") or {}, run.get("death") or {}))
         runs_rows.append(row)
     for file_name, rows in (("playtest_rooms.csv", rooms_rows), ("playtest_runs.csv", runs_rows)):

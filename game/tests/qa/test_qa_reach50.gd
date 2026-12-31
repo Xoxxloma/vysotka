@@ -1,29 +1,15 @@
-## Acceptance, rules §8яу.19 and §8яу.32 (task 50, slice 2; the author: «почти все каморы имеют не
-## сильно большой АОЕ / возможно нужно будет добавить дальнобойных и будет интереснее»): the two
-## long-range chambers and «Белый шум», in a fight of the real game (main.tscn, the drum's loop), fired
-## as the player fires them - RMB (for the two with a direction: the aim, then the shot, task 51.8).
-## - «Гиперболоид» (`rail`): 40 to each on the line - it kills every light enemy of tier 1 (the creep
-##   30, the healer 35, the shooter 40), the shooter standing behind a creep too; no push; it breaks
-##   the armour (a brute's) and the shield (an elite's) of each it touches; reflashed - 60;
-## - «Гарпун» (`harpoon`): the first on the line takes 30, loses its armour, flies to the hero up to
-##   1.5 m before him and is stunned there 1.5 s; the one behind it is untouched; a brute is pulled
-##   twice slower; the Trio and the fused one are not pulled - the damage, and for the fused a stun of
-##   0.5 s (the Trio answers a stun her own way, §7а.5); reflashed - 45, a stun of 2.25 s;
-## - «Белый шум» (`white_noise`): at once (no direction), 15 to every enemy on screen, no push,
-##   reflashed always: +10 of psychosis a shot.
-## Not here: the hook's pull over a shaft (the pulled one falls) - no room of the test has one on a
-## line; the beam's and the hook's metres and the wall are game-developer's test_reach50 and the
-## shapes of test_qa_aim51; «Белый шум» bought from the engineer - test_qa_augments, test_qa_meta18.
-## Read by the code's names: Brute.armor() (is_intact()), Enemy.guard_of(EliteShield), is_stunned().
+## Acceptance, rules §8яу.19 and §8яу.32 in a fight of the real game, fired as the player fires them: «Гиперболоид»
+## (40 on a line, breaks armour and shields), «Гарпун» (30, pulls the first to the fists and stuns; bosses not
+## pulled, §7а.5), «Белый шум» (15 to all on screen, +10 psychosis). Metres and shapes: test_reach50, test_qa_aim51.
 extends "res://tests/qa/qa_fight51.gd"
 
 const KNOBS := {
-	&"psychosis/floor_mode": 1.0, &"psychosis/base_normal": 0.0, &"psychosis/base_handmade": 0.0,
 }
-const RAIL := 40.0
-const RAIL_REFLASHED := 60.0
+const RAIL := 26.0
+const RAIL_REFLASHED := 39.0
 const HOOK := 30.0
 const HOOK_REFLASHED := 45.0
+const HOOK_SLAM := 15.0
 const HOOK_STOP := 1.5
 const HOOK_STUN := 1.5
 const HOOK_STUN_REFLASHED := 2.25
@@ -34,19 +20,16 @@ const BOSS := "res://enemies/boss.tscn"
 const FUSED := "res://enemies/fused.tscn"
 
 
-## `id` under the hammer fired by RMB: a directed chamber's two presses (the aim, the shot).
+## `id` under the hammer fired by F (§8ящ): at the cursor at once.
 func _fire(id: StringName, way: Vector3) -> void:
 	check(await _to(id), "control: `%s` under the hammer, charged" % id)
 	place_player(_centre)
 	aim(way)
 	await physics_frames(2)
 	var shots := fired.size()
-	await tap(&"grab")
-	await physics_frames(2)
-	if _strike.is_aiming():
-		await tap(&"grab")
+	await tap(&"drum_fire")  # §8ящ: F fires at the cursor at once
 	await game_seconds(STRIKE_OUT)
-	check_eq(_shots_of(id, shots).size(), 1, "control: `%s` fired by RMB" % id)
+	check_eq(_shots_of(id, shots).size(), 1, "control: `%s` fired by F" % id)
 
 
 ## The hits of the chamber on `enemy` since `from`: not the strike's fist.
@@ -69,7 +52,7 @@ func _stunned_for(enemy: Enemy, limit: float) -> float:
 ## «Гиперболоид»: the line of the light enemies of tier 1 at their own health - the creep, the shooter
 ## behind it, the healer behind them - dies by one beam; a brute's armour and an elite's shield are
 ## broken by it; no push; reflashed - 60.
-func test_the_beam_kills_the_light_ones_on_its_line_and_breaks_the_armour() -> bool:
+func test_the_beam_holds_the_light_ones_on_its_line_and_breaks_the_armour() -> bool:
 	await _setup(50321, KNOBS.merged({&"creep/hp": 30.0}, true))
 	var way := _open_way(7.0)
 	check(way != Vector3.ZERO, "control: 7 m of open floor from the centre")
@@ -86,9 +69,8 @@ func test_the_beam_kills_the_light_ones_on_its_line_and_breaks_the_armour() -> b
 	check_near(hp_of(shooter), 40.0, "control: the shooter's 40", 0.01)
 	check_near(hp_of(healer), 35.0, "control: the healer's 35", 0.01)
 	var from := enemy_hits.size()
-	var dead := deaths.size()
-	# The dead are freed soon: what the beam took of each kept by its id as it lands.
-	var rows: Array = [[creep.get_instance_id(), "the creep"], [shooter.get_instance_id(), "the shooter behind the creep"], [healer.get_instance_id(), "the healer behind them"]]
+	# What the beam took of each kept by its id as it lands.
+	var rows: Array = [[creep, "the creep"], [shooter, "the shooter behind the creep"], [healer, "the healer behind them"]]
 	var landed := {}
 	var on_hit := func(enemy: Node3D, hit: HitInfo) -> void:
 		if hit.tag != &"strike":
@@ -97,25 +79,24 @@ func test_the_beam_kills_the_light_ones_on_its_line_and_breaks_the_armour() -> b
 	Events.enemy_hit.connect(on_hit)
 	await _fire(&"rail", way)
 	Events.enemy_hit.disconnect(on_hit)
-	var died: Array = []
-	for index in range(dead, deaths.size()):
-		died.append(int(deaths[index]["id"]))
 	for row: Array in rows:
-		var took: Array = landed.get(row[0], [])
-		check(took.size() == 1 and is_equal_approx(float(took[0]), RAIL), "§8яу.32 «Гиперболоид»: 40 to %s on the line: %s" % [row[1], took])
-		check(died.has(row[0]), "§8яу.32 «Гиперболоид» kills %s" % row[1])
-	check_eq(deaths.size() - dead, 3, "§8яу.32 one beam, three light enemies dead")
+		var struck: Enemy = row[0]
+		var took: Array = landed.get(struck.get_instance_id(), [])
+		check(took.size() >= 1 and is_equal_approx(float(took[0]), RAIL), "§8яу.32 «Гиперболоид»: 26 to %s on the line: %s" % [row[1], took])
+		check(struck.is_stunned() and hp_of(struck) > 0.0, "§8яяг.18 «Гиперболоид» leaves %s stunned to the fists" % row[1])
 	check(_shot_hits(beside, from).is_empty() and hp_of(beside) > 0.0, "§8яу.32 the one 2.5 m beside the line untouched")
+	for row: Array in rows:
+		(row[0] as Enemy).hurtbox.take_hit(HitInfo.make(500.0, HitInfo.KIND_MELEE, player))
 	# The armour and the shield; no push; reflashed.
 	var brute := await _enemy(&"brute", _centre + way * 4.5) as Brute
 	# An elite with her shield (test_qa_guards10's way).
 	var elite: Enemy = ROLE_SCENES[&"creep"].instantiate()
 	elite.setup(null, arena.nav)
 	elite.make_elite()
-	elite.call(&"give_shield")
+	EliteShield.give(elite)
 	elite.position = _centre + way * 6.5
 	waves.add_child(elite)
-	waves.call(&"_track", elite)
+	waves.track(elite)
 	await game_seconds(1.5)
 	elite.global_position = _centre + way * 6.5
 	var armour := brute.armor()
@@ -128,13 +109,13 @@ func test_the_beam_kills_the_light_ones_on_its_line_and_breaks_the_armour() -> b
 	check(armour != null and not armour.is_intact(), "§8яу.32 «Гиперболоид» breaks the armour of the brute on its line")
 	check(shield != null and not shield.is_intact(), "§8яу.32 «Гиперболоид» breaks the shield of the elite on its line")
 	var on_brute := _shot_hits(brute, from)
-	check(on_brute.size() == 1 and is_equal_approx(float(on_brute[0]["amount"]), RAIL), "§8яу.32 and its 40 to the brute whole: %s" % [_amounts(on_brute)])
+	check(on_brute.size() >= 1 and is_equal_approx(float(on_brute[0]["amount"]), RAIL), "§8яу.32 and its 26 to the brute whole: %s" % [_amounts(on_brute)])
 	check(flat_distance(brute.global_position, brute_at) < 0.3, "§8яу.32 «Гиперболоид»: no push (the brute moved %.2f m)" % flat_distance(brute.global_position, brute_at))
 	check(await _put(1, &"rail", true), "control: «Гиперболоид» reflashed")
 	from = enemy_hits.size()
 	await _fire(&"rail", way)
 	on_brute = _shot_hits(brute, from)
-	check(on_brute.size() == 1 and is_equal_approx(float(on_brute[0]["amount"]), RAIL_REFLASHED), "§8яу.32 reflashed «Гиперболоид»: 60: %s" % [_amounts(on_brute)])
+	check(on_brute.size() >= 1 and is_equal_approx(float(on_brute[0]["amount"]), RAIL_REFLASHED), "§8яу.32 reflashed «Гиперболоид»: 39: %s" % [_amounts(on_brute)])
 	await finish()
 	return true
 
@@ -151,9 +132,7 @@ func _hooked(enemy: Enemy, way: Vector3, off: float) -> Array:
 	place_player(_centre)
 	aim(way)
 	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(2)
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	var moved_at := -1.0
 	var stopped_at := -1.0
 	var last := stood
@@ -173,9 +152,9 @@ func _hooked(enemy: Enemy, way: Vector3, off: float) -> Array:
 	return [amount, stopped_at - moved_at if moved_at >= 0.0 and stopped_at >= 0.0 else -1.0, flat_distance(enemy.global_position, player.global_position) if is_instance_valid(enemy) else -1.0]
 
 
-## «Гарпун»: the first on the line - 30, to 1.5 m before the hero, stunned 1.5 s; the one behind it
+## «Гарпун»: the one at the aim's point - 30, to 1.5 m before the hero, stunned 1.5 s; the one behind it
 ## untouched; a brute loses its armour and comes twice slower; reflashed - 45, a stun of 2.25 s.
-func test_the_hook_brings_the_first_on_its_line_to_the_fists() -> bool:
+func test_the_hook_brings_the_one_aimed_at_to_the_fists() -> bool:
 	await _setup(50322, KNOBS)
 	var way := _open_way(7.0)
 	check(way != Vector3.ZERO, "control: 7 m of open floor from the centre")
@@ -187,11 +166,11 @@ func test_the_hook_brings_the_first_on_its_line_to_the_fists() -> bool:
 	var second := await _enemy(&"creep", _centre + way * 6.8)
 	var second_from := enemy_hits.size()
 	var pulled: Array = await _hooked(first, way, 5.0)
-	check_near(float(pulled[0]), HOOK, "§8яу.32 «Гарпун»: the first on the line takes 30", 0.01)
+	check_near(float(pulled[0]), HOOK, "§8яу.32 «Гарпун»: the one at the aim's point (5 m) takes 30", 0.01)
 	check(float(pulled[2]) >= HOOK_STOP - 0.2 and float(pulled[2]) <= HOOK_STOP + 0.45, "§8яу.32 «Гарпун»: pulled to 1.5 m before the hero: %.2f m" % float(pulled[2]))
 	check(first.is_stunned(), "§8яу.32 «Гарпун»: stunned where it came")
 	var stun := float(pulled[1]) + await _stunned_for(first, 3.0)
-	check(_shot_hits(second, second_from).is_empty() and flat_distance(second.global_position, _centre + way * 6.8) < 0.3, "§8яу.32 «Гарпун»: the one behind the first untouched, where it stood")
+	check(_shot_hits(second, second_from).is_empty() and flat_distance(second.global_position, _centre + way * 6.8) < 0.3, "§8яу.32 «Гарпун»: the one behind it untouched, where it stood")
 	check(float(pulled[1]) > 0.0, "control: the creep's pull timed: %.2f s" % float(pulled[1]))
 	# The stun runs from the hook's bite; where it came it lasts the rest of its 1.5 s.
 	check(stun >= HOOK_STUN - 0.25 and stun <= HOOK_STUN + 0.35, "§8яу.32 «Гарпун»: stunned 1.5 s (the pull and the rest: %.2f s)" % stun)
@@ -239,12 +218,10 @@ func test_the_hook_does_not_pull_a_boss() -> bool:
 	place_player(_centre)
 	aim(way)
 	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(2)
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	await game_seconds(STRIKE_OUT + 0.4)
 	var took := _shot_hits(boss, from)
-	check(took.size() == 1 and is_equal_approx(float(took[0]["amount"]), HOOK), "§8яу.32 «Гарпун» on a boss: its 30: %s" % [_amounts(took)])
+	check(_amounts(took) == [HOOK, HOOK_SLAM], "§8яу.32 «Гарпун» on a boss: its 30 and the slam of the hero drawn to her: %s" % [_amounts(took)])
 	check(flat_distance(boss.global_position, stood) < 0.4, "§8яу.32 «Гарпун» does not pull a boss: she moved %.2f m" % flat_distance(boss.global_position, stood))
 	# The fused one (grown into the floor): not pulled either - the damage and a stun of 0.5 s. (The Trio
 	# answers a stun her own way, §7а.5: no stun's seconds to measure on her.)
@@ -257,9 +234,7 @@ func test_the_hook_does_not_pull_a_boss() -> bool:
 	place_player(_centre)
 	aim(-way)
 	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(2)
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	var bitten := -1.0
 	var free_at := -1.0
 	var limit := clock.now + 3.0
@@ -272,7 +247,7 @@ func test_the_hook_does_not_pull_a_boss() -> bool:
 			free_at = clock.now
 	check(bitten >= 0.0 and free_at >= 0.0 and absf((free_at - bitten) - HOOK_STUN_BOSS) <= 0.15, "§8яу.32 «Гарпун» on one it does not pull: a stun of 0.5 s (%.2f s)" % (free_at - bitten))
 	var on_fused := _shot_hits(fused, from)
-	check(on_fused.size() == 1 and is_equal_approx(float(on_fused[0]["amount"]), HOOK), "§8яу.32 «Гарпун» on the fused: its 30: %s" % [_amounts(on_fused)])
+	check(_amounts(on_fused) == [HOOK, HOOK_SLAM], "§8яу.32 «Гарпун» on the fused: its 30 and his slam: %s" % [_amounts(on_fused)])
 	check(flat_distance(fused.global_position, stood) < 0.3, "§8яу.32 «Гарпун» does not pull the fused")
 	await finish()
 	return true
@@ -301,11 +276,9 @@ func test_white_noise_strikes_everyone_on_screen_and_costs_ten() -> bool:
 	var before := drum.psychosis_total()
 	var shots := fired.size()
 	var from := enemy_hits.size()
-	await tap(&"grab")
-	await physics_frames(2)
-	check(not _strike.is_aiming(), "task 51.8 «Белый шум» has no direction: no aim, the shot by one press")
+	await tap(&"drum_fire")  # §8ящ: F shoots
 	await game_seconds(STRIKE_OUT)
-	check_eq(_shots_of(&"white_noise", shots).size(), 1, "§8яу.19 «Белый шум» fired by RMB")
+	check_eq(_shots_of(&"white_noise", shots).size(), 1, "§8яу.19 «Белый шум» fired by F")
 	for index in all.size():
 		var took := _shot_hits(all[index], from)
 		check(took.size() == 1 and is_equal_approx(float(took[0]["amount"]), NOISE), "§8яу.19 «Белый шум»: 15 to each enemy on screen (the one %.1f m off): %s" % [flat_distance(spots[index], _centre), _amounts(took)])

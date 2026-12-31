@@ -1,11 +1,6 @@
-## Rules §8яв.1 (the author's task 24, D-075) with the critic's §8яв.3а: the
-## inspector. It raises its stamp 0.5 s and stamps «БРАК» on the hero it sees
-## (a cover saves him); the mark 5 s, renewed by a second stamp, never doubled;
-## while it lasts an enemy's blow from within 8 m of him ×1.25 - not a hazard's,
-## not one from farther; a blow of the hero's on the inspector takes it off;
-## seen at the health bar (a red frame, «+25 %») and - §8ял.3 - over his head
-## (the seal «БРАК», not in his tree); it heals nobody. §8ял.3 (task 31): the
-## stamp flies 0.3 s, a mark every 4 s, it keeps 5-6 m (test_inspector31 the rest).
+## Rules §8яв.1, §8яв.3а, §8ял.3: the inspector stamps «БРАК» on the hero it sees (a cover saves him),
+## renewed, never doubled; enemy blows from near him harder, not a hazard's; his blow on it clears the
+## mark; seen at the health bar and over his head; it heals nobody. The stamp's flight: test_inspector31.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -104,7 +99,7 @@ func test_it_stamps_him_after_its_0_5_s_windup_over_his_head() -> bool:
 	check_eq(mark.text(), Strings.of(&"STAMP_DEFECT"), "§8яв.1 «БРАК»")
 	var word := mark.get_node_or_null(NodePath(Inspector.Mark.WORD_NAME)) as Label3D
 	check(word != null and word.text == mark.text(), "§8ял.3 «БРАК» over his head")
-	check(word != null and word.position.y > ChamberMark.HEIGHT + ChamberMark.ICON_HEIGHT, "§8ял.3 above the chamber's mark")
+	check(word != null and word.position.y > Drum.MARK_HEIGHT + ChamberMark.ICON_HEIGHT, "§8ял.3 above the chamber's mark")
 	check(not _player.is_ancestor_of(mark), "§8яв.3а beside him, not in his tree: his teal his own")
 	check_near(mark.left, 5.0, "§8яв.1 5 s", 0.1)
 	return true
@@ -163,14 +158,41 @@ func get_tree_marks() -> int:
 func test_it_lasts_5_s_then_all_as_it_was() -> bool:
 	_begin(Vector3(0.0, 0.0, 0.0))
 	var near := _creep(Vector3(0.0, 0.0, 4.0))
-	var before := _player.health.pre_hit
 	Inspector.stamp(_player)
 	await seconds(4.8)
 	check(Inspector.is_marked(_player), "§8яв.1 still at 4.8 s")
 	await seconds(0.4)
 	check(not Inspector.is_marked(_player), "§8яв.1 gone at 5 s")
-	check_near(_blow(near), 10.0, "as it was", 0.01)
-	check(_player.health.pre_hit == before, "his health's say back as it was")
+	check_near(_blow(near), 10.0, "as it was: nothing of the mark on his health", 0.01)
+	return true
+
+
+## §8ял.3: the mark never makes a boss's blow harder - every boss's body (the
+## Trio, the Brigade and its workers, the Host, the Kadrovik, the roof's core), from within 8 m as a creep's.
+func test_the_mark_never_boosts_a_boss() -> bool:
+	_begin(Vector3(0.0, 0.0, 0.0))
+	var bodies: Dictionary[String, Array] = {
+		"the Kadrovik": Kadrovik.TRAITS, "the Host": Host.TRAITS, "the roof's core": HouseCore.TRAITS,
+		"a Brigade's worker": BrigadeWorker.TRAITS,
+	}
+	for script: GDScript in [Boss, Brigade]:
+		var body := script.new() as Actor
+		bodies[script.get_global_name()] = body.traits.duplicate()
+		body.free()
+	var control := _creep(Vector3(0.0, 0.0, 4.0))
+	var bosses: Dictionary[String, Enemy] = {}
+	for who: String in bodies:
+		var boss := _creep(Vector3(0.0, 0.0, 4.0))
+		boss.traits.assign(bodies[who])
+		check(boss.has_trait(Traits.BOSS_BODY), "control: %s a boss's body" % who)
+		bosses[who] = boss
+	await physics_frames(2)
+	Inspector.stamp(_player)
+	await physics_frames(1)
+	check_near(_blow(control), 12.5, "control: a creep's blow +25 %", 0.01)
+	for who: String in bosses:
+		check_near(_blow(bosses[who]), 10.0, "§8ял.3 %s's blow as it was" % who, 0.01)
+		check(not Inspector.boosted(bosses[who]), "§8ял.3 %s never pulses red" % who)
 	return true
 
 
@@ -187,7 +209,7 @@ func test_a_blow_of_the_hero_s_on_it_takes_the_mark_off() -> bool:
 	return true
 
 
-func test_at_the_health_bar_a_red_frame_and_plus_25() -> bool:
+func test_at_the_health_bar_plus_25() -> bool:
 	_begin(Vector3(0.0, 0.0, 0.0))
 	var hud := GameHud.new()
 	add_node(hud)
@@ -195,7 +217,7 @@ func test_at_the_health_bar_a_red_frame_and_plus_25() -> bool:
 	check(not hud.is_defect_shown(), "control: none")
 	var mark := Inspector.stamp(_player)
 	await frames(2)
-	check(hud.is_defect_shown(), "§8яв.3а a red frame at the health bar")
+	check(hud.is_defect_shown(), "§8яв.3а the mark at the health bar")
 	check_eq(hud.defect_text(), "%s +25 %%" % Strings.of(&"STAMP_DEFECT"), "§8яв.3а with §8яд.5б «БРАК +25 %» by it")
 	mark.take_off()
 	await frames(2)
@@ -211,7 +233,7 @@ func test_it_keeps_5_to_6_m_and_heals_nobody() -> bool:
 	hurt.health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_AREA))
 	var hp := hurt.health.hp
 	await seconds(2.5)
-	var away := Enemy.flat(inspector.global_position).distance_to(Enemy.flat(_player.global_position))
+	var away := Flat.of(inspector.global_position).distance_to(Flat.of(_player.global_position))
 	check(away > 4.8 and away < 6.5, "§8ял.3 it keeps 5-6 m: %.2f" % away)
 	check_near(hurt.health.hp, hp, "§8яв.1 it heals nobody", 0.01)
 	check(not inspector.has_aura(), "no aura (§8як.18: the tier-1 healer's)")

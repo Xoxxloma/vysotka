@@ -1,17 +1,6 @@
-## Acceptance, rules 8b.18-19 (task 8, D-044; 33613db, e054673 R-41, 665c2e8): the
-## paths change the run up to the next fork, built first, the hints written from it.
-## Stairs: skirmishes added till 3 fighting rooms, one at least. Vent: a skirmish out
-## while a fighting room is left and no two elites meet; none to take out - a fight
-## becomes a skirmish; neither - «Вентиляция: тесно, засады». Flats: a skirmish or a
-## fight next to no elite becomes an elite («аугментация» while fewer than 2 elites
-## stand before it in the plan, else «улучшение»); none - «Квартиры: опасности».
-## Elites, the horde and the rests stay; only at forks - the first run as built; the
-## room before a fork says no «дальше: …». Reward multipliers gone, the enemies' stay.
-##
-## The code (game-developer's slice 8.1, part C): TierPlan build, forks, plan_fork,
-## hint_8b, apply_edit, rooms; the doors' get_label(). The expectations are the
-## rules' own, worked out here from the plan's rooms. Until the code holds
-## `func plan_fork`, PENDING.
+## Acceptance, rules 8b.18-19: the paths change the run up to the next fork (stairs add skirmishes, the vent
+## takes one out, the flats raise an elite), the doors' hints say so word for word; elites, the horde and the
+## rests stay; the room before a fork says no «дальше: …». Read through TierPlan and the doors' get_label().
 extends "res://tests/qa/qa_base.gd"
 
 const STAIRS := &"stairs"
@@ -19,16 +8,15 @@ const VENT := &"vent"
 const FLATS := &"flats"
 const PATHS: Array[StringName] = [STAIRS, VENT, FLATS]
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-## Rules 8b.18-19, word for word.
+## Rules 8b.18-19, word for word; the flats' two promises by their keys (one a path's prize, one the other's).
 const HINT_STAIRS := "Лестница: больше боёв — больше улучшений и лома"
 const HINT_VENT := "Вентиляция: быстро, мало боёв, меньше наград"
 const HINT_VENT_NOTHING := "Вентиляция: тесно, засады"
-const HINT_FLATS_AUGMENT := "Квартиры: лишняя элитка — аугментация, но опасности"
-const HINT_FLATS_UPGRADE := "Квартиры: лишняя элитка — улучшение, но опасности"
+const HINT_FLATS_AUGMENT := &"ROUTE_FLATS_AUGMENT"
+const HINT_FLATS_UPGRADE := &"ROUTE_FLATS_UPGRADE"
 const HINT_FLATS_NOTHING := "Квартиры: опасности"
 const SEEDS := 40
 const QUIET := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"player/max_hp": 1000.0,
 }
@@ -82,27 +70,38 @@ func _copy(plan: TierPlan) -> TierPlan:
 	return copy
 
 
+## §8ят.1: room `i` one of tier 1's first `tier/soft_rooms` fighting rooms (counted as the assembler numbers them).
+static func _soft(types: Array[StringName], i: int) -> bool:
+	var ordinal := 0
+	for k: int in i + 1:
+		ordinal += 1 if FIGHTING.has(types[k]) else 0
+	return FIGHTING.has(types[i]) and ordinal <= roundi(game_knob(&"tier/soft_rooms"))
+
+
 ## What rules 8b.18-19 make of the run after `after` for `path`, and the hint:
 ## {hint, check: Callable(before types, after types, run) -> String (empty when right)}.
 func _expect(rooms: Array, after: int, path: StringName) -> Dictionary:
 	var types := types_of(rooms)
 	var run := run_of(rooms, after)
 	var fighting := run.filter(func(i: int) -> bool: return FIGHTING.has(types[i]))
+	# §8ят.1: a fork takes no soft room out (the vents) nor makes it an elite (the flats); a soft fight may still
+	# become a skirmish (both kinds a soft room takes).
+	var changeable := fighting.filter(func(i: int) -> bool: return not _soft(types, i))
 	match path:
 		STAIRS:
 			return {"hints": [HINT_STAIRS], "fighting": maxi(3, fighting.size() + 1)}
 		VENT:
-			var out := fighting.filter(func(i: int) -> bool: return types[i] == &"skirmish" and fighting.size() > 1 and not elite_next_to(types, i, true))
+			var out := changeable.filter(func(i: int) -> bool: return types[i] == &"skirmish" and fighting.size() > 1 and not elite_next_to(types, i, true))
 			if not out.is_empty():
 				return {"hints": [HINT_VENT], "change": &"remove"}
 			if fighting.any(func(i: int) -> bool: return types[i] == &"fight"):
 				return {"hints": [HINT_VENT], "change": &"simplify"}
 			return {"hints": [HINT_VENT_NOTHING], "change": &"none"}
 		FLATS:
-			var turn := fighting.filter(func(i: int) -> bool: return (types[i] == &"skirmish" or types[i] == &"fight") and not elite_next_to(types, i, false))
+			var turn := changeable.filter(func(i: int) -> bool: return (types[i] == &"skirmish" or types[i] == &"fight") and not elite_next_to(types, i, false))
 			if turn.is_empty():
 				return {"hints": [HINT_FLATS_NOTHING], "change": &"none"}
-			return {"hints": [HINT_FLATS_AUGMENT, HINT_FLATS_UPGRADE], "change": &"elite"}
+			return {"hints": [ui_text(HINT_FLATS_AUGMENT), ui_text(HINT_FLATS_UPGRADE)], "change": &"elite"}
 	return {}
 
 
@@ -154,7 +153,7 @@ func _judge(path: StringName, before: Array, after_rooms: Array, at: int, hint: 
 					if new[i] == &"elite" and old[i] != &"elite":
 						turned = i
 				var elites_before := count(old.slice(0, turned), [&"elite"])
-				var wanted := HINT_FLATS_AUGMENT if elites_before < 2 else HINT_FLATS_UPGRADE
+				var wanted := ui_text(HINT_FLATS_AUGMENT if elites_before < 2 else HINT_FLATS_UPGRADE)
 				if hint != wanted:
 					return "flats: %d elites before the new one - «%s», not «%s»" % [elites_before, wanted, hint]
 	return ""
@@ -183,7 +182,7 @@ func test_each_path_changes_its_run_as_the_rules_say() -> bool:
 					seen[&"vent_nothing"] = int(seen[&"vent_nothing"]) + 1
 				if hint == HINT_FLATS_NOTHING:
 					seen[&"flats_nothing"] = int(seen[&"flats_nothing"]) + 1
-				if hint == HINT_FLATS_UPGRADE:
+				if hint == ui_text(HINT_FLATS_UPGRADE):
 					seen[&"upgrade"] = int(seen[&"upgrade"]) + 1
 				if path == VENT and _expect(plan.rooms, at, VENT).get("change") == &"simplify":
 					seen[&"simplify"] = int(seen[&"simplify"]) + 1
@@ -217,7 +216,7 @@ func test_each_path_changes_its_run_as_the_rules_say() -> bool:
 	return true
 
 
-## 18-19, 665c2e8: a whole chain of choices - the first run as built, no two elites
+## 18-19: a whole chain of choices - the first run as built, no two elites
 ## meet anywhere, the boss last after its rest, the elites, the horde and the rests
 ## of the builder all still there.
 func test_a_chain_of_choices_keeps_the_tier_whole() -> bool:
@@ -264,27 +263,28 @@ func test_the_fork_doors_tell_and_the_walk_follows() -> bool:
 	var kind_of := {STAIRS: names.get("KIND_STAIRS", &""), VENT: names.get("KIND_VENT", &""), FLATS: names.get("KIND_FLATS", &"")}
 	var order: Array[StringName] = [FLATS, VENT, STAIRS, FLATS]
 	var forks := 0
-	var built := types_of(director.run.tier.rooms)
-	var first_fork: int = director.run.tier.forks()[0] if not director.run.tier.forks().is_empty() else built.size()
+	var built := types_of(director.plan().rooms)
+	var first_fork: int = director.plan().forks()[0] if not director.plan().forks().is_empty() else built.size()
 	for step in 16:
 		await physics_frames(3)
-		if director.call(&"room_type") == &"boss":
+		if director.room_type() == &"boss":
 			break
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(120.0)
 			await physics_frames(5)
+		RunSteps.answer_finds(director)
 		var labels := {}
 		for path: StringName in PATHS:
 			var door := door_of(kind_of[path]) if kind_of[path] != &"" else null
 			if door != null:
-				labels[path] = String(door.call(&"get_label"))
+				labels[path] = door.get_label()
 		if labels.size() >= 2:
 			forks += 1
 			var at: int = director.run.room
-			check(not String(overlay.hud.call(&"get_room_text")).contains("дальше"), "§8b.19 (665c2e8) %s, before a fork: no «дальше»" % room_label())
+			check(not overlay.hud.get_room_text().contains("дальше"), "§8b.19 (665c2e8) %s, before a fork: no «дальше»" % room_label())
 			if forks == 1:
-				check_eq(types_of(director.run.tier.rooms).slice(0, at), built.slice(0, mini(at, built.size())), "§8b.19 the first run as the builder made it")
-			var before: Array = director.run.tier.rooms.duplicate(true)
+				check_eq(types_of(director.plan().rooms).slice(0, at), built.slice(0, mini(at, built.size())), "§8b.19 the first run as the builder made it")
+			var before: Array = director.plan().rooms.duplicate(true)
 			for path: StringName in labels:
 				var expect := _expect(before, at, path)
 				check((expect["hints"] as Array).has(labels[path]), "§8b.19 %s: the %s door says «%s» - the rules: %s" % [room_label(), path, labels[path], expect["hints"]])
@@ -293,7 +293,7 @@ func test_the_fork_doors_tell_and_the_walk_follows() -> bool:
 				take = labels.keys()[0]
 			if not await walk_through(kind_of[take]):
 				break
-			var problem := _judge(take, before, director.run.tier.rooms, at, String(labels[take]))
+			var problem := _judge(take, before, director.plan().rooms, at, String(labels[take]))
 			check(problem.is_empty(), "§8b.18-19 the %s taken after room %d: %s" % [take, at, problem])
 			continue
 		var kind := &""

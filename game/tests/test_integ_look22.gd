@@ -1,20 +1,23 @@
-## The lead's integration look after task 22: (1) while a talk's window is open
-## in a room (a resident, the Brigadier's, the Housekeeper's, the Trio's
-## entrance) the bottom HUD - health, dash, drum, psychosis with its ampoules'
-## row, the controls hint - is hidden, all back as it shuts; the shelter keeps
-## §8к.8 (the drum by the engineer's and the doctor's talks). (2) A speaker with
-## no portrait: no hero's frame either, the name and the line the window's whole
-## width. (3) The psychosis block on a dark translucent backing (its caption, the
-## thresholds, the bar, the floor, the ampoules' row), no colour of its own.
+## (1) A talk's window in a room hides the bottom HUD, all back as it shuts (the shelter keeps its drum, §8к.8);
+## (2) a speaker with no portrait: no hero's frame either, the line the window's whole width; (3) the psychosis
+## block on a dark translucent backing, no colour of its own.
 extends TestCase
 
 const SOURCE := &"test_integ_look22"
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 
 var _scene: Node
 var _director: RunDirector
 var _controller: DrumController
+
+
+## The deals right after the greeting (event/meeting_talks 0): the meeting talk is test_meeting_talks37's.
+func pinned() -> Dictionary:
+	return {&"event/meeting_talks": 0.0}
 
 
 func cleanup() -> void:
@@ -27,8 +30,6 @@ func cleanup() -> void:
 	Tiers.clear_numbers()
 	for action: StringName in [&"interact", &"ui_cancel"]:
 		Input.action_release(action)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
 	if tree != null:
 		tree.paused = false
 	super()
@@ -41,10 +42,8 @@ func _knob(key: StringName, value: float) -> void:
 ## A drum with the floor on (its ampoules' row shown), as test_ampoule stages it.
 func _drum_rig() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumController.numbers_of = -99
-	for row: Array in [[&"run/rewards", 1.0], [&"run/structure", 1.0], [&"psychosis/start_accumulated", 0.0],
-			[&"psychosis/floor_mode", 1.0], [&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
+	for row: Array in [[&"psychosis/start_accumulated", 0.0], [&"psychosis/ampoules", 1.0],
+			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		_knob(row[0], row[1])
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
@@ -96,20 +95,21 @@ func test_the_bottom_hud_hidden_while_a_talk_is_open_back_as_it_shuts() -> bool:
 func test_a_resident_s_talk_through_the_real_scene() -> bool:
 	_knob(&"tier/event_rooms", 1.0)
 	_knob(&"run/tiers", 1.0)
-	_knob(&"drum/preset", float(DrumPresets.LOOP))
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 2507)
 	_scene = MAIN_SCENE.instantiate()
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	var room := 0
-	for index in _director.run.tier.size():
-		if _director.run.tier.type_of(index + 1) == TierPlan.EVENT:
+	for index in _director.plan().size():
+		if _director.plan().type_of(index + 1) == Tiers.EVENT:
 			room = index + 1
 	check(room >= 4, "control: the plan's event room: %d" % room)
 	_director.run.room = room
 	_director.next_event = ResidentEvents.MOONSHINE
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	var who := _director.resident()
 	if who == null:
@@ -119,8 +119,8 @@ func test_a_resident_s_talk_through_the_real_scene() -> bool:
 	var hud := overlay.hud
 	var panel := overlay.talk_panel
 	check(_shown(hud, "Resources") and _shown(hud, "Drum"), "control: the HUD in his room")
-	var player: Node3D = _scene.get(&"player")
-	player.call(&"teleport", who.global_position + Vector3(0.0, 0.0, 1.4))
+	var player: Player = _scene.get(&"player")
+	player.teleport(who.global_position + Vector3(0.0, 0.0, 1.4))
 	await physics_frames(3)
 	who.talk_asked.emit()
 	await physics_frames(10)
@@ -130,15 +130,14 @@ func test_a_resident_s_talk_through_the_real_scene() -> bool:
 	var ally_frame := panel.find_child("AllyFrame", true, false) as Control
 	var hero_frame := panel.find_child("HeroFrame", true, false) as Control
 	var column := panel.find_child("Text", true, false) as Control
-	# The neighbours' portraits (the author 10 Dec, 407cb2ac): his on the left, the hero's
-	# dimmed on the right; a speaker with none (the stray thing) the plate alone - (2),
-	# test_neighbour_portraits.
+	# The neighbours' portraits: his on the left, the hero's dimmed on the right; a speaker
+	# with none (the stray thing) the plate alone - (2), test_neighbour_portraits.
 	check(ally_frame.visible and String(panel.portraits()["ally"]).contains("/moonshiner/"), "his portrait on the left: %s" % panel.portraits()["ally"])
 	check(hero_frame.visible and not bool(panel.portraits()["hero_bright"]), "the hero's on the right, dimmed")
 	check(column.get_global_rect().size.x > 0.0, "control: the text column")
 	# Through his lines to the deals, then «Уйти».
 	for line in 4:
-		var talk := _director.resident_talk()
+		var talk := _resident_talk()
 		if talk == null or talk.is_waiting():
 			break
 		for press in 2:
@@ -147,14 +146,14 @@ func test_a_resident_s_talk_through_the_real_scene() -> bool:
 			Input.action_release(&"interact")
 			await physics_frames(1)
 		await physics_frames(10)
-	var screen := overlay.event_choice
+	var screen := (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen)
 	check(screen.is_open(), "control: the deals")
 	var cancel := InputEventAction.new()
 	cancel.action = &"ui_cancel"
 	cancel.pressed = true
-	# Between the physics ticks, as the game's input comes (task 38): its unpause
-	# inside a tick let the step run with the paused tick's flush skipped - a
-	# second add of each awake body («p_elem->_root»).
+	# Between the physics ticks, as the game's input comes: its unpause inside a tick let
+	# the step run with the paused tick's flush skipped - a second add of each awake body
+	# («p_elem->_root»).
 	await frames(1)
 	screen.get_viewport().push_input(cancel)
 	for wait in 12:
@@ -205,3 +204,13 @@ func test_the_psychosis_block_on_a_dark_backing() -> bool:
 		if node != null:
 			check(rect.encloses(node.get_rect()), "(3) %s on the backing: %s in %s" % [part, node.get_rect(), rect])
 	return true
+
+
+## The resident's talk going on (the stage's; null outside it).
+func _resident_talk() -> ResidentTalk:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.resident_talk() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

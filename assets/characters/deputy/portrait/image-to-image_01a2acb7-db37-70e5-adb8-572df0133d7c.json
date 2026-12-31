@@ -1,0 +1,16 @@
+{
+  "id": "01a2acb7-db37-70e5-adb8-572df0133d7c",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Redraw this exact character as a dialogue portrait, very close to this image: keep the same face, age, body build and weight, hair, every piece of clothing, implants and colors exactly as they are - do not change or add clothes. The half of his face on the right side of the picture and that shoulder are a translucent pure white hologram with thin horizontal scan lines and a ragged edge, its eye and mouth still readable; a ribbon cable at the temple. Frame: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Expression: polite, tired official smile. Lighting: cold dim grey-blue light from above, no colored rim light, no glowing outline around the figure. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background, nothing else behind the character. No red color anywhere, no teal, no cyan, no blue glow, no purple. No text, no letters, no numbers, no signs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798194070253,
+  "started_at": 1798194070262,
+  "finished_at": 1798194086330,
+  "expires_at": 1798453286330,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2acb7-db37-70e5-adb8-572df0133d7c_0.png?Expires=1798453286&Signature=eQ9V87kTZx9D4WUMEcfzpqj9Bf1XZDf6aqwzTBAtSPuIjPmk3U1llUWJphVbS-84~xDA9pUvAduKQrm4OkTj0C2fBncnf~6daZ7GgtRqWDxP64j0Dpo-~Zc4Zf2Nu7B8QG~MaSF0eD8vvzPsEJN8W8W2oLkzE-C-MoGdE~kc720H1HdeGrj9Ok0MW2QuhEN7mcBIzxqaFIlLkx2UlcMIZbH7uXqvYcqdtlRVXwGSdMUlyAHbkwq4~AWaYHUV-9ES~IMXz6tHPmBQS~fxiufvpuT0rIZx9Wun1rpcU-ntJI3Ds5O65eBgPwIf~PHaznDf~QtoSzYzEy7KjHbbmj3qNg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

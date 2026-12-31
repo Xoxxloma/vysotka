@@ -1,25 +1,20 @@
-## Fixed tilted follow camera. The rig node sits on the floor at the point the
-## camera looks at; the Camera3D child is placed from pitch and distance.
-##
-## Follow is exponential (frame-rate independent), leads a little toward the
-## target's aim point, and the rig centre can be confined to a rectangle on XZ.
-## Shake is trauma based and is added last, on top of the follow.
-##
-## The rig moves in _process, so its physics interpolation is OFF (set in the
-## scene): it reads the target's interpolated transform and must not be smoothed twice.
+## Fixed tilted follow camera: the rig sits on the floor where the camera looks, follows exponentially
+## with a lead toward the aim point, and adds trauma shake last. Its physics interpolation is off in the
+## scene: it reads the target's interpolated transform and must not be smoothed twice.
 class_name CameraRig
 extends Node3D
 
-## The one place where the defaults of the camera's Tuning keys live.
+const CAMERA_VIEW := preload("res://core/camera_view.gd")
+## The one place where the defaults of the camera's Tuning keys live (the lens' pitch and distance: CAMERA_VIEW's,
+## the rooms read them too).
 const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"camera/follow_sharpness": 10.0,
 	&"camera/aim_lead": 1.0,
 	&"camera/aim_lead_range": 8.0,
-	&"camera/distance": 24.0,
-	## Rules §8з (the lead, task 15): in the basement (no fight) the camera this
-	## share of its distance nearer, the small room filling the frame.
+	&"camera/distance": CAMERA_VIEW.DISTANCE,
+	## §8з: in the basement the camera comes this share nearer, so the small room fills the frame.
 	&"camera/basement_distance": 0.7,
-	&"camera/pitch_deg": 55.0,
+	&"camera/pitch_deg": CAMERA_VIEW.PITCH_DEG,
 	&"camera/fov": 38.0,
 	&"camera/shake_decay": 1.6,
 	&"camera/shake_frequency": 18.0,
@@ -30,8 +25,10 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 @export var target: Node3D
 ## True in the basement (rules §8з): the camera `camera/basement_distance` nearer.
 var close: bool = false
-## §8яп.2 (35.3): the room's own share of the distance (the event room's: EventRoom.camera_share).
+## §8яп.2: the room's own share of the distance (EventRoom.camera_share).
 var near: float = 1.0
+## §8яяа.7: straight down - the room's info says so (`camera_top`: the Night shift's room), each room anew.
+var top: bool = false
 
 var _focus: Vector3 = Vector3.ZERO
 var _bounds: Rect2 = Rect2()
@@ -52,6 +49,7 @@ func _ready() -> void:
 	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_noise.frequency = 1.0
 	Events.camera_shake_requested.connect(add_trauma)
+	Events.tier_room_started.connect(_on_room_started)
 	_last_real_usec = Time.get_ticks_usec()
 	snap_to_target()
 
@@ -106,6 +104,11 @@ func get_focus() -> Vector3:
 
 
 ## Hits add trauma, capped at 1; shake strength is trauma squared.
+## A room of the run begins: straight down in a room whose info has `camera_top` (§8яяа.7), tilted in any other.
+func _on_room_started(info: RoomInfo) -> void:
+	top = info.camera_top
+
+
 func add_trauma(amount: float) -> void:
 	_trauma = clampf(_trauma + amount, 0.0, 1.0)
 
@@ -130,8 +133,8 @@ func _target_position(interpolated: bool) -> Vector3:
 
 func _desired_focus(target_position: Vector3) -> Vector3:
 	var desired := Vector3(target_position.x, 0.0, target_position.z)
-	if target.has_method(&"get_aim_point"):
-		var aim_point: Vector3 = target.call(&"get_aim_point")
+	if target is Hero:
+		var aim_point := (target as Hero).get_aim_point()
 		var to_aim := Vector3(aim_point.x - desired.x, 0.0, aim_point.z - desired.z)
 		# Full lead only when the cursor is far away, so it does not swing near the player.
 		var lead_range := maxf(_tuned(&"camera/aim_lead_range"), 0.01)
@@ -169,7 +172,7 @@ func _update_shake(real_delta: float) -> void:
 
 
 func _apply_lens() -> void:
-	var pitch := deg_to_rad(clampf(_tuned(&"camera/pitch_deg"), 10.0, 89.0))
+	var pitch := deg_to_rad(90.0 if top else clampf(_tuned(&"camera/pitch_deg"), 10.0, 89.0))
 	var distance := maxf(_tuned(&"camera/distance"), 1.0)
 	if close:
 		distance *= clampf(_tuned(&"camera/basement_distance"), 0.2, 1.0)

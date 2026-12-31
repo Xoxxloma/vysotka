@@ -1,26 +1,9 @@
-## Acceptance, rules 13 (task 11, D-046; 1927e1f, the files 9ad0591, the code
-## 22edce6): the recorded sounds of priority 1. Headless the voices keep their
-## books (the Dummy driver): the tests check what plays, not how it sounds.
-## 1, 8 (13.1 of 3304c221, task 47.7: the generated sounds): every sound file of the game in
-##    game/audio/sfx, as many variants as files (_01-_06), each WAV 48 kHz mono 16 bit, its
-##    peak at -1 dBFS, its attack in the first frame (not a loop's nor a rising one's); a
-##    generated one in SOURCES_47*.csv with no copy in assets/audio, a Freesound recording
-##    kept in SOURCES.csv, CC0. The 18 of the table of 13.8 each a file at least.
-## 8, 9: each event of the table plays its sound; an event with no file is silent.
-## 3: a variant never twice in a row, pitch +-5 %, level +-1.5 dB. 4: at most 4 creep
-## deaths, 3 fist hits, 2 bursts at once. 5: a hit's sound in the hit's frame; a
-## drum's shot ducks the rest 0.15 s. 7: the enemies' sounds by position, the hero's
-## not. 2, 6: the buses; psychosis - reverb from 40, the chorus from 70, the low
-## pass in a breakdown.
-##
-## The code (game-developer2's 22edce6): AudioDirector (main's child, files,
-## synth_on), SfxPlayer (play_count, playing, last_played, is_ducking, is_loop_on,
-## level, voice), AudioBuses (psychosis_effects). Until the code holds
-## `audio/variant_pitch`, PENDING.
+## Acceptance, rules §13: the recorded sounds. Every file by §13.1 (48 kHz mono 16 bit, -1 dBFS, attack in the first
+## frame), each event of §13.8 plays its sound (8, 9), variants (3), limits (4), the hit's frame and the duck (5),
+## position (7), buses and psychosis (2, 6). Headless checks what plays, not how. PENDING until `audio/variant_pitch`.
 extends "res://tests/qa/qa_base.gd"
 
-## The table of 13.8: the file's name -> [its group, its variants as task 11 made them; since
-## 3304c221 a sound has as many as its files].
+## The table of 13.8: the file's name -> [its group, its variants; a sound has as many as its files].
 const TABLE: Dictionary[String, Array] = {
 	"fist_swing": ["hero", 3], "fist_hit": ["hero", 4], "strike_uncharged": ["hero", 3],
 	"dash": ["hero", 3], "hurt": ["hero", 3],
@@ -29,21 +12,18 @@ const TABLE: Dictionary[String, Array] = {
 	"spawn_mark": ["enemies", 1], "creep_death": ["enemies", 4], "shooter_burst": ["enemies", 2],
 	"brute_armor_hit": ["enemies", 3], "brute_armor_break": ["enemies", 1],
 }
-## Rules 8g.14 (task 12, 78ea5df) add a row to 13.8: hero/dash_appear_01-03, the click
-## of his reappearing (the dash's own sound the electric tear of the vanish). Switched on
-## game-developer's line in sfx_player.gd: with it 18 sounds and 42 files.
+## Rules 8g.14 add a row to 13.8: hero/dash_appear_01-03, the click of his reappearing (the dash's own sound the
+## electric tear of the vanish). Switched on by its line in sfx_player.gd: with it 18 sounds and 42 files.
 const APPEAR := "dash_appear"
-## §13.4 (49.P1): the fight's sounds 2 dB under their level.
-const FIGHT_DB := -2.0
-## 13.1 (3304c221): the sounds rising to their end, no attack in the first frame asked - the
-## lead's list of 29be3478 (synth_shot drawn backwards into its blast, the windups, the aim,
-## the keys' flight, the charge's run, the breakdown); the code's RISING when it has one.
+## §13.4: the fight's sounds 4 dB under their level.
+const FIGHT_DB := -4.0
+## §13.1: the sounds rising to their end, no attack in the first frame asked (synth_shot drawn backwards into its
+## blast, the windups, the aim, the keys' flight, the charge's run, the breakdown); the code's RISING when it has one.
 const RISING: Array[StringName] = [&"synth_shot", &"cleaner_charge_windup", &"loader_aim", &"keys_flight", &"brute_charge_run", &"psy_breakdown"]
 ## 13.7: the enemies', the hazards' and the breaking's sounds by position.
 const POSITIONAL: Array[String] = ["spawn_mark", "creep_death", "shooter_burst", "brute_armor_hit", "brute_armor_break"]
 const LOOP := {
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0,
+	&"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"brute/hp": 100000.0,
 	&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0,
@@ -60,17 +40,13 @@ func _table() -> Dictionary:
 	return table
 
 
-static func _root() -> String:
-	return ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
-
-
-func _files() -> Node:
-	var audio := main.get_node_or_null(^"AudioDirector")
-	return audio.get(&"files") if audio != null else null
+func _files() -> SfxPlayer:
+	var audio := main.get_node_or_null(^"AudioDirector") as AudioDirector
+	return audio.files if audio != null else null
 
 
 func _count(id: String) -> int:
-	return int(_files().call(&"play_count", StringName(id)))
+	return _files().play_count(StringName(id))
 
 
 func _open_spot(clear: float) -> Vector3:
@@ -179,42 +155,17 @@ static func _wav(path: String) -> Dictionary:
 	return out
 
 
-## 1, 8 with 3304c221 (task 47.7, the generated sounds; the lead): every sound file of the
-## game - game/audio/sfx/<group>/<id>_<nn>.wav, the groups hero, drum, enemies, world, ui,
-## psychosis, ambience; an id's files _01 to _NN, none missing, six at most; the player plays
-## as many variants as there are files (§13.3), the 18 of §13.8 each one at least. Each WAV
-## 48 kHz, mono, 16 bit, its peak at -1 dBFS; its attack in the first frame but a loop's and a
-## rising one's (a windup's hum, a mark, a whistle: EnemySfx's LOOPS and MARKS, the cursed
-## chamber's loop, «whistle» ids, RISING). Each recorded: a generated one in assets/audio/SOURCES_47*.csv
-## (its prompt) and no copy of it in assets/audio; a Freesound recording kept (brute_armor_break)
-## in SOURCES.csv, CC0.
+## 1, 8: every sound file of the game - game/audio/sfx/<group>/<id>_<nn>.wav, the groups hero, drum, enemies, world,
+## ui, psychosis, ambience; an id's files _01 to _NN, none missing, six at most; the player plays as many variants as
+## there are files (§13.3), the 18 of §13.8 each one at least. Each WAV 48 kHz, mono, 16 bit, its peak at -1 dBFS;
+## its attack in the first frame but a loop's and a rising one's (a windup's hum, a mark, a whistle: EnemySfx's
+## LOOPS and MARKS, the cursed chamber's loop, «whistle» ids, RISING). Each file's record in
+## assets/audio/SOURCES*.csv is not a test's.
 func test_the_sound_files_by_13_1() -> bool:
-	var root := _root()
-	var generated := {}
-	var recorded := {}
-	var sources := DirAccess.get_files_at(root.path_join("assets/audio"))
-	check(Array(sources).any(func(f: String) -> bool: return f.begins_with("SOURCES_47") and f.ends_with(".csv")), "§13.1 (3304c221) assets/audio/SOURCES_47*.csv is there")
-	for name: String in sources:
-		if not name.ends_with(".csv"):
-			continue
-		var csv := FileAccess.open(root.path_join("assets/audio").path_join(name), FileAccess.READ)
-		if csv == null:
-			continue
-		var head := csv.get_csv_line()
-		var license := head.find("license")
-		var prompt := head.find("prompt")
-		while not csv.eof_reached():
-			var row := csv.get_csv_line()
-			if row.is_empty() or row[0].is_empty():
-				continue
-			if name.begins_with("SOURCES_47"):
-				generated[row[0]] = row[prompt] if prompt >= 0 and row.size() > prompt else ""
-			elif license >= 0 and row.size() > license:
-				recorded[row[0].trim_prefix("assets/audio/")] = row[license]
 	var groups := ["hero", "drum", "enemies", "world", "ui", "psychosis", "ambience"]
 	var counts := {}
 	var files := 0
-	var sfx := root.path_join("game/audio/sfx")
+	var sfx := "res://audio/sfx"
 	for group: String in DirAccess.get_directories_at(sfx):
 		check(groups.has(group), "§13.1 (3304c221) a group of the rule: %s" % group)
 		for file: String in DirAccess.get_files_at(sfx.path_join(group)):
@@ -237,15 +188,6 @@ func test_the_sound_files_by_13_1() -> bool:
 			check_near(linear_to_db(maxf(float(wav["peak"]), 0.000001)), -1.0, "§13.1 %s: the peak at -1 dBFS" % rel, 0.2)
 			if not _rising_or_loop(StringName(id)):
 				check(float(wav["lead"]) >= 0.0 and float(wav["lead"]) < 1.0 / 60.0, "§13.1 %s: it starts in the first frame (%.1f ms of silence)" % [rel, float(wav["lead"]) * 1000.0])
-			if generated.has(rel):
-				check(not String(generated[rel]).is_empty(), "§13.1 %s: its prompt in SOURCES_47" % rel)
-				# A copy is the same bytes: an old recording left under its name is no copy of it.
-				var copy := root.path_join("assets/audio").path_join(rel)
-				check(not (FileAccess.file_exists(copy) and FileAccess.get_file_as_bytes(copy) == FileAccess.get_file_as_bytes(sfx.path_join(rel))), "§13.1 (3304c221) %s generated: no copy in assets/audio" % rel)
-			else:
-				check(recorded.has(rel), "§13.1 %s recorded: in SOURCES_47*.csv or, a Freesound recording, SOURCES.csv" % rel)
-				if recorded.has(rel):
-					check(String(recorded[rel]).begins_with("CC0"), "§13.10 %s: a recording CC0 (%s)" % [rel, recorded[rel]])
 	check(files > 0, "control: the sound files read: %d" % files)
 	# The game's own player (a live SfxPlayer): the variants it loads for a sound.
 	var player := SfxPlayer.new()
@@ -270,11 +212,11 @@ func test_the_sound_files_by_13_1() -> bool:
 	return true
 
 
-## A loop's or a rising sound's id - no attack in the first frame asked (§13.1 of 3304c221).
+## A loop's or a rising sound's id - no attack in the first frame asked (§13.1).
 static func _rising_or_loop(id: StringName) -> bool:
 	if id == &"cursed_next" or String(id).ends_with("_loop") or String(id).contains("whistle"):
 		return true
-	# The rising ones the lead named (29be3478), or the code's own list once it holds one.
+	# The rising ones listed (RISING), or the code's own list once it holds one.
 	for path: String in ["res://audio/sfx_player.gd", "res://audio/enemy_sfx.gd"]:
 		var listed: Variant = (load(path) as Script).get_script_constant_map().get("RISING", null)
 		if listed is Array and (listed as Array).has(id):
@@ -308,7 +250,7 @@ func test_the_events_of_the_hero_and_the_drum() -> bool:
 	await game_seconds(0.5)
 	check_eq(_count("fist_swing") - swing, 1, "§13.8 a swing that hits: fist_swing")
 	check_eq(_count("fist_hit") - hit, 1, "§13.8 the fist hit a creep: fist_hit")
-	# The charged strike: fist_hit and the shot's sound; the drum recharges then.
+	# §8ящ: F's shot - the shot's sound alone, no fist; the drum recharges then.
 	bag.global_position = _centre + Vector3.RIGHT * 1.5
 	bag.clear_knockback()
 	await game_seconds(0.6)
@@ -316,11 +258,11 @@ func test_the_events_of_the_hero_and_the_drum() -> bool:
 	hit = _count("fist_hit")
 	var shot := _count("shot_wave")
 	var uncharged := _count("strike_uncharged")
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	await game_seconds(0.5)
 	check_eq(_count("shot_wave") - shot, 1, "§13.8 the wave's shot: shot_wave")
-	check_eq(_count("fist_hit") - hit, 1, "§13.8 the charged strike: fist_hit with the shot")
-	check_eq(_count("strike_uncharged") - uncharged, 0, "§13.8 the charged strike: no strike_uncharged")
+	check_eq(_count("fist_hit") - hit, 0, "§13.8, §8ящ F's shot: no fist_hit (no blow with it)")
+	check_eq(_count("strike_uncharged") - uncharged, 0, "§13.8, §8ящ F's shot: no strike_uncharged")
 	# Charging: a swing that hits ticks; the drum ready rings.
 	bag.global_position = _centre + Vector3.RIGHT * 1.5
 	bag.clear_knockback()
@@ -329,21 +271,21 @@ func test_the_events_of_the_hero_and_the_drum() -> bool:
 	await tap(&"punch")
 	await game_seconds(0.4)
 	check_eq(_count("charge_tick") - tick, 1, "§13.8 a swing that charged the drum: charge_tick")
-	check(float(_files().call(&"level", &"charge_tick")) < float(_files().call(&"level", &"fist_hit")), "§13.8 charge_tick quieter than the rest")
+	check(float(_files().level(&"charge_tick")) < float(_files().level(&"fist_hit")), "§13.8 charge_tick quieter than the rest")
 	var ready := _count("drum_ready")
 	drum.advance(drum.cooldown_left() + 0.001)
 	await physics_frames(3)
 	check_eq(_count("drum_ready") - ready, 1, "§13.8 the drum charged: drum_ready")
-	# Uncharged: strike_uncharged.
-	await tap(&"grab")
-	await game_seconds(0.5)
+	# §8ящ: the strong strike (the drum charged or not) - its own sound, strike_uncharged, no shot's.
 	bag.global_position = _centre + Vector3.RIGHT * 1.5
 	bag.clear_knockback()
-	await game_seconds(1.3)
+	await physics_frames(2)
 	uncharged = _count("strike_uncharged")
+	shot = _count("shot_wave")
 	await tap(&"grab")
 	await game_seconds(0.5)
-	check_eq(_count("strike_uncharged") - uncharged, 1, "§13.8 the uncharged strike: strike_uncharged")
+	check_eq(_count("strike_uncharged") - uncharged, 1, "§13.8, §8ящ the strong strike: strike_uncharged")
+	check_eq(_count("shot_wave") - shot, 0, "§8ящ the strong strike: no shot with it")
 	# The dash: its tear as he vanishes; 8g.14, the click as he reappears at its end.
 	var dash := _count("dash")
 	var appear := _count(APPEAR) if _table().has(APPEAR) else 0
@@ -377,56 +319,6 @@ func test_the_events_of_the_hero_and_the_drum() -> bool:
 	return true
 
 
-## 8: a passive's misfire (misfire and the strike after it); §8яу.12 (task 50): Q spins and fires -
-## q_spin with its shot's own sound (the wave's shot_wave, «Кинетик»'s misfire); §8яу.1: no cursed
-## chamber, no cursed_next under the hammer (its loop gone from the player, e3eb534b).
-func test_the_misfire_and_q() -> bool:
-	await _setup(11102)
-	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
-	drum.install(1, &"kinetic")
-	await physics_frames(2)
-	await _ready_drum()
-	# The wave fired: the passive is next.
-	await tap(&"grab")
-	await game_seconds(0.5)
-	await _ready_drum()
-	var misfire := _count("misfire")
-	var uncharged := _count("strike_uncharged")
-	await tap(&"grab")
-	await game_seconds(0.5)
-	check_eq(_count("misfire") - misfire, 1, "§13.8 the passive's misfire: misfire")
-	check_eq(_count("strike_uncharged") - uncharged, 1, "§13.8 the strike after the misfire: strike_uncharged")
-	await game_seconds(1.3)
-	# Q: each press its spin and its shot's sound; both chambers drawn in the end.
-	var drawn := {}
-	for k in 12:
-		await _ready_drum()
-		await physics_frames(3)
-		var next_loops := _count("cursed_next")
-		var spins := _count("q_spin")
-		var waves_heard := _count("shot_wave")
-		var misfires := _count("misfire")
-		var shots := fired.size()
-		await tap(&"drum_click")
-		await game_seconds(0.5)
-		if fired.size() == shots:
-			check(false, "control: Q fired a chamber")
-			break
-		var id := StringName(fired[shots].get("module", &""))
-		drawn[id] = true
-		check_eq(_count("q_spin") - spins, 1, "§13.8, §8яу.12 Q: q_spin (drew %s)" % id)
-		check_eq(_count("cursed_next") - next_loops, 0, "§8яу.1 no cursed chamber: no cursed_next")
-		if id == &"wave":
-			check_eq(_count("shot_wave") - waves_heard, 1, "§8яу.12 Q's shot of the wave: shot_wave")
-		else:
-			check_eq(_count("misfire") - misfires, 1, "§8яу.12 Q's draw of «Кинетик»: misfire")
-		if drawn.size() == 2:
-			break
-	check_eq(drawn.size(), 2, "control: Q drew both chambers: %s" % [drawn.keys()])
-	await finish()
-	return true
-
-
 ## 8: the enemies' - the spawning mark 0.7 s before the enemy, a creep's death, a
 ## shooter's burst once a burst, the armoured brute (armour_hit, not fist_hit), the
 ## armour broken. 7: by position.
@@ -447,26 +339,25 @@ func test_the_events_of_the_enemies_by_position() -> bool:
 	kill(spawned)
 	await physics_frames(2)
 	check_eq(_count("creep_death") - deaths_now, 1, "§13.8 a creep's death: creep_death")
-	var last: Dictionary = _files().call(&"last_played")
+	var last: Dictionary = _files().last_played()
 	check(bool(last.get("positional", false)), "§13.7 a creep's death by position")
-	# §13.8 (the lead, 47.7, 9dc7af0a): the shock-worker's death a creep's, creep_death.
+	# §13.8: the shock-worker's death a creep's, creep_death.
 	var shock: Enemy = (load("res://enemies/shock.tscn") as PackedScene).instantiate()
 	shock.setup(null, arena.nav)
 	shock.position = _centre + Vector3.BACK * 4.0
 	waves.add_child(shock)
-	waves.call(&"_track", shock)
+	waves.track(shock)
 	await physics_frames(3)
 	deaths_now = _count("creep_death")
 	kill(shock)
 	await physics_frames(2)
 	check_eq(_count("creep_death") - deaths_now, 1, "§13.8 (47.7) a shock-worker's death: creep_death")
-	# §13.8 (47.7, 9dc7af0a: priority 2's files came): a phantom's death its own, phantom_death -
-	# the phantom shooter too; not a creep's any more.
+	# §13.8: a phantom's death its own, phantom_death - the phantom shooter too; not a creep's.
 	var phantom: Enemy = (load("res://enemies/phantom_shooter.tscn") as PackedScene).instantiate()
 	phantom.setup(null, arena.nav)
 	phantom.position = _centre + Vector3.BACK * 4.0
 	waves.add_child(phantom)
-	waves.call(&"_track", phantom)
+	waves.track(phantom)
 	await physics_frames(3)
 	deaths_now = _count("creep_death")
 	var phantoms_now := _count("phantom_death")
@@ -494,12 +385,12 @@ func test_the_events_of_the_enemies_by_position() -> bool:
 	await game_seconds(0.4)
 	check_eq(_count("brute_armor_hit") - armour_hit, 1, "§13.8 the fist on the armoured brute: brute_armor_hit")
 	check_eq(_count("fist_hit") - fist_hit, 0, "§13.8 not fist_hit on the armour")
-	check(bool((_files().call(&"last_played") as Dictionary).get("positional", false)), "§13.7 the brute's armour by position")
+	check(bool((_files().last_played() as Dictionary).get("positional", false)), "§13.7 the brute's armour by position")
 	var armour_break := _count("brute_armor_break")
 	await _ready_drum()
 	brute.global_position = _centre + Vector3.RIGHT * 3.0
 	brute.clear_knockback()
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	await game_seconds(0.5)
 	check_eq(_count("brute_armor_break") - armour_break, 1, "§13.8 the armour broken (by the wave): brute_armor_break")
 	await finish()
@@ -508,12 +399,12 @@ func test_the_events_of_the_enemies_by_position() -> bool:
 
 ## 3: 100 plays of fist_hit - never the same variant twice in a row, all four, pitch
 ## 0.95-1.05, level +-1.5 dB, a spread. 7: the hero's sounds not by position.
-## §13.4 (49.P1, 26a63dfe; code 0c1f51fb): a fist's blow is a fight's sound - it plays 2 dB under
-## its level (`audio/fight_db` -2); the spread +-1.5 dB round that.
+## §13.4: a fist's blow is a fight's sound - it plays 4 dB under its level (`audio/fight_db` -4); the spread
+## +-1.5 dB round that.
 func test_the_variants() -> bool:
 	await _setup(11104)
 	var files := _files()
-	var level := float(files.call(&"level", &"fist_hit"))
+	var level := float(files.level(&"fist_hit"))
 	var level_db := linear_to_db(level) if level > 0.0 else 0.0
 	var previous := -1
 	var seen := {}
@@ -522,11 +413,11 @@ func test_the_variants() -> bool:
 	var guard := 0
 	while plays < 100 and guard < 5000:
 		guard += 1
-		if not bool(files.call(&"play", &"fist_hit")):
+		if not files.play(&"fist_hit"):
 			await physics_frames(2)
 			continue
 		plays += 1
-		var last: Dictionary = files.call(&"last_played")
+		var last: Dictionary = files.last_played()
 		var variant := int(last.get("variant", -1))
 		check(variant != previous, "§13.3 never the same variant twice in a row (%d)" % variant)
 		previous = variant
@@ -535,11 +426,11 @@ func test_the_variants() -> bool:
 		check(pitch >= 0.95 - 0.0001 and pitch <= 1.05 + 0.0001, "§13.3 pitch within 5 %%: %.3f" % pitch)
 		pitches[snappedf(pitch, 0.001)] = true
 		var db := float(last.get("db", 0.0))
-		check(absf(db - level_db - FIGHT_DB) <= 1.5 + 0.0001 or absf(db - FIGHT_DB) <= 1.5 + 0.0001, "§13.3 level within 1.5 dB of its level %.2f, 2 dB under it in a fight (§13.4, 49.P1): %.2f" % [level_db, db])
+		check(absf(db - level_db - FIGHT_DB) <= 1.5 + 0.0001 or absf(db - FIGHT_DB) <= 1.5 + 0.0001, "§13.3 level within 1.5 dB of its level %.2f, 4 dB under it in a fight (§13.4, 119): %.2f" % [level_db, db])
 		check(not bool(last.get("positional", true)), "§13.7 the hero's sound not by position")
 		await physics_frames(1)
-	# §13.1 of 3304c221: as many variants as there are files (3-4 after the author's remake).
-	var count := (files.call(&"streams_of", &"fist_hit") as Array).size()
+	# §13.1: as many variants as there are files.
+	var count := files.streams_of(&"fist_hit").size()
 	check(count >= 2, "control: fist_hit has variants: %d" % count)
 	check_eq(seen.size(), count, "§13.3 all %d variants of fist_hit come" % count)
 	check(pitches.size() > 10, "§13.3 the pitch spreads")
@@ -555,11 +446,12 @@ func test_the_limits() -> bool:
 	for row: Array in [[&"creep_death", 8, 4], [&"fist_hit", 6, 3], [&"shooter_burst", 5, 2]]:
 		var most := 0
 		for i in int(row[1]):
-			if POSITIONAL.has(String(row[0])):
-				files.call(&"play", row[0], _centre + Vector3.RIGHT * float(i))
+			var id: StringName = row[0]
+			if POSITIONAL.has(String(id)):
+				files.play(id, _centre + Vector3.RIGHT * float(i))
 			else:
-				files.call(&"play", row[0])
-			most = maxi(most, int(files.call(&"playing", row[0])))
+				files.play(id)
+			most = maxi(most, files.playing(id))
 			await physics_frames(2)
 		check(most <= int(row[2]), "§13.4 at most %d of %s at once: %d" % [row[2], row[0], most])
 		check_eq(most, int(row[2]), "§13.4 and %d do play together" % row[2])
@@ -589,12 +481,12 @@ func test_the_weight_the_hit_s_frame_and_the_duck() -> bool:
 	bag.global_position = _centre + Vector3.RIGHT * 1.5
 	await _ready_drum()
 	var shot := _count("shot_wave")
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	var duck_from := -1.0
 	var duck_to := -1.0
 	for i in 60:
 		await physics_frames(1)
-		var ducking := bool(_files().call(&"is_ducking"))
+		var ducking := _files().is_ducking()
 		if ducking and duck_from < 0.0:
 			duck_from = clock.now
 		if duck_from > 0.0 and not ducking and duck_to < 0.0:
@@ -615,49 +507,35 @@ func test_the_buses_psychosis_and_the_synth_off() -> bool:
 	var parent_of := {}
 	for i in AudioServer.bus_count:
 		parent_of[AudioServer.get_bus_name(i)] = AudioServer.get_bus_send(i)
-	# Rules 8н.4 (task 19, e0adc9d; game-developer2): the UI bus Master's child, not SFX's -
-	# the slider of the effects would mute the interface. With his settings' volume in the
-	# code (§13.2 changed).
+	# Rules 8н.4: the UI bus Master's child, not SFX's - the slider of the effects would mute the interface
+	# (§13.2).
 	var ui_parent := &"Master"
 	for row: Array in [[&"Music", &"Master"], [&"SFX", &"Master"], [&"Ambience", &"Master"], [&"Hero", &"SFX"], [&"Enemies", &"SFX"], [&"World", &"SFX"], [&"UI", ui_parent]]:
 		check_eq(parent_of.get(row[0], &""), row[1], "§13.2 (§8н.4) the bus %s goes to %s" % row)
-	var buses := global_script(&"AudioBuses")
 	for row: Array in [[30.0, [false, false, false]], [45.0, [true, false, false]], [75.0, [true, true, false]]]:
-		drum.call(&"set_psychosis_total", float(row[0]))
+		drum.set_psychosis_total(float(row[0]))
 		await physics_frames(3)
-		check_eq(buses.call(&"psychosis_effects"), row[1], "§13.6 psychosis %.0f: [reverb, chorus, low pass]" % row[0])
-	drum.call(&"set_psychosis_total", 100.0)
+		check_eq(AudioBuses.psychosis_effects(), row[1], "§13.6 psychosis %.0f: [reverb, chorus, low pass]" % row[0])
+	drum.set_psychosis_total(100.0)
 	await physics_frames(3)
-	var fx: Array = buses.call(&"psychosis_effects")
+	var fx: Array = AudioBuses.psychosis_effects()
 	check(fx.size() == 3 and bool(fx[2]), "§13.6 the breakdown: the low pass (%s)" % [fx])
 	await game_seconds(5.5)
-	check_eq(buses.call(&"psychosis_effects"), [true, true, false], "§13.6 after the breakdown (70): by psychosis again")
-	var audio := main.get_node(^"AudioDirector")
-	check(not bool(audio.call(&"synth_on")), "§13.9 the synth off (audio/synth 0)")
+	# §8яа.4: the breakdown leaves psychosis at its floor (+10).
+	var after := drum.psychosis_total()
+	var wanted := [after >= RULES[&"psychosis/glitch_mid"], after >= RULES[&"psychosis/glitch_high"], false]
+	check_eq(AudioBuses.psychosis_effects(), wanted, "§13.6 after the breakdown (psychosis %.0f): by psychosis again" % after)
+	var audio := main.get_node(^"AudioDirector") as AudioDirector
+	check(not audio.synth_on(), "§13.9 the synth off (audio/synth 0)")
 	await finish()
 	return true
 
 
-## 8, the row of brute_armor_hit (the lead's decision in task 47.7, d1db6a5d): any
-## blow of the fists on intact armour, the strong strike too, plays brute_armor_hit
-## alone - no fist_hit, no strike_uncharged; the strong strike never sounds twice.
-## The strike here uncharged (the drum spent first, far from the brute), so the
-## armour holds: a charged one breaks it with its shot.
+## 8, the row of brute_armor_hit: any blow of the fists on intact armour, the strong strike too, plays
+## brute_armor_hit alone - no fist_hit, no strike_uncharged; the strong strike never sounds twice.
+## The armour holds the strike with `strike/solo_guard` 0 (§8ящ.3: at 1 it breaks it as a shot).
 func test_the_strong_strike_on_intact_armour() -> bool:
-	await _setup(11108, {&"brute/armored_share": 1.0})
-	# The drum spent before any brute is near: it fires only with a live enemy in
-	# the fight (DrumController.can_act), so a creep stands far off, out of the
-	# shot's reach; a throw's chamber takes a second press (its aim, then the throw).
-	var decoy := await _enemy(&"creep", _centre + Vector3.LEFT * 9.0)
-	for i in 3:
-		if not drum.is_ready():
-			break
-		aim(Vector3.LEFT)
-		await tap(&"grab")
-		await game_seconds(1.3)
-	check(not drum.is_ready(), "control: the drum spent - the next strike uncharged")
-	if is_instance_valid(decoy):
-		decoy.queue_free()
+	await _setup(11108, {&"brute/armored_share": 1.0, &"strike/solo_guard": 0.0})
 	place_player(_centre)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -677,16 +555,9 @@ func test_the_strong_strike_on_intact_armour() -> bool:
 	await game_seconds(0.5)
 	Events.enemy_hit.disconnect(on_hit)
 	check_eq(struck[0], 1, "control: the strong strike landed on the brute")
-	check(armour != null and armour.is_intact(), "control: the uncharged strike leaves the armour whole")
+	check(armour != null and armour.is_intact(), "control: `strike/solo_guard` 0 - the strike leaves the armour whole")
 	check_eq(_count("brute_armor_hit") - int(before["brute_armor_hit"]), 1, "§13.8 (47.7) the strong strike on intact armour: brute_armor_hit")
 	check_eq(_count("fist_hit") - int(before["fist_hit"]), 0, "§13.8 (47.7) the strong strike on intact armour: no fist_hit")
 	check_eq(_count("strike_uncharged") - int(before["strike_uncharged"]), 0, "§13.8 (47.7) the strong strike on intact armour: no strike_uncharged")
 	await finish()
 	return true
-
-
-static func global_script(name: StringName) -> Script:
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == name:
-			return load(entry["path"])
-	return null

@@ -1,0 +1,233 @@
+## Rules «Пробник вертушки» §8яу.48-55: the loop's drum clicks on by itself every N s (N drawn
+## anew in 12-18); F fires the current chamber whenever ready, the hammer staying; the click skips passive and empty
+## chambers; Q nothing or, with `drum/wheel_q_click` 1, a click for F's recharge.
+extends TestCase
+
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const WHEEL := preload("res://drum/drum_wheel.gd")
+const SOURCE := &"test_wheel66"
+const COOLDOWN := 6.0
+## The rules' range of the click, s.
+const LOW := 12.0
+const HIGH := 18.0
+const STEP := 0.05
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+
+var _player: Player
+var _controller: DrumController
+var _rng: RandomNumberGenerator
+var _fired: Array[ShotResult] = []
+var _clicks: Array[Dictionary] = []
+var _denied: Array[int] = [0]
+
+
+func cleanup() -> void:
+	super.cleanup()
+	for each: Array in [[Events.drum_fired, _on_fired], [Events.drum_denied, _on_denied]]:
+		if (each[0] as Signal).is_connected(each[1]):
+			(each[0] as Signal).disconnect(each[1])
+	Tuning.remove_modifiers(SOURCE)
+
+
+## The loop's rewards' drum (the wave its own chamber) with `ids` put into places 1, 2 ... (place 0 empty)
+## (EMPTY left empty); in a fight, charged; the wheel's Q `q_click`.
+func _stage(ids: Array[StringName], q_click: float = 0.0) -> void:
+	for pair: Array in [[&"drum/enabled", 1.0],
+			[&"psychosis/start_accumulated", 0.0], [&"drum/cooldown", COOLDOWN], [&"drum/wheel_q_click", q_click]]:
+		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
+	_player = PLAYER_SCENE.instantiate() as Player
+	add_node(_player)
+	var holder := Node.new()
+	add_node(holder)
+	_controller = Stage.add_drum(holder, _player).drum
+	_rng = RandomNumberGenerator.new()
+	_rng.seed = 66
+	_controller.setup(_rng)
+	_controller.combat_active = true
+	for i in ids.size():
+		if ids[i] != LoopDrum.EMPTY:
+			_controller.install(i + 1, ids[i])
+	_fired.clear()
+	_clicks.clear()
+	_denied[0] = 0
+	Events.drum_fired.connect(_on_fired)
+	Events.drum_denied.connect(_on_denied)
+	_controller.wheel_clicked.connect(func(click: Dictionary) -> void: _clicks.append(click))
+
+
+func _on_fired(result: ShotResult) -> void:
+	_fired.append(result)
+
+
+func _on_denied() -> void:
+	_denied[0] += 1
+
+
+## The clicks of the wheel itself (not its settling off a passive chamber).
+func _real_clicks() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for click in _clicks:
+		if not click.get("settled", false):
+			out.append(click)
+	return out
+
+
+## `seconds` of the fight in STEP steps.
+func _run(seconds: float) -> void:
+	for i in roundi(seconds / STEP):
+		_controller.advance(STEP)
+
+
+## The fight goes on till the wheel's next click (at most a wait and a step). True when it came.
+func _until_click() -> bool:
+	var before := _real_clicks().size()
+	for i in roundi((HIGH + 1.0) / STEP):
+		_controller.advance(STEP)
+		if _real_clicks().size() > before:
+			return true
+	return false
+
+
+func _charge() -> void:
+	_controller.advance(_controller.cooldown_left() + 0.01)
+
+
+func test_the_knobs() -> bool:
+	for pair: Array in [[&"drum/wheel_min", LOW], [&"drum/wheel_max", HIGH], [&"drum/wheel_q_click", 0.0]]:
+		check(WHEEL.TUNING.has(pair[0]), "F1 knob `%s`" % pair[0])
+		check_near(WHEEL.TUNING.get(pair[0], -1.0), pair[1], "its default: %s" % pair[1], 0.0001)
+	return true
+
+
+## §8яу.49: the click every N s, N in 12-18, drawn anew each time; the wait stands with no
+## live enemies.
+func test_the_click_comes_in_its_range_drawn_anew() -> bool:
+	_stage([&"chain"])
+	check(_controller.wheel_holds(), "control: the wheel holds")
+	var times: Array[float] = []
+	var at := [0.0]
+	_controller.wheel_clicked.connect(func(click: Dictionary) -> void:
+		if not click.get("settled", false):
+			times.append(at[0]))
+	for i in roundi(300.0 / STEP):
+		at[0] += STEP
+		_controller.advance(STEP)
+	check(times.size() >= 300.0 / HIGH - 1 and times.size() <= 300.0 / LOW + 1, "§8яу.49 clicks in 300 s: %d" % times.size())
+	var waits: Array[float] = []
+	var last := 0.0
+	for t in times:
+		waits.append(t - last)
+		last = t
+	var lengths := {}
+	for wait in waits:
+		check(wait >= LOW - STEP - 0.001 and wait <= HIGH + STEP + 0.001, "§8яу.49 a wait in 12-18 s: %.2f" % wait)
+		lengths[snappedf(wait, 0.5)] = true
+	check(lengths.size() >= 3, "N drawn anew each time: %s" % [waits])
+	_controller.combat_active = false
+	var left := _controller.wheel.left
+	_run(30.0)
+	check_near(_controller.wheel.left, left, "§8яу.49 no live enemies: the wait stands", 0.0001)
+	return true
+
+
+## §8яу.50: F fires the current chamber as often as it is ready, the hammer staying; its
+## recharge the shot's, the fists cut it; the click's record counts the shots of its stand.
+func test_f_fires_the_current_chamber_and_the_hammer_stays() -> bool:
+	_stage([&"chain"])
+	_controller.loop_shot()
+	check_eq(_controller.drum.hammer, Drum.OWN, "§8яу.50 the hammer stays after the shot")
+	check_near(_controller.cooldown_left(), COOLDOWN * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]), "F's recharge: the shot's 6 s x the loop's scale", 0.001)
+	check_eq(_controller.loop_shot()["outcome"], DrumController.LOOP_EMPTY, "uncharged: nothing")
+	# The least between two shots passes first: no blow cuts it.
+	_controller.advance(Tuning.f(&"drum/shot_gap", 0.0))
+	for i in 15:
+		_controller.charge_by_fists(1)
+	check(_controller.is_ready(), "§8в.5 the fists charge F")
+	var again := _controller.loop_shot()
+	check_eq(again["module"], &"wave", "§8яу.50 F again: the same chamber")
+	check_eq(_fired.size(), 2, "two shots of one stand")
+	for shot in _fired:
+		check_eq(shot.chamber, Drum.OWN, "each of the wave, via F")
+		check_eq(shot.via, DrumController.VIA_F, "its via F")
+	_run(HIGH + 0.2)
+	var clicks := _real_clicks()
+	check_eq(clicks.size(), 1, "control: one click")
+	if clicks.size() == 1:
+		check_eq([clicks[0]["from"], clicks[0]["to"], clicks[0]["module"], clicks[0]["shots"]], [Drum.OWN, 1, &"wave", 2], "the click: from the wave, its 2 shots")
+	check_eq(_controller.shot_under_hammer(), &"chain", "§8яу.50 F's chamber now the next one")
+	_controller.loop_shot()
+	check_eq(_fired.back().module, &"chain", "F fires it")
+	check_eq(_controller.drum.hammer, 1, "and stays")
+	return true
+
+
+## §8яу.51: the wheel passes the passive and the empty chambers; one firing chamber is
+## always the current; a hammer on a passive one settles on a firing one, no click.
+func test_the_wheel_passes_the_passive_and_the_empty() -> bool:
+	_stage([&"counter", LoopDrum.EMPTY, &"chain"])
+	check(ModuleDb.is_passive(&"counter") and _controller.drum.is_empty_chamber(2), "control: 1 passive, 2 empty")
+	var visited: Array[int] = [_controller.drum.hammer]
+	for i in 4:
+		check(_until_click(), "control: a click")
+		visited.append(_controller.drum.hammer)
+	check_eq(visited, [Drum.OWN, 3, Drum.OWN, 3, Drum.OWN] as Array[int], "§8яу.51 only the firing ones, over the passive and the empty")
+	_controller.drum.hammer = 1
+	var before := _real_clicks().size()
+	_controller.advance(STEP)
+	check_eq(_controller.drum.hammer, 3, "§8яу.51 off the passive onto the next firing one")
+	check_eq(_real_clicks().size(), before, "that is no click")
+	check(not _clicks.is_empty() and _clicks.back().get("settled", false), "it says so (the widget turns)")
+	return true
+
+
+func test_one_firing_chamber_is_always_the_current() -> bool:
+	_stage([&"counter"])
+	check(not _until_click(), "and no click comes")
+	check_eq(_controller.drum.hammer, Drum.OWN, "§8яу.51 one firing chamber: always the current")
+	_controller.loop_shot()
+	check_eq(_fired.back().module, &"wave", "F fires it")
+	check_eq(_controller.drum.hammer, Drum.OWN, "and stays")
+	return true
+
+
+## §8яу.51: no firing chamber - F as without the wheel (a passive's misfire, the hammer on).
+func test_no_firing_chamber_f_as_without_the_wheel() -> bool:
+	_stage([])
+	_controller.drum.setup_chambers([&"counter", LoopDrum.EMPTY, &"nozzle", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
+	check(not _controller.wheel_holds(), "§8яу.51 no firing chamber: the wheel holds nothing")
+	_controller.loop_shot()
+	check_eq(_fired.back().outcome, Drum.OUT_MISFIRE, "a passive's misfire")
+	check_eq(_controller.drum.hammer, 2, "the hammer on, as without the wheel")
+	return true
+
+
+## §8яу.52: Q under the wheel nothing - no sound, no spin, no shot; `drum/wheel_q_click` 1:
+## the click now, a new wait, F's recharge its price; uncharged or one firing chamber - denied.
+func test_q_nothing_or_the_click_under_its_knob() -> bool:
+	_stage([&"chain"])
+	check(not _controller.dry_click(), "§8яу.52 Q does nothing")
+	check_eq([_fired.size(), _denied[0], _controller.drum.hammer], [0, 0, Drum.OWN], "no shot, no refusal's sound, the hammer stood")
+	check(_controller.is_ready(), "the charge kept")
+	Tuning.add_modifier(SOURCE, &"drum/wheel_q_click", Tuning.Op.SET, 1.0)
+	_run(3.0)
+	check(_controller.dry_click(), "§8яу.52 `drum/wheel_q_click` 1: Q clicks")
+	check_eq(_controller.drum.hammer, 1, "the hammer on the next firing one")
+	check_near(_controller.cooldown_left(), COOLDOWN * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]), "F's recharge its price (x the loop's scale)", 0.001)
+	check_near(_controller.wheel.left, _controller.wheel.total, "a new wait", 0.0001)
+	check(_controller.wheel.total >= LOW and _controller.wheel.total <= HIGH, "in 12-18")
+	var clicks := _real_clicks()
+	check(clicks.size() == 1 and clicks[0]["q"], "the click by Q")
+	check_eq(_fired.size(), 0, "no shot")
+	check(not _controller.dry_click(), "uncharged: no click")
+	check_eq([_controller.drum.hammer, _denied[0]], [1, 1], "denied, the hammer stood")
+	return true
+
+
+func test_q_click_with_one_firing_chamber_denied() -> bool:
+	_stage([&"counter"], 1.0)
+	check(not _controller.dry_click(), "§8яу.52 one firing chamber: nothing to click to")
+	check_eq([_denied[0], _controller.drum.hammer], [1, Drum.OWN], "denied")
+	check(_controller.is_ready(), "the charge kept")
+	return true
+
+

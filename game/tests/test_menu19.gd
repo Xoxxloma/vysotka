@@ -1,28 +1,24 @@
-## Rules §8н.1-5, 13, 15б (task 19, D-056), game-developer2's slice A: boot.tscn
-## (the flash warning once, the main menu), the main menu (Продолжить by the
-## save, «Новая игра» asks and wipes meta.cfg, not the settings), the pause
-## (Продолжить · Настройки · Выйти в меню, mid-run the question), the settings
-## (settings.cfg, the knobs' modifiers of the source `settings`, the buses,
-## rebinding with the swap, the refused keys, the defaults' table), the neon's
-## flicker knob, the breakdown's screen by the glitches, the strings table, the
-## hints with the keys bound, F1's restarts and the slice's stripped keys.
+## Rules §8н.1-5, 13, 15б: boot (the flash warning, the menu), the main menu, the pause, the settings
+## (the file, the modifiers, the buses, rebinding), the neon flicker knob, the breakdown screen, the
+## strings table, the hints with the keys bound and F1's restarts.
 extends TestCase
 
-## The hints before task 19 (GameHud's and the pause's constants then); the
-## grab's words go through Strike.controls() as they did.
-const OLD_FIGHT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — захват / бросок  ·  пробел — рывок"
-const OLD_FIGHT_PAD := "левый стик — движение  ·  X — удар  ·  RT — захват / бросок  ·  A — рывок"
-const OLD_LOOP := "Q — случайный выстрел  ·  E — подобрать  ·  Esc — пауза"
-const OLD_LOOP_PAD := "LB — случайный выстрел  ·  Y — подобрать  ·  Start — пауза"
-const OLD_PAUSE_FIGHT := "ЛКМ — удар        ПКМ — захват / бросок        пробел — рывок"
+## The hint lines with the default keys.
+const OLD_FIGHT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — сильный удар  ·  пробел — рывок"
+const OLD_FIGHT_PAD := "левый стик — движение  ·  X — удар  ·  RT — сильный удар  ·  A — рывок"
+## §8ящ: the loop's line names F's shot first; §8яу.52: Q under the wheel nothing.
+const OLD_LOOP := "F — выстрел  ·  E — подобрать  ·  Esc — пауза"
+const OLD_LOOP_PAD := "RB — выстрел  ·  Y — подобрать  ·  Start — пауза"
+const OLD_PAUSE_FIGHT := "ЛКМ — удар        ПКМ — сильный удар        пробел — рывок"
 
-
-func pinned() -> Dictionary:
-	return {}
 
 
 func cleanup() -> void:
 	super.cleanup()
+	# §8н.15б: the settings' defaults back, their modifiers off the knobs - not left for the next file.
+	if Settings.is_touched():
+		Settings.path = ""
+		Settings.reload()
 	tree.paused = false
 	Boot.menu_in_headless = false
 	Boot.leaves = true
@@ -166,6 +162,7 @@ func test_the_defaults_are_the_loops_table() -> bool:
 	check_eq(Settings.aim_name(false), "мышь", "the aim: the mouse")
 	check_eq(Settings.aim_name(true), "правый стик", "the right stick")
 	check(not Settings.REBINDABLE.has(&"pause") and not Settings.REBINDABLE.has(&"drum_fire") and not Settings.REBINDABLE.has(&"drum_spin"), "§8н.15б the pause, F and R not in the settings")
+	check(SettingsScreen.BIND_ROWS.has(&"drum_fire"), "§8ящ.2 the shot has its key shown, apart from the strong strike")
 	return true
 
 
@@ -183,9 +180,15 @@ func test_a_taken_key_changes_places_and_the_refused_ones_change_nothing() -> bo
 	check_eq(Settings.rebind(&"pause", _key_event(KEY_P)), &"", "§8н.15б the pause is not rebound")
 	check_eq(Settings.rebind(&"move_up", _pad_button(JOY_BUTTON_DPAD_UP)), &"", "§8н.15б the left stick moves")
 	check_eq(Settings.move_name(true), "левый стик", "still")
-	check_eq(Settings.rebind(&"grab", _pad_button(JOY_BUTTON_RIGHT_SHOULDER)), &"", "§8н.15б RB is free in the loop")
-	check_eq(Settings.key_name(&"grab", true), "RB", "the strong strike on RB")
-	check_eq(Settings.rebind(&"dash", _pad_button(JOY_BUTTON_RIGHT_SHOULDER)), &"grab", "RB taken: a swap on the gamepad too")
+	# §8ящ.2: RB and F are the shot's - no rebound action takes them (the strike on RB fired too).
+	check_eq(Settings.rebind(&"grab", _pad_button(JOY_BUTTON_RIGHT_SHOULDER)), &"", "§8ящ.2 RB refused: the shot's")
+	check_eq(Settings.key_name(&"grab", true), "RT", "the strong strike kept RT")
+	check_eq(Settings.key_name(&"drum_fire", true), "RB", "the shot kept RB")
+	check_eq(Settings.rebind(&"dash", _key_event(KEY_F)), &"", "§8ящ.2 F refused: the shot's")
+	check_eq(Settings.key_name(&"dash", false), "пробел", "the dash kept its key")
+	check_eq(Settings.rebind(&"grab", _pad_button(JOY_BUTTON_DPAD_LEFT)), &"", "§8н.15б a free button")
+	check_eq(Settings.key_name(&"grab", true), "D←", "the strong strike on D←")
+	check_eq(Settings.rebind(&"dash", _pad_button(JOY_BUTTON_DPAD_LEFT)), &"grab", "D← taken: a swap on the gamepad too")
 	check_eq(Settings.key_name(&"grab", true), "A", "the strong strike took A")
 	check_eq(Settings.rebind(&"move_up", _key_event(KEY_UP)), &"", "an arrow is free")
 	check_eq(Settings.move_name(false), "↑ASD", "the hint: the four as one")
@@ -196,25 +199,44 @@ func test_a_taken_key_changes_places_and_the_refused_ones_change_nothing() -> bo
 	return true
 
 
+## §8ящ.2: an old settings file with the strong strike on RB - the strike keeps its own RT, RB
+## stays the shot's alone.
+func test_a_file_with_the_shot_s_button_on_the_strike_is_not_taken() -> bool:
+	_remove_file()
+	var config := ConfigFile.new()
+	config.set_value(Settings.CONTROLS_SECTION, "grab", [Settings.event_to(_pad_button(JOY_BUTTON_RIGHT_SHOULDER))])
+	config.set_value(Settings.CONTROLS_SECTION, "interact", [Settings.event_to(_key_event(KEY_G))])
+	check_eq(config.save(_file()), OK, "control: the file written")
+	Settings.path = _file()
+	Settings.reload()
+	check_eq(Settings.key_name(&"grab", true), "RT", "§8ящ.2 the strike not on RB")
+	check_eq(Settings.key_name(&"drum_fire", true), "RB", "RB the shot's")
+	check_eq(Settings.key_name(&"interact", false), "G", "control: the file's other key read")
+	Settings.path = ""
+	Settings.reload()
+	_remove_file()
+	return true
+
+
 func test_the_hints_name_the_keys_bound_and_are_the_old_text_at_the_defaults() -> bool:
-	check_eq(GameHud.controls_text(true, false, false, false, true), Strike.controls(OLD_FIGHT) + "\n" + OLD_LOOP, "§8н.15б the HUD's hint at the defaults as it was")
-	check_eq(GameHud.controls_text(true, false, true, false, true), Strike.controls(OLD_FIGHT_PAD) + "\n" + OLD_LOOP_PAD, "the gamepad's too")
+	check_eq(GameHud.controls_text(true), OLD_FIGHT + "\n" + OLD_LOOP, "§8н.15б the HUD's hint at the defaults as it was")
+	check_eq(GameHud.controls_text(true, true), OLD_FIGHT_PAD + "\n" + OLD_LOOP_PAD, "the gamepad's too")
 	check_eq(Settings.hint("{interact} — подобрать", false), "E — подобрать", "§8н.15б {interact}")
 	check_eq(Settings.hint("{interact} — подобрать", true), "Y — подобрать", "by the device")
-	var pause := PauseOverlay.controls_text(true, false)
-	var drum_line := "Q — случайный выстрел        E — подобрать" if Guards.loop_on() else "F — выстрел барабана        E — подобрать модуль"
-	for line: String in ["WASD — движение        мышь — прицел", Strike.controls(OLD_PAUSE_FIGHT), drum_line]:
+	var pause := PauseOverlay.controls_text(true)
+	var drum_line := "F — выстрел        E — подобрать"
+	for line: String in ["WASD — движение        мышь — прицел", OLD_PAUSE_FIGHT, drum_line]:
 		check(pause.contains(line), "the pause's controls as they were: %s" % line)
 	Settings.rebind(&"interact", _key_event(KEY_G))
-	check(GameHud.controls_text(true, false, false, false, true).contains("G — подобрать"), "§8н.4 the key bound named in the HUD")
-	check(PauseOverlay.controls_text(true, false).contains("G — подобрать"), "and in the pause")
+	check(GameHud.controls_text(true).contains("G — подобрать"), "§8н.4 the key bound named in the HUD")
+	check(PauseOverlay.controls_text(true).contains("G — подобрать"), "and in the pause")
 	Settings.reset_controls()
 	return true
 
 
 func test_the_slice_has_no_host_keys() -> bool:
 	Settings.strip_host_keys()
-	for action: StringName in [&"debug_toggle", &"session_drum", &"session_mode", &"session_peek", &"range_toggle", &"quit_game"]:
+	for action: StringName in [&"debug_toggle", &"range_toggle", &"quit_game"]:
 		check(InputMap.action_get_events(action).is_empty(), "§8н.15б the slice: no key for %s" % action)
 	check(not InputMap.action_get_events(&"pause").is_empty(), "the player's keys stay")
 	Settings.reload()
@@ -230,7 +252,9 @@ func test_the_strings_table_gives_every_key_its_russian() -> bool:
 	if file == null:
 		return true
 	var head := file.get_csv_line()
-	check_eq(head, PackedStringArray(["keys", "ru", "en"]), "§8н.13 Godot's format: keys, ru, en")
+	check_eq(head.slice(0, 2), PackedStringArray(["keys", Strings.LANGUAGES.SOURCE]), "§8н.13 Godot's format: the key, its Russian")
+	for language: String in Strings.LANGUAGES.TABLE:
+		check(head.has(language), "§8н.13 a column of %s" % language)
 	var count := 0
 	while not file.eof_reached():
 		var row := file.get_csv_line()
@@ -240,12 +264,6 @@ func test_the_strings_table_gives_every_key_its_russian() -> bool:
 		# The importer unescapes the cells (a "\n" is a new line).
 		check_eq(tr(row[0]), row[1].c_unescape(), "§8н.13 %s" % row[0])
 	check(count > 50, "the slice's keys: %d" % count)
-	# An English Windows: the empty English column falls back to Russian.
-	TranslationServer.set_locale("en")
-	check_eq(tr(&"MENU_CONTINUE"), "Продолжить", "§8н.15б the fallback ru, never the key")
-	Settings.set_locale("en")
-	check_eq(Settings.locale(), "ru", "only Russian is offered")
-	check_eq(TranslationServer.get_locale(), "ru", "and set")
 	return true
 
 
@@ -283,7 +301,8 @@ func test_the_main_menu_continue_by_the_save_new_game_asks() -> bool:
 	var played: Array[int] = [0]
 	menu.play_requested.connect(func() -> void: played[0] += 1)
 	var names := menu.buttons().map(func(button: Button) -> String: return String(button.name))
-	check_eq(names, ["NewGame", "Settings", "Quit"], "§8н.2 no save: no «Продолжить»")
+	# §8як.10: the intro's replay «Вступление» in the column (the comics on by default).
+	check_eq(names, ["NewGame", "Intro", "Settings", "Quit"], "§8н.2 no save: no «Продолжить»; §8як.10 «Вступление»")
 	check_eq(menu.buttons()[0].text, "Новая игра", "from the table")
 	check(menu.buttons()[0].has_focus(), "the gamepad's focus on the first")
 	menu.press_new_game()
@@ -291,7 +310,7 @@ func test_the_main_menu_continue_by_the_save_new_game_asks() -> bool:
 	MetaStore.add_scrap(40)
 	menu.show_menu()
 	names = menu.buttons().map(func(button: Button) -> String: return String(button.name))
-	check_eq(names, ["Continue", "NewGame", "Settings", "Quit"], "§8н.2 a save: «Продолжить» first")
+	check_eq(names, ["Continue", "NewGame", "Intro", "Settings", "Quit"], "§8н.2 a save: «Продолжить» first")
 	check_eq((menu.buttons()[0]).text, "Продолжить", "its text")
 	menu.press_new_game()
 	check(menu.is_confirming(), "§8н.2 «Новая игра» with a save asks")
@@ -314,7 +333,7 @@ func test_the_main_menu_continue_by_the_save_new_game_asks() -> bool:
 func test_boot_the_warning_once_then_the_menu() -> bool:
 	Boot.menu_in_headless = true
 	Boot.leaves = false
-	var boot := add_node((load(Boot.SCENE) as PackedScene).instantiate()) as Boot
+	var boot := add_node((load(Scenes.MENU) as PackedScene).instantiate()) as Boot
 	await frames(2)
 	check(boot.is_warning_shown(), "§8н.5 the first start: the warning")
 	check(not boot.menu.is_shown(), "§8н.1 the menu after it")
@@ -329,7 +348,7 @@ func test_boot_the_warning_once_then_the_menu() -> bool:
 	check(boot.menu.is_shown(), "back to the menu")
 	boot.queue_free()
 	await frames(1)
-	var again := add_node((load(Boot.SCENE) as PackedScene).instantiate()) as Boot
+	var again := add_node((load(Scenes.MENU) as PackedScene).instantiate()) as Boot
 	await frames(2)
 	check(not again.is_warning_shown() and again.menu.is_shown(), "§8н.5 once: the next start the menu")
 	return true
@@ -338,7 +357,7 @@ func test_boot_the_warning_once_then_the_menu() -> bool:
 func test_the_warnings_access_button_opens_that_section_then_the_menu() -> bool:
 	Boot.menu_in_headless = true
 	Boot.leaves = false
-	var boot := add_node((load(Boot.SCENE) as PackedScene).instantiate()) as Boot
+	var boot := add_node((load(Scenes.MENU) as PackedScene).instantiate()) as Boot
 	await frames(2)
 	boot.warning.open_access()
 	check(boot.settings.is_open(), "§8н.5 «Настройки → Доступность»")
@@ -359,20 +378,13 @@ func test_headless_boot_goes_into_the_game() -> bool:
 
 # --- the pause --------------------------------------------------------------------
 
-class FakeDirector extends Node:
-	var mid := true
-	var quits := 0
-
-	func is_mid_run() -> bool:
-		return mid
-
-	func quit_run() -> void:
-		quits += 1
+const FakeDirector := preload("res://tests/stubs/director_stub.gd")
 
 
 func test_the_pause_three_buttons_and_the_question_mid_run() -> bool:
 	var director := add_node(FakeDirector.new()) as FakeDirector
-	director.add_to_group(&"run_director")
+	director.mid = true
+	director.add_to_group(Groups.RUN_DIRECTOR)
 	var pause := add_node(PauseOverlay.new()) as PauseOverlay
 	pause.leaves = false
 	var asked: Array[int] = [0]

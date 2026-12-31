@@ -1,15 +1,6 @@
-## Rules §8яе.2 (the author's plan 26, step 11; D-078): the Host of tier 3 - a
-## presenter's hologram on the studio's stage (Exo Red under the hologram's
-## shader of task 13, taller than a man), behind the ramp. He never strikes, and
-## nothing of the hero's touches him: blows and shots go through, no damage (no
-## hurtbox of the world; whatever reaches his health directly is refused). His
-## «РЕЙТИНГ» - his health, 100 - is the boss's bar at the bottom, marked in four;
-## each of his copies killed takes `host/copy_damage` 25 off it; four copies (the
-## waves 1 + 1 + 2 at host/copy_scale_1..3) - his fall (`fell`), the arena's end.
-## Between the waves «news» on the studio's board (LED_T3_*, `host/news_sec`): the
-## intruder caught already. The audience (§8яе.6): a copy's hit on the hero lights
-## «АПЛОДИСМЕНТЫ», a copy's death «ТИШИНА В СТУДИИ». In the room's count (the drum
-## works); never moves, is pushed, grabbed, stunned or an elite.
+## The Host of tier 3 (§8яе.2): a presenter's hologram on the studio's stage that never strikes and nothing touches.
+## His «РЕЙТИНГ» (the boss bar) drops `host/copy_damage` per copy killed; three waves of copies (WAVES) end him,
+## «news» between them; the audience reacts (§8яе.6). In the room's count; never moves, pushed, stunned or elite.
 class_name Host
 extends Enemy
 
@@ -18,6 +9,10 @@ signal fell(host: Host)
 signal wave_called(index: int, copies: Array)
 
 const ROLE := &"host"
+## Its traits (Traits): what the rules of the fight read of its body.
+const TRAITS: Array[StringName] = [
+	Traits.BOSS_BODY, Traits.DAZE_PROOF, Traits.STANDS_FIRM, Traits.DECOY_PROOF, Traits.TROPHY_BOSS, Traits.MARK_PROOF,
+]
 const SCENE := "res://enemies/host.tscn"
 const TUNING: Dictionary[StringName, float] = {
 	## His «РЕЙТИНГ» (his health); a copy killed takes this much off it.
@@ -29,13 +24,15 @@ const TUNING: Dictionary[StringName, float] = {
 	&"host/copy_scale_3": 0.75,
 	## A copy's health at strength 1 (a boss's number, x its strength: 500 / 750).
 	&"host/copy_hp": 1000.0,
-	## The pace of an enemy: the series' windup; a cast's red warning (slice B).
+	## The pace of an enemy: the series' windup; a cast's red warning.
 	&"host/copy_windup": 0.4,
 	&"host/copy_warn": 0.5,
 	&"host/copy_speed": 5.0,
+	## How hard its finisher and its ram push the hero (m/s): its own, not the hero's third punch.
+	&"host/copy_push": 12.0,
 	## After its dash it stands this long (the hero's window).
 	&"host/copy_dash_window": 1.0,
-	## §8яе.4-5 (slice C): the lie's chance while an antenna stands; the strong strikes an antenna takes.
+	## §8яе.4-5: the lie's chance while an antenna stands; the strong strikes an antenna takes.
 	&"host/fake_chance": 0.35,
 	&"host/antenna_hits": 3.0,
 	## §8яе.5: a copy flung or thrown into an antenna is stunned this long (as by a barrel).
@@ -53,14 +50,20 @@ const BAR_TITLE := &"HOST_BAR"
 const NEWS_PATTERN := "LED_T3_%d"
 const APPLAUSE := &"LED_HOST_APPLAUSE"
 const SILENCE := &"LED_HOST_SILENCE"
-## His figure: the presenter of task 13's ads, this many times a man's height.
+## His figure: the ads' presenter, this many times a man's height.
 const FIGURE_SCALE := 1.3
 const FIGURE_HEIGHT := 1.8
+## His draws' seed while the run has given him none (seed_with): never the clock or the
+## instance, so a run and a test replay. His copies' seeds come from his.
+const DEFAULT_SEED := 2705
 
 ## The studio's (the director's): call_copies(strengths: Array[float]) -> Array
 ## (the copies sent in, in the room's count).
 var call_copies: Callable
-## His entrance (slice C) holds him: nothing called.
+## The run's (the director's): copy_drum() -> CopyDrum - the hero's drum now as a copy's (§8яе.3); none -
+## a copy's drum empty.
+var copy_drum: Callable
+## His entrance holds him: nothing called.
 var held: bool = false
 ## The wave now (0 none yet; 1..3), the copies of it alive, killed in all.
 var wave: int = 0
@@ -70,9 +73,11 @@ var news_shown: Array[String] = []
 var _news_left: float = -1.0
 var _applause_left: float = 0.0
 var _down: bool = false
-var _hud: Node
+## True once in the tree (_ready): before it, and freed without one, the bar is not its to tell.
+var _bar_told: bool = false
 var _figure: Node3D
 var _news_rng := RandomNumberGenerator.new()
+var _seed: int = DEFAULT_SEED
 ## §8яе.5: his broadcast antennas (the director's, at the studio's spots).
 var antennas: Array[HostAntenna] = []
 ## §8яе.8: the arena's record (RunLog's result["host"]): its waves {index, strength,
@@ -84,14 +89,14 @@ var _age: float = 0.0
 
 func _init() -> void:
 	role = ROLE
+	traits.assign(TRAITS)
 
 
 func _ready() -> void:
 	super._ready()
-	# The critic's look at slice A: in the room's count (the wave director's) but no
-	# target - not in the enemies' group, which the drum's choices (ModuleEffects
-	# ._targets: «Разрядник» struck the stage's glass), the grab and the rest scan.
-	remove_from_group(GROUP)
+	# In the room's count (the wave director's) but no target: out of the enemies' group, which the drum's
+	# choices, the grab and the rest scan (a «Разрядник» bolt would strike the stage's glass).
+	remove_from_group(Groups.ENEMIES)
 	separation_enabled = false
 	knockback_scale = 0.0
 	# §8яе.2: blows and shots go through him - his hurtbox in no layer of the world
@@ -102,17 +107,18 @@ func _ready() -> void:
 	if health != null:
 		health.pre_hit = _pre_hit
 		health.changed.connect(func(_hp: float, _max: float) -> void: _tell_bar())
-	_news_rng.seed = hash([get_instance_id(), &"host_news"])
+	seed_with(_seed)
 	_dress()
-	_hud = get_tree().get_first_node_in_group(GameHud.GROUP)
+	# §8яд, §8н.6: a warm-up's build under the floor is no fight - no big bar from it, nor its going.
+	_bar_told = not EnemyWarmup.is_warmup(self)
 	_tell_bar()
 	if not Events.player_hit.is_connected(_on_player_hit):
 		Events.player_hit.connect(_on_player_hit)
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", "", -1.0)
+	if what == NOTIFICATION_PREDELETE and _bar_told:
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 
 
 func _exit_tree() -> void:
@@ -132,7 +138,7 @@ func _max_hp() -> float:
 	return tuned(&"host/rating")
 
 
-func _knockback_scale() -> float:
+func push_scale() -> float:
 	return 0.0
 
 
@@ -140,16 +146,8 @@ func _strike_knockback_scale() -> float:
 	return 0.0
 
 
-func apply_knockback(_impulse: Vector3) -> void:
-	pass
-
-
 func stun(_seconds: float) -> void:
 	pass
-
-
-func can_be_grabbed() -> bool:
-	return false
 
 
 func make_elite() -> void:
@@ -184,7 +182,7 @@ func _tick(delta: float) -> void:
 	if _applause_left > 0.0:
 		_applause_left -= delta
 		if _applause_left <= 0.0:
-			_board(StudioRoom.applause_of(_arena_node()), "")
+			_board(StudioLook.applause_of(_arena_node()), "")
 	if held or _down:
 		return
 	var alive: Array[HostCopy] = []
@@ -209,8 +207,15 @@ func _tick(delta: float) -> void:
 	_news_left -= delta
 	if _news_left <= 0.0:
 		_news_left = -1.0
-		_board(StudioRoom.news_of(_arena_node()), "")
+		_board(StudioLook.news_of(_arena_node()), "")
 		_call_wave()
+
+
+## His draws (the news) and his copies' (their lies) by the run's seed (RunDirector, as
+## he comes): the same seed, the same broadcast.
+func seed_with(value: int) -> void:
+	_seed = value
+	_news_rng.seed = hash([value, &"host_news"])
 
 
 ## The next wave of copies, through the director.
@@ -221,10 +226,11 @@ func _call_wave() -> void:
 		strengths.append(wave_strength(wave))
 	var sent: Array = call_copies.call(strengths) if call_copies.is_valid() else []
 	# §8яе.3: «со сборкой игрока» - each copy the hero's drum as its wave begins.
-	var controller := get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController
-	for copy: Variant in sent:
+	for index in sent.size():
+		var copy: Variant = sent[index]
 		if copy is HostCopy:
-			(copy as HostCopy).drum = CopyDrum.of(controller)
+			(copy as HostCopy).seed_with(hash([_seed, wave, index]))
+			(copy as HostCopy).drum = copy_drum.call() if copy_drum.is_valid() else CopyDrum.new()
 			(copy as HostCopy).host = self
 			(copy as HostCopy).decide_lie()
 			copies.append(copy as HostCopy)
@@ -243,7 +249,7 @@ func add_antenna(antenna: HostAntenna) -> void:
 	antenna.health.died.connect(func(_hit: HitInfo) -> void:
 		(record["antennas_broken"] as Array).append({"how": antenna.broken_by, "t": snappedf(_age, 0.01)})
 		if standing().is_empty():
-			_board(StudioRoom.news_of(_arena_node()), ""))
+			_board(StudioLook.news_of(_arena_node()), ""))
 
 
 ## His antennas still standing (§8яе.4: while one stands, the icons may lie).
@@ -281,9 +287,9 @@ func _on_player_hit(hit: HitInfo) -> void:
 
 
 func _applause(key: StringName) -> void:
-	# Task 47.7 (No. 134): the studio's audience - its applause, its silence.
+	# The studio's audience: its applause, its silence.
 	Events.sfx.emit(&"host_applause" if key == APPLAUSE else &"host_silence", global_position)
-	_board(StudioRoom.applause_of(_arena_node()), Strings.of(key))
+	_board(StudioLook.applause_of(_arena_node()), Strings.world(key))
 	_applause_left = tuned(&"host/applause_sec")
 
 
@@ -295,12 +301,12 @@ func _tell_news() -> void:
 		return
 	var pick := keys[_news_rng.randi_range(0, keys.size() - 1)]
 	for i in keys.size():
-		if not news_shown.has(Strings.of(pick)):
+		if not news_shown.has(Strings.world(pick)):
 			break
 		pick = keys[(keys.find(pick) + 1) % keys.size()]
-	var text := Strings.of(pick)
+	var text := Strings.world(pick)
 	news_shown.append(text)
-	_board(StudioRoom.news_of(_arena_node()), text)
+	_board(StudioLook.news_of(_arena_node()), text)
 
 
 func _board(board: LedBoard, text: String) -> void:
@@ -309,7 +315,7 @@ func _board(board: LedBoard, text: String) -> void:
 
 
 func _arena_node() -> Node:
-	return get_tree().get_first_node_in_group(ARENA_GROUP) if is_inside_tree() else null
+	return get_tree().get_first_node_in_group(Groups.ARENA) if is_inside_tree() else null
 
 
 ## His fall (§8яе.2): the figure out, the bar gone; the director ends the arena (fell).
@@ -322,8 +328,8 @@ func _die(_hit: HitInfo) -> void:
 	collision_mask = 0
 	if _figure != null:
 		_figure.visible = false
-	if is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", "", -1.0)
+	if _bar_told:
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 	if Events.player_hit.is_connected(_on_player_hit):
 		Events.player_hit.disconnect(_on_player_hit)
 	fell.emit(self)
@@ -331,16 +337,16 @@ func _die(_hit: HitInfo) -> void:
 
 ## The HUD's bar «РЕЙТИНГ»: his health over its full, marked in four.
 func _tell_bar() -> void:
-	if not is_instance_valid(_hud) or health == null:
+	if not _bar_told or health == null:
 		return
 	if _down:
-		_hud.call(&"set_boss_bar", "", -1.0)
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 		return
-	_hud.call(&"set_boss_bar", Strings.of(BAR_TITLE), health.hp / maxf(health.max_hp, 1.0), false, PackedFloat32Array([0.75, 0.5, 0.25]))
+	Events.boss_bar_changed.emit(Strings.of(BAR_TITLE), health.hp / maxf(health.max_hp, 1.0), false, PackedFloat32Array([0.75, 0.5, 0.25]))
 
 
-## His figure: task 13's presenter (Exo Red) under the hologram's shader, taller
-## than a man; a grey stand-in with no art.
+## His figure: the ads' presenter (Exo Red) under the hologram's shader, taller than a man; a grey stand-in
+## with no art.
 func _dress() -> void:
 	if visual == null:
 		return
@@ -372,8 +378,8 @@ func _dress() -> void:
 	_gesture(model)
 
 
-## Polish backlog 29 (task 46; as InspectorLook's 53bb7acd): His gesture (model's scene|clip's path -> Animation) made once a model
-## a process - every spawn retargeted them from the FBX again (its frame's cost).
+## His gesture (model's scene|clip's path -> Animation) made once a model a process: retargeting from the FBX
+## on every spawn costs a frame.
 static var _kept_clips: Dictionary = {}
 
 

@@ -1,6 +1,5 @@
-## The author's plan 26, А8: the knob ui/strings_stretch (StringsStretch) - every
-## string of the table 40 % longer or cut short, the game's keys, formats, tags
-## and breaks kept in their order; back as written at 0.
+## The knob ui/strings_stretch (StringsStretch): every string of the table 40 % longer or cut short, the
+## game's keys, formats, tags and breaks kept in their order; back as written at 0.
 extends TestCase
 
 
@@ -17,6 +16,7 @@ func test_long_and_short_keep_what_the_code_reads() -> bool:
 	var hint := StringsStretch.stretched("{interact} — выйти", StringsStretch.LONG)
 	check(hint.begins_with("{interact} — выйти") and hint.length() > "{interact} — выйти".length(), "long: the key untouched: «%s»" % hint)
 	check_eq(StringsStretch.stretched("СРЫВ · дно +%d", StringsStretch.SHORT), "СРЫ %d", "short: the format kept")
+	check_eq(StringsStretch.stretched("+{n:# жизнь|# жизни} за забег", StringsStretch.SHORT), "{n:# жизнь|# жизни} за", "short: a place by the number kept whole")
 	check(StringsStretch.stretched("СРЫВ · дно +%d", StringsStretch.LONG).ends_with("+%d"), "long: the format at its place")
 	check_eq(StringsStretch.stretched("%d %%", StringsStretch.LONG), "%d %%", "no words: as it is")
 	check_eq(StringsStretch.stretched("[b]Слово[/b] дальше", StringsStretch.SHORT), "[b] Сло [/b]", "short: the tags kept")
@@ -26,8 +26,8 @@ func test_long_and_short_keep_what_the_code_reads() -> bool:
 
 func test_every_string_keeps_its_formats() -> bool:
 	var tokens := RegEx.create_from_string(StringsStretch.TOKEN)
-	var keys := StringsStretch.keys_of(null)
-	check(keys.size() > 500, "control: the table's keys from its file: %d" % keys.size())
+	var keys := Strings.LANGUAGES.keys("ru")
+	check(keys.size() > 500, "control: the table's keys: %d" % keys.size())
 	var bad: Array[String] = []
 	for key in keys:
 		var text := Strings.of(StringName(key))
@@ -45,6 +45,7 @@ func test_the_game_s_strings_stretched_and_back() -> bool:
 	check(StringsStretch.apply(StringsStretch.LONG) > 500, "long: the table's strings")
 	var long := Strings.of(&"MENU_CONTINUE")
 	check(long.length() > plain.length() and long.begins_with(plain), "«%s» -> «%s»" % [plain, long])
+	check_eq(Strings.world(&"MENU_CONTINUE"), plain, "a sign of the world as written")
 	StringsStretch.apply(StringsStretch.SHORT)
 	check_eq(Strings.of(&"MENU_CONTINUE"), plain.substr(0, StringsStretch.SHORT_LETTERS), "short")
 	StringsStretch.apply(StringsStretch.NONE)

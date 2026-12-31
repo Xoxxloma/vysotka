@@ -1,11 +1,6 @@
-## The kamikaze's model (the author's choice 3, assets/characters/kamikaze, the
-## lead after 6ec6ddf): the capsule and its tanks give way to the model; its
-## own Idle and the author's Mixamo clips on its skeleton - the boss's heavy
-## walk, the creep's weighted run, the hero's hurt_body; running at the hero it
-## runs; lit, it stands and shakes, harder as the fuse burns; it leaves no
-## corpse (it blows); its picture keeps none of the hero's teal and the
-## glitch's violet; its detonator, wire and blinking lights (game-developer2's
-## draft, game-developer's props).
+## The kamikaze's model: its Idle and Mixamo clips on its skeleton; running at the hero it runs, lit it
+## stands and shakes harder as the fuse burns; no corpse (it blows); none of the hero's teal; its
+## detonator, wire and blinking lights.
 extends TestCase
 
 const KAMIKAZE_SCENE := preload("res://enemies/kamikaze.tscn")
@@ -96,7 +91,12 @@ func test_a_stun_is_the_hero_s_hurt() -> bool:
 	kamikaze.stun(0.5)
 	await physics_frames(2)
 	check_eq(look.mode, KamikazeLook.Mode.STUN, "stunned")
-	check_eq(look.current_action(), KamikazeLook.HURT, "hurt_body plays")
+	check(look.sway.swaying and look.current_action() == "", "81.5: a stun alone - it stands and sways")
+	await seconds(0.6)
+	kamikaze.apply_knockback(Vector3(8.0, 0.0, 0.0))
+	kamikaze.stun(0.5)
+	await physics_frames(2)
+	check_eq(look.current_action(), KamikazeLook.HURT, "knocked down: hurt_body plays")
 	return true
 
 
@@ -128,7 +128,7 @@ func test_its_picture_has_no_teal_or_violet() -> bool:
 	return true
 
 
-## The lead's: the detonator in its right hand, the wire to the bomb; the bomb's
+## The detonator in its right hand, the wire to the bomb; the bomb's
 ## red lights blink, fast once lit; a hit on it is the hero's hurt_body.
 func test_its_detonator_wire_lights_and_a_hit() -> bool:
 	var kamikaze := _kamikaze(Vector3.ZERO, null)

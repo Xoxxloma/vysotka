@@ -1,18 +1,10 @@
-## The author (11 Dec, the polish backlog): tier 1's walls fuller («можно
-## действительно немного подгрузить») and its tiled floor worn («пол яруса 1 —
-## можно чуть больше изменить»: parquet, linoleum, concrete, litter) - RoomTemplates'
-## WALL_DRESS and FLOOR_WEAR in its places. The floor: patches on the tiled
-## places alone, on the open floor (§8г.3), clear of the doorways, the ways in,
-## the hazards and the holes; the litter the same whatever the props' scale
-## (§8г.1). The walls: the place's passport's kits, none on a north wall (the
-## posters' and the neon's), the top run clear of the doorways; a mirrored room's
-## wall kits the mirror of the plain one's (its mounts mirrored) - the top run
-## between its own ways in (EntryPoints lays them after the mirror, by its own
-## draw). The vents' chamber and net none.
+## Tier 1's wall dress and floor wear (RoomTemplates' WALL_DRESS, FLOOR_WEAR): floor patches on the tiled
+## open floor only (§8г.3), clear of the doorways, ways in, hazards and holes, the litter whatever the props'
+## scale (§8г.1); wall kits from the passport, none on a north wall, mirrored with the room.
 extends TestCase
 
-const DRESS := RoomTemplates.WALL_DRESS
-const WEAR := RoomTemplates.FLOOR_WEAR
+const DRESS := RoomTemplates.HOUSE_DRESS.WALL_DRESS
+const WEAR := RoomTemplates.HOUSE_DRESS.FLOOR_WEAR
 const SEEDS: Array[int] = [0, 7, 31]
 const SOURCE := &"test_tier1_dress"
 
@@ -33,7 +25,7 @@ func test_the_tiled_places_floor_worn() -> bool:
 					continue
 				check(layout.floor_patches.size() >= WEAR.PATCHES_MIN, "%s: the tiled floor worn: %d patches" % [label, layout.floor_patches.size()])
 				var kinds := {}
-				var holes := PlaceLook.floor_holes(layout)
+				var holes := PlaceKit.floor_holes(layout)
 				for patch in layout.floor_patches:
 					kinds[patch["surface"]] = true
 					var rect: Rect2 = patch["rect"]
@@ -111,7 +103,7 @@ func test_a_mirrored_room_hangs_the_mirror() -> bool:
 
 
 func test_none_off_tier_1() -> bool:
-	for id: StringName in [&"t2_corridor_t", &"t2_gallery_v2", PlaceRooms.BOSS, RoomTemplates.TIER_REST]:
+	for id: StringName in [&"t2_corridor_t", &"t2_gallery_v2", PlaceRooms.BOSS, PlaceKit.TIER_REST]:
 		check(DRESS.kits_of(id).is_empty(), "%s: no wall dress" % id)
 		var layout := RoomTemplates.make(id, false)
 		check(not WEAR.applies(layout, id), "%s: no worn floor" % id)

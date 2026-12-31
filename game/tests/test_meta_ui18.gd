@@ -1,14 +1,17 @@
-## Rules §8м (task 18, D-055), game-developer2's parts: the armour's grey bar
-## right over the health (§8м.2, GameHud on Events.armor_changed), «Перестановка»
-## (§8м.3: Drum.swap_chambers, the hammer settled, the circle's keys, the rest
-## room's choice of two), «Шлейф» (§8м.4: MetaTrail's strip after a real dash,
-## the slow, not renewed, the immunity after it, no boss or elite slowed). The
-## screens' 17 and 9 rows are test_perk_shop's.
+## Rules §8м: the armour's grey bar over the health (§8м.2), «Перестановка» (§8м.3: the swap, the
+## circle's keys, the rest room's choice of two), «Шлейф» (§8м.4: the strip after a dash, its slow
+## and immunity). The screens' rows are test_perk_shop's.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
-const BOSS_SCENE := preload("res://enemies/boss.tscn")
+const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
+const REST_OFFER := preload("res://run/director/rest_offer.gd")
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
+const MODAL_HOLD := preload("res://core/modal_hold.gd")
+const PLACE_KEYS := preload("res://tests/stubs/place_keys.gd")
 
 
 func cleanup() -> void:
@@ -26,11 +29,11 @@ func _key(code: Key) -> void:
 		await frames(1)
 
 
-## The loop's drum: «Импульс» in 1, «Стриж» in 2, «Помеха» in 4, the rest empty
-## (§8яу.1: six, no cursed one).
+## A run's six places (§8яяг.2, «Импульс» apart from them): «Воронка» in 1, «Стриж» in 2, «Помеха» in 4, the rest empty.
 func _drum() -> Drum:
 	var drum := Drum.new()
-	drum.setup_augments(DrumPresets.REWARDS_CHAMBERS)
+	drum.setup_augments()
+	drum.install(0, &"wave_pull")
 	drum.install(1, &"lunge")
 	drum.install(3, &"stun")
 	return drum
@@ -53,9 +56,10 @@ func test_the_armour_bar_over_the_health() -> bool:
 	check(number != null and number.is_visible_in_tree() and number.text == "17", "§8як.8 the plate says «17» (task 60.5: no «+»): %s" % (number.text if number != null else "none"))
 	check_near(bar.value / bar.max_value, 17.0 / 25.0, "the share left")
 	check_eq((bar.get_theme_stylebox(&"fill") as StyleBoxFlat).bg_color, HudDial.COLOR_ARMOR, "§8м.2 grey: the mock-up's steel of §8як.8")
-	# Rules §8як.8: the steel plates in the dial, outside the health arc's start - the same square.
-	check(bar.get_global_rect().position.distance_to(health.get_global_rect().position) < 0.6 and bar.get_global_rect().size.distance_to(health.get_global_rect().size) < 0.6,
-		"§8як.8 the plates on the dial's square, the health arc's")
+	# Rules §8як.8: the steel plates in the dial, outside the health arc's start - the same square, cut off at the
+	# numbers' plate: nothing of theirs under the digits.
+	check(bar.get_global_rect().position.distance_to(health.get_global_rect().position) < 0.6 and absf(bar.size.x - health.size.x) < 0.6, "§8як.8 the plates on the dial's square, the health arc's")
+	check(bar.clip_contents and bar.get_global_rect().end.y <= number.get_global_rect().position.y, "§8як.8 none under the numbers")
 	Events.armor_changed.emit(0.0, 25.0)
 	await frames(1)
 	check(bar.is_visible_in_tree() and hud.get_armor_text() == "0", "spent: the empty bar, «0»")
@@ -71,14 +75,12 @@ func test_the_armour_bar_over_the_health() -> bool:
 func test_two_chambers_swapped_and_the_hammer_stays() -> bool:
 	var drum := _drum()
 	drum.hammer = 1
-	check(not drum.can_reorder(6), "§8яу.1 no seventh chamber")
-	check(drum.can_reorder(0) and drum.can_reorder(5), "the six are")
 	check(drum.swap_chambers(1, 3), "two swapped")
 	check_eq(drum.module_at(1), &"stun", "«Помеха» in 2 now")
 	check_eq(drum.module_at(3), &"lunge", "«Стриж» in 4")
 	check_eq(drum.hammer, 1, "§8м.3 the hammer stays: what came under it fires next")
 	check(drum.swap_chambers(0, 5), "a module with an empty one")
-	check(drum.is_empty_chamber(0) and drum.module_at(5) == &"wave", "«Импульс» in 6, 1 empty")
+	check(drum.is_empty_chamber(0) and drum.module_at(5) == &"wave_pull", "«Воронка» in 6, 1 empty")
 	check(not drum.swap_chambers(2, 6), "§8м.3 never with one outside the drum")
 	check(not drum.swap_chambers(2, 2), "nor with itself")
 	# The hammer on an empty chamber goes on to the next loaded one, free.
@@ -95,38 +97,47 @@ func test_the_circle_by_the_keys() -> bool:
 	var drum := _drum()
 	var swaps: Array[Vector2i] = []
 	var shut := [0]
-	screen.closed.connect(func() -> void: shut[0] += 1)
-	screen.open(drum, func(a: int, b: int) -> bool:
+	var offer := REORDER_OFFER.new(drum, func(a: int, b: int) -> bool:
 		swaps.append(Vector2i(a, b))
 		return drum.swap_chambers(a, b))
+	offer.closed.connect(func() -> void: shut[0] += 1)
+	check(screen.show_offer(offer), "§8м.3 the reorder's offer shown")
+	check(not screen.show_offer(Offer.new(&"rest")), "another kind of offer not this screen's")
 	await frames(1)
 	check(screen.is_open() and tree.paused, "§8м.3 open, the game paused")
-	check_eq(screen.name_of(1), "2 · %s" % ModuleDb.get_def(&"lunge").short, "a chamber's number and name")
-	check_eq(screen.name_of(5), "6 · %s" % tr(&"CHAMBER_EMPTY"), "§8яу.1 the sixth, empty, the last")
-	await _key(KEY_2)
-	check_eq(screen.picked(), 1, "§8м.3 2: the first chamber marked")
-	await _key(KEY_7)
-	check_eq(screen.picked(), 1, "§8яу.1 7: no such chamber, nothing")
-	check(not screen.pick(6), "nothing outside the drum is picked")
+	check(MODAL_HOLD.holds(tree), "§8л.5 the circle holds the input while up")
+	var places := PLACE_KEYS.places(drum)
+	var said := screen.get_text()
+	check(said.contains("%d · %s" % [places.find(1) + 1, ModuleDb.get_def(&"lunge").short]), "a place's number and what stands in it")
+	check(said.contains("%d · %s" % [places.size(), Strings.of(&"CHAMBER_EMPTY")]), "the last place, empty")
+	await _key(PLACE_KEYS.of(drum, 1))
+	check_eq(screen.picked(), 1, "§8м.3 its number: the first place marked")
+	await _key((KEY_1 + places.size()) as Key)
+	check_eq(screen.picked(), 1, "a number past the last place: nothing")
+	check(not screen.pick(Drum.OWN), "§8яяг.2 the run's own chamber is not picked")
+	check(not screen.pick(-1), "nothing outside the drum is picked")
 	await _key(KEY_SPACE)
 	check(screen.is_open() and screen.picked() == 1, "Space: nothing (the dash by reflex)")
-	await _key(KEY_4)
-	check_eq(swaps, [Vector2i(1, 3)] as Array[Vector2i], "§8м.3 4: the two swapped, through the owner")
+	await _key(PLACE_KEYS.of(drum, 3))
+	check_eq(swaps, [Vector2i(1, 3)] as Array[Vector2i], "§8м.3 another's: the two swapped, through the offer")
 	check(screen.picked() == -1 and drum.module_at(1) == &"stun", "the mark off, the drum swapped")
-	check(screen.get_text().contains("2 · %s" % ModuleDb.get_def(&"stun").short), "the names anew")
+	check(screen.get_text().contains("%d · %s" % [places.find(1) + 1, ModuleDb.get_def(&"stun").short]), "the names anew")
 	# The cursor: the arrows round the circle; Enter picks.
 	await _key(KEY_1)
-	check_eq(screen.picked(), 0, "1 marked")
+	check_eq(screen.picked(), places[0], "1 marked")
 	await _key(KEY_ESCAPE)
 	check(screen.is_open() and screen.picked() == -1, "§8м.3 Esc: the mark off, still open")
 	var at := screen.cursor()
 	await _key(KEY_LEFT)
-	check_eq(screen.cursor(), 5 if at == 0 else at - 1, "← back round the circle")
+	check_eq(screen.cursor(), places[places.find(at) - 1], "← back round the circle")
 	await _key(KEY_ENTER)
 	check_eq(screen.picked(), screen.cursor(), "Enter: the chamber under the cursor marked")
 	await _key(KEY_ESCAPE)
 	await _key(KEY_ESCAPE)
 	check(not screen.is_open() and shut[0] == 1 and not tree.paused, "§8м.3 Esc with no mark: shut, the game on")
+	check(offer.answered(), "its offer closed")
+	await physics_frames(3)
+	check(not MODAL_HOLD.holds(tree), "§8л.5 the frame after the one it shut on gone, no hold")
 	return true
 
 
@@ -134,30 +145,35 @@ func test_the_rest_rooms_choice_of_two() -> bool:
 	var screen := add_node(RestChoiceScreen.new()) as RestChoiceScreen
 	await frames(1)
 	var chosen: Array[StringName] = []
-	screen.chosen.connect(func(id: StringName) -> void: chosen.append(id))
-	screen.open()
+	var first := REST_OFFER.new()
+	first.chosen.connect(func(id: StringName) -> void: chosen.append(id))
+	screen.show_offer(first)
 	await frames(2)
 	check(screen.is_open() and tree.paused, "§8м.3 open, the game paused")
-	check(screen.row(RestChoiceScreen.SWAP).has_focus(), "«Обменять улучшение» first")
-	check(screen.row(RestChoiceScreen.REORDER) != null, "«Переставить каморы» second")
+	check(screen.row(REST_OFFER.SWAP).has_focus(), "«Обменять улучшение» first")
+	check(screen.row(REST_OFFER.REORDER) != null, "«Переставить пассивные» second")
 	await _key(KEY_S)
-	check(screen.row(RestChoiceScreen.REORDER).has_focus(), "S: the second")
+	check(screen.row(REST_OFFER.REORDER).has_focus(), "S: the second")
 	await _key(KEY_ENTER)
-	check_eq(chosen, [RestChoiceScreen.REORDER] as Array[StringName], "Enter: «Переставить каморы»")
+	check_eq(chosen, [REST_OFFER.REORDER] as Array[StringName], "Enter: «Переставить пассивные»")
 	check(not screen.is_open() and not tree.paused, "shut")
 	var shut := [0]
-	screen.closed.connect(func() -> void: shut[0] += 1)
-	screen.open()
+	var second := REST_OFFER.new()
+	second.closed.connect(func() -> void: shut[0] += 1)
+	screen.show_offer(second)
 	await frames(1)
 	await _key(KEY_ESCAPE)
 	check(not screen.is_open() and shut[0] == 1 and chosen.size() == 1, "Esc: nothing chosen")
 	return true
 
 
-## The lead (task 18, by the frames): while a screen of the purchases or of the
-## rest is up, what lies under it is not seen through it - the HUD (the room's
-## line «Убежище», a shot's caption «КАМОРА ВСКРЫТА»), the talk's panel, the
-## task's banner; the talk still on, all back as it shuts.
+func _circle(overlay: RunOverlay) -> ChamberReorderScreen:
+	return overlay.screen(REORDER_OFFER.KIND) as ChamberReorderScreen
+
+
+## While a screen of the purchases or of the rest is up, nothing under it shows through - the HUD
+## (the room's line «Подвал», a shot's caption «КАМОРА ВСКРЫТА»), the talk's panel, the task's
+## banner; the talk still on, all back as it shuts.
 func test_nothing_seen_through_a_screen() -> bool:
 	var overlay := add_node(RunOverlay.new()) as RunOverlay
 	await frames(2)
@@ -170,14 +186,15 @@ func test_nothing_seen_through_a_screen() -> bool:
 	for node in under:
 		check_eq(node.modulate.a, 1.0, "control: %s seen" % node.name)
 	var opens: Dictionary[String, Callable] = {
-		"the shop": func() -> void: overlay.perk_shop.open({"who": PerkShopScreen.ENGINEER, "title": "Инженер", "scrap": 0, "rows": []}),
-		"the circle": func() -> void: overlay.reorder.open(_drum(), func(_a: int, _b: int) -> bool: return false),
-		"the choice of two": func() -> void: overlay.rest_choice.open(),
-		"«Перемена»'s list": func() -> void: overlay.swap_screen.open([{"id": &"karepin", "title": "Карепин", "line": "урон", "count": 1}] as Array[Dictionary]),
+		"the shop": func() -> void: (overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen).show_offer(ALLY_OFFER.new({"who": PerkShopScreen.ENGINEER, "title": "Инженер", "scrap": 0, "rows": []})),
+		"the circle": func() -> void: _circle(overlay).show_offer(REORDER_OFFER.new(_drum(), func(_a: int, _b: int) -> bool: return false)),
+		"the choice of two": func() -> void: overlay.screen(REST_OFFER.KIND).show_offer(REST_OFFER.new()),
+		"«Перемена»'s list": func() -> void: overlay.screen(SWAP_OFFER.KIND).show_offer(SWAP_OFFER.new([{"id": &"karepin", "title": "Карепин", "line": "урон", "count": 1}] as Array[Dictionary])),
 	}
 	var shuts: Dictionary[String, Callable] = {
-		"the shop": overlay.perk_shop.close, "the circle": overlay.reorder.close,
-		"the choice of two": overlay.rest_choice.close, "«Перемена»'s list": overlay.swap_screen.close,
+		"the shop": (overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen).close, "the circle": _circle(overlay).close,
+		"the choice of two": (overlay.screen(REST_OFFER.KIND) as RestChoiceScreen).close,
+		"«Перемена»'s list": (overlay.screen(SWAP_OFFER.KIND) as UpgradeSwapScreen).close,
 	}
 	for what: String in opens:
 		opens[what].call()
@@ -195,10 +212,10 @@ func test_nothing_seen_through_a_screen() -> bool:
 
 
 func test_the_hints_words() -> bool:
-	check_eq(Strings.hint(RunOverlay.REORDER_HINT, false), "E — переставить каморы", "§8м.3 the hint (§8н.13 from the table)")
-	check_eq(Strings.hint(RunOverlay.REORDER_HINT, true), "Y — переставить каморы", "a gamepad's")
-	var both := Strings.hint(RunOverlay.REST_BOTH_HINT, false)
-	check(both.contains("обменять улучшение") and both.contains("переставить каморы"), "both: both named")
+	check_eq(Settings.hint(Strings.of(RunOverlay.REORDER_HINT), false), "E — переставить пассивные", "§8м.3 the hint (§8н.13 from the table)")
+	check_eq(Settings.hint(Strings.of(RunOverlay.REORDER_HINT), true), "Y — переставить пассивные", "a gamepad's")
+	var both := Settings.hint(Strings.of(RunOverlay.REST_BOTH_HINT), false)
+	check(both.contains("обменять улучшение") and both.contains("переставить пассивные"), "both: both named")
 	return true
 
 
@@ -252,7 +269,7 @@ func test_a_dash_leaves_a_strip_that_slows() -> bool:
 	check_near(strip.width, MetaPerks.tuned(&"meta/trail/width"), "§8м.4 meta/trail/width wide")
 	check(strip.to.x - strip.from.x > 3.0, "§8м.4 along the dash's way: %s -> %s" % [strip.from, strip.to])
 	check_eq(Color(strip.material_override.albedo_color, 1.0), Palette.HERO, "§8м.4 teal: the hero's trace")
-	check(near.is_slowed() and is_equal_approx(near.pace(), MetaPerks.tuned(&"meta/trail/slow")), "§8м.4 one touching it (its body's edge) walks half as fast")
+	check(near.is_slowed() and is_equal_approx(near.pace() * WorldTime.of(near), MetaPerks.tuned(&"meta/trail/slow")), "§8м.4 one touching it (its body's edge) walks slower")
 	check(not far.is_slowed(), "one off it not")
 	var sec := MetaPerks.tuned(&"meta/trail/sec")
 	var immune := MetaPerks.tuned(&"meta/trail/immune")
@@ -279,10 +296,7 @@ func test_a_dash_leaves_a_strip_that_slows() -> bool:
 	return true
 
 
-func test_no_boss_or_elite_slowed_and_none_without_the_purchase() -> bool:
-	var boss := BOSS_SCENE.instantiate() as Enemy
-	check(not MetaTrail.slows(boss), "§8м.4 the boss never")
-	boss.free()
+func test_an_elite_slowed_and_no_strip_without_the_purchase() -> bool:
 	_floor()
 	var trail := add_node(MetaTrail.new()) as MetaTrail
 	var player := PLAYER_SCENE.instantiate() as Player
@@ -291,7 +305,6 @@ func test_no_boss_or_elite_slowed_and_none_without_the_purchase() -> bool:
 	var elite := _dummy(Vector3(1.75, 0.0, 0.5))
 	await physics_frames(3)
 	elite.is_elite = true
-	check(not MetaTrail.slows(elite), "§8м.4 an elite never")
 	check(not MetaTrail.acting(), "control: not bought")
 	check(player.dash_toward(Vector3.RIGHT), "a dash")
 	await physics_frames(20)
@@ -301,8 +314,8 @@ func test_no_boss_or_elite_slowed_and_none_without_the_purchase() -> bool:
 	check(player.dash_toward(Vector3.LEFT), "a dash, bought")
 	await physics_frames(20)
 	check_eq(trail.strips().size(), 1, "bought: a strip")
-	check(not elite.is_slowed(), "§8м.4 the elite on it walks on")
-	Events.tier_room_started.emit({})
+	check(elite.is_slowed(), "§8м.4 the elite on it slowed as anyone")
+	Events.tier_room_started.emit(Contracts.room())
 	await physics_frames(1)
 	check(trail.strips().is_empty(), "a new room: no strips")
 	return true

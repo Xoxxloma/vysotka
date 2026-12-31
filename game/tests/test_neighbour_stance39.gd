@@ -1,13 +1,6 @@
-## Task 39 (the author on the neighbours' tour): 39.2 «модели все как будто парят над
-## полом и немного болтаются, те которые стоят» - a standing neighbour's ankles stay
-## put on the floor (his clip keeps its hips' way: they walked 9 cm round still hips
-## and rose 2.5 cm), his head sways no more than before (his stand calmed, CALM);
-## 59.3 the foreman empty-handed in his own tone (the spanner gone); the radio
-## ham (the lead's (а)) seated at his room's table, on his stool, his soles on the
-## floor, his set on the table's top before him; the fixer on the board on his
-## crate's rim (32 cm over its planks before); §8яр.1 -
-## each neighbour's room says where he faces, where his things and those with him
-## stand (Resident's layout meta, game-developer's rooms), as before without it.
+## A standing neighbour's ankles stay put on the floor, his head sways little (CALM); the foreman empty-handed in his
+## own tone; the radio ham seated at his table, his set on it; the fixer on his crate's rim; §8яр.1 - each neighbour's
+## room says where he faces and where his things stand (Resident's layout meta), as before without it.
 extends TestCase
 
 const SOURCE := &"test_neighbour_stance39"
@@ -17,7 +10,7 @@ const NEIGHBOUR_LOOK := preload("res://art/neighbour_look.gd")
 ## set kneeling, the granny holds still, the fixer sits).
 const STANDING: Array[StringName] = [ResidentEvents.MOONSHINE, ResidentEvents.QUEUE, ResidentEvents.SNITCH, ResidentEvents.FOREMAN, ResidentEvents.STOREKEEPER, ResidentEvents.RED_CORNER]
 const FEET: Array[String] = ["mixamorig_LeftFoot", "mixamorig_RightFoot"]
-## A free foot's top (the lead's [РЕШЕНИЕ] 10 Dec, 39.2; QA's test_qa_tour39 FREE_FOOT).
+## A free foot's top (test_qa_tour39's FREE_FOOT).
 const FREE_FOOT := 0.035
 
 var _scene: Node
@@ -55,13 +48,13 @@ func _in_the_room(event: StringName) -> Resident:
 		add_node(_scene)
 		await physics_frames(4)
 		_director = _scene.get(&"director")
-	for tier in [1, 2]:
-		var stops: Array = NeighbourTour.STOPS[tier]
+	for tier: int in [1, 2]:
+		var stops := NeighbourTour.stops(tier)
 		if stops.has(event):
-			(_director.get(&"_f1_part") as Node).call(&"start_tour", tier, 1)
+			_director.services.f1.start_tour(tier, 1)
 			await physics_frames(2)
 			_director.run.room = stops.find(event) + 1
-			_director.call(&"_start_tier_room")
+			_director.start_room()
 			await physics_frames(4)
 	return _director.resident()
 
@@ -104,9 +97,8 @@ func test_standing_neighbours_ankles_stay_put_heads_calm() -> bool:
 				way = maxf(way, Vector2(p.x - mean.x, p.z - mean.z).length())
 				low = minf(low, p.y)
 				high = maxf(high, p.y)
-			# 40.8 (the author: «стоят мертво»): the calm stand's (idle_breathing) head and heels as 39.2 left
-			# them; the others' stands move him (look round, shift his weight, talk) by
-			# design - a heel off the floor within a free foot's FREE_FOOT (QA's test_qa_tour39).
+			# The calm stand's (idle_breathing) head and heels held still; the others' stands move him (look round,
+			# shift his weight, talk) by design - a heel off the floor within FREE_FOOT.
 			var stand: String = NEIGHBOUR_LOOK.STANDS.get(key.get_slice("|", 0), NEIGHBOUR_LOOK.DEFAULT_CLIP)
 			var calm := stand == NEIGHBOUR_LOOK.DEFAULT_CLIP
 			if key.ends_with("Head"):
@@ -119,9 +111,7 @@ func test_standing_neighbours_ankles_stay_put_heads_calm() -> bool:
 	return true
 
 
-## 59.3 (the author: «для передовика проще убрать ключ из руки»; on his model in
-## the game: «имплант рука выглядит как непойми что а сам он больше напоминает
-## куклу»): the foreman holds nothing - no thing by him, no fist's modifier on his
+## The foreman holds nothing - no thing by him, no fist's modifier on his
 ## skeleton, his right hand open (no grip bone of a fist); his paint his own
 ## (NeighbourLook.OWN_LIFTS, OWN_TOONS): still lifted over the enemies' tone, barely
 ## warm (the warm lift drew his steel implant the ivory of his skin), his toon's grey
@@ -179,8 +169,7 @@ func test_the_radio_ham_sits_at_his_table() -> bool:
 		desk = float(layout.get_meta(Resident.DESK_META))
 		check_near(float(look.get(&"desk_top")), desk, "39 his table's top his room's (desk_top)", 0.001)
 	check_near(set_box.position.y, desk, "39 his set on the table's top", 0.01)
-	# The table's drawn face under it (a model's top is no table's face: 6bbfd660's
-	# cloth lay at 0.617 under a 0.70 box - its dishes).
+	# The table's drawn face under it (a model's box top is no table's face: a cloth lies under it).
 	var face := _face_under(set_box.get_center(), set_box.position.y + 0.05, look)
 	check_near(face, set_box.position.y, "39 the table's drawn face under his set (not under the air)", 0.02)
 	return true
@@ -202,14 +191,13 @@ func _face_under(at: Vector3, ceiling: float, skip: Node) -> float:
 			if box.end.y <= ceiling:
 				face = maxf(face, box.end.y)
 			continue
-		# A ray down onto its triangles (40.5, dev1: a Meshy desk's top is a few big
-		# triangles, no vertex of it near the set - its apron's were taken, 2 cm low).
+		# A ray down onto its triangles: a Meshy desk's top is a few big triangles, no vertex
+		# of it near the set (its apron's would be taken, 2 cm low).
 		face = maxf(face, _ray_mesh(Vector3(at.x, ceiling, at.z), mesh))
 	return face
 
 
-## The fixer off shift on his crate (39: he sat 32 cm over its planks - fitted
-## before his stand's lift, its planks 12 cm under its rim): on the board on its rim.
+## The fixer off shift on his crate: on the board on its rim (its planks 12 cm under the rim).
 func test_the_fixer_sits_on_his_crate() -> bool:
 	var who := await _in_the_room(ResidentEvents.OFF_SHIFT)
 	var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
@@ -283,7 +271,7 @@ func test_his_room_says_where_he_faces_and_his_things_stand() -> bool:
 	layout.set_meta(Resident.COMPANIONS_META, [Vector2(1.0, -1.0), Vector2(0.4, -0.2)] as Array[Vector2])
 	var room := Node3D.new()
 	add_node(room)
-	var who := Resident.new().setup(ResidentEvents.QUEUE, "queue_woman", ResidentEvents.THINGS[ResidentEvents.QUEUE], null)
+	var who := Resident.new().setup(ResidentEvents.QUEUE, "queue_woman", ResidentEvents.def(ResidentEvents.QUEUE).thing, null)
 	who.layout = layout
 	who.position = Vector3(1.5, 0.0, -1.5)
 	room.add_child(who)
@@ -302,7 +290,7 @@ func test_his_room_says_where_he_faces_and_his_things_stand() -> bool:
 	check(ahead.dot(want) > 0.99, "§8яр.1 he faces his room's point (the issue window): %s" % ahead)
 	var spots: Array[Vector2] = [Vector2(1.0, -1.0), Vector2(0.4, -0.2)]
 	for k in spots.size():
-		var with_him := who.get_node_or_null(NodePath("With_%s" % ResidentEvents.COMPANIONS[ResidentEvents.QUEUE][k])) as Node3D
+		var with_him := who.get_node_or_null(NodePath("With_%s" % ResidentEvents.def(ResidentEvents.QUEUE).companions[k])) as Node3D
 		check(with_him != null, "control: the queue's %d" % k)
 		if with_him == null:
 			continue
@@ -313,13 +301,13 @@ func test_his_room_says_where_he_faces_and_his_things_stand() -> bool:
 		check(faces.dot(to) > 0.99, "§8яр.1 the queue's %d faces the window: %s" % [k, faces])
 	# The room's own thing (Vector2.INF): none of his.
 	layout.set_meta(Resident.THING_META, Vector2.INF)
-	var other := Resident.new().setup(ResidentEvents.MOONSHINE, "moonshiner", ResidentEvents.THINGS[ResidentEvents.MOONSHINE], null)
+	var other := Resident.new().setup(ResidentEvents.MOONSHINE, "moonshiner", ResidentEvents.def(ResidentEvents.MOONSHINE).thing, null)
 	other.layout = layout
 	room.add_child(other)
 	await physics_frames(2)
 	check(other.thing_node() == null, "§8яр.1 Vector2.INF: the room's thing, none of his")
 	# No meta: as before - his thing at his right, THING_SIDE.
-	var plain := Resident.new().setup(ResidentEvents.MOONSHINE, "moonshiner", ResidentEvents.THINGS[ResidentEvents.MOONSHINE], null)
+	var plain := Resident.new().setup(ResidentEvents.MOONSHINE, "moonshiner", ResidentEvents.def(ResidentEvents.MOONSHINE).thing, null)
 	plain.position = Vector3(-1.0, 0.0, 0.0)
 	room.add_child(plain)
 	await physics_frames(2)

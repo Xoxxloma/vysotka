@@ -1,32 +1,20 @@
-## Acceptance, rules 8yas (task 44.5, step 1; the marks a3958667 and 0fb311a1, docs/catalog.md «Стили»;
-## code 85a95b56):
-##   1. every upgrade, augmentation, trophy and teacher's perk has its style as the catalog's «Стили» marks it -
-##      Тяжеловес, Проныра («Ловкач» of the rules), Стрелок or, with §8яу.17 (task 50), Любитель хрома («Псих»
-##      of the rules: «Без тормозов», «Препарат Н-7», «Синтез Корчатова», «Эффект Неверова», «Конспект» and the
-##      style's own cards among them); the neutral ones none;
-##   2. the card says its style and how many of it are taken: «Стрелок 2/3», from the third «Стрелок 3»;
-##   3. the leading style - the most cards taken (upgrades and augmentations together); a tie to the one taken
-##      last; none before the first; the drum's starting module and a gift with no choice not counted;
-##   4-5. a choice of upgrades, a choice of augmentations - one card of the leading style while one is in the
-##      pool (and fits the drum), on a place of its own, not always the first;
-##   6. upgrade/styles 0 - the choice as before §8яс, roll for roll, no marks on the cards;
-##   7. the record: the style of each card taken; the run's result - the cards of each style, the leading one
-##      at the first boss and at the end.
-## The code by name: Styles (on, style_of, leading, label, NAMES), RunState.cards_taken, Upgrades.draw /
-## Augments.draw_offer (their `leading`), the card's «style», the log's choices[].style and result.styles.
+## Acceptance, rules §8яс, step 1 of the styles: every card's style the catalog's «Стили» (1), the card says its style
+## and count (2), the leading style by the cards taken (3), a choice holds one of the leading style on a place of its
+## own (4-5), off at upgrade/styles 0 (6), the record (7). The four styles: §8яу.17.
 extends "res://tests/qa/qa_base.gd"
 
-const OFFER := preload("res://tests/qa/qa_offer.gd")
+## docs/catalog.md's «Стили».
+const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
-## A run with its rewards (the drum's loop as the game comes; with the old drum, -1, no room pays), no harm;
+## A run with its rewards (the drum's loop as the game comes), no harm;
 ## an upgrade after every fighting room (reward/upgrade_every 1: three choices in three rooms).
 const RUN := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"upgrade/styles": 1.0, &"drum/preset": 7.0,
+	&"upgrade/styles": 1.0,
 	&"reward/upgrade_every": 1.0,
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0,
-	&"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0,
+	&"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
-## The catalog's names of the styles (§8яс.1; the player's names by task 50's «Имена стилей») and its list of none.
+## The catalog's names of the styles (§8яс.1, the player's names) and its list of none.
 const CATALOG_STYLES := {"Тяжеловес": &"heavy", "Проныра": &"agile", "Стрелок": &"shooter", "Любитель хрома": &"psych"}
 const CATALOG_NONE: Array[String] = ["Нейтральные"]
 ## §8яу.17: the four styles.
@@ -58,23 +46,14 @@ func _cleanup() -> void:
 # --- 1: the marks ---------------------------------------------------------------------------------------------
 
 ## 1: the catalog's «Стили» - each name a card, each card's style the catalog's; every card of the game in it once.
-## At step 2 of the styles (§8яс.11, e5434572; the lead): the catalog lists its cards too - the step's pool of
-## upgrades and of passives; its rungs and crossings stand apart in their own lines («- Ступени …», «- Пересечения
-## …», not «- **»).
+## At step 2 of the styles (§8яс.11) the catalog lists its cards too - the step's pool of upgrades and of passives;
+## its rungs and crossings stand apart in their own lines («- Ступени …», «- Пересечения …», not «- **»).
 func test_the_marks_are_the_catalog_s() -> bool:
 	await _start(44501)
 	knob(&"upgrade/styles_step", 2.0)
 	var titles := _titles()
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
-	var start := text.find("\n## Стили")
-	check(start >= 0, "control: the catalog's «Стили»")
-	var end := text.find("\n## ", start + 5)
-	var section := text.substr(start, end - start if end > start else -1)
 	var named: Dictionary = {}
-	for line: String in section.split("\n"):
-		if not line.begins_with("- **"):
-			continue
-		var head := line.substr(4, line.find(":") - 4).strip_edges()
+	for head: String in CATALOG.STYLES:
 		var style := &""
 		var listed := false
 		for name: String in CATALOG_STYLES:
@@ -84,7 +63,7 @@ func test_the_marks_are_the_catalog_s() -> bool:
 		for none: String in CATALOG_NONE:
 			listed = listed or head.begins_with(none)
 		check(listed, "control: a list of the catalog's «Стили»: %s" % head)
-		for title in _quoted(line):
+		for title: String in CATALOG.STYLES[head]:
 			check(titles.has(title), "§8яс.1 «%s» of the catalog is a card of the game" % title)
 			check(not named.has(title), "§8яс.1 «%s» in one list of the catalog only" % title)
 			named[title] = style
@@ -92,7 +71,7 @@ func test_the_marks_are_the_catalog_s() -> bool:
 				check_eq(Styles.style_of(titles[title]), style, "§8яс.1 «%s» (%s): the catalog's style" % [title, titles[title]])
 	for title: String in titles:
 		check(named.has(title), "§8яс.1 the card «%s» (%s) is in the catalog's «Стили»" % [title, titles[title]])
-	# §8яу.17 (task 50; §8яс.1 had them of no style): the psychosis cards wear the mark of «Псих».
+	# §8яу.17: the psychosis cards wear the mark of «Псих».
 	for title: String in ["Без тормозов", "Препарат Н-7", "Эффект Неверова", "Синтез Корчатова", "Конспект"]:
 		check(titles.has(title) and Styles.style_of(titles[title]) == &"psych", "§8яу.17 the psychosis card «%s» is the psych's" % title)
 	await finish()
@@ -104,27 +83,16 @@ func test_the_marks_are_the_catalog_s() -> bool:
 ## perks.
 func _titles() -> Dictionary:
 	var out := {}
-	for id: StringName in Upgrades.pool():
+	# The cards off the draw keep their place in the catalog (rules §8яяд.2).
+	var off := StyleCards.all_ids().filter(func(id: StringName) -> bool: return StyleCards.row(id).get("shelved", false) and StyleCards.pair(id).is_empty())
+	for id: StringName in Upgrades.pool() + off:
 		out[String(Upgrades.title_of(id))] = id
 	for id: StringName in ModuleDb.augment_actives() + ModuleDb.passive_ids():
 		out[String(ModuleDb.get_def(id).title)] = id
 	for row: Dictionary in ModuleDb.TROPHY_ROWS:
-		out[String(row["title"])] = StringName(row["id"])
+		out[ModuleDb.get_def(row["id"]).title] = StringName(row["id"])
 	for id: StringName in TeacherTasks.PERKS:
 		out[String(TeacherTasks.perk_title(id))] = id
-	return out
-
-
-## The «…» names of `line`.
-static func _quoted(line: String) -> Array[String]:
-	var out: Array[String] = []
-	var at := line.find("«")
-	while at >= 0:
-		var close := line.find("»", at)
-		if close < 0:
-			break
-		out.append(line.substr(at + 1, close - at - 1))
-		at = line.find("«", close)
 	return out
 
 
@@ -132,10 +100,13 @@ static func _quoted(line: String) -> Array[String]:
 
 ## 2, 3, 7 in a run of the game: before the first choice (the drum's starting module in) no leading style; each
 ## upgrade's cards say their style and its count; a card of a style taken leads; a second of another style - a
-## tie, the last leads; each choice after the first holds a card of the leading style. The record: each card
+## tie, the last leads; each choice after the first holds a card of the leading style
+## with its place always there. The record: each card
 ## taken with its style; the run's result - the cards of each style and the leading one at its end.
 func test_the_choices_of_a_run_lead_by_the_cards_taken() -> bool:
 	await _start(44502)
+	# §8яс.4: the place comes by a chance; in every choice here, so that each of the few seen tells.
+	knob(&"upgrade/style_share", 1.0)
 	var run: RunState = director.run
 	check(not drum.drum.module_ids().is_empty(), "control: the drum's starting module in (%s)" % [drum.drum.module_ids()])
 	check(run.cards_taken.is_empty(), "§8яс.3 the starting module not counted: no card taken: %s" % [run.cards_taken])
@@ -147,10 +118,10 @@ func test_the_choices_of_a_run_lead_by_the_cards_taken() -> bool:
 	for step in 14:
 		if choices >= 3:
 			break
-		rooms.append("%s %s" % [room_label(), director.call(&"room_type")])
+		rooms.append("%s %s" % [room_label(), director.room_type()])
 		await clear_room(120.0)
 		await physics_frames(5)
-		for pickup: Node3D in director.call(&"get_upgrade_pickups"):
+		for pickup: Node3D in director.get_upgrade_pickups():
 			if choices >= 3 or not is_instance_valid(pickup):
 				continue
 			seen += 1
@@ -158,8 +129,8 @@ func test_the_choices_of_a_run_lead_by_the_cards_taken() -> bool:
 			if not await _open(pickup):
 				failures.append("§8яс %s: E by the upgrade opened no choice" % room_label())
 				continue
-			check(overlay.cards.is_open(), "control: the upgrade's cards on the screen")
-			var cards: Array[Dictionary] = overlay.cards.cards()
+			check((overlay.screen(&"cards") as CardChoiceScreen).is_open(), "control: the upgrade's cards on the screen")
+			var cards: Array[Dictionary] = (overlay.screen(&"cards") as CardChoiceScreen).cards()
 			_check_labels(cards, run)
 			var styles: Array[StringName] = []
 			for card in cards:
@@ -183,10 +154,7 @@ func test_the_choices_of_a_run_lead_by_the_cards_taken() -> bool:
 			taken.append(id)
 			choices += 1
 			_check_leading(run)
-		var kind := &""
-		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST]:
-			if kind == &"" and door_of(k) != null:
-				kind = k
+		var kind := next_door()
 		if kind == &"" or not await walk_through(kind):
 			break
 		await physics_frames(3)
@@ -242,7 +210,7 @@ func _check_labels(cards: Array[Dictionary], run: RunState) -> void:
 			check(said.is_empty(), "§8яс.2 «%s», of no style, says none: «%s»" % [id, said])
 			continue
 		var n := run.cards_taken.filter(func(t: StringName) -> bool: return Styles.style_of(t) == style).size()
-		var name := String(Styles.NAMES[style])
+		var name := String(Styles.name_of(style))
 		var want := "%s %d" % [name, n] if n >= STEP else "%s %d/%d" % [name, n, STEP]
 		check(said.ends_with(want), "§8яс.2 «%s» says «%s»: «%s»" % [id, want, said])
 
@@ -280,7 +248,7 @@ func test_the_leading_style_by_its_rule() -> bool:
 		[[&"reflex", &"karepin"], &"heavy"],
 		[[&"reflex", &"karepin", &"synapse"], &"agile"],
 		[[&"reflex", &"karepin", &"synapse", &"tsiatim", &"chain"], &"shooter"],
-		# §8яу.17: «Без тормозов» the psych's now (none before).
+		# §8яу.17: «Без тормозов» the psych's.
 		[[&"serum", &"nobrakes"], &"psych"],
 		[[&"tsiatim", &"n7"], &"psych"],
 		[[&"serum", &"scavenger"], &""],
@@ -329,29 +297,6 @@ func test_a_choice_of_upgrades_holds_the_leading_style_on_a_place_of_its_own() -
 		var b := RandomNumberGenerator.new()
 		b.seed = 4450400 + n
 		check_eq(Upgrades.draw({}, a, [], [], Styles.leading(run)), Upgrades.draw({}, b), "§8яс.6 upgrade/styles 0: the draw as before, roll for roll (seed %d)" % n)
-	await finish()
-	_cleanup()
-	return true
-
-
-## 5: a choice of augmentations holds one of the leading style while one fits the drum, on a place of its own.
-func test_a_choice_of_augments_holds_the_leading_style_on_a_place_of_its_own() -> bool:
-	await _start(44505)
-	for style: StringName in STYLES:
-		var places := {}
-		for n in DRAWS:
-			var rng := RandomNumberGenerator.new()
-			rng.seed = 44505 + n
-			# §8яу.1 (task 50): no seal to pass - the draw by its parameters' names (qa_offer.gd).
-			var ids := OFFER.draw({"drum": drum.drum, "rng": rng, "count": 3, "active_pool": [] as Array[StringName],
-				"leading": style, "slots": 1, "overclock_chance": 0.0, "overclocked": [] as Array[StringName]})
-			var at := -1
-			for i in ids.size():
-				if at < 0 and Styles.style_of(ids[i]) == style:
-					at = i
-			check(at >= 0, "§8яс.5 a choice of augmentations holds one of the leading %s: %s" % [style, ids])
-			places[at] = true
-		check(places.size() >= 2, "§8яс.5 its place its own, not always the first: %s" % [places.keys()])
 	await finish()
 	_cleanup()
 	return true

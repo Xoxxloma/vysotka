@@ -1,13 +1,6 @@
-## Tier 2's props, batch A without stand-ins (the lead, task 28): their models in
-## new places. The shop's gates in the Brigade's arena, flush with its north wall
-## between the door out's frame and the north-east lathe (docs/levels/tier2.md
-## #16). A parts bin by a lathe on each side of the lathe hall, flush with the
-## lathe and its column (#11). Two pouring robots at the foundry pit's west and
-## east edges: their bases flush with it, their arms over it (1.2, #19).
-## Each is a model, not a box. The gates and the bins sit inside their blocks.
-## The robots' blocks touch the pit and never reach into it, with free edge
-## between them for the knocked to fall. Their ways (R-55) and ways in (§8яи)
-## are test_t2_rooms24's, test_brigade_hall21's and test_workshop_rooms'.
+## Tier 2's props with no stand-ins in new places (tier2.md #16, #11, #19): the shop's gates in the Brigade's
+## arena flush with its north wall, a parts bin by a lathe each side of the lathe hall, two pouring robots at the
+## pit's edges, arms over it, never in it; each a model. Ways (§8яи) are other tests'.
 extends TestCase
 
 ## [the room, how many of it there].
@@ -25,7 +18,7 @@ func _layout(id: StringName, mirrored: bool = false) -> RoomLayout:
 func _blocks(layout: RoomLayout, kit: StringName) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for index in layout.obstacles.size():
-		if layout.obstacle_kind(index) == StringName(PlaceRooms.KIT_PREFIX + kit):
+		if layout.obstacle_kind(index) == StringName(PropScale.KIT_PREFIX + kit):
 			out.append(layout.obstacles[index])
 	return out
 
@@ -62,7 +55,7 @@ func test_their_places_in_the_layouts() -> bool:
 func test_each_a_model_in_its_place() -> bool:
 	for kit: StringName in PLACES:
 		var id: StringName = PLACES[kit][0]
-		var path := ObstacleLook.PROPS_DIR.path_join(String(kit)).path_join("model.glb")
+		var path := PropModels.PROPS_DIR.path_join(String(kit)).path_join("model.glb")
 		check(ResourceLoader.exists(path), "its model's file: %s" % path)
 		var arena := Arena.new()
 		arena.layout = _layout(id)

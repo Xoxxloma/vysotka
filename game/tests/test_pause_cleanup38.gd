@@ -1,12 +1,6 @@
-## The runner (task 38, the lead after dev2's find): a test that ends with the tree
-## paused inside a physics tick has its cleanup at the idle frame. A cleanup's
-## unpause inside the tick let the step run with the tick's flush of the bodies'
-## states skipped (the physics server stopped while paused): Godot Physics put
-## each awake RigidBody3D in its state query list a second time - «Condition
-## "p_elem->_root" is true» (self_list.h:46) once a body, and the tests' step fails
-## on an ERROR. test_integ_look22 after test_host27c: its cleanup unpaused with the
-## Host copy's floor chips still flying under the root. The game unpauses from its
-## UI, between the ticks: never there.
+## The runner: a test that ends with the tree paused inside a physics tick has its cleanup at the idle frame.
+## Unpausing inside the tick skips the bodies' state flush, so Godot Physics lists each awake RigidBody3D twice
+## («Condition "p_elem->_root" is true») and the step fails on an ERROR. The game unpauses between ticks.
 extends TestCase
 
 

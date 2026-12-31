@@ -1,23 +1,9 @@
-## Rules §8яф.2-6 (task 55; the author: «посередине барабана сделать … отсеки под …
-## перка от боссов (вне камор)», «можно сделать 4 слота»): the bosses' trophies'
-## slots as the interface draws them - on the HUD's drum (DrumWidget: a row of four
-## in its middle, under the next chamber's name), in the pause's «Прокачка» and on
-## the run's summary (View). A slot is a square socket, never a chamber's disc or
-## nut; what it says is DrumController.trophy_slot's dictionary:
-##  - LOCKED (the game has no boss of that tier yet): a dull grey plate, a screw's
-##    slot across it;
-##  - EMPTY (the boss is there, no trophy taken): a dark socket, a thin pale rim;
-##  - HELD: its trophy's icon (art/ui/trophies/<id>: tools/art/trophy_icons.py) in
-##    the trophies' cold white, a whole rim (§8яф.17: no trophy has a pause of its
-##    own - `ready` is always 1, the waiting state task 55 drew is gone, task 58);
-##  - PLAN («Встречный план»): filling by the plan's per cent, bright when full (over
-##    100 % too: the plan has no top, its words under the row say how much).
-## A trophy that went off flashes its slot (`flash` 1 → 0). Cold white and grey
-## alone: no red (the enemies'), no teal (the hero's), no violet (the glitch's), no
-## gold (the three's).
-## No class_name: preload("res://ui/trophy_slots.gd").
+## The bosses' trophy slots (§8яф.2-6) on the HUD drum, in the pause's «Прокачка» and on the run summary: square
+## sockets drawn from DrumLive.trophy_slot - LOCKED, EMPTY, HELD, PLAN (filling by per cent or sheets, §8яф.22).
+## Cold white and grey only: red, teal, static and gold are other signals.
 extends RefCounted
 
+const SELF := preload("res://ui/trophy_slots.gd")
 const DIR := "res://art/ui/trophies/"
 const SMALL_SUFFIX := "_small"
 const SLOT_SUFFIX := "_slot"
@@ -47,21 +33,23 @@ const ICON := 0.8
 const HALO := 0.22
 ## How long a slot flashes as its trophy goes off (s).
 const FLASH_SEC := 0.35
+## §8яф.22: a count's letters, of the slot's side.
+const COUNT_FONT := 0.5
 const PLAN_FULL := 100.0
-## The slots' heading on the screens: the scriptwriter's «Трофеи».
+## The slots' heading on the screens: «Трофеи».
 const HEAD_KEY := &"BUILD_TROPHIES"
 
 static var _textures: Dictionary = {}
 static var _box: StyleBoxFlat
 
 
-## What `info` (DrumController.trophy_slot) is drawn as: one of STATES.
+## What `info` (DrumLive.trophy_slot) is drawn as: one of STATES.
 static func state_of(info: Dictionary) -> StringName:
 	if bool(info.get("locked", true)):
 		return LOCKED
 	if StringName(info.get("id", &"")) == &"":
 		return EMPTY
-	if float(info.get("plan", -1.0)) >= 0.0:
+	if float(info.get("plan", -1.0)) >= 0.0 or int(info.get("count", -1)) >= 0:
 		return PLAN
 	return HELD
 
@@ -71,6 +59,8 @@ static func state_of(info: Dictionary) -> StringName:
 static func fill_of(info: Dictionary) -> float:
 	match state_of(info):
 		PLAN:
+			if int(info.get("count", -1)) >= 0:
+				return clampf(float(info["count"]) / maxf(float(info.get("count_most", 0)), 1.0), 0.0, 1.0)
 			return clampf(float(info.get("plan", 0.0)) / PLAN_FULL, 0.0, 1.0)
 		HELD:
 			return 1.0
@@ -93,8 +83,8 @@ static func rim_of(state: StringName) -> Color:
 	return COLOR
 
 
-## The picture of trophy `id`: the slot's (the thickest line), the small one, or
-## the large (`suffix` ""); null when it has none.
+## The picture of trophy `id`: the slot's (the thickest line), the small one, or the large (`suffix` ""); null
+## when it has none.
 static func texture_of(id: StringName, suffix: String = SLOT_SUFFIX) -> Texture2D:
 	if id == &"":
 		return null
@@ -123,18 +113,18 @@ static func heading() -> String:
 	return Strings.of(HEAD_KEY)
 
 
-## The run's summary for its end's plate and screen (RunCards): "trophies" - the
+## The run's summary for its end's plate and screen (RunCards): its trophies - the
 ## four slots' ids as the run ended, read off the drum (kept when said already).
-static func into_summary(summary: Dictionary, tree: SceneTree) -> void:
-	if summary.has("trophies") or tree == null:
+static func into_summary(summary: RunSummary, tree: SceneTree) -> void:
+	if not summary.trophies.is_empty() or tree == null:
 		return
-	var controller := tree.get_first_node_in_group(DrumController.GROUP) as DrumController
+	var controller := tree.get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumLive
 	if controller != null and controller.rewards():
-		summary["trophies"] = controller.trophy_slots()
+		summary.trophies = controller.drum.trophy_slots()
 
 
-## Slot `index` of a summary's "trophies" as DrumController.trophy_slot says one, at
-## rest: its trophy, or empty, or closed (no boss of that tier yet).
+## Slot `index` of a summary's "trophies" as DrumLive.trophy_slot says one, at
+## rest: its trophy, or empty, or closed (no boss of that tier yet); `ready` always 1 (§8яф.17).
 static func info_of(ids: Array, index: int) -> Dictionary:
 	var id := StringName(ids[index]) if index >= 0 and index < ids.size() else &""
 	var boss := ModuleDb.slot_boss(index)
@@ -168,8 +158,20 @@ static func draw(canvas: CanvasItem, rect: Rect2, info: Dictionary, flash: float
 		var dim := state == PLAN and fill < 0.999
 		var size := side * ICON
 		canvas.draw_texture_rect(texture, Rect2(rect.get_center() - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(COLOR, ICON_DIM if dim else 1.0))
+	if int(info.get("count", -1)) >= 0:
+		_count(canvas, rect, int(info["count"]), side)
 	if flash > 0.0:
 		_plate(canvas, rect, Color(COLOR_FLASH, 0.8 * flash), Color.TRANSPARENT, 0.0, side)
+
+
+## §8яф.22: a count (the sheets of «Личное дело») in the slot's lower right corner - cold
+## white over a dark outline, COUNT_FONT of the side high.
+static func _count(canvas: CanvasItem, rect: Rect2, count: int, side: float) -> void:
+	var font := ThemeDB.fallback_font
+	var size := maxi(roundi(side * COUNT_FONT), 6)
+	var at := Vector2(rect.position.x, rect.end.y - side * 0.08)
+	canvas.draw_string_outline(font, at, str(count), HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - side * 0.1, size, maxi(roundi(size * 0.25), 1), COLOR_SOCKET)
+	canvas.draw_string(font, at, str(count), HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - side * 0.1, size, COLOR)
 
 
 ## A rounded square of `fill` rimmed `rim` `width` wide; its corners by `side`.
@@ -199,6 +201,5 @@ class View:
 		resized.connect(queue_redraw)
 
 	func _draw() -> void:
-		var look := load("res://ui/trophy_slots.gd") as GDScript
 		var side := minf(size.x, size.y)
-		look.call(&"draw", self, Rect2((size - Vector2.ONE * side) * 0.5, Vector2.ONE * side), info, 0.0, "_small")
+		SELF.draw(self, Rect2((size - Vector2.ONE * side) * 0.5, Vector2.ONE * side), info, 0.0, SMALL_SUFFIX)

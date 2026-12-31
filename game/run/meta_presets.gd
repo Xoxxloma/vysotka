@@ -1,36 +1,44 @@
-## Task 36.1а (the author's tasks/36.md: «Мета 0 / 50 / 100 %» одной кнопкой; «Сброс» -
-## вернуть сохранённое): F1's presets of the shelter's purchases (MetaPerks) - laid
-## in the meta file with no scrap paid for them (the scrap, the tasks, the tier as
-## they were), acting from the shelter's door as any purchase (begin_run).
-## - 0: nothing bought; 100: every step of every row made and sold now (DEFS:
-##   made, its steps sold); 50: of those steps in the order a player buys them
-##   (the tier a row opens on, then the price, then the shelter's rows' order)
-##   as many as half of their prices in all pays for (steps_of).
-## - The first preset keeps the meta file as it was, byte for byte, beside it
-##   (backup_path(); none there - a «no file» mark); a second keeps that one; restore()
-##   puts it back as it was and takes the copy away - the author's save is never
-##   lost, a launch between them too.
-## - name_now(): "0", "50", "100" when the purchases are those of a preset, CUSTOM
-##   else (the run log's header, the run's summary).
-## No class_name (load it by its path).
+## F1's presets of the shelter's purchases (MetaPerks) «Мета 0 / 50 / 100 %» and «Сброс»: laid in
+## the meta file with no scrap paid, acting from the shelter's door as any purchase; and the
+## start presets of §8яс.24, §8яс.24а. No class_name (load it by its path).
 extends RefCounted
 
+const ALARM := preload("res://run/alarm.gd")
 const PRESETS: Array[int] = [0, 50, 100]
 const CUSTOM := "свой"
-## Rules §8яс.24 (task 63.2б; the author: «начинаем ... с какой то средней прокачки
-## чтобы не умирать сразу»; the lead: one for the four styles): a run of one style
-## buys these, not the save's (MetaStore.lay_preset) - tier 1's rows at about half
-## their steps, the hero's survival higher, each style's module open; no notebook
-## (no teacher's task counts in such a run), nothing of tier 2. 3270 scrap at the
-## prices of the rules (the report of task 63.2б).
+## Rules §8яс.24: a run of one style buys these, not the save's (MetaStore.lay_preset), one set
+## for the four styles - tier 1's rows at about half their steps, the hero's survival higher,
+## no notebook (no teacher's task counts in such a run); of tier 2
+## only «Вторая попытка» 1 (one life, standing up with 25 %). 2970 scrap at the rules' prices.
 const STYLE_RUN: Dictionary = {
 	&"health": 4, &"rest": 2, &"guard": 2, &"stabilizer": 2,
 	&"armor": 2, &"fists": 2, &"drive": 2, &"cock": 2, &"long_dash": 1, &"booster": 2, &"aim": 2,
 	&"calibration": 2, &"clock": 2, &"servo": 2, &"pneumo": 1,
-	&"mod_arson": 1, &"mod_decoy": 1, &"mod_chain": 1, &"mod_white_noise": 1,
+	&"second_wind": 1,
 }
 ## Its name in the run log's header (meta_preset).
 const STYLE_RUN_NAME := "средняя"
+## Rules §8яс.24а: the purchases of a player of about 15 runs who has won the Trio and the
+## Brigade - a general run takes them, not the save's, with `meta/start_preset` 15
+## (MetaStore.lay_preset, as STYLE_RUN). One entry a step, in the order bought: the rows of
+## tier 1 first (the notebook's two pages, «Разведка путей», then a greedy
+## buyer by power a scrap), then tier 2's in the same order, «Вторая попытка» 1 and «Переброс» 1
+## last; no row of tier 3 fits. 5360 scrap at the prices of the rules (6160 before §8яяг.13 took the modules off).
+const RUNS_15: Array[StringName] = [
+	&"notebook", &"notebook", &"scouting",
+	&"rest", &"armor", &"rest", &"fists", &"aim", &"guard", &"booster", &"drive", &"servo", &"rest",
+	&"calibration", &"servo", &"fists", &"clock", &"guard", &"armor", &"aim", &"long_dash", &"booster",
+	&"clock", &"health", &"pneumo", &"cock", &"drive", &"long_dash", &"guard", &"health", &"armor",
+	&"servo", &"fists", &"pneumo", &"aim", &"calibration", &"drive", &"health",
+	&"feed", &"feed", &"blat", &"second_wind", &"reroll",
+]
+const RUNS_15_NAME := "15 забегов"
+## `meta/start_preset`'s value that lays RUNS_15 (0: none, the save's purchases).
+const RUNS_15_KNOB := 15
+## The cards' stage such a run fixes at the door (§8яс.24а): 3, the 15th run opens it (§8яь.5).
+const RUNS_15_STAGE := 3
+## The tiers' alarms by tier a run on a preset fixes at the door (§8яю.2), a run of one style too.
+const ALARMS: Array[int] = [2, 1, 0, 0]
 ## The copy of the meta file before the first preset, beside it: meta.cfg's
 ## meta_preset_backup.cfg (a test's meta file its own copy).
 const BACKUP_SUFFIX := "_preset_backup.cfg"
@@ -38,7 +46,9 @@ const BACKUP_SUFFIX := "_preset_backup.cfg"
 const NO_FILE := "; no meta file\n"
 
 
-## Every step `percent` buys, in the order bought: [id, step, price] each.
+## Every step `percent` buys, in the order bought: [id, step, price] each. 0 nothing; 100 every
+## step of every row made and sold now; 50 as many of them, in the order a player buys them
+## (the row's tier, the price, the rows' order), as half of their prices in all pays for.
 static func steps_of(percent: int) -> Array:
 	var all := _all_steps()
 	if percent >= 100:
@@ -60,7 +70,9 @@ static func steps_of(percent: int) -> Array:
 
 
 ## Lays `percent`'s purchases (0, 50, 100) in the meta file: the copy of the file
-## as it was kept first (once, till restore()). The steps laid.
+## as it was kept first (once, till restore()). The steps laid. The first preset keeps the
+## meta file byte for byte beside it (no file - a «no file» mark), a second keeps that one:
+## the player's save is never lost, a launch between them too.
 static func apply(percent: int) -> int:
 	_keep_backup()
 	var entries := steps_of(percent)
@@ -101,11 +113,12 @@ static func backup_path() -> String:
 	return MetaStore.file().get_basename() + BACKUP_SUFFIX
 
 
-## "0", "50", "100" when what is bought is that preset's; CUSTOM else; STYLE_RUN_NAME in a run of one style.
+## "0", "50", "100" when what is bought is that preset's; CUSTOM else; in a run on a
+## preset its name: RUNS_15_NAME (§8яс.24а), STYLE_RUN_NAME (a run of one style).
 static func name_now() -> String:
-	if MetaStore.preset_on():
-		return STYLE_RUN_NAME
 	var now := MetaStore.all_steps()
+	if MetaStore.preset_on():
+		return RUNS_15_NAME if now == runs_15() else STYLE_RUN_NAME
 	for percent in PRESETS:
 		var wanted: Dictionary[StringName, int] = {}
 		for entry: Array in steps_of(percent):
@@ -113,6 +126,51 @@ static func name_now() -> String:
 		if wanted == now:
 			return str(percent)
 	return CUSTOM
+
+
+## RUNS_15 as purchases: id -> steps.
+static func runs_15() -> Dictionary[StringName, int]:
+	var out: Dictionary[StringName, int] = {}
+	for id: StringName in RUNS_15:
+		out[id] = int(out.get(id, 0)) + 1
+	return out
+
+
+## `meta/start_preset` (§8яс.24а): RUNS_15_KNOB lays RUNS_15 on a general run; 0 none.
+static func start_preset() -> int:
+	return roundi(MetaPerks.tuned(MetaPerks.START_PRESET))
+
+
+## The purchases `run` takes at the shelter's door in place of the save's ({} none -
+## the save's): a run of one style STYLE_RUN (§8яс.24), a general one RUNS_15 with
+## `meta/start_preset` 15 (§8яс.24а).
+static func preset_for(run: RunState) -> Dictionary:
+	if run == null:
+		return {}
+	if run.style_only != &"":
+		return STYLE_RUN
+	if start_preset() == RUNS_15_KNOB:
+		return runs_15()
+	return {}
+
+
+## The cards' stage `run` fixes at its door on RUNS_15; -1 - the usual (CardLevels.begin_run: the save's, a run of
+## one style its own).
+static func stage_for(run: RunState) -> int:
+	if run != null and run.style_only == &"" and start_preset() == RUNS_15_KNOB:
+		return RUNS_15_STAGE
+	return -1
+
+
+## §8яю.2: `run` at the shelter's door - whether it counts (a preset's, a forced alarm's never), its tiers' alarms fixed:
+## a preset's ALARMS, else the save's. The door's plate asks it of the run ahead.
+static func fix_alarms(run: RunState) -> void:
+	var of_save := preset_for(run).is_empty()
+	run.writes_progress = of_save and not ALARM.forced()
+	var levels: Array[int] = []
+	if not of_save:
+		levels = ALARMS
+	ALARM.begin_run(run, levels)
 
 
 ## What is bought now for a record: id -> steps (String keys).
@@ -124,7 +182,8 @@ static func bought_record() -> Dictionary:
 
 
 ## Every step of every row made and sold now, in the order a player buys them:
-## the tier the row opens on, the price, the rows' order (ROWS: doctor, engineer,
+## the tier the row opens on (MetaPerks.opens_on: its knob meta/<id>/tier where it
+## has one), the price, the rows' order (ROWS: doctor, engineer,
 ## teacher, each in its table's order); a row's steps one after another.
 static func _all_steps() -> Array:
 	var order: Array[StringName] = []
@@ -134,10 +193,10 @@ static func _all_steps() -> Array:
 	var all: Array = []
 	for id in order:
 		var def: Array = MetaPerks.DEFS[id]
-		if not bool(def[5]):
+		if not bool(def[4]):
 			continue
-		for step in range(1, int(def[3]) + 1):
-			all.append([String(id), step, MetaPerks.price_of(id, step), int(def[2]), order.find(id)])
+		for step in range(1, int(def[2]) + 1):
+			all.append([String(id), step, MetaPerks.price_of(id, step), MetaPerks.opens_on(id), order.find(id)])
 	all.sort_custom(func(a: Array, b: Array) -> bool:
 		if a[3] != b[3]:
 			return a[3] < b[3]

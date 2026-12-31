@@ -1,12 +1,6 @@
-## Attack tokens (rules 7.3, task 2 step 4): no more than `ai/melee_tokens`
-## enemies attack the hero up close at once, no more than `ai/shot_tokens`
-## shooters fire a burst at once, no more than `ai/leap_tokens` leap. An enemy
-## takes a token before its attack and gives it back when the attack is over,
-## or when it is stunned, grabbed, thrown or dead. The brute takes none: its
-## telegraph is long.
-##
-## The tokens are counted per target (the hero). A holder that is gone, dead or
-## queued for deletion holds nothing: the count is cleaned on every call.
+## Attack tokens (rules 7.3): at most `ai/melee_tokens` enemies attack the hero up close at once,
+## `ai/shot_tokens` shooters fire, `ai/leap_tokens` leap. Taken before an attack, given back when it ends or the
+## holder is stunned, grabbed, thrown or dead; the brute takes none (its telegraph is long). Counted per target.
 class_name AttackTokens
 extends RefCounted
 
@@ -22,9 +16,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## A creep without a token circles the hero this far away.
 	&"ai/circle_min": 3.0,
 	&"ai/circle_max": 4.0,
-	## Rules §8ял.1 (the author after task 30: «я встал за станок, и оба просто
-	## стояли, ждали, пока я выйду»): an enemy whose attack needs a clear line goes
-	## this long without one at most, then presses (Enemy.press_for_sight).
+	## §8ял.1: an enemy whose attack needs a clear line goes this long without one at most, then presses
+	## (Enemy.press_for_sight).
 	&"ai/no_sight_sec": 1.0,
 }
 
@@ -110,6 +103,6 @@ static func _still_holds(id: int) -> bool:
 		return false
 	var enemy := holder as Enemy
 	if enemy != null:
-		if enemy.health == null or enemy.health.is_dead() or enemy.is_stunned() or enemy.is_held() or enemy.is_thrown():
+		if enemy.health == null or enemy.health.is_dead() or enemy.is_stunned():
 			return false
 	return true

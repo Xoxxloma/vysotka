@@ -1,0 +1,16 @@
+{
+  "id": "01a299ea-2980-749d-b4f6-3d114a7bcb9f",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A trumpeter of the palace orchestra, stocky, a huge barrel chest, a resident of a Soviet megablock in the year 2091, a performer of the endless gala evening in the palace on the top level. Puffed cheeks, red glowing eyes. A dark parade uniform of the orchestra without any emblems. Mechanical lungs: bellows in the chest and a pressure tank on the back. The trumpet is grown into his mouth and ends in an enormous bell almost a metre wide, dark steel with muted gilt rim, glowing red inside. Push the stylisation further: more grotesque, more exaggerated proportions, more machine than person. Elite augmentations: neat, expensive, heavy Soviet engineering of the AI era, dark steel and graphite with muted antique gilt trim, never bright gold, never brass yellow. Clothes black, graphite and cold grey; no burgundy, no purple, no blue. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no logos, no state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797878589982,
+  "started_at": 1797878589988,
+  "finished_at": 1797878617891,
+  "expires_at": 1798137817891,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299ea-2980-749d-b4f6-3d114a7bcb9f_0.png?Expires=1798137817&Signature=R3x8JtGV8QgaKnGlF4oDTAxhMCrpOU8x~xsI-~BqaC3m7zX1Ni38TvDdJ9LMx2WzRjMF8osxA0OT5nBtUfcyCLJPgvlt2dRd2eVbw70y8iph23nXDtNGyTIgSFnb4y8Mpf7GYRAW-5VXsQ2t5UrdpnglXTEVOsiqjBMozbGQFi3e44GmnwAZipokYdpmzAvR4uc9hsLDXIpaJZus0lAJ06zwxFULyIoheYKFmtOrHasQPd-XW8x4D1SCXEmWvZQKyl5mVXZ183Me5-0Fg82tIFc1XJyjL8T7YgJKyWO0CEv7sWpUAOIurvPcaHkODcLyaJWNuNKnJnVyEMvWMqisoQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,23 +1,20 @@
-## Rules §8яу.40 (task 58): a false zone of «Ложь» - a red zone of a blow with no
-## blow behind it: drawn as an enemy's circle (Telegraph), filling over `life` s,
-## then gone; it hurts nobody, no sound, no source. Its node is at its centre, in
-## the group `lie_zones` (PsychosisLadder.LIE_GROUP): the look of task 57 (the
-## noise's contour, the dark under it - game-developer-3's watcher of the group)
-## tells it from a real one. PsychosisLadder lays it.
-## No class_name: preload("res://drum/lie_zone.gd").
-extends Node3D
+## Rules §8яу.40: a false zone of «Ложь» - an enemy's red circle (Telegraph) filling over `life` s
+## with no blow behind it: no hurt, no sound, no source. In Groups.LIE_ZONES, so the
+## glitch look tells it from a real one. PsychosisLadder lays it. No class_name: preload.
+extends "res://core/false_zone.gd"
 
-const GROUP := &"lie_zones"
-
-## Its radius on the floor, m, and how long it stands, s.
-var radius: float = 1.5
-var life: float = 0.9
-## Seconds it has stood.
-var age: float = 0.0
+## Its radius on the floor, m, and how long it stands, s, until setup() says.
+const RADIUS := 1.5
+const LIFE := 0.9
 ## The room's rectangle on XZ it is cut to (Telegraph.clip_rect); no area: none.
 var clip_rect: Rect2 = Rect2()
 
 var _telegraph: Telegraph
+
+
+func _init() -> void:
+	radius = RADIUS
+	life = LIFE
 
 
 func setup(at: Vector3, p_radius: float, p_life: float, clip: Rect2 = Rect2()) -> Node3D:
@@ -30,7 +27,7 @@ func setup(at: Vector3, p_radius: float, p_life: float, clip: Rect2 = Rect2()) -
 
 func _ready() -> void:
 	name = "LieZone"
-	add_to_group(GROUP)
+	add_to_group(Groups.LIE_ZONES)
 	top_level = true
 	_telegraph = Telegraph.new()
 	_telegraph.name = "Telegraph"

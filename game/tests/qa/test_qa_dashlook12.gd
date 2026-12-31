@@ -1,13 +1,6 @@
-## Acceptance, rules 8g.12-13 (task 12, 78ea5df): the dash is a vanish with a trail.
-## 12: no roll; the silhouette scatters in turquoise noise in 0.05 s; the way is gone
-##     invisible; along it 2-3 turquoise after-images fade in 0.3 s, a thin glowing
-##     line on the path; at the end a short turquoise flash and the noise gathering
-##     back; turquoise only - the hero's colour.
-## 13: invisibility = the dash = invulnerability: 0.2 s.
-##
-## The code (game-developer's piece B): HeroLook.is_vanished(), HeroLook.dash_vanish()
-## -> DashVanish: shown_ghosts(), line_node(), flash_node(), the group &"dash_trail".
-## (game-developer's d1a1f10.)
+## Acceptance, rules §8г.12-13: the dash is a vanish with a trail - no roll, the silhouette scatters in turquoise
+## noise, 2-3 turquoise after-images fade in 0.3 s, a line on the path, a flash at the end; turquoise only.
+## Invisibility = the dash = invulnerability: 0.2 s.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -97,7 +90,7 @@ func _watch_dash(look: HeroLook, after: float) -> Dictionary:
 		rows.append({
 			"t": clock.now - start, "dashing": player.is_dashing(),
 			"invulnerable": player.health.invulnerable,
-			"vanished": bool(look.call(&"is_vanished")),
+			"vanished": look.is_vanished(),
 			"model": look.model != null and look.model.is_visible_in_tree(),
 		})
 		if ended < 0.0 and i > 2 and not player.is_dashing():
@@ -163,11 +156,9 @@ static func _lean(skeleton: Skeleton3D, forward: Vector3) -> float:
 	return rad_to_deg(atan2(spine.dot(forward), spine.y))
 
 
-## 12 (the lead, R-65 round: «наклоняется вперёд, одна поза»): in the dash's first
-## ticks - the scatter, when he is still seen - his drawn body leans forward along the
-## dash, 15° at least and 8° more than in his stance, and it is one pose, not a run.
-## A held frame of another clip was not drawn till game-developer's fix of
-## CharacterVisual.hold_pose: PENDING till `func is_settling(`.
+## 12: in the dash's first ticks - the scatter, when he is still seen - his drawn body leans forward along
+## the dash, 15° at least and 8° more than in his stance, and it is one pose, not a run.
+## PENDING till `func is_settling(` (CharacterVisual.hold_pose draws a held frame of another clip).
 func test_in_the_dash_he_leans_forward_one_pose() -> bool:
 	await _setup(12303)
 	var look := _look()
@@ -190,8 +181,8 @@ func test_in_the_dash_he_leans_forward_one_pose() -> bool:
 	check(leans.size() >= 3, "control: the dash's first ticks seen: %d" % leans.size())
 	if leans.size() >= 3:
 		check(leans.all(func(a: float) -> bool: return a >= 15.0 and a >= stance + 8.0), "§8g.12 in the dash he leans forward (15° and 8° past his stance of %.0f°): %s" % [stance, leans.map(func(a: float) -> String: return "%.0f" % a)])
-		# One pose blending in over 0.15 s (6cd9479: 18.7°, 20.3°, 21.6° in the first
-		# ticks), not a run's swing.
+		# One pose blending in over 0.15 s (about 19-22° in the first ticks), not a run's
+		# swing.
 		check(leans.max() - leans.min() <= 6.0, "§8g.12 one pose, not a run: the lean within %.1f°" % (leans.max() - leans.min()))
 	await finish()
 	return true
@@ -202,7 +193,7 @@ func test_in_the_dash_he_leans_forward_one_pose() -> bool:
 func test_the_trail_two_or_three_ghosts_a_line_a_flash_turquoise_no_roll() -> bool:
 	await _setup(12302)
 	var look := _look()
-	var vanish: Node = look.call(&"dash_vanish") if look != null else null
+	var vanish: DashVanish = look.dash_vanish() if look != null else null
 	check(vanish != null, "control: the dash's vanish")
 	if vanish == null:
 		await finish()
@@ -214,23 +205,23 @@ func test_the_trail_two_or_three_ghosts_a_line_a_flash_turquoise_no_roll() -> bo
 	var watched := await _watch_dash(look, 0.0)
 	var from: Vector3 = watched["from"]
 	var to: Vector3 = watched["to"]
-	var ghosts: Array = vanish.call(&"shown_ghosts")
+	var ghosts: Array[Node3D] = vanish.shown_ghosts()
 	check(ghosts.size() >= 2 and ghosts.size() <= 3, "§8g.12 2-3 after-images along the way: %d" % ghosts.size())
 	for ghost: Node3D in ghosts:
 		var at := Geometry3D.get_closest_point_to_segment(ghost.global_position, from, to)
 		check(flat_distance(at, ghost.global_position) <= 0.3, "§8g.12 an after-image on the way: %s" % ghost.global_position)
 		check(_signals_of(ghost).keys() == [COLORS.TEAL], "§8g.12 an after-image turquoise only: %s" % [_signals_of(ghost).keys()])
-	var line: Node3D = vanish.call(&"line_node")
+	var line: Node3D = vanish.line_node()
 	check(line != null and line.is_visible_in_tree(), "§8g.12 a glowing line on the path")
 	if line != null:
 		check(_signals_of(line).keys() == [COLORS.TEAL], "§8g.12 the line turquoise only: %s" % [_signals_of(line).keys()])
-	var flash: Node3D = vanish.call(&"flash_node")
+	var flash: Node3D = vanish.flash_node()
 	check(flash != null and flash.is_visible_in_tree(), "§8g.12 a flash as he appears")
 	if flash != null:
 		check(flat_distance(flash.global_position, to) <= 0.5, "§8g.12 the flash where he appears: %.2f m off" % flat_distance(flash.global_position, to))
 		check(_signals_of(flash).keys() == [COLORS.TEAL], "§8g.12 the flash turquoise only: %s" % [_signals_of(flash).keys()])
 	var others: Array[String] = []
-	for node: Node in tree.get_nodes_in_group(&"dash_trail"):
+	for node: Node in tree.get_nodes_in_group(DashVanish.GROUP):
 		for sig: StringName in _signals_of(node):
 			if sig != COLORS.TEAL:
 				others.append("%s: %s" % [node.name, sig])
@@ -239,8 +230,8 @@ func test_the_trail_two_or_three_ghosts_a_line_a_flash_turquoise_no_roll() -> bo
 	check(rolls.is_empty(), "§8g.12 no roll: %s" % [rolls])
 	# Gone in 0.3 s: the last after-image is left 0.75 of the dash in, the line at its end.
 	await game_seconds(0.35)
-	check((vanish.call(&"shown_ghosts") as Array).is_empty(), "§8g.12 the after-images fade in 0.3 s")
-	line = vanish.call(&"line_node")
+	check(vanish.shown_ghosts().is_empty(), "§8g.12 the after-images fade in 0.3 s")
+	line = vanish.line_node()
 	check(line == null or not line.is_visible_in_tree(), "§8g.12 the line fades in 0.3 s")
 	await finish()
 	return true

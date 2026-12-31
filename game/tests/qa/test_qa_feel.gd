@@ -1,12 +1,9 @@
-## Acceptance, rules section 11: the hit-stop. A punch, the third punch, a hit by
-## a thrown enemy, a drum shot, a glitch and an enemy's death slow time for a
-## moment; how long is the `feel/*_stop` number of the Numbers table. Look and
-## sound are for a human.
-##
-## Time here is measured in frames of the engine: the gate runs it at a fixed 60
-## frames a second, so a frame is 1/60 s of real time while game time (the sum
-## of physics steps) slows down during a hit-stop.
+## Acceptance, rules section 11: the hit-stop - a punch, the third punch, a drum shot (the loop's F, §8ящ.2) and an
+## enemy's death slow time for the `feel/*_stop` number (none for a thrown enemy, §8д.21, nor a glitch, §8яу.1).
+## Time in engine frames: at a fixed 60 fps a frame is 1/60 s of real time while game time slows in a hit-stop.
 extends "res://tests/qa/qa_base.gd"
+
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
 const FRAME := 1.0 / 60.0
@@ -48,15 +45,18 @@ class SlowWatch:
 			game_slowed += delta
 
 
+
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, knobs)
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	feel = main.get_node(^"FeelDirector") as FeelDirector
 	watch = SlowWatch.new()
 	add_node(watch)
 	# The game's own handlers were connected first: by the time these run, the
 	# hit-stop of the event has been asked for.
-	for sig: Signal in [Events.enemy_hit, Events.enemy_died, Events.throw_hit, Events.drum_fired, Events.player_hit]:
+	for sig: Signal in [Events.enemy_hit, Events.enemy_died, Events.drum_fired, Events.player_hit]:
 		sig.connect(_on_feel_event)
 	place_player(HERO)
 	aim(Vector3.RIGHT)
@@ -64,7 +64,7 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 
 
 func _teardown() -> void:
-	for sig: Signal in [Events.enemy_hit, Events.enemy_died, Events.throw_hit, Events.drum_fired, Events.player_hit]:
+	for sig: Signal in [Events.enemy_hit, Events.enemy_died, Events.drum_fired, Events.player_hit]:
 		if sig.is_connected(_on_feel_event):
 			sig.disconnect(_on_feel_event)
 	await finish()
@@ -108,7 +108,7 @@ func _punch() -> void:
 	await physics_frames(4)
 
 
-func test_punches_throws_and_deaths_stop_time_for_their_numbers() -> bool:
+func test_punches_and_deaths_stop_time_for_their_numbers() -> bool:
 	await _setup(2501, {&"creep/hp": 500.0})
 	var bag := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
 	await frames(2)
@@ -123,21 +123,6 @@ func test_punches_throws_and_deaths_stop_time_for_their_numbers() -> bool:
 	check_eq(hits_on(bag).size(), 3, "control: three punches landed")
 	_check_stop(third, &"feel/finisher_stop", "the third punch")
 	check(third["seconds"] > first["seconds"], "§11 the third punch stops time longer than the first: %.3f > %.3f s" % [third["seconds"], first["seconds"]])
-	await _teardown()
-	# A thrown enemy flies into another one.
-	await _setup(2502, {&"creep/hp": 500.0})
-	var thrown := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
-	var victim := spawn(&"creep", HERO + Vector3(4.0, 0.0, 0.0))
-	await frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	check(thrown.is_held(), "control: grabbed")
-	var throw := await _measure(func() -> void:
-		await tap(&"grab")
-		while thrown.is_thrown():
-			await frames(1))
-	check(throw_hits.has(victim), "control: the thrown creep flew into the other")
-	_check_stop(throw, &"feel/throw_hit_stop", "a hit by a thrown enemy")
 	await _teardown()
 	# An enemy dies.
 	await _setup(2503)
@@ -157,13 +142,11 @@ func _strike() -> void:
 	await game_seconds(0.4)
 
 
-## Rules 8g.15 (task 12, 78ea5df): a strong blow stops time for 100 ms
-## (`feel/finisher_stop`) - the third punch (above), the strong strike (RMB) and the
-## strike out of a dash.
+## Rules 8g.15: a strong blow stops time for 100 ms (`feel/finisher_stop`) - the third punch (above), the strong
+## strike (RMB) and the strike out of a dash.
 func test_the_strong_strike_and_the_dash_strike_stop_time_for_100_ms() -> bool:
-	await _setup(2505, {&"creep/hp": 500.0, &"grab/enabled": 0.0})
-	# The strong strike: RMB with the grab off (rules 8c, R-47: outside preset 7 the
-	# full strike, without the drum).
+	await _setup(2505, {&"creep/hp": 500.0})
+	# The strong strike: RMB (§8ящ.1: the strong strike alone, no shot).
 	var bag := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
 	await frames(2)
 	var strike := await _measure(_strike)
@@ -172,7 +155,7 @@ func test_the_strong_strike_and_the_dash_strike_stop_time_for_100_ms() -> bool:
 	await _teardown()
 	# The strike out of a dash: the standing dash (3.5 m) with LMB in it, the creep
 	# 1.5 m past the dash's end. No psychosis bonus: the strike is 15 exactly.
-	await _setup(2506, {&"creep/hp": 500.0, &"psychosis/bonus_max": 0.0})
+	await _setup(2506, {&"creep/hp": 500.0})
 	place_player(HERO - Vector3(3.5, 0.0, 0.0))
 	var target := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
 	await frames(2)
@@ -191,28 +174,33 @@ func test_the_strong_strike_and_the_dash_strike_stop_time_for_100_ms() -> bool:
 	return true
 
 
+## The loop's F (§8ящ.2) fires the chamber under the hammer; a passive one misfires (§8б.4).
 func test_drum_shots_and_blows_on_the_hero_stop_time() -> bool:
-	await _setup(2504, {&"drum/mode": 1.0})
+	await _setup(2504, {})
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
 	await frames(2)
+	LoopDrum.lay(drum, [&"wave", &"nozzle", &"chain", LoopDrum.EMPTY, &"stim"])
+	drum.advance(drum.cooldown_left() + 0.001)
 	# The stimulator at full health: a module goes off and hurts nobody.
-	drum.drum.hammer = 4
+	drum.drum.hammer = 3
 	var shot := await _measure(func() -> void: await tap(&"drum_fire"))
-	check(not fired.is_empty() and fired[fired.size() - 1]["module"] == &"stim", "control: the stimulator went off")
+	check(not fired.is_empty() and fired[fired.size() - 1].module == &"stim", "control: the stimulator went off")
 	_check_stop(shot, &"feel/drum_stop", "a drum shot")
-	# §8яу.1 (task 50): no glitch any more (rules 11 named it among the hit-stops); an overclocked
-	# chamber's shot is a drum shot - its stop (§8яу.2).
+	# §8яу.1: no glitch (rules 11 named it among the hit-stops); an overclocked chamber's shot is a drum
+	# shot - its stop (§8яу.2).
 	drum.advance(drum.cooldown_left() + 0.001)
 	check(drum.drum.overclock(&"chain"), "control: «Разрядник» overclocked")
-	drum.drum.hammer = 2
-	var hot := await _measure(func() -> void: await tap(&"drum_fire"))
-	check(not fired.is_empty() and fired[fired.size() - 1]["module"] == &"chain" and bool(fired[fired.size() - 1].get("overclocked", false)), "control: the overclocked «Разрядник» went off")
-	_check_stop(hot, &"feel/drum_stop", "§8яу.2 an overclocked drum shot")
-	# A misfire is only heard: the hit-stop is for a module that went off.
-	drum.advance(drum.cooldown_left() + 0.001)
 	drum.drum.hammer = 1
+	var hot := await _measure(func() -> void: await tap(&"drum_fire"))
+	check(not fired.is_empty() and fired[fired.size() - 1].module == &"chain" and bool(fired[fired.size() - 1].overclocked), "control: the overclocked «Разрядник» went off")
+	_check_stop(hot, &"feel/drum_stop", "§8яу.2 an overclocked drum shot")
+	# A misfire is only heard: the hit-stop is for a module that went off. A passive one fires only in a drum with
+	# no firing chamber (§8яу.51).
+	drum.advance(drum.cooldown_left() + 0.001)
+	drum.drum.setup_augments(ModuleDb.NONE, [&"nozzle"] as Array[StringName])
+	drum.drum.hammer = 0
 	var misfire := await _measure(func() -> void: await tap(&"drum_fire"))
-	check_eq(fired[fired.size() - 1]["outcome"], Drum.OUT_MISFIRE, "control: an empty chamber misfired")
+	check_eq(fired[fired.size() - 1].outcome, Drum.OUT_MISFIRE, "control: a passive chamber misfired")
 	check_near(misfire["seconds"], 0.0, "§11 a misfire does not stop time")
 	# A blow on the hero (Numbers: feel/player_hit_stop).
 	await game_seconds(1.0)

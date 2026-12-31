@@ -1,20 +1,14 @@
-## Rules §8ч.1 (task 21, idea 9): a note lying in a cleared room by its wall - a
-## small sheet of paper on the floor, a warm light over it; near it «E —
-## подобрать»; `interact` within REACH emits `taken` (RunDirector: the archive,
-## the plaque «Записка: <title>»). No signal colour: a thing of the world.
-## Rules §8ч.6 (the critic's play review): seen as it falls - one flash of its
-## warm light (FLASH, down to LIGHT in FLASH_SEC) and «ЗАПИСКА» over it for
-## TITLE_SEC; its steady light LIGHT_REACH round (on light tiles too).
+## A note lying in a cleared room by its wall (§8ч.1): a sheet on the floor under a warm light, flashing as
+## it falls with «ЗАПИСКА» over it a while (§8ч.6); `interact` within REACH emits `taken`. No signal colour.
 class_name NotePickup
 extends Node3D
 
 ## The player pressed `interact` beside it.
 signal taken(pickup: NotePickup)
 
-const GROUP := &"note_pickups"
 const REACH := 1.4
+const REACH_OF := preload("res://pickups/pickup_reach.gd")
 const HINT := &"NOTE_HINT"
-const HINT_TEXT := "{interact} — подобрать"
 const SHEET := Vector3(0.24, 0.012, 0.32)
 const PAPER := Color(0.92, 0.88, 0.76)
 const WARM := Color(1.0, 0.82, 0.58)
@@ -34,7 +28,7 @@ var _age: float = 0.0
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(Groups.NOTE_PICKUPS)
 	var paper := StandardMaterial3D.new()
 	paper.albedo_color = PAPER
 	paper.emission_enabled = true
@@ -89,12 +83,12 @@ func _physics_process(delta: float) -> void:
 	# §8ч.6: the flash as it falls, then its steady light; its title a while.
 	_light.light_energy = lerpf(FLASH, LIGHT, clampf(_age / FLASH_SEC, 0.0, 1.0))
 	_title.visible = _age < TITLE_SEC
-	var near := _player_in_reach()
+	var near := REACH_OF.hero_near(self, REACH)
 	_hint.visible = near
 	if near:
 		_hint.text = _hint_text()
 	if near and Input.is_action_just_pressed(&"interact"):
-		Events.sfx.emit(&"note_pick", Vector3.INF)  # Task 47.7b, No. 17.
+		Events.sfx.emit(&"note_pick", Vector3.INF)
 		taken.emit(self)
 
 
@@ -112,23 +106,4 @@ func light_energy() -> float:
 
 
 func _hint_text() -> String:
-	var text := String(TranslationServer.translate(HINT))
-	if text == String(HINT) or text.is_empty():
-		text = HINT_TEXT
-	var player := get_tree().get_first_node_in_group(&"player")
-	var gamepad: bool = player != null and player.has_method(&"is_gamepad_mode") and bool(player.call(&"is_gamepad_mode"))
-	return Settings.hint(text, gamepad)
-
-
-func _player_in_reach() -> bool:
-	var player := get_tree().get_first_node_in_group(&"player") as Node3D
-	if player == null:
-		return false
-	var control: Variant = player.get(&"control_enabled")
-	if control is bool and not control:
-		return false
-	var health := player.get_node_or_null(^"Health") as Health
-	if health != null and health.is_dead():
-		return false
-	var offset := player.global_position - global_position
-	return Vector2(offset.x, offset.z).length() <= REACH
+	return Settings.hint(Strings.of(HINT), Settings.is_gamepad())

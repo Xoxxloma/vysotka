@@ -1,0 +1,16 @@
+{
+  "id": "01a299e8-7f95-72ba-b364-280b38749323",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A corps de ballet dancer, the mass enemy of the palace level, thin and stretched, arms and legs longer than human, a very small head, a resident of a Soviet megablock in the year 2091, a performer of the endless gala evening in the palace on the top level. Face hidden behind a smooth identical blank mask with a single narrow red glowing eye slit. Plain dark rehearsal leotard and leg warmers, a large white number plate screen on the back. Steel spring tendons at the knees and ankles with small red lights, for the lunge and the leap back. Push the stylisation further: more grotesque, more exaggerated proportions, more machine than person. Elite augmentations: neat, expensive, heavy Soviet engineering of the AI era, dark steel and graphite with muted antique gilt trim, never bright gold, never brass yellow. Clothes black, graphite and cold grey; no burgundy, no purple, no blue. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no logos, no state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797878481034,
+  "started_at": 1797878481049,
+  "finished_at": 1797878508690,
+  "expires_at": 1798137708690,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299e8-7f95-72ba-b364-280b38749323_0.png?Expires=1798137708&Signature=B9lLkz8wcq-GwZ48pe3I18Pp~l4hIhEiskS95r5KqgG0l-lXF-1MQJg0WAuJJ-B6TPiDHNH5P3Yi5l4ijrO-pa7FOUZTG5CWlcrPiSE9WooSOev8lg0lAnLlcRibejqMClUSWtntqMt-snqUOEoS7Gma7i0k9tap~0yB468Sr5iUzDWaihpjOHV9WWK475gMNfoTN-JHN78VSvBavoBgaftrTf3fXWagI35Lq2gnRRMsItAAKUmcLSvYSoBOF-BQql~jOoHltNmm-~r-v4vmBLEiweGpvCxRP~6iYbA~kw~0yizKigrgCJqKQa6KeZAM3Q0hukpjxLG9k~K~NWgxyw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,10 +1,5 @@
-## Task 28, §5: the fixer on its own model (FixerLook): the model 2.36 m with its
-## antennas (1.85 to its head, §3), its body a capsule of radius 0.35; its clips
-## borrowed onto its skeleton - sprint_standard its run in its height's window
-## (§8як.14: x0.8-1.4 times sqrt(1.8/H), planted_pace), the engineer's
-## working_device while it sets its zone; §8як.14's choice: two amber lights on
-## its antennas' tips (hue below the allies' ochre 0.10, QA's colours) and a flat
-## dish on a mast on Spine2; no primitives on its model.
+## The fixer's own model (FixerLook): its height with the antennas, its capsule, its borrowed clips
+## (§8як.14: run pace by height, planted_pace), two amber lights and a dish, no primitives.
 extends TestCase
 
 const SOURCE := &"test_fixer_look28"
@@ -47,9 +42,7 @@ func _look(fixer: Fixer) -> FixerLook:
 	return fixer.get_node_or_null(^"Visual/Look") as FixerLook
 
 
-## Whether its model must load: its file in the game (b14288e left it in a
-## private copy - the "no model" branch passed with no file at all, the lead's
-## catch); only a clone without LFS (a pointer in its place) goes without.
+## Whether its model must load: only a clone without LFS (a pointer in its place) goes without.
 func _model_required() -> bool:
 	var path := ArtModel.character_path(&"fixer")
 	check(FileAccess.file_exists(path), "its model's file in the game: %s" % path)
@@ -75,7 +68,7 @@ func test_its_model_size_clips_lights_and_dish() -> bool:
 		return true
 	check(is_equal_approx(look.height, 2.36), "§3 its height 2.36 m with its antennas")
 	for clip_name: String in [FixerLook.RUN_CLIP, FixerLook.SET_CLIP, FixerLook.IDLE_CLIP, FixerLook.HURT_CLIP, FixerLook.DEATH_CLIP]:
-		check(look.animation_player.has_animation(look._named(clip_name)), "its clip %s" % clip_name)
+		check(look.animation_player.has_animation(look.library_clip(clip_name)), "its clip %s" % clip_name)
 	var rate := fixer.tune(&"fixer/speed") / look.natural_run_speed
 	var window := sqrt(1.8 / 1.85)
 	check(rate >= 0.8 * window / 1.05 and rate <= 1.4 * window * 1.05, "§8як.14 its run at x%.2f (its height's window)" % rate)
@@ -108,5 +101,5 @@ func test_it_sets_its_zone_at_its_console() -> bool:
 		waited += 1
 	check(fixer.is_setting(), "control: it sets its zone")
 	await frames(2)
-	check_eq(look.current_action(), look._named(FixerLook.SET_CLIP), "setting: its console (working_device)")
+	check_eq(look.current_action(), look.library_clip(FixerLook.SET_CLIP), "setting: its console (working_device)")
 	return true

@@ -1,35 +1,34 @@
-## Rules §7а.12 (task 44.3, the author: «все её атаки — это склейка одиночных, а у
-## бригады это выглядит как монолитная»): the Triple-Faced fights in combos - two
-## or three of her blows in a row, `boss/combo_gap` from one's end to the next's
-## windup (`_late` in phases 2-3), no pause of a blow inside; one window at the end,
-## `boss/combo_window` open (not stunned) - or the stun of a crashed run or a broken
-## shield where the combo ends in one. No walk to reach before a blow: a combo
-## begins where she stands, «near» only when the hero is within its first blow's
-## reach and a step of `boss/combo_step` (taken over that windup). §8яц.6 (task 59):
-## no walk of the cook's after her window - the hero within `boss/cook/near` gets
-## «Под руку», within `boss/cook/lunge_len` the same begun with «Выпад», further
-## «Подача»; her series ends by where he is (boss_cook.gd). Which combo - at random
-## of those the distance allows, never the same twice running; between combos a
-## single blow of hers by `boss/single_chance`, never two running, none in phase 1.
-## Her change cuts a combo off. Each combo's record (§7а.11): started, ended in its
-## window, the hero's health lost in it; the single blows apart. The Boss asks
-## next() in her pause, after() at a blow's end. No class_name:
-## preload("res://enemies/boss_combos.gd").
+## The Triple-Faced fights in combos (§7а.12): two or three of her blows in a row, `boss/combo_gap` apart, struck
+## where she stands; her combos come in waves with one window at the wave's end (§7а.13). The Boss asks next() in
+## her pause, after() at a blow's end. Preload it.
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
 	&"boss/combo_gap": 0.4,
 	&"boss/combo_gap_late": 0.25,
-	&"boss/combo_window": 2.0,
+	## Only at a wave's end.
+	&"boss/combo_window": 3.0,
 	&"boss/combo_step": 1.5,
-	&"boss/single_chance": 0.3,
+	## A wave's steps by the phase, from min to max: each max a step under 2n, so a wave fits in her face's turn.
+	&"boss/wave_min_1": 3.0,
+	&"boss/wave_max_1": 5.0,
+	&"boss/wave_min_2": 4.0,
+	&"boss/wave_max_2": 7.0,
+	&"boss/wave_min_3": 4.0,
+	&"boss/wave_max_3": 7.0,
+	## After a double a single by this chance (after a single a double always): phase 1
+	## alternates, later the doubles grow.
+	&"boss/wave_single_1": 1.0,
+	&"boss/wave_single_2": 0.5,
+	&"boss/wave_single_3": 0.35,
+	## «Разгон + обвал за спиной»: the collapse's aimed chunks this far past the hero on her line.
+	&"boss/cleaner/collapse_behind": 2.0,
 	&"boss/cook/near": 4.0,
 	&"boss/cleaner/charge_lead": 0.4,
 	&"boss/concierge/keys_second_angle": 30.0,
 	## 0: her own moves off from her start (Boss.own_moves; a test's pin before she comes).
 	&"boss/own_moves": 1.0,
-	## Task 60.4 (the author: «может ей скорости добавить в последней трети в разбегах
-	## и атаках как у бригады»): phase 3 her tempo this many times (phase_pace).
+	## §7а.5: phase 3 her tempo this many times (phase_pace), as the Brigade's last third.
 	&"boss/phase_3_pace": 1.15,
 }
 ## Steps of a combo past her own blows: the knives again in phases 2-3 only; the
@@ -42,6 +41,9 @@ const KEYS_SECOND := &"keys_second"
 const WHISTLE_IF := &"whistle_if"
 ## §8яц.6: «Выпад» first when the hero is over `boss/cook/near` off her.
 const LUNGE_IF := &"lunge_if"
+## The concierge's keys of a double: in a wave her pause between keys does not hold them (her crowd does); out
+## still, she waits for them.
+const KEYS_NOW := &"keys_now"
 ## §7а.12's table: each persona's combos - its name (the record's, the window's),
 ## «near» (the hero within its first melee blow's reach and a step; with «lunge»
 ## within `boss/cook/lunge_len`), «far» (only over `boss/cook/lunge_len` off her),
@@ -64,19 +66,32 @@ const COMBOS: Dictionary[StringName, Array] = {
 }
 ## While the keys are out (or her shield stands) she looks again this soon.
 const LOOK_AGAIN := 0.1
-const SINGLES := &"singles"
+## A wave's steps.
+const SINGLE := &"single"
+const DOUBLE := &"double"
+const WAVES := "waves"
+const DOUBLES_RUN := preload("res://enemies/boss_doubles.gd")
+const WAY := preload("res://enemies/boss_way.gd")
 
-## The combo running ({} none), its next step; the last combo begun, whether the
-## last move was a single blow.
+## The combo running ({} none), its next step; the last combo begun.
 var combo: Dictionary = {}
 var step: int = 0
 var last_name: StringName = &""
-var last_single: bool = false
-## A single blow running (its window is its own).
-var single: bool = false
 ## Waiting for her shield's fate (the «check» combo's end).
 var shield_wait: bool = false
-## §7а.11: name -> {started, finished, hero_damage}; SINGLES -> {count, hero_damage}.
+## The wave: its steps as drawn, the steps still to come, the kind of the last step begun (&"" none this wave).
+var wave_plan: Array[StringName] = []
+var wave: Array[StringName] = []
+var last_kind: StringName = &""
+## This wave's steps as begun, in order (a step that gave way counted as it went).
+var played: Array[StringName] = []
+## No double may come where one is due after a single (and her keys are not out): the wave ends short.
+var _short: bool = false
+var doubles := DOUBLES_RUN.new()
+## Her fight's randomness (the Boss's, by the run's seed): her waves and combos drawn from it.
+var rng: RandomNumberGenerator
+## §7а.11: name -> {started, finished, hero_damage} (the hero's health lost in it); WAVES -> {count, steps,
+## doubles}.
 var tally: Dictionary = {}
 var _hero_hp: float = -1.0
 
@@ -85,27 +100,27 @@ var _hero_hp: float = -1.0
 ## {"wait": seconds}.
 func next(boss: Boss) -> Dictionary:
 	if shield_wait:
-		if boss.shielded:
+		if boss.tenants.shielded:
 			return {"wait": LOOK_AGAIN}
-		# Broken: its stun was the window (Boss._break_shield).
+		# Broken: its stun was the hero's (Boss._break_shield); the wave goes on, or is over.
 		_end(boss, true)
 	if not combo.is_empty():
 		return _next_step(boss)
-	if boss.phase >= 2 and not last_single and boss.rng().randf() < boss.tune(&"boss/single_chance"):
-		var blow := _single(boss)
-		if blow != &"":
-			last_single = true
-			single = true
-			_count(SINGLES, "count")
-			_hero_hp = _hero(boss)
-			return {"blow": blow, "step": _step(boss, blow)}
-	var pick := _pick(boss)
+	if wave.is_empty():
+		draw_wave(boss)
+	var pick := _pick_step(boss)
+	if pick.is_empty() and _short:
+		# No double may come after a single (the concierge's crowd): her wave ends here.
+		_short = false
+		wave.clear()
+		note(WAVES, "short")
+		return {"wait": _open(boss, last_name, &"")}
 	if pick.is_empty():
 		return {"wait": LOOK_AGAIN}
 	combo = pick
 	step = 0
 	last_name = pick["name"]
-	last_single = false
+	doubles.begin(pick)
 	_count(pick["name"], "started")
 	_hero_hp = _hero(boss)
 	var move := _next_step(boss)
@@ -114,46 +129,60 @@ func next(boss: Boss) -> Dictionary:
 	return move
 
 
-## The pause after `blow` (its own `pause` a single's or none of a combo's): inside
-## a combo combo_gap; at its end combo_window (§8яц.6: «Выпад»'s own `pause`), its
-## window opened then (none where a stun of its end is the window). A single opens
-## its old window.
+## The pause after `blow` (its own `pause` for a blow alone): inside a combo, and
+## between a wave's steps, combo_gap; at the wave's end combo_window, its window opened.
 func after(boss: Boss, blow: StringName, pause: float) -> float:
-	if single or combo.is_empty():
-		single = false
-		_count(SINGLES, "hero_damage", maxf(_hp_lost(boss), 0.0))
+	if combo.is_empty():
 		if Boss.WINDOW_BLOWS.has(blow):
 			boss.window_opened.emit(blow, pause)
 		return pause
 	step += 1
-	if blow == Boss.CHECK and boss.shielded:
+	if blow == Boss.CHECK and boss.tenants.shielded:
 		shield_wait = true
 		return LOOK_AGAIN
 	if _more(boss):
-		return boss.tune(&"boss/combo_gap_late") if boss.phase >= 2 else boss.tune(&"boss/combo_gap")
-	return _window(boss, pause if blow == Boss.LUNGE else -1.0)
+		return gap(boss)
+	return _combo_done(boss, blow)
 
 
-## A run's end (Boss._slip / _crash), its last: a crash's stun `open` is the
-## window, a slip's combo_window inside a combo (`open` a single's); its window opened.
+## A run's end (BossRuns._stunned), its combo's last: `crashed` into something, or
+## her last run with no crash. A crash's stun `open` is the hero's mid-wave (the
+## wave goes on after it) and the window at its end; her last run with no crash
+## goes straight on mid-wave, stunned `open` at the wave's end. Its window opened.
 func after_run(boss: Boss, crashed: bool, open: float) -> float:
-	if single or combo.is_empty():
-		single = false
-		_count(SINGLES, "hero_damage", maxf(_hp_lost(boss), 0.0))
+	if combo.is_empty():
 		boss.window_opened.emit(Boss.CHARGE, open)
 		return open
 	step += 1
-	if crashed:
-		boss.window_opened.emit(StringName(combo["name"]), open)
-		_end(boss, true)
-		return open
-	return _window(boss)
+	var name := StringName(combo["name"])
+	_end(boss, true)
+	if not wave.is_empty() and not crashed:
+		return gap(boss)
+	boss.window_opened.emit(name, open)
+	return open
 
 
-## Rules §7а.5 (task 60.4, as the Brigade's phase 3, ×1.15): her tempo now - in
-## phase 3 `boss/phase_3_pace`, else 1. Her walk, the cleaner's runs and the cook's
-## «Выпад» go this many times faster, the windups of all three faces (the ladle's
-## yank too) as many times shorter; her windows, glitches and changes keep theirs.
+## True when her run now ends mid-wave: her combo's last step, more steps of the wave to come.
+func wave_goes_on() -> bool:
+	return not combo.is_empty() and not wave.is_empty()
+
+
+## Between her blows in a combo, between a wave's steps (§7а.12).
+func gap(boss: Boss) -> float:
+	return boss.tune(&"boss/combo_gap_late") if boss.phase >= 2 else boss.tune(&"boss/combo_gap")
+
+
+## How long her ladle stays in the floor after the blow from above now (BossLook.play_slam):
+## the window where it ends her wave, the gap where her wave goes on; alone its own.
+func slam_hold(boss: Boss) -> float:
+	if combo.is_empty():
+		return boss.tune(&"boss/cook/slam_stuck")
+	return boss.tune(&"boss/combo_window") if wave.is_empty() and not _more(boss, step + 1) else gap(boss)
+
+
+## §7а.5: her tempo now - in phase 3 `boss/phase_3_pace`, else 1. Her walk, the cleaner's runs and the cook's
+## «Выпад» go this many times faster, the windups of all three faces (the ladle's yank too) as many times
+## shorter; her windows, glitches and changes keep theirs.
 func phase_pace(boss: Boss) -> float:
 	return maxf(boss.tune(&"boss/phase_3_pace"), 0.01) if boss.phase >= 3 else 1.0
 
@@ -162,16 +191,81 @@ func phase_pace(boss: Boss) -> float:
 func cut(boss: Boss) -> void:
 	if not combo.is_empty():
 		_end(boss, false)
-	single = false
 	shield_wait = false
+	wave.clear()
+	wave_plan.clear()
+	played.clear()
+	last_kind = &""
+	doubles.cut()
 
 
-## The combo's window, `open` long (below 0: combo_window).
-func _window(boss: Boss, open: float = -1.0) -> float:
-	open = boss.tune(&"boss/combo_window") if open < 0.0 else open
-	boss.window_opened.emit(StringName(combo["name"]), open)
+## Her combo played to its end (its last `blow`): the wave's next step after
+## combo_gap, or the wave's window - combo_window, open, not stunned; she stands
+## shaken (BossLook: the shock clip), the ladle stuck in the floor where it ends one.
+func _combo_done(boss: Boss, blow: StringName) -> float:
+	var name := StringName(combo["name"])
 	_end(boss, true)
+	if not wave.is_empty():
+		return gap(boss)
+	return _open(boss, name, blow)
+
+
+## The wave's window after `name` (its last `blow`), combo_window long.
+func _open(boss: Boss, name: StringName, blow: StringName) -> float:
+	var open := boss.tune(&"boss/combo_window")
+	boss.window_opened.emit(name, open)
+	if blow != Boss.SLAM:
+		boss.figure.play_clip(Boss.CLIP_SHOCK, open)
 	return open
+
+
+## A new wave, drawn by the seed: `boss/wave_min_<phase>` to `boss/wave_max_<phase>` steps, each a single (one of
+## her combos) or a double (BossDoubles); after a single always a double, after a double a single by
+## `boss/wave_single_<phase>` (a wave begins as after a double). Where no double may come after a single (the
+## concierge's keys in her crowd) the wave ends there. A stun mid-wave (a crash, the shield broken) is the hero's
+## and the wave goes on after it; her change cuts it off.
+func draw_wave(boss: Boss) -> void:
+	var phase := clampi(boss.phase, 1, 3)
+	var low := maxi(roundi(boss.tune(StringName("boss/wave_min_%d" % phase))), 1)
+	var size := rng.randi_range(low, maxi(roundi(boss.tune(StringName("boss/wave_max_%d" % phase))), low))
+	var single_after := boss.tune(StringName("boss/wave_single_%d" % phase))
+	wave_plan.clear()
+	var previous := DOUBLE
+	for k in size:
+		var kind := DOUBLE if previous == SINGLE else (SINGLE if rng.randf() < single_after else DOUBLE)
+		wave_plan.append(kind)
+		previous = kind
+	wave = wave_plan.duplicate()
+	played.clear()
+	last_kind = &""
+	note(WAVES, "count")
+
+
+## The wave's next step as a combo the moment allows ({} none yet): a double where
+## none fits gives way to a single only after a double (the single after it turned a
+## double); a single where none fits, a double.
+func _pick_step(boss: Boss) -> Dictionary:
+	var kind: StringName = wave[0]
+	var pick := doubles.pick(boss, last_name) if kind == DOUBLE else _pick(boss)
+	if pick.is_empty() and kind == DOUBLE and last_kind != SINGLE:
+		pick = _pick(boss)
+		if not pick.is_empty():
+			kind = SINGLE
+			if wave.size() > 1:
+				wave[1] = DOUBLE
+	elif pick.is_empty() and kind == SINGLE:
+		pick = doubles.pick(boss, last_name)
+		kind = DOUBLE
+	if pick.is_empty():
+		_short = kind == DOUBLE and last_kind == SINGLE and not boss.tenants.keys_out()
+		return {}
+	wave.pop_front()
+	last_kind = kind
+	played.append(kind)
+	note(WAVES, "steps")
+	if kind == DOUBLE:
+		note(WAVES, "doubles")
+	return pick
 
 
 func _end(boss: Boss, finished: bool) -> void:
@@ -196,42 +290,50 @@ func _next_step(boss: Boss) -> Dictionary:
 				if boss.distance_to_target() > boss.tune(&"boss/cook/near"):
 					return {"blow": Boss.LUNGE}
 			CHARGE_LEAD:
-				return {"blow": Boss.CHARGE, "aim": boss.lead_aim(boss.tune(&"boss/cleaner/charge_lead"))}
+				return {"blow": Boss.CHARGE, "aim": WAY.lead_aim(boss, boss.tune(&"boss/cleaner/charge_lead"))}
 			KEYS_SECOND:
-				if boss.keys_out():
+				if boss.tenants.keys_out():
 					return {"wait": LOOK_AGAIN}
-				if boss.keys_may(true):
-					return {"blow": Boss.KEYS, "aim": _second_keys(boss)}
+				if boss.tenants.keys_may(true):
+					return {"blow": Boss.KEYS, "aim": second_keys(boss)}
 			WHISTLE_IF:
-				if boss.whistle_may():
+				if boss.tenants.whistle_may():
 					return {"blow": Boss.WHISTLE}
 			Boss.KEYS:
-				if boss.keys_may(false):
+				if boss.tenants.keys_may(false):
+					return {"blow": Boss.KEYS}
+			KEYS_NOW:
+				if boss.tenants.keys_out():
+					return {"wait": LOOK_AGAIN}
+				if boss.tenants.keys_may(true):
 					return {"blow": Boss.KEYS}
 			_:
 				return {"blow": token}
 		step += 1
-	# Nothing more may come: the window now.
-	return {"wait": _window(boss)}
+	# Nothing more may come: the wave's next step, or its window.
+	return {"wait": _combo_done(boss, &"")}
 
 
-## True while a step of the combo may still come (the steps that may not, skipped).
-func _more(boss: Boss) -> bool:
+## True while a step of the combo may still come from `from` on (-1: its next; the
+## steps that may not, skipped).
+func _more(boss: Boss, from: int = -1) -> bool:
 	var blows: Array = combo["blows"]
-	for k in range(step, blows.size()):
+	for k in range(step if from < 0 else from, blows.size()):
 		match StringName(blows[k]):
 			KNIVES_LATE:
 				if boss.phase >= 2:
 					return true
 			WHISTLE_IF:
-				if boss.whistle_may():
+				if boss.tenants.whistle_may():
 					return true
 			_:
 				return true
 	return false
 
 
-## A combo the distance allows (see the top), not the last one when another may.
+## A combo the distance allows, at random, not the last one when another may. No walk to reach: «near» only when
+## the hero is within its first blow's reach and a step of `boss/combo_step`. The cook (§8яц.6): within
+## `boss/cook/near` «Под руку», within `boss/cook/lunge_len` the same begun with «Выпад», further «Подача».
 func _pick(boss: Boss) -> Dictionary:
 	var distance := boss.distance_to_target()
 	var fit: Array[Dictionary] = []
@@ -243,9 +345,9 @@ func _pick(boss: Boss) -> Dictionary:
 			continue
 		if bool(one.get("far", false)) and distance <= boss.tune(&"boss/cook/lunge_len"):
 			continue
-		if bool(one.get("check", false)) and not boss.check_may():
+		if bool(one.get("check", false)) and not boss.tenants.check_may():
 			continue
-		if one["blows"][0] == Boss.KEYS and not bool(one.get("check", false)) and not boss.keys_may(false):
+		if one["blows"][0] == Boss.KEYS and not bool(one.get("check", false)) and not boss.tenants.keys_may(false):
 			continue
 		fit.append(one)
 	var fresh: Array[Dictionary] = []
@@ -254,29 +356,7 @@ func _pick(boss: Boss) -> Dictionary:
 			fresh.append(one)
 	if not fresh.is_empty():
 		fit = fresh
-	return {} if fit.is_empty() else fit[boss.rng().randi() % fit.size()]
-
-
-## A single blow of hers the moment allows (the near ones within a step), &"" none.
-func _single(boss: Boss) -> StringName:
-	var may: Array[StringName] = []
-	for blow: StringName in Boss.ATTACKS[boss.persona]:
-		match blow:
-			Boss.LADLE, Boss.MOP:
-				if boss.distance_to_target() <= _reach(boss, blow) + boss.tune(&"boss/combo_step"):
-					may.append(blow)
-			Boss.KEYS:
-				if boss.keys_may(false):
-					may.append(blow)
-			Boss.WHISTLE:
-				if boss.whistle_may():
-					may.append(blow)
-			Boss.CHECK:
-				if boss.check_may():
-					may.append(blow)
-			_:
-				may.append(blow)
-	return &"" if may.is_empty() else may[boss.rng().randi() % may.size()]
+	return {} if fit.is_empty() else fit[rng.randi() % fit.size()]
 
 
 ## The first melee blow of `one` (its «near» is that blow's reach).
@@ -307,10 +387,10 @@ func _step(boss: Boss, blow: StringName) -> float:
 
 
 ## The second keys: `keys_second_angle` off the first's line, to the side the hero went.
-func _second_keys(boss: Boss) -> Vector3:
+func second_keys(boss: Boss) -> Vector3:
 	var to := boss.direction_to_target()
 	var turn := deg_to_rad(boss.tune(&"boss/concierge/keys_second_angle"))
-	var ahead := boss.lead_aim(0.5)
+	var ahead := WAY.lead_aim(boss, 0.5)
 	var left := to.rotated(Vector3.UP, turn)
 	var right := to.rotated(Vector3.UP, -turn)
 	return left if left.dot(ahead) >= right.dot(ahead) else right
@@ -325,13 +405,13 @@ func note(row: String, field: String, amount: float = 1.0) -> void:
 func _count(name: StringName, field: String, amount: float = 1.0) -> void:
 	var key := String(name)
 	if not tally.has(key):
-		tally[key] = {"count": 0, "hero_damage": 0.0} if name == SINGLES else {"started": 0, "finished": 0, "hero_damage": 0.0}
+		tally[key] = {"started": 0, "finished": 0, "hero_damage": 0.0}
 	var row: Dictionary = tally[key]
 	row[field] = snappedf(float(row[field]) + amount, 0.1) if field == "hero_damage" else int(row[field]) + int(amount)
 
 
 static func _hero(boss: Boss) -> float:
-	var health := boss.target.get(&"health") as Health if is_instance_valid(boss.target) else null
+	var health := boss.target.get_node_or_null(^"Health") as Health if is_instance_valid(boss.target) else null
 	return health.hp if health != null else -1.0
 
 

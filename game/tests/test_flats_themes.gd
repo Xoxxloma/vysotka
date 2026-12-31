@@ -1,10 +1,5 @@
-## Rules §8я.1-6 (task 21, idea 15; D-072): the flats behind the corridors' walls
-## (FlatsLook), over 50 seeds and blocks of the sizes the corridors have, on both
-## tiers: a theme a flat (tier 1 a kitchen, a room, a bedroom, a communal one, an
-## abandoned one; tier 2 a utility room, a locker room, a store, a workers' rest
-## room, an abandoned one), only its theme's kits (the kits there are - no new
-## ones), a stove at most once a flat (none on tier 2), and every flat at least
-## one thing its neighbour has not.
+## Rules §8я.1-6: the flats behind the corridors' walls (FlatsLook) over 50 seeds on both tiers - a theme
+## a flat, only its theme's kits, a stove at most once a flat (none on tier 2), each unlike its neighbour.
 extends TestCase
 
 const SEEDS := 50

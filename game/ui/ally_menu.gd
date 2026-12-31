@@ -1,16 +1,16 @@
-## Task 27 §2-3: the menu of the one of the three in reach - two buttons,
-## «Поговорить» (Talk) and his action (Act: the teacher's «Тетрадь», the
-## engineer's «Каморы», the doctor's «Лечение»; while it is open, BasementTalk.
-## menu_items). It shows what the shelter's BasementTalk (its group) holds each
-## frame: the one E picks marked with the key (menu_focus; the arrows or the
-## d-pad turn it, BasementTalk polls them); a click picks either; gone in a
-## talk, with no one in reach, under a film or a screen.
+## The menu of the one of the three in reach: «Поговорить» and his action (BasementTalk.menu_items).
+## Mirrors BasementTalk's state each frame: the item E picks is marked (menu_focus); a click picks either;
+## hidden in a talk, with no one in reach, under a film or a screen.
 class_name AllyMenu
 extends Control
 
-## An item picked here (a click, choose()): &"talk", &"remind" (task 62.3) or &"act".
+## An item picked here (a click, choose()): &"talk", &"remind" or &"act".
 signal chosen(what: StringName)
 
+## §8яд.7, §8н.8: the story on the screen - a film, the summary plate.
+const STORY_LIVE := preload("res://core/story_live.gd")
+## §8л.5: a modal window's key is no key of what is under it.
+const MODAL_HOLD := preload("res://core/modal_hold.gd")
 const GROUP := &"ally_menu"
 const BOTTOM := 140.0
 const WIDTH := 340.0
@@ -19,7 +19,8 @@ const FONT := 26
 var _box: PanelContainer
 var _title: Label
 var _buttons: Dictionary[StringName, Button] = {}
-var _gamepad: bool = false
+## The basement's talk (BasementTalk.GROUP): read once and again on a change, not searched in the tick (§11.2).
+var _talks: GroupList
 
 
 func _ready() -> void:
@@ -31,23 +32,15 @@ func _ready() -> void:
 	visible = false
 
 
-func _input(event: InputEvent) -> void:
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE:
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
-
-
 func _process(_delta: float) -> void:
 	var talk := _talk()
 	var ally := talk.menu_ally() if talk != null else null
-	var director := get_tree().get_first_node_in_group(StoryDirector.GROUP) as StoryDirector
-	var film := director != null and director.in_film()
-	visible = ally != null and not film and not PerkShopScreen.holds_input(get_tree())
+	visible = ally != null and not STORY_LIVE.film_in(get_tree()) and not MODAL_HOLD.holds(get_tree())
 	if not visible:
 		return
 	_title.text = ally.title()
 	var items := talk.menu_items(ally)
-	var key := Settings.key_name(&"interact", _gamepad)
+	var key := Settings.key_name(&"interact", Settings.is_gamepad())
 	for what: StringName in _buttons:
 		var button := _buttons[what]
 		button.visible = items.has(what)
@@ -79,7 +72,9 @@ func choose(what: StringName) -> void:
 
 
 func _talk() -> BasementTalk:
-	var talk := get_tree().get_first_node_in_group(BasementTalk.GROUP) as BasementTalk
+	if _talks == null:
+		_talks = GroupList.new(get_tree(), BasementTalk.GROUP)
+	var talk := _talks.first() as BasementTalk
 	return talk if talk != null and talk.is_inside_tree() and not talk.is_queued_for_deletion() else null
 
 

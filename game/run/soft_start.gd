@@ -1,17 +1,6 @@
-## Rules §8ят (task 44.4, step 1; the author of his run: «на первом уровне мне
-## было вначале очень тяжело»): the soft start of tier 1. Its first
-## `tier/soft_rooms` fighting rooms in every run - counted by the fighting rooms
-## of the path as it stands (the plan's order, the director's _fighting_ordinal:
-## the rest, an event, the stairs not counted) - teach the fists, the dash and
-## the drum with no blow that takes a quarter of his health:
-## - only skirmishes and fights (TierPlan.allowed: no elite, no horde before the
-##   one after them; a fork never turns one into an elite or takes one out);
-## - creeps and shooters: the brute's, the jumper's and the kamikaze's places
-##   creeps, the wave's count as it was; the healer as it is (roles/healer_from);
-## - no decree (TierPlan.decree_places);
-## - a fall `tier/soft_fall` (hero/fall_damage's modifier while the room lasts).
-## Nothing on the screen says so. 0: off, as before §8ят; tier 2 has none.
-## Not a class (tools/code_rules_classes.txt): TierPlan.SOFT_START.
+## Rules §8ят: tier 1's soft start - its first `tier/soft_rooms` fighting rooms teach the fists, the
+## dash and the drum with no blow that takes a quarter of his health; nothing on screen says so.
+## 0 off; tier 2 has none. Not a class: TierPlan.SOFT_START.
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
@@ -22,7 +11,7 @@ const TUNING: Dictionary[StringName, float] = {
 const SOURCE := &"soft_start"
 const FALL := &"hero/fall_damage"
 ## The roles a soft room has none of: their places creeps.
-const HARD: Array[StringName] = [LevelTable.BRUTE, LevelTable.JUMPER, LevelTable.KAMIKAZE]
+const HARD: Array[StringName] = [Roles.BRUTE, Roles.JUMPER, Roles.KAMIKAZE]
 ## §8ят.6: the fighting room of tier 1 whose entry health the run's result keeps.
 const WATCHED := 4
 
@@ -38,21 +27,23 @@ static func rooms() -> int:
 
 
 ## True when fighting room `ordinal` (from 1, the director's _fighting_ordinal)
-## of tier `tier` is soft.
+## of tier `tier` is soft (the run's first tier's: TierDef.base).
 static func covers(tier: int, ordinal: int) -> bool:
-	return tier == 1 and ordinal >= 1 and ordinal <= rooms()
+	return Tiers.def(tier).base and ordinal >= 1 and ordinal <= rooms()
 
 
 ## True when room `index` (from 0) of `plan` is soft: a fighting room of tier 1
-## among its first rooms() fighting rooms as the plan stands.
+## among its first rooms() fighting rooms as the plan stands (the rest, an event, the stairs
+## not counted). A soft room: skirmishes and fights only (TierPlan.allowed), creeps in HARD's
+## places (the healer as it is), no decree (TierPlan), a fall `tier/soft_fall`.
 static func covers_index(plan: TierPlan, index: int) -> bool:
-	if plan == null or plan.number != 1 or index < 0 or index >= plan.rooms.size():
+	if plan == null or not Tiers.def(plan.number).base or index < 0 or index >= plan.rooms.size():
 		return false
-	if not TierPlan.FIGHTING.has(plan.rooms[index]["type"]):
+	if not Tiers.FIGHTING.has(plan.rooms[index]["type"]):
 		return false
 	var ordinal := 0
 	for at in index + 1:
-		if TierPlan.FIGHTING.has(plan.rooms[at]["type"]):
+		if Tiers.FIGHTING.has(plan.rooms[at]["type"]):
 			ordinal += 1
 	return covers(plan.number, ordinal)
 
@@ -63,7 +54,7 @@ static func creeps_only(rows: Array) -> Array:
 	for wave: Array in rows:
 		for enemy: Dictionary in wave:
 			if HARD.has(enemy["role"]) and not enemy.get("elite", false):
-				enemy["role"] = LevelTable.CREEP
+				enemy["role"] = Roles.CREEP
 	return rows
 
 
@@ -75,7 +66,7 @@ static func enter(run: RunState, ordinal: int, hp: float) -> bool:
 	var soft := run != null and covers(run.level, ordinal)
 	if soft:
 		Tuning.add_modifier(SOURCE, FALL, Tuning.Op.SET, maxf(Tuning.f(&"tier/soft_fall", TUNING[&"tier/soft_fall"]), 0.0))
-	if run != null and run.level == 1 and ordinal == WATCHED:
+	if run != null and Tiers.def(run.level).base and ordinal == WATCHED:
 		run.hp_fight4 = hp
 	return soft
 

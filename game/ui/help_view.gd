@@ -1,19 +1,15 @@
-## Task 62.3 (the author, 15 Dec 2026: «кажется всю эту механику должны рассказывать в
-## убежище и где то в настройках еще раз объясняться»): «Как это работает» - the
-## mechanics in the order the player meets them (SECTIONS; their words HELP_<ID>_TITLE
-## and HELP_<ID>_TEXT of the strings table, the scriptwriter's, the game's keys in them
-## by Settings.hint). Their titles a list on the left, the one picked its text on the
-## right: the arrows, the stick or the mouse go along the list, the text follows the
-## focus. The pause's «Как это работает» (pause_help_screen.gd) and the settings' tab
-## of that name show it. Cream and ochre, as the pause (no white). No class_name:
-## preload("res://ui/help_view.gd").
+## «Как это работает»: the mechanics in the order the player meets them (SECTIONS, words HELP_<ID>_TITLE /
+## HELP_<ID>_TEXT), titles listed left, the picked one's text right; shown by the pause and the settings.
+## Cream and ochre as the pause. No class_name: preload("res://ui/help_view.gd").
 extends HBoxContainer
 
-## Its sections in the order the player meets them (the drafts' §3).
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
+## Its sections in the order the player meets them.
 const SECTIONS: Array[StringName] = [
-	&"FIGHT", &"DRUM", &"SPIN", &"CHAMBERS", &"MODULES", &"OVERCLOCK", &"PSY", &"LADDER",
+	&"FIGHT", &"DRUM", &"CHAMBERS", &"MODULES", &"OVERCLOCK", &"PSY", &"LADDER",
 	&"FLOOR", &"AMPOULE", &"BREAK", &"PHANTOM", &"ENEMY_ARMOR", &"HERO_ARMOR", &"CARDS",
-	&"RARITY", &"STYLES", &"TROPHY", &"ROOMS", &"NORMA", &"SCRAP", &"SHELTER", &"DEATH",
+	&"RARITY", &"WEAK", &"STYLES", &"BOSSES", &"TROPHY", &"ROOMS", &"NORMA", &"SCRAP", &"SHELTER", &"DEATH",
 ]
 const LIST_WIDTH := 330.0
 const TEXT_WIDTH := 720.0
@@ -23,7 +19,6 @@ var _list: VBoxContainer
 var _heading: Label
 var _text: Label
 var _picked: int = 0
-var _gamepad: bool = false
 
 
 ## The view `height` px tall (its list scrolls within it).
@@ -35,10 +30,7 @@ func _init(height: float = 520.0) -> void:
 
 
 func _ready() -> void:
-	_gamepad = Settings.is_gamepad()
-	Settings.device_changed.connect(func(gamepad: bool) -> void:
-		_gamepad = gamepad
-		pick(_picked))
+	Settings.device_changed.connect(func(_gamepad: bool) -> void: pick(_picked))
 	pick(0)
 
 
@@ -52,7 +44,7 @@ static func text_key(id: StringName) -> StringName:
 
 ## The words of section `id` as shown (its keys by the device now).
 func words_of(id: StringName) -> String:
-	return Settings.hint(Strings.of(text_key(id)), _gamepad)
+	return Settings.hint(Strings.of(text_key(id)), Settings.is_gamepad())
 
 
 ## Section `index` shown: its title lit in the list, its text on the right.
@@ -64,9 +56,14 @@ func pick(index: int) -> void:
 	for each in _list.get_child_count():
 		var button := _list.get_child(each) as Button
 		var lit := each == _picked
-		button.add_theme_color_override(&"font_color", PauseOverlay.INK_HEAD if lit else PauseOverlay.PAPER_DIM)
-		button.add_theme_color_override(&"font_focus_color", PauseOverlay.INK_HEAD if lit else PauseOverlay.PAPER)
-		button.add_theme_color_override(&"font_hover_color", PauseOverlay.INK_HEAD if lit else PauseOverlay.PAPER)
+		button.add_theme_color_override(&"font_color", PAUSE_KIT.INK_HEAD if lit else PAUSE_KIT.PAPER_DIM)
+		button.add_theme_color_override(&"font_focus_color", PAUSE_KIT.INK_HEAD if lit else PAUSE_KIT.PAPER)
+		button.add_theme_color_override(&"font_hover_color", PAUSE_KIT.INK_HEAD if lit else PAUSE_KIT.PAPER)
+
+
+## Section `id` is listed: the ampoule's only while the run gives ampoules.
+static func _listed(id: StringName) -> bool:
+	return id != &"AMPOULE" or PsychosisLoop.gives_ampoules()
 
 
 ## The section shown now (its index in SECTIONS).
@@ -100,11 +97,12 @@ func _build(height: float) -> void:
 		var item := Button.new()
 		item.name = "Section_%s" % SECTIONS[index]
 		item.text = Strings.of(title_key(SECTIONS[index]))
+		item.visible = _listed(SECTIONS[index])
 		item.flat = true
 		item.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		item.focus_mode = Control.FOCUS_ALL
 		item.add_theme_font_size_override(&"font_size", UiStyle.FONT_BODY)
-		# The focus is the one picked: its ochre says it (no white rim, the pause's «без белого»).
+		# The focus is the one picked: its ochre says it, so no white rim.
 		item.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 		item.focus_entered.connect(pick.bind(index))
 		item.pressed.connect(pick.bind(index))
@@ -114,10 +112,10 @@ func _build(height: float) -> void:
 	column.custom_minimum_size = Vector2(TEXT_WIDTH, height)
 	column.add_theme_constant_override(&"separation", 14)
 	add_child(column)
-	_heading = PauseOverlay.ink_label("", UiStyle.FONT_HEADING + 4, PauseOverlay.INK_HEAD, true)
+	_heading = PAUSE_KIT.ink_label("", UiStyle.FONT_HEADING + 4, PAUSE_KIT.INK_HEAD, true)
 	_heading.name = "Heading"
 	column.add_child(_heading)
-	_text = PauseOverlay.ink_label("", UiStyle.FONT_BODY + 2, PauseOverlay.PAPER)
+	_text = PAUSE_KIT.ink_label("", UiStyle.FONT_BODY + 2, PAUSE_KIT.PAPER)
 	_text.name = "Text"
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size.x = TEXT_WIDTH

@@ -1,0 +1,19 @@
+{
+ "файл": "assets/characters/holo_people/spectator_man/model.glb",
+ "треугольники": 5192,
+ "отдельных кусков": 2,
+ "размеры куска (треугольники)": [
+  5012,
+  180
+ ],
+ "габариты xyz": [
+  0.479,
+  0.951,
+  0.178
+ ],
+ "текстура": true,
+ "скелет": false,
+ "кости": 0,
+ "анимации": []
+}
+картинка: assets/characters/holo_people/spectator_man/check.png

@@ -1,0 +1,16 @@
+{
+  "id": "01a299a2-8357-74e9-989b-e2306a620473",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A palace armchair of dark wood with muted gilt trim and dark graphite upholstery from the palace level of a Soviet megablock in the year 2091, dark wood, dark marble, grey steel, muted antique gilt trim (dull, low saturation), new and expensive, well kept. Any screen is flat cold neutral white with no picture, no blue tint; any machine light is dim amber. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797873894534,
+  "started_at": 1797873894542,
+  "finished_at": 1797873919970,
+  "expires_at": 1798133119970,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299a2-8357-74e9-989b-e2306a620473_0.png?Expires=1798133119&Signature=SEfeYi4NF3ZBye~5VMdIxa3rB~vUdraz6xiTE0Vea83wvqZT10yCiiERSwrjW5tnay5fYk8gk6h40EWkZes8eyxrJSUkaaBFw-xDuVbbv1H5KF4c63fQw4rZcb2zLDbJ3sgB~Ii0aFxCaWnRNcoHuiNNNXTXZoPkqsewOWYcMZbOkPSa3FbMCDQpPkI56We5e0uvQtd63wLhd290k4mgzIhh28FwYEWYYS1NAgbpWTgho7OnXE8Pzp2cai2G1EGV2wEDpNEw8y74TRkm6L2IrTOWU2qbmkfBGtdUXju6xjorQA1jCnNISC3Vt7Ue8IcAMEaqc07ArfE~DuzsIL~XeQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

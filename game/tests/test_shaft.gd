@@ -13,11 +13,6 @@ var _fell: Array[int] = []
 var _deaths: Array[HitInfo] = []
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
-func pinned() -> Dictionary:
-	return OLD_PRESETS
-
-
 func _begin() -> void:
 	Tuning.remove_modifiers(&"test")
 	var layout := RoomLayout.new()
@@ -73,7 +68,7 @@ func test_arena_knows_where_the_shaft_is() -> bool:
 	check(not _arena.shaft_at(Vector3(0.0, 0.0, -6.9)), "just in front of it")
 	check(not _arena.shaft_at(Vector3(0.0, 0.0, 0.0)), "the middle of the room")
 	check_eq(_arena.get_shaft(), SHAFT, "get_shaft() gives the rectangle")
-	check(_arena.is_in_group(&"arena"), "enemies find the room by its group")
+	check(_arena.is_in_group(Groups.ARENA), "enemies find the room by its group")
 	var plain := Arena.new()
 	add_node(plain)
 	check(not plain.shaft_at(Vector3.ZERO), "a room without a shaft has none anywhere")
@@ -161,54 +156,10 @@ func test_walking_enemy_is_held_by_the_edge() -> bool:
 	return true
 
 
-func test_thrown_enemy_falls_when_its_flight_crosses_the_shaft() -> bool:
-	_begin()
-	var player := _player(Vector3(0.0, 0.0, -3.0))
-	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -4.5))
-	var creep_id := creep.get_instance_id()
-	await physics_frames(3)
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	grab.try_grab()
-	await physics_frames(2)
-	grab.try_grab()
-	await seconds(0.5)
-	check_eq(_fell, [creep_id] as Array[int], "Events.enemy_fell names the thrown one")
-	check_eq(_deaths.size(), 1, "it died")
-	if _deaths.size() == 1:
-		check_eq(_deaths[0].kind, HitInfo.KIND_THROW, "the kill belongs to the throw")
-		check_eq(_deaths[0].tag, &"shaft", "and is marked as a fall down the shaft")
-		check(_deaths[0].true_damage, "nothing defends from the fall")
-		check(_deaths[0].source == player, "the player is its source")
-	await frames(2)
-	check(not is_instance_valid(creep), "the body is gone")
-	_end()
-	return true
-
-
-func test_thrown_elite_falls_like_anybody_else() -> bool:
-	_begin()
-	var player := _player(Vector3(0.0, 0.0, -3.0))
-	var elite := CREEP_SCENE.instantiate() as Enemy
-	elite.setup(null, null)
-	elite.make_elite()
-	elite.position = Vector3(0.0, 0.0, -4.5)
-	add_node(elite)
-	await physics_frames(3)
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	grab.try_grab()
-	await physics_frames(2)
-	grab.try_grab()
-	await seconds(0.5)
-	check_eq(_fell.size(), 1, "60 hp do not save from the shaft")
-	check_eq(_deaths.size(), 1, "the elite is dead")
-	_end()
-	return true
-
-
 func test_knocked_back_enemy_falls_only_when_fast_enough() -> bool:
 	_begin()
 	var player := _player(Vector3(8.0, 0.0, 8.0))
-	# 0.7 m from the edge. The third punch knocks back at 12 m/s: over the edge.
+	# 0.7 m from the edge. The strike out of a dash knocks back at 12 m/s: over the edge.
 	var fast := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -6.0))
 	var fast_id := fast.get_instance_id()
 	await physics_frames(3)
@@ -219,7 +170,7 @@ func test_knocked_back_enemy_falls_only_when_fast_enough() -> bool:
 	if _deaths.size() == 1:
 		check_eq(_deaths[0].kind, HitInfo.KIND_MELEE, "the kill belongs to the punch that sent it there")
 		check_eq(_deaths[0].tag, &"shaft", "marked as a fall")
-	# A push of 3 m/s (the first punches) is under shaft/min_speed (6): the edge holds.
+	# A push of 3 m/s (the series' punches) is under shaft/min_speed (6): the edge holds.
 	var slow := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -6.5))
 	await physics_frames(3)
 	for i in 3:
@@ -228,7 +179,6 @@ func test_knocked_back_enemy_falls_only_when_fast_enough() -> bool:
 	check(is_instance_valid(slow) and not slow.health.is_dead(), "pushed at 3 m/s, an enemy stays up")
 	check(not _arena.shaft_at(slow.global_position), "and out of the shaft")
 	check_eq(_fell.size(), 1, "nobody else fell")
-	check_near(Tuning.default_of(&"shaft/min_speed"), 6.0, "shaft/min_speed")
 	_end()
 	return true
 
@@ -258,7 +208,7 @@ func test_brute_is_too_heavy_to_be_knocked_in() -> bool:
 	# 12 m/s x 0.25 = 3 m/s: under the 6 m/s that takes a body over the edge.
 	brute.hurtbox.take_hit(HitInfo.make(15.0, HitInfo.KIND_MELEE, player, Vector3.FORWARD, 12.0))
 	await seconds(0.6)
-	check(not brute.health.is_dead(), "the finisher does not send a brute down the shaft")
+	check(not brute.health.is_dead(), "a push of 12 m/s does not send a brute down the shaft")
 	check(not _arena.shaft_at(brute.global_position), "it stays on the floor")
 	check_eq(_fell.size(), 0, "nobody fell")
 	_end()
@@ -267,7 +217,7 @@ func test_brute_is_too_heavy_to_be_knocked_in() -> bool:
 
 func test_fight_rooms_have_a_shaft_at_the_far_wall() -> bool:
 	# Rules: one open shaft of 3 x 3 m at the wall far from the entrance.
-	for id in RoomTemplates.FIGHT_IDS:
+	for id in RoomForms.FIGHT_IDS:
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
 			var label := String(layout.id)

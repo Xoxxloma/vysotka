@@ -1,42 +1,28 @@
-## Acceptance, the author's task 25 (tasks/25_bugs.md, «Готово, когда») with rules 8ya-d (D-077),
-## what the player sees in the real game (main.tscn, the drum's loop, preset 7):
-## - «Ампула по нажатию, с подсказками «Психоз на дне» и «Ампул нет»»: a press of C at the floor
-##   spends nothing and says «Психоз на дне», with none left says «Ампул нет» - beside the hero
-##   (8ya-d.5b: the captions at his side, one line; the mark over his head);
-## - «Отдых показывает слив психоза»: a rest of the tier takes psychosis to the floor, the bar
-##   drains in a second (not at once), «Отдых: психоз до дна» beside him;
-## - «значок следующей каморы над героем»; «Осечку видно заранее (серый значок ...) и в момент
-##   («ОСЕЧКА» ...)»: the mark over his head in the family's colour of 8ya-d.1 (teal «Импульс»,
-##   «Стриж», «Помеха», «Сцепка»; amber «Синтез», «Керогаз», «Разрядник», «Панцирь», «Таран-привод»;
-##   violet the cursed one; passive and empty grey, crossed), each chamber its own mark, dim while
-##   recharging; at a shot the chamber's name beside him, at a misfire «ОСЕЧКА».
-## The armour's 10 blows: test_qa_guards10; the serum: test_qa_rewards8; the strike's break and
-## «СОРВАН»: test_qa_strike10, test_qa_loop10. The code by name: ChamberMark (NODE_NAME, shown),
-## HeroCaption (of, said), PsychosisBar (is_draining, drawn_total), Events.psychosis_drained,
-## DrumController (ampoules_left, raise_floor_to, set_psychosis_total, psychosis_total).
+## Acceptance, rules 8ya-d in the real game (main.tscn, the drum's loop): the ampoule says why it did nothing
+## («Психоз на дне», «Ампул нет») beside the hero; a rest takes 10 off psychosis, the bar over a second;
+## the next chamber's mark over his head in its family's colour (8ya-d.1), dim while recharging; «ОСЕЧКА».
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"psychosis/floor_mode": 1.0,
-	&"psychosis/base_normal": 0.0, &"psychosis/base_handmade": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"brute/hp": 100000.0, &"wave/spawn_telegraph": 0.0,
 	&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0, &"fused/damage": 0.0,
 }
-## The author's words (tasks/25_bugs.md, rules 8ya-d.3: the scriptwriter's keys in strings.csv).
-## §8яч.1 (task 62.3): the floor is «кобальт» to the player.
+## The captions (rules 8ya-d.3, keys in strings.csv); §8яч.1: the floor is «кобальт» to the player.
 const AT_FLOOR := "Психоз на уровне кобальта"
 const NO_AMPOULES := "Ампул нет"
-const REST := "Отдых: психоз до уровня кобальта"
+const REST := "психоз −10"
+## A rest takes this off psychosis.
+const REST_RELIEF := 10.0
 const MISFIRE := "ОСЕЧКА"
 ## Rules 8ya-d.1: the families by the chambers' names.
 const TEAL_NAMES: Array[String] = ["Импульс", "Стриж", "Помеха", "Сцепка"]
 const AMBER_NAMES: Array[String] = ["Синтез", "Керогаз", "Разрядник", "Панцирь", "Таран"]
-## The bar drains in a second (tasks/25_bugs.md §6: «полоса сливается за секунду»).
+## The bar drains in a second (rules 8ya-d).
 const DRAIN_SEC := 1.0
 
 var _centre := Vector3.ZERO
+
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
@@ -136,34 +122,35 @@ func test_the_ampoule_says_why_it_did_nothing() -> bool:
 	await _setup(25101, {&"psychosis/ampoules": 1.0})
 	var _bag := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
 	await game_seconds(0.4)
-	drum.call(&"raise_floor_to", 10.0)
-	drum.call(&"set_psychosis_total", 10.0)
+	drum.raise_floor_to(10.0)
+	drum.set_psychosis_total(10.0)
 	await physics_frames(2)
-	check_eq(int(drum.call(&"ampoules_left")), 1, "control: one ampoule")
+	check_eq(drum.ampoules_left(), 1, "control: one ampoule")
 	var from := _said_count()
 	await _prick()
-	check_eq(int(drum.call(&"ampoules_left")), 1, "§8яд §4 at the floor not spent")
+	check_eq(drum.ampoules_left(), 1, "§8яд §4 at the floor not spent")
 	check(_said(from).has(AT_FLOOR), "§8яд §4 at the floor «%s» beside him: %s" % [AT_FLOOR, _said(from)])
 	_check_beside(AT_FLOOR)
 	await game_seconds(0.8)
-	drum.call(&"set_psychosis_total", 50.0)
+	drum.set_psychosis_total(50.0)
 	await physics_frames(2)
 	await _prick()
-	check_eq(int(drum.call(&"ampoules_left")), 0, "control: over the floor a press pricks")
+	check_eq(drum.ampoules_left(), 0, "control: over the floor a press pricks")
 	await game_seconds(0.8)
-	drum.call(&"set_psychosis_total", 40.0)
+	drum.set_psychosis_total(40.0)
 	await physics_frames(2)
 	from = _said_count()
 	await _prick()
 	check(_said(from).has(NO_AMPOULES), "§8яд §4 none left: «%s» beside him: %s" % [NO_AMPOULES, _said(from)])
 	_check_beside(NO_AMPOULES)
-	check_near(float(drum.call(&"psychosis_total")), 40.0, "§8яд §4 none left: psychosis as it was", 0.001)
+	check_near(drum.psychosis_total(), 40.0, "§8яд §4 none left: psychosis as it was", 0.001)
 	await finish()
 	return true
 
 
 ## A door that leads on: the rest's first, else a fight's or the next one.
 func _a_door() -> StringName:
+	RunSteps.answer_finds(director)
 	var names := (Door as Script).get_script_constant_map()
 	for key: String in ["KIND_REST", "KIND_FIGHT", "KIND_NEXT", "KIND_VENT", "KIND_FLATS"]:
 		if names.has(key) and door_of(names[key]) != null:
@@ -172,14 +159,17 @@ func _a_door() -> StringName:
 
 
 ## «Отдых показывает слив психоза»: walking the tier to its first rest, psychosis 30 over the
-## floor at its door; in it psychosis goes to the floor (Events.psychosis_drained), the bar draws
-## it going down over DRAIN_SEC - not at once - and «Отдых: психоз до дна» beside him.
-func test_a_rest_drains_psychosis_to_the_floor_seen() -> bool:
+## floor at its door; in it psychosis falls by REST_RELIEF (Events.psychosis_drained), the bar draws
+## it going down over DRAIN_SEC - not at once; «психоз −10» is said once, by the room's caption, nothing beside him.
+func test_a_rest_takes_10_off_psychosis_seen() -> bool:
 	await start_main(25102, LOOP)
 	no_hit_stop()
 	var drained: Array = []
 	var heard := func(from: float, to: float) -> void: drained.append([from, to, clock.now])
 	Events.psychosis_drained.connect(heard)
+	var captions: Array[String] = []
+	var read := func(text: String, _kind: StringName) -> void: captions.append(text)
+	Events.caption_requested.connect(read)
 	var rested := false
 	for room in 12:
 		await physics_frames(3)
@@ -189,33 +179,37 @@ func test_a_rest_drains_psychosis_to_the_floor_seen() -> bool:
 		var kind := _a_door()
 		if kind == &"":
 			break
-		var floor_at := float(drum.call(&"psychosis_floor"))
-		drum.call(&"set_psychosis_total", floor_at + 30.0)
+		var floor_at := drum.psychosis_floor()
+		drum.set_psychosis_total(floor_at + 30.0)
 		await physics_frames(2)
 		drained.clear()
+		captions.clear()
 		var from := _said_count()
 		if not await walk_through(kind):
 			break
 		await physics_frames(2)
-		var type: StringName = director.call(&"room_type")
-		if type != TierPlan.REST and type != TierPlan.REST_BOSS:
+		var type: StringName = director.room_type()
+		if type != Tiers.REST and type != Tiers.REST_BOSS:
 			continue
 		rested = true
 		var bar := overlay.hud.psychosis_bar
+		var left := floor_at + 30.0 - REST_RELIEF
 		check_eq(drained.size(), 1, "§8яд §6 the rest's drain told once (Events.psychosis_drained)")
 		if not drained.is_empty():
 			check_near(float(drained[0][0]), floor_at + 30.0, "§8яд §6 from what he carried in", 0.01)
-			check_near(float(drained[0][1]), floor_at, "§8яд §6 to the floor", 0.01)
-		check_near(float(drum.call(&"psychosis_total")), floor_at, "§8яд §6 psychosis at the floor", 0.01)
-		check(bar.is_draining() and bar.drawn_total() > floor_at + 5.0, "§8яд §6 the bar draws it going down, not at once: %.1f" % bar.drawn_total())
+			check_near(float(drained[0][1]), left, "§8яа.3 a rest takes 10", 0.01)
+		check_near(drum.psychosis_total(), left, "§8яа.3 psychosis 10 down", 0.01)
+		check(bar.is_draining() and bar.drawn_total() > left + 2.0, "§8яд §6 the bar draws it going down, not at once: %.1f" % bar.drawn_total())
 		await game_seconds(DRAIN_SEC * 0.5)
-		check(bar.drawn_total() > floor_at + 1.0 and bar.drawn_total() < floor_at + 29.0, "§8яд §6 half way at %.1f s: %.1f" % [DRAIN_SEC * 0.5, bar.drawn_total()])
+		check(bar.drawn_total() > left + 0.3 and bar.drawn_total() < floor_at + 29.7, "§8яд §6 half way at %.1f s: %.1f" % [DRAIN_SEC * 0.5, bar.drawn_total()])
 		await game_seconds(DRAIN_SEC * 0.5 + 0.15)
 		check(not bar.is_draining(), "§8яд §6 drained in %.1f s" % DRAIN_SEC)
-		check_near(bar.drawn_total(), floor_at, "§8яд §6 the bar at the floor", 0.01)
-		check(_said(from).has(REST), "§8яд §6 «%s» beside him: %s" % [REST, _said(from)])
+		check_near(bar.drawn_total(), left, "§8яд §6 the bar at what is left", 0.01)
+		check_eq(captions.filter(func(text: String) -> bool: return text.contains(REST)).size(), 1, "§8яд §6 «%s» said once: %s" % [REST, captions])
+		check(not _said(from).any(func(line: String) -> bool: return line.contains(REST)), "§8яд §6 nothing of it beside him: %s" % [_said(from)])
 		break
 	Events.psychosis_drained.disconnect(heard)
+	Events.caption_requested.disconnect(read)
 	check(rested, "control: a rest of the tier reached")
 	await finish()
 	return true
@@ -258,14 +252,11 @@ static func _family_of_color(color: Color) -> StringName:
 	return &"other"
 
 
-## The hammer one loaded chamber on, no shot: Q draws at random since §8яу.12 (task 50), so the
-## turn round the drum is by hand.
+## The hammer one firing chamber on, no shot: the wheel's click by hand (§8яу.51: it stops on the firing ones).
 func _turn() -> void:
 	var cylinder: Drum = drum.drum
-	var from := cylinder.shot_chamber(true)
-	for i in range(1, cylinder.chamber_count() + 1):
-		var next := (from + i) % cylinder.chamber_count()
-		if cylinder.module_at(next) != ModuleDb.NONE:
+	for next in cylinder.places(cylinder.shot_chamber()):
+		if cylinder.module_at(next) != ModuleDb.NONE and not cylinder.is_passive_chamber(next):
 			cylinder.hammer = next
 			break
 	await physics_frames(2)
@@ -291,16 +282,16 @@ func _mark() -> Dictionary:
 
 ## «значок следующей каморы над героем»; «Осечку видно заранее (серый значок ...) и в момент
 ## («ОСЕЧКА» ...)»: round the drum - each chamber under the hammer its mark over his head in its
-## family's colour, its own (three modules - three marks), a passive one grey and crossed;
-## bright when charged, dim while recharging. A charged strike on a module: its name beside him;
-## on a passive or empty one: «ОСЕЧКА».
+## family's colour, its own (three modules - three marks); bright when charged, dim while recharging. A charged
+## shot on a module: its name beside him; a passive one (a drum with no firing chamber, §8яу.51) grey and crossed,
+## at F «ОСЕЧКА».
 func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 	await _setup(25103)
 	var bag := await _a_creep(_centre + Vector3(1.6, 0.0, 0.0))
 	await game_seconds(0.4)
 	# The run's drum is «Импульс» and empties (the hammer jumps the empties): as the install
-	# screen does, «Стриж» (teal), «Керогаз» (amber, aimed) and «Кинетик» (passive) put in.
-	for row: Array in [[1, &"lunge"], [2, &"arson"], [3, &"kinetic"]]:
+	# screen does, «Стриж» (teal), «Керогаз» (amber, aimed) and «Сопло» (passive) put in.
+	for row: Array in [[1, &"lunge"], [2, &"arson"], [3, &"nozzle"]]:
 		drum.install(int(row[0]), row[1])
 	await physics_frames(2)
 	var marks: Dictionary = {}
@@ -309,7 +300,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 	var families: Dictionary = {}
 	for k in 9:
 		await _charge()
-		var chamber: int = drum.drum.shot_chamber(true)
+		var chamber: int = drum.drum.shot_chamber()
 		var family := _family(chamber)
 		var shown := _mark()
 		check(not shown.is_empty() and bool(shown.get("visible", false)), "§8яд.1 the next chamber's mark over him (chamber %d)" % chamber)
@@ -332,7 +323,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 				check(false, "§8яд.1 each chamber its own mark: %s and %s both «%s»" % [marks[text], id, text])
 			marks[text] = id
 		await _turn()
-	for family: StringName in ([&"teal", &"grey"] if _by_type() else [&"teal", &"amber", &"grey"]):
+	for family: StringName in ([&"teal"] if _by_type() else [&"teal", &"amber"]):
 		check(families.has(family), "control: a %s chamber met round the drum: %s" % [family, families.keys()])
 	check(marks.size() >= 3, "control: three modules' marks seen: %s" % [marks])
 	# Question 44: the default by type; at chamber/mark_colors 1 «Керогаз»'s mark in 8ya-d.1's amber.
@@ -341,7 +332,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 	var amber_seen := false
 	for k in 7:
 		await _charge()
-		if drum.drum.module_at(drum.drum.shot_chamber(true)) == &"arson":
+		if drum.drum.module_at(drum.drum.shot_chamber()) == &"arson":
 			var shown := _mark()
 			amber_seen = not shown.is_empty() and _family_of_color(shown["color"]) == &"amber"
 			check(amber_seen, "question 44 (chamber/mark_colors 1) «Керогаз»'s mark in its family's amber: %s" % [shown.get("color")])
@@ -354,7 +345,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 	var fired_name := false
 	for k in 8:
 		await _charge()
-		var chamber: int = drum.drum.shot_chamber(true)
+		var chamber: int = drum.drum.shot_chamber()
 		# A module that fires at once - not «Керогаз» (it aims first), whatever its mark's colour.
 		var id := drum.drum.module_at(chamber)
 		if _family(chamber) != &"grey" and _family(chamber) != &"violet" and id != &"arson":
@@ -364,7 +355,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 			place_player(_centre)
 			aim(Vector3.RIGHT)
 			var from := _said_count()
-			await tap(&"grab")
+			await tap(&"drum_fire")  # §8ящ: F shoots
 			await game_seconds(0.9)
 			var said := _said(from)
 			fired_name = def != null and (said.has(def.title) or (not def.short.is_empty() and said.has(def.short)))
@@ -373,48 +364,45 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 			check(not drum.is_ready(), "control: the drum recharging after the shot")
 			if not drum.is_ready():
 				check(not after.is_empty() and not bool(after.get("bright", true)), "§8яд.1 recharging: the mark dim")
-			# Past the strike's own pause (R-48, 1.2 s): the next press is a strike, not a click.
+			# Past the strike's own pause (1.2 s): the next press is a strike, not a click.
 			await game_seconds(0.5)
 			break
 		await _turn()
 	check(fired_name, "control: a shot on a module")
-	# The misfire: a passive or empty chamber under the hammer, charged - «ОСЕЧКА».
-	var misfired := false
-	for k in 9:
-		await _charge()
-		var chamber: int = drum.drum.shot_chamber(true)
-		if _family(chamber) == &"grey":
-			bag.global_position = _centre + Vector3(1.6, 0.0, 0.0)
-			bag.clear_knockback()
-			place_player(_centre)
-			aim(Vector3.RIGHT)
-			var from := _said_count()
-			await tap(&"grab")
-			await game_seconds(0.9)
-			misfired = true
-			check(_said(from).has(MISFIRE), "§8яд §3 at the misfire «%s» beside him: %s" % [MISFIRE, _said(from)])
-			break
-		await _turn()
-	check(misfired, "control: a strike on a passive or empty chamber")
+	# The misfire (§8яу.51): a drum with no firing chamber, the passive one under the hammer, charged - the mark
+	# grey and crossed, «ОСЕЧКА» at F.
+	drum.drum.setup_augments(ModuleDb.NONE, [&"nozzle"] as Array[StringName])
+	await _charge()
+	await physics_frames(2)
+	var ahead := _mark()
+	check(not ahead.is_empty() and bool(ahead.get("crossed", false)) and _family_of_color(ahead["color"]) == &"grey", "§8яд §3 a misfire ahead: the mark grey and crossed: %s" % [ahead])
+	bag.global_position = _centre + Vector3(1.6, 0.0, 0.0)
+	bag.clear_knockback()
+	place_player(_centre)
+	aim(Vector3.RIGHT)
+	var from := _said_count()
+	await tap(&"drum_fire")
+	await game_seconds(0.9)
+	check(_said(from).has(MISFIRE), "§8яд §3 at the misfire «%s» beside him: %s" % [MISFIRE, _said(from)])
 	await finish()
 	return true
 
 
 
-## §8яу.6 with the lead's R-90 (task 50): the mark over him of an overclocked chamber wears the overclock's
-## violet edge - an active one's («Стриж»); a plain one's none, a passive one's («Кинетик») none -
-## task 64.5 (§8яу.4а, the author): a passive one is never overclocked.
+## §8яу.6: the mark over him of an overclocked chamber wears the overclock's edge - an active one's
+## («Стриж»); a plain one's none, a passive one's («Сопло») none - a passive one is never overclocked
+## (§8яу.4а).
 func test_an_overclocked_chamber_s_mark_wears_its_edge() -> bool:
 	await _setup(25104)
 	var _bag := await _a_creep(_centre + Vector3(1.6, 0.0, 0.0))
 	await game_seconds(0.4)
-	for row: Array in [[1, &"lunge"], [2, &"kinetic"]]:
+	for row: Array in [[1, &"lunge"], [2, &"nozzle"]]:
 		drum.install(int(row[0]), row[1])
 	await physics_frames(2)
-	for row: Array in [[0, &"wave", false], [1, &"lunge", true], [2, &"kinetic", false]]:
+	for row: Array in [[0, &"wave", false], [1, &"lunge", true], [2, &"nozzle", false]]:
 		if bool(row[2]):
 			check(drum.drum.overclock(row[1]), "control: %s overclocked" % row[1])
-		elif row[1] == &"kinetic":
+		elif row[1] == &"nozzle":
 			check(not drum.drum.overclock(row[1]), "§8яу.4а a passive one is never overclocked")
 		drum.drum.hammer = int(row[0])
 		await _charge()

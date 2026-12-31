@@ -1,14 +1,6 @@
-## Task 35.7 (slice 4; tasks/35-neighbours.md): the fixer off shift - the enemy's
-## model (art/characters/fixer) not at work. He sits on a crate (the doctor's
-## hands_thighs, its hips' way all its own; the crate fitted under his hips); his
-## pack off his back, stood on
-## the floor beside him - its triangles cut from his body (all on Spine2 since 28
-## §2: behind his spine or over his head) into a mesh of their own; his visor and
-## the pack's lamp out (no emission map; OFF_SHIFT_PICTURE: his picture's red
-## greyed, his light grey suit a faded khaki - made once from his own picture, no
-## Meshy). Task 38.9 (the author: «мелкие наверное вообще убрать»): no kefir by
-## his feet any more. No class_name:
-## preload("res://art/off_shift_look.gd").
+## The fixer off shift (a neighbour): his model sitting on a crate, his pack cut from his body and stood on the
+## floor beside him, his visor and lamp out (OFF_SHIFT_PICTURE: his red greyed, his suit a faded khaki).
+## No class_name: preload("res://art/off_shift_look.gd").
 extends "res://art/neighbour_look.gd"
 
 const OFF_SHIFT_PICTURE := "res://art/characters/fixer/off_shift.jpg"
@@ -16,12 +8,10 @@ const OFF_SHIFT_PICTURE := "res://art/characters/fixer/off_shift.jpg"
 const SEAT_BELOW := 0.1
 const SEAT := Vector2(0.62, 0.46)
 const SEAT_PROP := "crate_scrap"
-## Task 39 (the author on the tour: «парят»; QA's seated measure): an upturned
-## crate_scrap's planks lie 12 cm under its rim, and the crate was fitted before his
-## stand's lift (10 cm) - he sat 32 cm over the planks. Fitted after the lift now
-## (_ground), a board laid flush on its rim his seat, in the crate's own paint: its
-## thickness, its margin in from the rim's edge; the rim's vertices this far under
-## its top (its box is wider than its rim: Meshy's crate).
+## An upturned crate_scrap's planks lie 12 cm under its rim, and the crate is fitted
+## after his stand's lift (_ground) or he would hover over it; a board laid flush on
+## its rim is his seat, in the crate's own paint: its thickness, its margin in from the
+## rim's edge; the rim's vertices this far under its top (its box is wider than its rim).
 const BOARD := 0.025
 const BOARD_IN := 0.015
 const RIM_BAND := 0.1

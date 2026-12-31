@@ -1,20 +1,6 @@
-## Acceptance, rules 8d.8 and 22 (task 13, D-048; R-67 bd58139; game-developer2's
-## f155560): the ducts' masses cut low. The measure (R-67): one standing close behind a
-## mass, on the far side from the camera, is seen from the game's camera at his waist
-## (0.9 m) and his crown (1.7 m) - the rays from the camera to those points meet
-## nothing drawn - at every mass of every place, plain and mirrored.
-## The hero stands there (his centre his radius off the mass's north face, every half
-## metre along it where the floor is free), aiming south (the camera's lead toward
-## the aim, its full 1 m, the worst case), the camera snapped to him as the game holds
-## it (its bounds); a ray meets what the room draws - each visible mesh by its
-## triangles, not the bodies (a mass's body, the rivets' stop, stays 2.2 m high).
-## The top of the mass a slab, not see-through (§8d.8): its meshes are opaque.
-## Till the code holds `const MASS_KEY := &"vent/mass_height"`, PENDING.
-##
-## ДЕФЕКТ Q-30 (f155560; game-developer2), closed in 8f9c544: the masses were cut at
-## 1.2 m, what hung on their faces was not - the enemies' grates (1.9-2.6 m), the
-## breaches (to 3 m), the Housekeeper's eye, the fans' board and its beacon in the air
-## over the cut; in vent_box a grate's frame hid the waist of one behind the mass.
+## Acceptance, rules 8d.8 and 22: the ducts' masses cut low - one standing close behind a mass, on the far side from
+## the camera, is seen from the game's camera at his waist (0.9 m) and crown (1.7 m) at every mass of every place,
+## plain and mirrored (rays against the drawn triangles); the mass's top an opaque slab; nothing hangs over it (Q-30).
 extends "res://tests/qa/qa_base.gd"
 
 const MASSES: Array[StringName] = [&"duct_wall", &"duct"]
@@ -45,9 +31,9 @@ func _drawn_on(from: Vector3, to: Vector3) -> Array[String]:
 			continue
 		var tri := _tri(m.mesh)
 		var crossed := true
-		if tri != null and tri.has_method(&"intersect_segment"):
+		if tri != null:
 			var local := m.global_transform.affine_inverse()
-			var hit: Dictionary = tri.call(&"intersect_segment", local * from, local * to)
+			var hit: Dictionary = tri.intersect_segment(local * from, local * to)
 			crossed = not hit.is_empty()
 		if crossed:
 			out.append(String(arena.get_path_to(m)))
@@ -59,8 +45,8 @@ func test_one_close_behind_a_mass_is_seen_from_his_waist() -> bool:
 	no_hit_stop()
 	await stage()
 	var camera := tree.root.get_camera_3d()
-	var rig := camera.get_parent() if camera != null else null
-	check(rig != null and rig.has_method(&"snap_to_target"), "control: the game's camera rig")
+	var rig: CameraRig = camera.get_parent() as CameraRig if camera != null else null
+	check(rig != null, "control: the game's camera rig")
 	var spots := 0
 	var masses := 0
 	var tops: Array[String] = []
@@ -77,7 +63,7 @@ func test_one_close_behind_a_mass_is_seen_from_his_waist() -> bool:
 			arena.build(layout)
 			await physics_frames(2)
 			camera = tree.root.get_camera_3d()
-			rig = camera.get_parent()
+			rig = camera.get_parent() as CameraRig
 			for o: int in mine:
 				masses += 1
 				var rect := layout.obstacles[o]
@@ -92,7 +78,7 @@ func test_one_close_behind_a_mass_is_seen_from_his_waist() -> bool:
 					place_player(spot)
 					aim(Vector3.BACK)
 					await physics_frames(1)
-					rig.call(&"snap_to_target")
+					rig.snap_to_target()
 					var eye := camera.global_position
 					spots += 1
 					for height: float in [WAIST, CROWN]:
@@ -145,7 +131,7 @@ func test_nothing_hangs_over_a_cut_mass() -> bool:
 			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
 			arena.build(layout)
 			await physics_frames(2)
-			for entry: EntryPoint in EntryPoints.of(arena):
+			for entry: EntryPoint in EntryPoint.all_of(arena):
 				for o in layout.obstacles.size():
 					if not MASSES.has(layout.obstacle_kind(o)) or not layout.obstacles[o].grow(0.05).has_point(entry.point):
 						continue
@@ -157,10 +143,8 @@ func test_nothing_hangs_over_a_cut_mass() -> bool:
 						if mesh.mesh != null and mesh.is_visible_in_tree():
 							way_top = maxf(way_top, (mesh.global_transform * mesh.get_aabb()).end.y)
 					check(way_top <= mass_top + 0.05, "§8d.8 (Q-30) %s: the way in %s (%s) on the mass %s drawn to %.2f m, the mass cut at %.2f m" % [label, entry.name, entry.kind, layout.obstacles[o], way_top, mass_top])
-			# Whatever else hangs on a mass's face (a kit of the wall, a hazard and its
-			# beacon, a sign): off the floor, by the face, not by a wall of the room -
-			# no higher than the cut. (game-developer2 found the eye and the fans' board
-			# so, f155560.)
+			# Whatever else hangs on a mass's face (a kit of the wall, a hazard and its beacon, a sign): off the
+			# floor, by the face, not by a wall of the room - no higher than the cut.
 			var half := layout.size * 0.5
 			for o in layout.obstacles.size():
 				if not MASSES.has(layout.obstacle_kind(o)):

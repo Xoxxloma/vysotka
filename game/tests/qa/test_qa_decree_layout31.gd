@@ -1,34 +1,23 @@
-## Acceptance, rules 8yam.1 with 73fe8bc (task 31, the decrees' layout): «обычные боевые» - fight, skirmish,
-## horde (never an elite room, a rest, an event, a boss, the stairs, the vents); on any path through a tier
-## decree/per_tier 2 decrees if its fighting rooms allow it - exactly on a path without the vents, at most
-## through them (the vents take none: «вентиляция обходит указы Управдома»); never two in a row along the path;
-## the tier's first fighting room without one; laid from the run's seed as the hero comes onto the tier, with
-## the plan of its paths, mended after each fork's choice; only the decrees open on the tier (tier 1:
-## Капремонт, Уплотнение, Очередь and from 8yam.12a Тяжёлое решение; from tier 2 all), none twice on a path.
-## Read off every path of a tier as game-developer-3's TierPlan.paths_of(seed, tier) gives them (every door
-## of every fork taken, each fork's edit drawn as the director draws it): [{doors, rooms: [{type, decree,
-## path}]}]. All the game's decrees' scripts stood in by a stub (Decree.scripts - the layout by the rule, not by which
-## decrees are written yet); decree/enabled 1 (TestCase pins 0). 150 seeds a tier, tiers 1 and 2.
-## «If the fighting rooms allow it»: the most decrees the path's rooms can hold by the rule - its ordinary
-## fighting rooms off the vents, not the tier's first fighting room, no two adjacent - against per_tier.
+## Acceptance, rules 8yam.1: decree/per_tier decrees on any path through a tier, only in ordinary fighting rooms,
+## never two in a row, none in the tier's first fighting room or the vents, only the tier's open decrees, none twice.
+## Read off every path by TierPlan.paths_of(seed, tier), the decrees' scripts stubbed; 150 seeds a tier, tiers 1-2.
 extends "res://tests/qa/qa_base.gd"
 
 const ORDINARY: Array[StringName] = [&"skirmish", &"fight", &"horde"]
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-## 8yam.6-11, 12a (the seventh, heavy, open from tier 1: in once the game gives it for decree/force 7).
+## 8yam.1, 8yam.6-11, 12a: the house's set, tiers 1-2.
 const ALL: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog", &"heavy"]
-const TIER_1: Array[StringName] = [&"capital", &"crowding", &"queue", &"heavy"]
 const VENT := &"vent"
-## Task 33.4 (docs/tasks/33_playtest_9dec.md, the critic's A after the author's room 8): «Русская рулетка» never
-## on a horde - in the tier's layout and after a fork's edit; F1's force as it was.
+## «Русская рулетка» never on a horde - in the tier's layout and after a fork's edit; F1's force
+## as it was.
 const NOT_ON_HORDE := &"roulette"
 const PER_TIER := 2
 const SEEDS := 150
 const FROM_SEED := 31500
 
 
-## The decrees the game has, in the rules' order: heavy once it came (8yam.12a), «Очередь» till it went (8yap.1,
-## task 35.2) - by Decree.exists().
+## The decrees the game has, in the rules' order: heavy once it came (8yam.12a), «Очередь» till it went (8yap.1)
+## - by Decree.exists().
 func _all() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for id in ALL:
@@ -37,7 +26,7 @@ func _all() -> Array[StringName]:
 	return out
 
 
-## 33.4 in the game: a decree's rooms by their type (game-developer-3's Decree.fits_room).
+## The roulette off hordes in the game: a decree's rooms by their type (Decree.fits_room).
 static func _roulette_off_hordes() -> bool:
 	for method: Dictionary in (Decree as Script).get_script_method_list():
 		if String(method.get("name", "")) == "fits_room":
@@ -48,8 +37,6 @@ static func _roulette_off_hordes() -> bool:
 func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 	var all := _all()
 	var off_hordes := _roulette_off_hordes()
-	var tier_1: Array[StringName] = TIER_1.duplicate()
-	tier_1.assign(TIER_1.filter(func(id: StringName) -> bool: return all.has(id)))
 	knob(&"decree/enabled", 1.0)
 	var stub := GDScript.new()
 	stub.source_code = "extends Decree\n"
@@ -63,7 +50,6 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 	var vents_short := 0
 	var laid := 0
 	for tier: int in [1, 2]:
-		var open := tier_1.size() if tier == 1 else all.size()
 		for s in SEEDS:
 			var run_seed := FROM_SEED + s
 			var paths: Array = TierPlan.paths_of(run_seed, tier)
@@ -77,7 +63,7 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 				var rooms: Array = one["rooms"]
 				var tag := "tier %d seed %d doors %s" % [tier, run_seed, one.get("doors", [])]
 				var vented := false
-				var first_fighting := -1
+				var firsts := _firsts(rooms, tier)
 				var places: Array[int] = []
 				var decrees: Array[StringName] = []
 				for i in rooms.size():
@@ -86,9 +72,8 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 					var decree := StringName(room.get("decree", &""))
 					var path := StringName(room.get("path", &""))
 					vented = vented or path == VENT
-					if first_fighting < 0 and FIGHTING.has(type):
-						first_fighting = i
-					if ORDINARY.has(type) and path != VENT and i != first_fighting:
+					var first := firsts.has(i)
+					if ORDINARY.has(type) and path != VENT and not first:
 						places.append(i)
 					if decree == &"":
 						continue
@@ -99,9 +84,9 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 						problems.append("%s: %s in the vents (room %d)" % [tag, decree, i])
 					if off_hordes and decree == NOT_ON_HORDE and type == &"horde":
 						problems.append("%s: %s on a horde (room %d) - 33.4" % [tag, decree, i])
-					if i == first_fighting:
-						problems.append("%s: %s in the tier's first fighting room (room %d)" % [tag, decree, i])
-					if not Decree.opens_on(decree, tier) or (tier == 1 and not tier_1.has(decree)):
+					if first:
+						problems.append("%s: %s in the tier's first fighting room or a soft one (room %d)" % [tag, decree, i])
+					if not Decree.open_on(tier).has(decree) or not all.has(decree):
 						problems.append("%s: %s not open on tier %d" % [tag, decree, tier])
 					if i > 0 and StringName((rooms[i - 1] as Dictionary).get("decree", &"")) != &"":
 						problems.append("%s: two in a row - rooms %d and %d" % [tag, i - 1, i])
@@ -109,7 +94,7 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 					if decrees.find(decrees[n]) != n:
 						problems.append("%s: %s twice on the path" % [tag, decrees[n]])
 				laid += decrees.size()
-				var want := mini(PER_TIER, mini(_most_apart(places), open))
+				var want := mini(PER_TIER, mini(_most_apart(places), all.size()))
 				if vented:
 					through_vents += 1
 					if decrees.size() > PER_TIER:
@@ -125,6 +110,17 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 	check(problems.is_empty(), "§8ям.1 the decrees' layout on every path (%d problems): %s" % [problems.size(), problems.slice(0, 12)])
 	print("NOTE §8ям.1 %d paths, %d through the vents (%d of them with fewer than per_tier), %d decrees laid" % [paths_seen, through_vents, vents_short, laid])
 	return true
+
+
+## §8ям.1 with §8ят: the fighting rooms of a path that take no decree - its first; on tier 1 its first
+## `tier/soft_rooms`. Their indexes.
+static func _firsts(rooms: Array, tier: int) -> Array[int]:
+	var most := maxi(1, roundi(game_knob(&"tier/soft_rooms"))) if tier == 1 else 1
+	var out: Array[int] = []
+	for i: int in rooms.size():
+		if out.size() < most and FIGHTING.has((rooms[i] as Dictionary).get("type", &"")):
+			out.append(i)
+	return out
 
 
 ## The most rooms of `places` (the path's indexes, in order) none of them next to another.

@@ -1,20 +1,13 @@
-## The surfaces of the ventilation's rooms (the author's playtest of task 8,
-## the polish backlog: «the vents read as kitchens without furniture»), made by
-## code, no new art: a duct's floor of long steel sheets with their seams and
-## rivets; its walls of riveted sheet; the bare concrete of a chamber with
-## stains of the damp. Mapped by the
-## world like the tiles (RoomLook), so every block meets the next. Made once.
-## Tones as the tiles': lighter than the characters (the art bible §2), the
-## cold tint over them.
+## The surfaces of the ventilation's rooms, made by code so the vents read as ducts, not empty kitchens: steel
+## floor sheets, riveted walls, a chamber's damp concrete. Mapped by the world like the tiles (RoomLook), made
+## once; tones lighter than the characters (art bible §2), the cold tint over them.
 class_name DuctSurfaces
 extends RefCounted
 
-## The floor of a duct (rules §8г.20, the lead after 4d45789: squares of 2 m
-## read as tiles from above): long sheets along the duct, SHEET_WIDTH across,
-## their seams lengthwise with a row of rivets on each side and a brushed
-## grain along them, a metal's sheen; the duct's joints (PlaceLook's ribs every
-## 4 m) are their ends. Laid along X (duct_floor) or along Z (duct_floor_z) by
-## the duct it covers. No grate: a duct's grates are its ways in.
+## The floor of a duct (rules §8г.20: squares of 2 m read as tiles from above): long sheets along the duct,
+## SHEET_WIDTH across, their seams lengthwise with a row of rivets on each side and a brushed grain along
+## them, a metal's sheen; the duct's joints (PlaceLook's ribs every 4 m) are their ends. Laid along X
+## (duct_floor) or along Z (duct_floor_z) by the duct it covers. No grate: a duct's grates are its ways in.
 const FLOOR_TILE := 4.0
 const SHEETS := 4
 const SHEET_WIDTH := FLOOR_TILE / SHEETS
@@ -22,8 +15,8 @@ const RIVET_EVERY := 12
 const FLOOR_PIXELS := 512
 const COLOR_PLATE := Color(0.5, 0.52, 0.55)
 const COLOR_SEAM := Color(0.3, 0.31, 0.33)
-## The floor's plates meet softly: the joints of a duct (its ribs, PlaceLook)
-## are what reads across the way, not a check of tiles (the lead).
+## The floor's plates meet softly: the joints of a duct (its ribs, PlaceLook) are what reads across the way,
+## not a check of tiles.
 const COLOR_FLOOR_SEAM := Color(0.36, 0.38, 0.41)
 const COLOR_RIVET := Color(0.64, 0.66, 0.69)
 ## The walls of a duct: panels of WALL_TILE / 2 with seams and rows of rivets.
@@ -31,8 +24,8 @@ const WALL_TILE := 1.6
 const WALL_PIXELS := 256
 const COLOR_SHEET := Color(0.42, 0.44, 0.47)
 ## Bare concrete: one pour of CONCRETE_TILE, damp stains.
-## Rules §8г.20 (the author: tiles where none can be): the pour's slab as big
-## as the tile, its joint thin and soft; no grate in it.
+## Rules §8г.20 (no tiles where none can be): the pour's slab as big as the tile, its joint thin and soft;
+## no grate in it.
 const CONCRETE_TILE := 8.0
 const COLOR_POUR_JOINT := Color(0.43, 0.43, 0.44)
 const CONCRETE_PIXELS := 256
@@ -108,8 +101,7 @@ static func duct_wall() -> StandardMaterial3D:
 
 
 ## Bare concrete with the damp's stains.
-## `clean` (task 31.9b, tier 2's floor in order): no damp's dark blots, the
-## grain and the pours' joints only.
+## `clean` (tier 2's floor in order): no damp's dark blots, the grain and the pours' joints only.
 static func concrete(clean: bool = false) -> StandardMaterial3D:
 	if clean:
 		return _concrete_clean()
@@ -178,7 +170,7 @@ static func _material(image: Image, tile: float, roughness: float, metallic: flo
 	image.generate_mipmaps()
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = ImageTexture.create_from_image(image)
-	material.albedo_color = RoomLook.COLOR_COLD_TINT
+	material.albedo_color = RoomKit.COLOR_COLD_TINT
 	material.roughness = roughness
 	material.metallic = metallic
 	material.uv1_triplanar = true

@@ -1,25 +1,21 @@
-## The author on build task-48 (seed 548821, «Продолжить» with his save): «я
-## очнулся в убежище, и почему я не могу двигаться?» - «пока ничего не купил у
-## медика, я не мог двигаться». He comes to in the doctor's chair, in the doctor's
-## reach (§8н.8): the E that turned the entry lines (task 27 §2) opened the doctor's
-## talk, whose world pause holds him (§8н.14) till Esc or the shop; after a death the
-## E that shut the summary plate (§8яж.4) did the same. Now, seated, nobody is in
-## his reach (BasementTalk._free) - E turns the entry lines - and the plate's E is
-## the plate's alone (BasementTalk._plate_takes_e); E talks once he is up.
+## He comes to in the doctor's chair, in the doctor's reach (§8н.8): seated, nobody is in his reach
+## (BasementTalk._free) so E turns the entry lines instead of opening the doctor's talk (whose pause, §8н.14,
+## held him); the summary plate's E (§8яж.4) is the plate's alone; E talks once he is up.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const WALK_FRAMES := 12
 
 var _scene: Node
 
 
 func pinned() -> Dictionary:
-	return {&"run/basement": 1.0, &"story/intro": 1.0, &"run/end_screen": 0.0}
+	return {&"run/basement": 1.0, &"story/intro": 1.0}
 
 
 func cleanup() -> void:
-	StoryDirector.pending_summary = {}
+	StoryDirector.pending_summary = null
 	Input.action_release(&"interact")
 	Input.action_release(&"move_down")
 	if tree != null:
@@ -27,7 +23,7 @@ func cleanup() -> void:
 	super()
 
 
-## main.tscn with the three in the shelter (R-88: scrap from before - a return).
+## main.tscn with the three in the shelter (scrap from before - a return).
 func _main() -> RunDirector:
 	MetaStore.add_scrap(30)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 4801)
@@ -39,11 +35,11 @@ func _main() -> RunDirector:
 	return director
 
 
-## A death in room 1, the violet noise, the scene again as a restart reloads it.
+## A death in room 1, the noise, the scene again as a restart reloads it.
 func _after_a_death() -> RunDirector:
 	var director := await _main()
-	director.call(&"_on_exit_asked")
-	await physics_frames(3)
+	director.services.talks.on_exit_asked()
+	await RunSteps.room_built(director)
 	check_eq(director.state, RunDirector.State.FIGHT, "control: room 1")
 	var player: Player = _scene.get(&"player")
 	player.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE))
@@ -99,7 +95,7 @@ func test_after_a_continue_he_walks_at_once() -> bool:
 	return true
 
 
-## The author's way: E while the three's entry lines run, he still in the chair.
+## E while the three's entry lines run, he still in the chair.
 func test_seated_e_turns_the_entry_lines_not_the_doctor_s_talk() -> bool:
 	var director := await _main()
 	var talk := director.basement_talk()
@@ -127,7 +123,7 @@ func test_seated_e_turns_the_entry_lines_not_the_doctor_s_talk() -> bool:
 func test_after_a_death_the_plate_s_e_is_the_plate_s() -> bool:
 	var director := await _after_a_death()
 	check(director.in_basement(), "control: back in the shelter")
-	var plate := director.story().plate
+	var plate := StoryDirector.of(tree).plate
 	check(plate.is_open() and plate.is_held(), "control: the summary plate waits for E")
 	await seconds(SummaryPlate.LOCK_SEC + 0.1)
 	await _step_up()
@@ -151,7 +147,7 @@ func test_after_a_death_the_plate_s_e_is_the_plate_s() -> bool:
 ## talk's physics tick sees the press - the press is still the plate's.
 func test_the_plate_shut_first_its_e_still_opens_no_talk() -> bool:
 	var director := await _after_a_death()
-	var plate := director.story().plate
+	var plate := StoryDirector.of(tree).plate
 	check(plate.is_open(), "control: the summary plate")
 	await seconds(SummaryPlate.LOCK_SEC + 0.1)
 	await _step_up()

@@ -1,10 +1,6 @@
-## Rules §8яи, the author's plan 26 (the lead; QA's seed 5, room 1.11: a brute stood at the
-## end of its way in with no way on, the next one in pressed it into the wall):
-## every way in of every fighting form of both tiers, both ways round, dressed
-## on SEEDS of the assemblies - its walk clear for the widest body of the waves
-## (EntryPoints.WIDE_BODY), the walk's end an open cell of that body's nav, and
-## from there the nav reaches the hero's way in. The generated ways in hold it
-## by their rule (EntryPoints.walk_clear); the hand-laid ones are looked at the same.
+## Rules §8яи: every way in of every fighting form of both tiers, dressed on SEEDS of the assemblies - its
+## walk clear for the widest body of the waves (EntryPoints.WIDE_BODY), the walk's end an open cell of that
+## body's nav, and from there the nav reaches the hero's way in (a body stuck there blocks the next one in).
 extends TestCase
 
 const SEEDS: Array[int] = [0, 1, 2]
@@ -23,20 +19,20 @@ const WAVE_SCENES: Array[String] = [
 
 
 func test_the_rule_holds_the_widest_wave_body() -> bool:
-	# As they come in the game: grown (§8ж.4, Enemy._grown_scale; QA: a brute's
-	# scene says 0.65, it comes 0.78) - WaveDirector._body_width.
+	# As they come in the game: grown (§8ж.4, Enemy.grown_scale - wider than the scene says) -
+	# WaveDirector.body_width.
 	var director := WaveDirector.new()
 	var widest := 0.0
 	var who := ""
 	for path in WAVE_SCENES:
-		var width := director._body_width(load(path) as PackedScene)
+		var width := director.body_width(load(path) as PackedScene)
 		check(width > 0.0, "control: %s has a body" % path)
 		if width > widest:
 			widest = width
 			who = path.get_file()
 	check(widest <= EntryPoints.WIDE_BODY + 0.001, "the widest wave body as it comes (%s, %.3f) fits EntryPoints.WIDE_BODY %.2f" % [who, widest, EntryPoints.WIDE_BODY])
 	# An elite brute's wider still: the best way in there is for it (WaveDirector).
-	var elite := director._body_width(load("res://enemies/brute.tscn") as PackedScene, true)
+	var elite := director.body_width(load("res://enemies/brute.tscn") as PackedScene, true)
 	check(elite > EntryPoints.WIDE_BODY, "control: an elite brute comes wider (%.3f)" % elite)
 	director.free()
 	return true
@@ -44,10 +40,10 @@ func test_the_rule_holds_the_widest_wave_body() -> bool:
 
 func test_every_way_in_walks_on_for_the_widest_body() -> bool:
 	var ids: Array[StringName] = []
-	ids.append_array(RoomTemplates.FIGHT_IDS)
+	ids.append_array(RoomForms.FIGHT_IDS)
 	ids.append(RoomTemplates.TIER_BOSS)
-	for path: StringName in RoomTemplates.TIER2_POOL:
-		for id: StringName in RoomTemplates.TIER2_POOL[path]:
+	for path: StringName in Tiers.def(2).pools:
+		for id: StringName in Tiers.def(2).pools[path]:
 			if not ids.has(id):
 				ids.append(id)
 	var ways := 0
@@ -92,7 +88,7 @@ func test_every_way_in_walks_on_for_the_widest_body() -> bool:
 	check(thin.is_empty(), "two ways in at least: %s" % thin)
 	check(bad.is_empty(), "every generated way in walks on for the widest body: %d\n%s" % [bad.size(), "\n".join(bad)])
 	check(no_clear.is_empty(), "a way in clear for the wide in every room but the known ones: %s" % [no_clear])
-	# The ones the wide never take (WaveDirector._wide_ways): told, no fault.
+	# The ones the wide never take (WaveDirector.ways_clear_for): told, no fault.
 	for line in hand:
 		print("      the wide go by another: " + line)
 	return true
@@ -100,7 +96,7 @@ func test_every_way_in_walks_on_for_the_widest_body() -> bool:
 
 ## True for a form whose ways in are laid by EntryPoints (not by its hand).
 static func _generated(id: StringName) -> bool:
-	var form := RoomTemplates.form_of(id)
+	var form := PlaceKit.form_of(id)
 	return not (form == CorridorTemplate.ID or PlaceRooms.IDS.has(form) or form == PlaceRooms.BOSS
 		or WorkshopRooms.IDS.has(form) or id == RoomTemplates.TIER_BOSS)
 
@@ -109,7 +105,7 @@ static func _generated(id: StringName) -> bool:
 ## What stands in the walk's lane of the way in at `at` for the widest body: each
 ## thing's kind and rect (the room's walls, its holes too).
 func _in_the_way(layout: RoomLayout, at: Vector2, inward: Vector2) -> String:
-	var start := at + inward * maxf(EntryPoint.DEPTH, EntryPoints.WIDE_BODY + Enemy.ENTRY_CLEAR)
+	var start := at + inward * maxf(EntryPoints.DEPTH, EntryPoints.WIDE_BODY + EntryPoints.CLEAR)
 	var end := at + inward * EntryPoints.LINE_REACH
 	var lane := Rect2(start, Vector2.ZERO).expand(end).grow(EntryPoints.WIDE_BODY)
 	var found: Array[String] = []
@@ -153,8 +149,8 @@ func _shift(layout: RoomLayout, at: Vector2, inward: Vector2) -> String:
 ## From `end` that body's nav goes on to the hero's way in: an open cell within
 ## half a metre of it (the nav's 0.5 m grid), a route from there.
 static func _goes_on(nav: RoomNav, layout: RoomLayout, end: Vector2) -> bool:
-	var cell := nav._nearest_open_cell(nav._to_cell(end))
-	if cell.x < 0 or nav._cell_centre(cell).distance_to(end) > 0.5:
+	var cell := nav.nearest_open_cell(nav.to_cell(end))
+	if cell.x < 0 or nav.cell_centre(cell).distance_to(end) > 0.5:
 		return false
-	var from := nav._cell_centre(cell)
+	var from := nav.cell_centre(cell)
 	return not nav.find_path(Vector3(from.x, 0.0, from.y), Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)).is_empty()

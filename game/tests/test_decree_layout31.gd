@@ -1,10 +1,6 @@
-## Task 31.10, the layout (rules §8ям.1): on every path through a tier
-## `decree/per_tier` 2 decrees when its ordinary fighting rooms allow, never two
-## rooms in a row, never the tier's first fighting room, only on a skirmish, a
-## fight or a horde, only the decrees open on the tier (tier 1: capital,
-## crowding, heavy - §8яп.1: «Очередь» gone), none twice on a path; by the run's seed (the same seed, the
-## same layout); a fork's edit fixed so all of it still holds (paths_of walks
-## every way through the tier). A test decree stands for each of the six.
+## Rules §8ям.1, §8яп.1, the decrees' layout: `decree/per_tier` on every path through a tier, never
+## two rooms in a row or the first fighting room, only the tier's open decrees, none twice, by the
+## run's seed; a fork's edit keeps it all. A test decree stands for each of the game's.
 extends TestCase
 
 const PROBE := preload("res://tests/stubs/decree_probe.gd")
@@ -32,23 +28,30 @@ func _knob(key: StringName, value: float) -> void:
 
 
 func _all_six() -> void:
-	for id in Decree.ORDER:
+	for id in Decree.in_order():
 		Decree.scripts[id] = PROBE
 
 
-## The places a path's rooms give (§8ям.1): the ordinary fighting rooms but
-## the first fighting one and the vents' - how many decrees fit on them, no two
-## in a row.
-static func _room_for(rooms: Array) -> int:
-	var first := -1
+## The fighting rooms of a path that take no decree (§8ям.1): its first - on tier 1 its first
+## `tier/soft_rooms` (§8ят). Their indexes.
+static func _off(rooms: Array, tier: int) -> Array[int]:
+	var most := maxi(1, TierPlan.SOFT_START.rooms()) if Tiers.def(tier).base else 1
+	var out: Array[int] = []
 	for index in rooms.size():
-		if TierPlan.FIGHTING.has(rooms[index]["type"]):
-			first = index
-			break
+		if out.size() < most and Tiers.FIGHTING.has(rooms[index]["type"]):
+			out.append(index)
+	return out
+
+
+## The places a path's rooms give (§8ям.1): the ordinary fighting rooms but
+## the first ones (_off) and the vents' - how many decrees fit on them, no two
+## in a row.
+static func _room_for(rooms: Array, tier: int) -> int:
+	var off := _off(rooms, tier)
 	var count := 0
 	var last := -10
 	for index in rooms.size():
-		if index != first and Decree.fits(rooms[index]["type"]) and rooms[index]["path"] != TierPlan.VENT and index - last >= 2:
+		if not off.has(index) and Decree.fits(rooms[index]["type"]) and rooms[index]["path"] != Tiers.VENT and index - last >= 2:
 			count += 1
 			last = index
 	return count
@@ -59,30 +62,27 @@ static func _room_for(rooms: Array) -> int:
 static func _broken(rooms: Array, tier: int, wanted: int, exact: bool = true) -> Array[String]:
 	var out: Array[String] = []
 	var seen: Array[StringName] = []
-	var first := -1
-	for index in rooms.size():
-		if first < 0 and TierPlan.FIGHTING.has(rooms[index]["type"]):
-			first = index
+	var off := _off(rooms, tier)
 	for index in rooms.size():
 		var id: StringName = rooms[index]["decree"]
 		if id == &"":
 			continue
 		if not Decree.fits_room(id, rooms[index]["type"]):
 			out.append("room %d a %s with %s" % [index + 1, rooms[index]["type"], id])
-		if index == first:
-			out.append("room %d the tier's first fighting room" % [index + 1])
-		if rooms[index]["path"] == TierPlan.VENT:
+		if off.has(index):
+			out.append("room %d the tier's first fighting room or a soft one" % [index + 1])
+		if rooms[index]["path"] == Tiers.VENT:
 			out.append("room %d in the vents" % [index + 1])
 		if index > 0 and rooms[index - 1]["decree"] != &"":
 			out.append("rooms %d and %d in a row" % [index, index + 1])
-		if not Decree.opens_on(id, tier):
+		if not Decree.open_on(tier).has(id):
 			out.append("room %d %s not open on tier %d" % [index + 1, id, tier])
 		if seen.has(id):
 			out.append("%s twice" % id)
 		seen.append(id)
-	var fits := mini(wanted, _room_for(rooms))
+	var fits := mini(wanted, _room_for(rooms, tier))
 	if (exact and seen.size() != fits) or seen.size() > wanted:
-		out.append("%d decrees, %d wanted (%d fit)" % [seen.size(), wanted, _room_for(rooms)])
+		out.append("%d decrees, %d wanted (%d fit)" % [seen.size(), wanted, _room_for(rooms, tier)])
 	return out
 
 
@@ -93,22 +93,24 @@ static func _short(rooms: Array, tier: int, wanted: int) -> bool:
 
 ## Every path: the rules; the count exact on a path with no vents taken; with
 ## the vents, a decree may be lost when no room after their stretch could take
-## it ([РЕШЕНИЕ] of 31.10 - the vents' door shows none) - rarely (`short`).
+## it (the vents' door shows none) - rarely (`short`).
 func test_every_path_keeps_the_rules() -> bool:
 	_all_six()
+	# On the game's soft start (§8ят.2) and event room (§8ш.1): as many as fit on every path (№20, Q-51).
 	_knob(&"decree/enabled", 1.0)
 	var paths := 0
 	var bad: Array[String] = []
 	var used := {}
 	var full := 0
+	var fit_two := 0
 	var short := 0
-	for tier in [1, 2]:
+	for tier: int in [1, 2]:
 		for n in SEEDS:
 			var seed := 31100 + n
 			for path: Dictionary in TierPlan.paths_of(seed, tier):
 				paths += 1
 				var rooms: Array = path["rooms"]
-				var vents := (path["doors"] as Array).has(TierPlan.VENT)
+				var vents := (path["doors"] as Array).has(Tiers.VENT)
 				var broken := _broken(rooms, tier, 2, not vents)
 				if vents and _short(rooms, tier, 2):
 					short += 1
@@ -121,56 +123,48 @@ func test_every_path_keeps_the_rules() -> bool:
 						laid += 1
 				if laid == 2:
 					full += 1
+				if _room_for(rooms, tier) >= 2:
+					fit_two += 1
 	check(bad.is_empty(), "§8ям.1 on every path: %s" % "\n".join(bad))
 	check(paths >= SEEDS * 2 * 3, "control: paths walked: %d" % paths)
 	# Every fork offering all three paths here (paths_of): the game offers the
-	# vents far less (R-57's places, tier 2's vent_offer) - the bound is loose.
-	check(short * 10 <= paths, "§8ям.1 a decree lost to the vents on few paths: %d of %d" % [short, paths])
-	check(full * 4 >= paths * 3, "control: two on most paths: %d of %d" % [full, paths])
-	for id in Decree.ORDER:
-		check(used.has(id), "control: %s laid somewhere" % id)
+	# vents far less (tier 2's vent_offer) - the bound is loose. On the game's soft start (§8ят.2: three rooms
+	# more with none) about one path in ten (367 of 3600; 424 before Q-51's fix).
+	check(short * 8 <= paths, "§8ям.1 a decree lost to the vents on few paths: %d of %d" % [short, paths])
+	# §8ят: tier 1's soft rooms take none - two where two fit.
+	check(full * 4 >= fit_two * 3, "control: two on most paths where two fit: %d of %d" % [full, fit_two])
+	for id in Decree.in_order():
+		check_eq(used.has(id), Tiers.def(1).decrees.has(id), "§8ям.1 the house's set on its tiers, all of it, and none other: %s" % id)
 	return true
 
 
-## Task 33.4 (the critic on the author's playtest of task-31d: «Русская
-## рулетка» on a horde - 126 s of fists x0.5, wearing): the plan never lays the
-## roulette on a horde, a fork's edit neither (paths_of walks them all); it
-## still lies on skirmishes and fights, the hordes still take the others.
+## «Русская рулетка» never on a horde (a long horde at half fists wears), a fork's edit neither
+## (paths_of walks them all); it still lies on skirmishes and fights, hordes take the others.
 func test_no_roulette_on_a_horde() -> bool:
 	_all_six()
 	_knob(&"decree/enabled", 1.0)
-	check(not Decree.fits_room(Decree.ROULETTE, TierPlan.HORDE), "33.4 the roulette never on a horde")
-	check(Decree.fits_room(Decree.ROULETTE, TierPlan.SKIRMISH) and Decree.fits_room(Decree.ROULETTE, TierPlan.FIGHT), "on a skirmish and a fight as before")
-	for id in Decree.ORDER:
-		if id != Decree.ROULETTE:
-			check(Decree.fits_room(id, TierPlan.HORDE), "33.4 %s on a horde as before" % id)
-		check(not Decree.fits_room(id, TierPlan.ELITE), "§8ям.1 %s never on an elite room" % id)
+	check(not Decree.fits_room(&"roulette", Tiers.HORDE), "33.4 the roulette never on a horde")
+	check(Decree.fits_room(&"roulette", Tiers.SKIRMISH) and Decree.fits_room(&"roulette", Tiers.FIGHT), "on a skirmish and a fight as before")
+	# §8ян.6: the roulette; §8яэ: «Аврал», «Тишина в зале», «Приём по записи» - never on a horde.
+	var off_hordes: Array[StringName] = [&"roulette", &"rush", &"silence", &"appointment"]
+	for id in Decree.in_order():
+		check_eq(Decree.fits_room(id, Tiers.HORDE), not off_hordes.has(id), "33.4 %s on a horde: as §8ян.6/§8яэ say" % id)
+		check(not Decree.fits_room(id, Tiers.ELITE), "§8ям.1 %s never on an elite room" % id)
 	var on_horde := 0
 	var roulette := 0
 	var horde_others := 0
 	for n in SEEDS:
 		for path: Dictionary in TierPlan.paths_of(33400 + n, 2):
 			for room: Dictionary in path["rooms"]:
-				if room["decree"] == Decree.ROULETTE:
+				if room["decree"] == &"roulette":
 					roulette += 1
-					if room["type"] == TierPlan.HORDE:
+					if room["type"] == Tiers.HORDE:
 						on_horde += 1
-				elif room["decree"] != &"" and room["type"] == TierPlan.HORDE:
+				elif room["decree"] != &"" and room["type"] == Tiers.HORDE:
 					horde_others += 1
 	check_eq(on_horde, 0, "33.4 the roulette laid on a horde")
 	check(roulette >= SEEDS / 4, "control: the roulette still laid on tier 2: %d" % roulette)
 	check(horde_others >= SEEDS / 4, "control: the hordes still take the others: %d" % horde_others)
-	return true
-
-
-func test_tier_1_has_its_three_only() -> bool:
-	_all_six()
-	_knob(&"decree/enabled", 1.0)
-	for n in 60:
-		var plan := TierPlan.build(31300 + n, 1)
-		plan.lay_decrees(31300 + n)
-		for id in plan.decrees():
-			check([Decree.CAPITAL, Decree.CROWDING, Decree.HEAVY].has(id), "§8ям tier 1: capital, crowding, heavy (§8ям.12а; §8яп.1 no queue) - not %s" % id)
 	return true
 
 
@@ -195,17 +189,19 @@ func test_the_same_seed_the_same_layout() -> bool:
 
 func test_none_when_off_or_with_no_scripts() -> bool:
 	_all_six()
+	# §8ям.4 the switch: 0 first, then 1.
+	_knob(&"decree/enabled", 0.0)
 	for path: Dictionary in TierPlan.paths_of(31500, 2):
 		for room: Dictionary in path["rooms"]:
-			check_eq(room["decree"], &"", "decree/enabled 0 (TestCase): none laid")
+			check_eq(room["decree"], &"", "decree/enabled 0: none laid")
 	_knob(&"decree/enabled", 1.0)
 	Decree.scripts.clear()
-	Decree.scripts[Decree.CROWDING] = PROBE
+	Decree.scripts[&"crowding"] = PROBE
 	var only := TierPlan.build(31501, 1)
 	only.lay_decrees(31501)
 	for id in only.decrees():
-		check(id == Decree.CROWDING or Decree.exists(id), "only the decrees whose scripts are there: %s" % id)
-	check(only.decrees().count(Decree.CROWDING) <= 1, "the crowding once on a path")
+		check(id == &"crowding" or Decree.exists(id), "only the decrees whose scripts are there: %s" % id)
+	check(only.decrees().count(&"crowding") <= 1, "the crowding once on a path")
 	return true
 
 
@@ -216,7 +212,7 @@ func test_per_tier_is_a_knob() -> bool:
 	_knob(&"decree/per_tier", 1.0)
 	for n in 30:
 		for path: Dictionary in TierPlan.paths_of(31600 + n, 2):
-			var broken := _broken(path["rooms"], 2, 1, not (path["doors"] as Array).has(TierPlan.VENT))
+			var broken := _broken(path["rooms"], 2, 1, not (path["doors"] as Array).has(Tiers.VENT))
 			check(broken.is_empty(), "§8ям.1 per_tier 1, seed %d %s: %s" % [31600 + n, path["doors"], "; ".join(broken)])
 	return true
 
@@ -233,12 +229,15 @@ func test_the_director_lays_them_with_the_tier() -> bool:
 	var director: RunDirector = _scene.get(&"director")
 	var plan := TierPlan.build(31700, 1)
 	plan.lay_decrees(31700)
-	check_eq(director.run.tier.decrees(), plan.decrees(), "§8ям.1 tier 1's decrees as the run begins")
-	check_eq(director.run.tier.decrees().size(), 2, "two of them")
+	check_eq(director.plan().decrees(), plan.decrees(), "§8ям.1 tier 1's decrees as the run begins")
+	# §8ям.1: two where two fit - §8ш.1's event room and the soft rooms take none.
+	var rooms: Array = director.plan().rooms.map(func(room: Dictionary) -> Dictionary: return room.merged({"path": &""}))
+	check_eq(director.plan().decrees().size(), mini(2, _room_for(rooms, 1)), "as many as fit, two at most")
+	check(director.plan().decrees().size() >= 1, "control: a decree laid")
 	check_eq(director.decree(), null, "the first room none")
-	director.call(&"_enter_tier", 2)
+	director.services.rooms.enter_tier(2)
 	await physics_frames(3)
 	var two := TierPlan.build(31700, 2)
 	two.lay_decrees(31700)
-	check_eq(director.run.tier.decrees(), two.decrees(), "tier 2's as it is entered")
+	check_eq(director.plan().decrees(), two.decrees(), "tier 2's as it is entered")
 	return true

@@ -1,11 +1,6 @@
-## A screen of a room (the Housekeeper's terminal, a notice screen - a kit's
-## thing with a screen) at the hero's glitch: art bible §2, «во время сбоя у
-## героя мониторы комнаты на мгновение идут фиолетовой рябью». Put under the
-## thing: it is one of NeonGlow.SCREENS_GROUP, and on the one signal of the
-## hero's glitch (Events.drum_fired with Drum.OUT_GLITCH) every mesh of its
-## parent wears a ripple of static (task 57; was violet) over its own look for NeonGlow.HERO_GLITCH_SEC,
-## then its own overlay again. The kits are scenes with no script of their own:
-## this node is all a screen needs (game-developer2's kits, task 12).
+## A screen of a room (the Housekeeper's terminal, a kit's notice screen) at the hero's glitch (art bible §2): on
+## Events.drum_fired with Drum.OUT_GLITCH its parent's meshes wear static over their look for NeonGlow.HERO_GLITCH_SEC.
+## The kits have no script of their own: this node is all a screen needs.
 class_name ScreenRipple
 extends Node
 
@@ -71,8 +66,8 @@ func _process(delta: float) -> void:
 	set_process(false)
 
 
-func _on_drum_fired(result: Dictionary) -> void:
-	if result.get("outcome", &"") == Drum.OUT_GLITCH:
+func _on_drum_fired(result: ShotResult) -> void:
+	if result.outcome == Drum.OUT_GLITCH:
 		hero_glitch()
 
 

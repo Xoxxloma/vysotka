@@ -1,35 +1,28 @@
-## Acceptance, task 64 (the author's playtest of build task-60), the points with only isolated developer
-## tests - here in the real game (main.tscn through the director, the real boss rooms):
-## - §8яш.2 А (64.11, 7fd84329; the author: «она сейчас в форме вахтерши не имеет ближней атаки и просто
-##   стоит и получает урон»): the concierge in her arena; the hero within rebuff_near 2.5 m of her for
-##   rebuff_hold 1 s on end - her red circle, rebuff_windup_1 0.7 s (phase 1), then her keys round her:
-##   15 and a push of 10 m/s away from her. Standing 4 m off - nothing.
-## - §8яц.2 (64.13, 95632768; the author: «попробуй ослабь цепь бригады да»): the Brigade in its hall of
-##   tier 2, in its star, the hero standing 3 m from the foreman where the rays sweep (one every 0.375 s at
-##   240°/s): the chain bites him at most once in t2boss/chain_rehit 0.8 s.
-## Numbers from the rules, not from the code.
+## Acceptance in the real game (main.tscn, the real boss rooms): §8яш.2 А - the concierge answers a hero close to
+## her for rebuff_hold with her keys round her, nothing 4 m off; §8яц.2 - the Brigade's chain bites a hero standing
+## in its sweep at most once in t2boss/chain_rehit. Numbers from the rules, not from the code.
 extends "res://tests/qa/qa_base.gd"
 
 ## §8яш.2 А.
 const REBUFF_NEAR := 2.5
-const REBUFF_HOLD := 1.0
+const REBUFF_HOLD := 0.5
 const REBUFF_WINDUP_1 := 0.7
-const REBUFF_DAMAGE := 15.0
+const REBUFF_DAMAGE := 12.0
 const REBUFF_PUSH := 10.0
 const REBUFF_TAG := &"rebuff"
-## §8яц.2 (64.13).
+## §8яц.2.
 const CHAIN_REHIT := 0.8
 
-const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"creep/hp": 500.0}
+const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"creep/hp": 500.0}
 const AT_BRIGADE := {
-	&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0,
+	&"run/tiers": 2.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0,
 	&"t2boss/brigade": 1.0, &"boss2/intro": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"player/hurt_invuln": 0.0,
+	&"player/max_hp": 100000.0, &"player/hurt_invuln": 0.0,
 }
 
 
 ## The Trio in her arena (as test_qa_boss_concierge), turned to the concierge for good.
-func _concierge(run_seed: int) -> Enemy:
+func _concierge(run_seed: int) -> Boss:
 	# Her check of documents off (as test_qa_boss_concierge's NO_CHECK): under her shield she never answers (§8яш.2).
 	await start_main(run_seed, CALM.merged({&"boss/switch_sec_1": 1.0, &"boss/concierge/check_first": 1000.0, &"boss/concierge/check_every": 1000.0}, true))
 	no_hit_stop()
@@ -39,18 +32,17 @@ func _concierge(run_seed: int) -> Enemy:
 	var middle := arena.get_bounds().get_center()
 	var hero_at := Vector3(middle.x - 3.0, 0.0, middle.y)
 	place_player(hero_at)
-	var boss: Enemy = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
+	var boss: Boss = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
 	boss.setup(player, arena.nav)
 	boss.position = hero_at + Vector3(7.0, 0.0, 0.0)
 	waves.add_child(boss)
-	if waves.has_method(&"_track"):
-		waves.call(&"_track", boss)
+	waves.track(boss)
 	var until := clock.now + 6.0
-	while clock.now < until and boss.get(&"persona") != &"cleaner":
+	while clock.now < until and boss.persona != &"cleaner":
 		await physics_frames(1)
 	knob(&"boss/switch_sec_1", 1000.0)
 	until = clock.now + 6.0
-	while clock.now < until and (boss.get(&"persona") != &"concierge" or bool(boss.call(&"is_glitching"))):
+	while clock.now < until and (boss.persona != &"concierge" or boss.is_glitching()):
 		await physics_frames(1)
 	return boss
 
@@ -79,8 +71,8 @@ func _stand_by(boss: Enemy, away: float, seconds: float, from: int) -> HitInfo:
 	return null
 
 
-## §8яш.2 А: 4 m off for 4 s nothing; then 1.5 m off - her keys after 1 s close and her 0.7 s windup:
-## 15 and 10 m/s away from her.
+## §8яш.2 А: 4 m off for 4 s nothing; then 1.5 m off - her keys after rebuff_hold close and her windup:
+## REBUFF_DAMAGE and 10 m/s away from her.
 func test_64_11_her_keys_answer_1_s_close() -> bool:
 	var boss := await _concierge(64111)
 	check_eq(boss.get(&"persona"), &"concierge", "control: the Trio is the concierge")
@@ -96,8 +88,8 @@ func test_64_11_her_keys_answer_1_s_close() -> bool:
 	if hit != null:
 		var took := clock.now - came
 		# Her keys may be out (a boomerang) when he comes: then later, never sooner.
-		check(took >= REBUFF_HOLD + REBUFF_WINDUP_1 - 3.0 * TICK, "§8яш.2 А: not before 1 s close and her 0.7 s windup: %.2f s" % took)
-		check_near(hit.amount, REBUFF_DAMAGE, "§8яш.2 А: 15 (rebuff_damage)", 0.01)
+		check(took >= REBUFF_HOLD + REBUFF_WINDUP_1 - 3.0 * TICK, "§8яш.2 А: not before 0.5 s close (68.3) and her 0.7 s windup: %.2f s" % took)
+		check_near(hit.amount, REBUFF_DAMAGE, "§8яш.2 А: 12 (rebuff_damage, 85.3)", 0.01)
 		check_near(hit.knockback, REBUFF_PUSH, "§8яш.2 А: a push of 10 m/s (rebuff_push)", 0.01)
 		var away := flat(player.global_position - boss.global_position).normalized()
 		check(hit.direction.dot(away) > 0.9, "§8яш.2 А: the push away from her: %s vs %s" % [hit.direction, away])
@@ -106,13 +98,13 @@ func test_64_11_her_keys_answer_1_s_close() -> bool:
 
 
 func _brigade() -> Node:
-	for node in tree.get_nodes_in_group(&"brigades"):
+	for node in tree.get_nodes_in_group(Brigade.GROUP):
 		if main.is_ancestor_of(node):
 			return node
 	return null
 
 
-## §8яц.2 (64.13): in the real star the chain bites the hero standing in its sweep at most once in 0.8 s.
+## §8яц.2: in the real star the chain bites the hero standing in its sweep at most once in 0.8 s.
 func test_64_13_the_chain_bites_once_in_0_8_s() -> bool:
 	MetaStore.reach_tier(2)
 	await start_main(64131, AT_BRIGADE)

@@ -1,5 +1,4 @@
-## Task 31.12e (dev3's bot on build task-31b, e05ac393, seed 31: a shock-worker
-## inside the far wall of «Уплотнение»'s small shop at its vent, twice running).
+## A shock-worker coming in at «Уплотнение»'s small shop's vent must not end inside the far wall.
 ## The mechanism (tier 2's eight seeds, the decree in every room): one coming in by
 ## a way held up in its mouth, the next by that way stepped out on top of it and
 ## pushed it back into the wall; there it stayed - the wall's guard
@@ -11,6 +10,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const AUDIT := preload("res://tests/qa/qa_room_audit.gd")
@@ -53,7 +53,7 @@ func test_the_next_by_a_way_waits_for_its_mouth() -> bool:
 	layout.size = Vector2(16.0, 12.0)
 	layout.player_spawn = Vector2(0.0, 4.0)
 	layout.entry_points = PackedVector2Array([Vector2(0.0, -6.0)])
-	layout.entry_kinds = [EntryPoint.KIND_VENT] as Array[StringName]
+	layout.entry_kinds = [RoomLayout.ENTRY_VENT] as Array[StringName]
 	var arena := Arena.new()
 	arena.layout = layout
 	add_node(arena)
@@ -76,9 +76,9 @@ func test_the_next_by_a_way_waits_for_its_mouth() -> bool:
 	waves.clear_gate = func() -> bool: return false
 	var on_top: Array[String] = []
 	var on_spawning := func(enemy: Node3D, _seconds: float) -> void:
-		for other: Node in arena.get_tree().get_nodes_in_group(Enemy.GROUP):
+		for other: Node in arena.get_tree().get_nodes_in_group(Groups.ENEMIES):
 			if other != enemy and other is Enemy and not (other as Enemy).health.is_dead():
-				var apart := Enemy.flat_distance((other as Enemy).global_position, enemy.global_position)
+				var apart := Flat.distance((other as Enemy).global_position, enemy.global_position)
 				if apart < (other as Enemy).body_radius:
 					on_top.append("%.2f m from %s" % [apart, other.name])
 	Events.enemy_spawning.connect(on_spawning)
@@ -89,7 +89,7 @@ func test_the_next_by_a_way_waits_for_its_mouth() -> bool:
 		await seconds(0.5)
 		if look == 3 and is_instance_valid(stander):
 			stander.queue_free()
-		for node: Node in arena.get_tree().get_nodes_in_group(Enemy.GROUP):
+		for node: Node in arena.get_tree().get_nodes_in_group(Groups.ENEMIES):
 			var enemy := node as Enemy
 			if enemy == null or enemy.health.is_dead():
 				continue
@@ -119,7 +119,7 @@ func _enemy(arena: Arena, scene: PackedScene, at: Vector3) -> Enemy:
 
 
 func test_the_crush_in_the_small_rooms_leaves_no_one_in_a_wall() -> bool:
-	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
+	_knob(&"decree/force", float(Decree.in_order().find(&"crowding") + 1))
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"player/max_hp", 100000.0)
 	var seen := {}
@@ -133,18 +133,18 @@ func test_the_crush_in_the_small_rooms_leaves_no_one_in_a_wall() -> bool:
 				if wanted.all(func(id: StringName) -> bool: return seen.has("%s plain" % id) and seen.has("%s mirrored" % id)):
 					break
 				await _run(tier, seed)
-				for room in _director.run.tier.size():
-					if not Decree.fits(_director.run.tier.type_of(room + 1)) or room + 1 < 2:
+				for room in _director.plan().size():
+					if not Decree.fits(_director.plan().type_of(room + 1)) or room + 1 < 2:
 						continue
 					_director.run.path = path
 					_director.run.room = room + 1
-					_director.call(&"_start_tier_room")
+					_director.start_room()
 					await physics_frames(3)
 					var decree := _director.decree()
-					if decree == null or decree.id != Decree.CROWDING:
+					if decree == null or decree.id != &"crowding":
 						continue
 					var info := _director.room_info()
-					var name := "%s %s" % [info.get("template", &"?"), "mirrored" if info.get("mirrored", false) else "plain"]
+					var name := "%s %s" % [info.template, "mirrored" if info.mirrored else "plain"]
 					if seen.has(name):
 						continue
 					seen[name] = true
@@ -166,6 +166,8 @@ func _run(tier: int, seed: int) -> void:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 
 
 ## The hero by the far wall, untouchable; every half second each enemy's middle
@@ -174,7 +176,7 @@ func _run(tier: int, seed: int) -> void:
 func _watch(name: String, inside: Array[String], crushed: Array) -> void:
 	var arena := _scene.get(&"arena") as Arena
 	var player := _scene.get(&"player") as Player
-	var waves := _director.get(&"_waves") as WaveDirector
+	var waves := _director.ctx.waves as WaveDirector
 	var decree := _director.decree()
 	player.health.invulnerable = true
 	player.teleport(arena.to_global(Vector3(-2.0, 0.0, -arena.layout.size.y * 0.5 + 1.6)))

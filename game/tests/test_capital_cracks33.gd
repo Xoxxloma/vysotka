@@ -7,7 +7,9 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SOURCE := &"test_capital_cracks33"
+const CAPITAL := preload("res://run/decrees/capital.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -35,7 +37,7 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-func _capital(tier: int) -> Decree:
+func _capital(tier: int) -> CAPITAL:
 	_knob(&"decree/force", 1.0)
 	_knob(&"run/tiers", float(tier))
 	_knob(&"run/start_tier", float(tier))
@@ -49,13 +51,15 @@ func _capital(tier: int) -> Decree:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
-	for index in _director.run.tier.size():
-		if Decree.fits(_director.run.tier.type_of(index + 1)):
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
+	for index in _director.plan().size():
+		if Decree.fits(_director.plan().type_of(index + 1)):
 			_director.run.room = index + 1
-			_director.call(&"_start_tier_room")
+			_director.start_room()
 			await physics_frames(3)
 			var decree := _director.decree()
-			return decree if decree != null and decree.id == Decree.CAPITAL else null
+			return decree as CAPITAL if decree != null and decree.id == &"capital" else null
 	return null
 
 
@@ -116,8 +120,8 @@ func test_the_guard_puts_nobody_off_a_cracked_section() -> bool:
 		var on_unstuck := func(enemy: Node, _info: Dictionary) -> void: unstuck.append(enemy.get_instance_id())
 		Events.enemy_unstuck.connect(on_unstuck)
 		var cracked: Array[int] = [k]
-		decree.call(&"_warn_group", cracked)
-		var marked := decree.layout.has_method(&"on_crack") and bool(decree.layout.call(&"on_crack", rect.get_center()))
+		decree.warn_group(cracked)
+		var marked := decree.layout.on_crack(rect.get_center())
 		var fell := false
 		for frame in roundi((decree.knob(&"decree/capital_warn") + 0.5) * 60.0):
 			await physics_frames(1)
@@ -129,6 +133,6 @@ func test_the_guard_puts_nobody_off_a_cracked_section() -> bool:
 		check(fell, "33.11c %s: it fell with the section" % place)
 		check(not unstuck.has(free_id), "33.11c %s: the free one walked off, not put off" % place)
 		check(marked, "33.11c %s: the cracked section on the layout's cracks" % place)
-		check(decree.layout.has_method(&"on_crack") and not bool(decree.layout.call(&"on_crack", rect.get_center())), "33.11c %s: fallen, no crack there" % place)
+		check(not decree.layout.on_crack(rect.get_center()), "33.11c %s: fallen, no crack there" % place)
 		_close()
 	return true

@@ -1,20 +1,6 @@
-## The characters in the dark graphic noir of the art bible (D-037): the
-## materials of a loaded model are replaced by toon.gdshader, which keeps the
-## texture of Meshy as the source of colour. Three modes: OFF the model as
-## Meshy painted it, BANDS light in hard steps and the small noise of the
-## texture flattened, INK the same with a thin dark ink line round the body
-## (toon_ink.gdshader, the next pass) and ink on its inner edges.
-##
-## apply(root, mode) puts one mode on one model. attach(root) puts the mode of
-## the scene (`mode`, INK unless somebody changed it) on a model and keeps it
-## in GROUP, so set_mode() switches every attached character at once. The game
-## calls attach() on every character model; the art test adds the key T and a
-## caption on top (art_test/art_toon.gd).
-##
-## Nothing is written anywhere: the toon materials live in memory, one per
-## material of Meshy and mode (kept in its metadata), so the copies of a crowd
-## share them. The model's own materials are never changed; OFF puts back
-## exactly what was there.
+## The characters in the art bible's dark graphic noir (D-037): a loaded model's materials replaced by toon.gdshader, Meshy's
+## texture the colour, in one of three modes - OFF (as painted), BANDS (light in hard steps), INK (bands plus a dark ink line,
+## toon_ink.gdshader). apply() puts a mode on one model; attach() keeps it in GROUP for set_mode(); the art test's key is T.
 class_name ArtToon
 extends RefCounted
 
@@ -24,7 +10,8 @@ const TOON_SHADER := preload("res://art/toon.gdshader")
 const INK_SHADER := preload("res://art/toon_ink.gdshader")
 ## Every model attach() was called on: set_mode() switches them all.
 const GROUP := &"art_toon"
-## What a mesh had before: its material_override and the override of each surface.
+## What a mesh had before: its material_override and the override of each surface - never changed, so OFF puts them
+## back. The toon materials live in memory only, one per Meshy material and mode, shared by a crowd's copies.
 const META_OVERRIDE := &"art_toon_override"
 const META_SURFACES := &"art_toon_surfaces"
 ## On a model: the mode it is in. On a material of Meshy: its toon material per mode.
@@ -45,26 +32,36 @@ const INK_WIDTH_PX := 2.0
 
 ## The mode of the scene: what attach() puts on.
 static var mode: Mode = Mode.INK
-## Q-34 after the author's build (the lead: the figures dark on the floor by
-## less light on them, not by a white floor): the strength of the figures' own
-## key light (the shader's key_energy, 0.9 before), a knob in F1 - live on
-## every toon material made.
+## The strength of the figures' own key light (the shader's key_energy), a knob in F1 - live on every toon
+## made: the figures read dark on the floor by less light on them, not by a whiter floor.
 const KEY_ENERGY_KEY := &"light/figure_key"
 const KEY_ENERGY := 0.6
-## Task 28, §3 (the lead): a model's material with an emission texture (the red
-## of eyes, visors and lamps a map of its own: tools/models/emission.py) glows by
-## that map - its strength a knob in F1, live on every toon made; its texture's own
-## red glow (signal_glow, 1.4 in the shader) lowered to MAP_SIGNAL_GLOW there, so
-## the rust and dull reds of the paint stay dull. Without a map, as ever.
+## A model's material with an emission texture (the red of eyes, visors and lamps as a map of its own:
+## tools/models/emission.py) glows by that map - its strength a knob in F1, live on every toon made; the
+## texture's own red glow (signal_glow) lowered to MAP_SIGNAL_GLOW there, so the paint's rust and dull
+## reds stay dull. Without a map it glows as usual.
 const EMISSION_KEY := &"light/enemy_emission"
 const EMISSION_ENERGY := 2.0
 const MAP_SIGNAL_GLOW := 0.25
-## The toons made (and the allies' copies adopted), for the knobs' live changes:
-## weak - a toon goes with the model that wears it (T5b: held, every toon ever
-## made stayed for the run, its mipmapped pictures with it).
+## The toons made (and the allies' copies adopted), for the knobs' live changes: weak - a toon goes with
+## the model that wears it (held, every toon ever made stayed for the run with its mipmapped pictures).
 static var _made: Array[WeakRef] = []
 ## The list's size at its last sweep of the gone ones.
 static var _swept_at: int = 16
+## The marking toons made, by their stencil reference (marking_shader).
+static var _marking_shaders: Dictionary[int, Shader] = {}
+
+
+## The toon that also writes `mask_ref` into the stencil (a figure's own mask): one shader a mask, made once -
+## a second copy would compile anew in a fight (engineering §11).
+static func marking_shader(mask_ref: int) -> Shader:
+	if not _marking_shaders.has(mask_ref):
+		var code := TOON_SHADER.code
+		var render := "render_mode cull_disabled, specular_disabled;"
+		var shader := Shader.new()
+		shader.code = code.replace(render, render + "\nstencil_mode write, compare_always, %d;" % mask_ref) if code.contains(render) else code
+		_marking_shaders[mask_ref] = shader
+	return _marking_shaders[mask_ref]
 
 
 ## Puts `to_mode` on every mesh under `root` (the node itself included).

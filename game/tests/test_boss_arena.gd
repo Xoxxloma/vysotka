@@ -1,12 +1,10 @@
-## Task 6, the arena of the boss (rules §7а.2): the kitchen-lobby made «place
-## first» - the stoves and their gas cylinders along the walls, the doors of the
-## flats on both sides (where the tenants come in), the switchboard, a free
-## middle, the rubbish chute at the far wall (the finale); and the tier's pool
-## by path (§8а.7) that game-developer's assembler takes rooms from.
+## Rules §7а.2, §8а.7: the boss's kitchen-lobby arena (stoves and cylinders along the walls, the flats' doors,
+## the switchboard, a free middle, the chute at the far wall) and the tier's pool of rooms by path.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
+const BOSS_BLOWS := preload("res://tests/stubs/boss_blows.gd")
 
 
 func test_the_kitchen_lobby_is_made_as_the_rules_ask() -> bool:
@@ -18,23 +16,23 @@ func test_the_kitchen_lobby_is_made_as_the_rules_ask() -> bool:
 	var doors := 0
 	for index in layout.entry_points.size():
 		var at := layout.entry_points[index]
-		if layout.entry_kinds[index] == EntryPoint.KIND_DOOR and absf(absf(at.x) - half.x) < 0.01:
+		if layout.entry_kinds[index] == RoomLayout.ENTRY_DOOR and absf(absf(at.x) - half.x) < 0.01:
 			doors += 1
 	check(doors >= 2, "§7а.2 the doors of the flats on both sides: %d" % doors)
 	var sides := {}
 	for at in layout.entry_points:
 		sides[signf(at.x)] = true
 	check(sides.has(-1.0) and sides.has(1.0), "on both sides")
-	# Task 7 («Арена»): she touches nothing of the arena - the switchboard is no hazard.
+	# «Арена»: she touches nothing of the arena - the switchboard is no hazard.
 	check_eq(layout.panels.size(), 0, "task 7: no switchboard of hers")
 	check(layout.barrels.size() >= 2 and layout.barrels.size() <= 3, "task 7: 2-3 gas cylinders: %d" % layout.barrels.size())
 	check_eq(layout.drops.size(), 1, "task 7: the drop, a hazard of the hero's")
 	var columns := 0
 	for index in layout.obstacles.size():
-		if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+		if layout.obstacle_kind(index) == PlaceKit.PILLAR:
 			columns += 1
 			check(layout.obstacle_break(index) == RoomLayout.BREAK_BEARING, "task 7: a column stays (her charge crashes into it)")
-	# (Task 27, §5, the lead: the three a grid of two pairs - a fourth.)
+	# The three a grid of two pairs - a fourth.
 	check(columns >= 2 and columns <= 4, "task 7: 2-4 columns for her charge: %d" % columns)
 	check_eq(doors, 4, "task 7: four doors to call the tenants through")
 	var stoves := 0
@@ -58,16 +56,16 @@ func test_the_kitchen_lobby_is_made_as_the_rules_ask() -> bool:
 func test_the_pool_of_the_tier_by_path() -> bool:
 	check_eq(RoomTemplates.tier_pool(RoomTemplates.PATH_FLATS), [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"] as Array[StringName], "§8а.7 the flats")
 	check(RoomTemplates.tier_pool(RoomTemplates.PATH_STAIRS).has(&"corridor_t") and RoomTemplates.tier_pool(RoomTemplates.PATH_STAIRS).has(&"gallery_v2"), "§8а.7 the stairs")
-	# §8г.20 (R-57): the L corridor only on the stairs - its flats' doors are no ventilation.
+	# §8г.20: the L corridor only on the stairs - its flats' doors are no ventilation.
 	check(not RoomTemplates.tier_pool(RoomTemplates.PATH_VENT).has(&"corridor_l") and RoomTemplates.tier_pool(RoomTemplates.PATH_STAIRS).has(&"corridor_l"), "§8г.20 the L on the stairs only")
-	for path in RoomTemplates.TIER_POOL:
+	for path in Tiers.def(1).pools:
 		for id in RoomTemplates.tier_pool(path):
 			check(RoomTemplates.can_mirror(id), "%s has its mirror" % id)
 			check(RoomTemplates.make(id) != null, "%s is made" % id)
 	return true
 
 
-## Task 54: she dies where she stands; to task 53 she went down the arena's chute.
+## At 0 HP she dies where she stands, not down the arena's chute.
 func test_at_0_she_stays_off_the_arena_s_chute() -> bool:
 	Tuning.add_modifier(&"test_boss_arena", &"player/hurt_invuln", Tuning.Op.SET, 0.0)
 	var arena := Arena.new()
@@ -84,7 +82,7 @@ func test_at_0_she_stays_off_the_arena_s_chute() -> bool:
 	var at := [Vector3.INF]
 	boss.fell.connect(func() -> void: at[0] = boss.global_position)
 	await physics_frames(10)
-	boss.hurtbox.take_hit(HitInfo.make(5000.0, HitInfo.KIND_MELEE, player))
+	BOSS_BLOWS.fell(boss.health, player)
 	var waited := 0.0
 	while waited < 8.0 and at[0] == Vector3.INF:
 		await physics_frames(1)

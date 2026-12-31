@@ -1,10 +1,5 @@
-## Rules §8як.9 with tasks 30.3 and 41 (the author, cadf11f: the fused static at
-## his machine, no rails): where the fused stand - Workshops.fused_lines, the
-## lines along the row of machines he grew into on its aisle side - and his spots
-## on them (Workshops.fused_spots). dev2's diagnosis of the author's run (seed
-## 891722): the kits along the walls had left no wall line a free 6 m, no spot
-## in any room of the «Цех» and «Склад» paths; now every lathe hall and foundry
-## lays a line and a spot. (Moved from test_fused_rail27 with the rails' end.)
+## Rules §8як.9: where the fused stand - Workshops.fused_lines along the row of machines on its aisle side
+## and his spots on them (Workshops.fused_spots); every lathe hall and foundry lays a line and a spot.
 extends TestCase
 
 
@@ -13,7 +8,7 @@ func test_the_workshops_lay_their_lines_and_one_fused_a_line() -> bool:
 	var spotted := 0
 	var halls := {}
 	for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_FLATS]:
-		for id: StringName in RoomTemplates.TIER2_POOL[path]:
+		for id: StringName in Tiers.def(2).pools[path]:
 			for mirrored: bool in [false, true]:
 				for seed in 4:
 					var layout := RoomTemplates.make(id, mirrored, null, seed)

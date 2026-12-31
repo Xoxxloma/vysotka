@@ -1,27 +1,16 @@
-## Task 28, §5: the shock worker on its own model (assets/characters/shock,
-## fixed_t28.glb: stooped, a piston for its right hand, a claw for its left, a
-## pack with hoses; its pack painted pure yellow, rules §8як.14 - the author's
-## choice of the three alike from above). Its clips are borrowed (MixamoClip):
-## it runs on running_lean (Mixamo, af409aa: a stooped run; dev1's frames),
-## its blow is lead_jab_long (a jab with a lunge; mirrored when its striking
-## hand is the left - the piston is its right), stands in the hero's
-## idle_fight, a stun knocks it down (the loader's «stunned», held at its lowest),
-## thrown it flies the same, held it hangs in hurt_body, it dies in death_knee.
-## The creep's states drive it as they drive the creep's look (Creep: windup,
-## lunge, recovery, feint). Its growth (Shock: redder, bigger) is the host's.
-## shock/yellow_hold (F1, 1/0): its toon keeps the pack's yellow whole
-## (toon.gdshader's yellow window) or greys it as every other colour.
+## The shock worker on its own model (stooped, a piston right hand, a claw left, a pure yellow hosed pack; rules
+## §8як.14) on borrowed clips (MixamoClip; the jab mirrored when the left hand strikes - the piston is its right).
+## Creep's states drive it; its growth is the host's.
 class_name ShockLook
 extends CharacterVisual
 
-enum Mode { MOVE, WINDUP, LUNGE, RECOVERY, FEINT, STUN, HELD, THROWN }
+enum Mode { MOVE, WINDUP, LUNGE, RECOVERY, FEINT, STUN }
 
 const LIBRARY := &"shock"
 const RUN_PATH := "res://art/characters/shock/anims/mixamo/running_lean.fbx"
 const RUN_CLIP := "running_lean"
-## (Its run's own pace: MixamoClip.planted_pace on this model, a56d360 - dev1's
-## frames' 4.71 m/s; x1.40 at 6.6, its height's window's edge, §8як.14. A
-## borrowed clip has no travel of its own for ArtModel.natural_speed.)
+## (Its run's own pace: MixamoClip.planted_pace on this model, x1.40 at the height window's edge,
+## §8як.14. A borrowed clip has no travel of its own for ArtModel.natural_speed.)
 const JAB_PATH := "res://art/characters/shock/anims/mixamo/lead_jab_long.fbx"
 const JAB_CLIP := "lead_jab_long"
 const FALL_PATH := "res://art/characters/loader/anims/mixamo/stunned.fbx"
@@ -39,12 +28,14 @@ const RECOVERY_SEC := 0.35
 const FEINT_FROM := 0.4
 ## The fall of a stun and of a throw, to its lowest; held there.
 const FALL_SEC := 0.4
-const THROWN_SEC := 0.45
 const HURT_AT := 0.5
 const YELLOW_KEY := &"shock/yellow_hold"
 const HANDS: Array[String] = ["mixamorig_LeftHand", "mixamorig_RightHand"]
 
 var mode: Mode = Mode.MOVE
+## A stun that did not knock it down - it stands and sways (art/stun_sway.gd).
+const STUN_SWAY := preload("res://art/stun_sway.gd")
+var sway: STUN_SWAY = STUN_SWAY.new(self)
 ## The jab's blow (seconds of its clip, the striking hand furthest out front).
 var jab_blow: float = -1.0
 ## True when lead_jab_long struck with the left hand and was mirrored.
@@ -74,15 +65,15 @@ func _take_model(scene: Node3D) -> void:
 			fall_down = float(made[1])
 	animation_player.add_animation_library(LIBRARY, library)
 	if library.has_animation(RUN_CLIP):
-		walk_animation = _named(RUN_CLIP)
-		run_animation = _named(RUN_CLIP)
+		walk_animation = library_clip(RUN_CLIP)
+		run_animation = library_clip(RUN_CLIP)
 		natural_walk_speed = _pace_of(RUN_CLIP) * model_scale
 		natural_run_speed = natural_walk_speed
 	if library.has_animation(IDLE_CLIP):
-		idle_animation = _named(IDLE_CLIP)
+		idle_animation = library_clip(IDLE_CLIP)
 	if library.has_animation(DEATH_CLIP):
-		death_animation = _named(DEATH_CLIP)
-		# Task 30.5: from its fall to lying in t2/death_sec (the tier 1 creep's).
+		death_animation = library_clip(DEATH_CLIP)
+		# From its fall to lying in t2/death_sec (the tier 1 creep's).
 		fit_death(DEATH_CLIP)
 	_hold_yellow()
 	if not Tuning.value_changed.is_connected(_on_tuning):
@@ -95,7 +86,8 @@ func _exit_tree() -> void:
 		Tuning.value_changed.disconnect(_on_tuning)
 
 
-func _named(clip_name: String) -> String:
+## The clip `clip_name` by its full name in the look's library (as the player knows it).
+func library_clip(clip_name: String) -> String:
 	return "%s/%s" % [LIBRARY, clip_name]
 
 
@@ -146,7 +138,7 @@ func _clip(clip_name: String) -> Array:
 func _pace_of(clip_name: String) -> float:
 	var key := "pace|" + clip_name
 	if not _made.has(key):
-		var clip := animation_player.get_animation(_named(clip_name))
+		var clip := animation_player.get_animation(library_clip(clip_name))
 		_made[key] = MixamoClip.planted_pace(clip, skeleton, ArtModel.to_root(skeleton, model))
 	return float(_made[key])
 
@@ -203,20 +195,17 @@ func _on_tuning(key: StringName, _value: float) -> void:
 
 
 func _drive(delta: float) -> void:
+	sway.tick(delta)
 	var creep := host as Creep
 	if creep != null and has_model():
 		var next := _mode_of(creep)
-		if next != mode:
+		if next != mode or sway.falls_now():
 			mode = next
 			_enter(creep)
 	super._drive(delta)
 
 
 func _mode_of(creep: Creep) -> Mode:
-	if creep.is_thrown():
-		return Mode.THROWN
-	if creep.is_held():
-		return Mode.HELD
 	if creep.is_stunned():
 		return Mode.STUN
 	match creep.state:
@@ -232,8 +221,8 @@ func _mode_of(creep: Creep) -> Mode:
 
 
 func _enter(creep: Creep) -> void:
-	var jab := _named(JAB_CLIP)
-	var fall := _named(FALL_CLIP)
+	var jab := library_clip(JAB_CLIP)
+	var fall := library_clip(FALL_CLIP)
 	var drawn := jab_blow * WINDUP_SHARE
 	match mode:
 		Mode.WINDUP:
@@ -250,13 +239,7 @@ func _enter(creep: Creep) -> void:
 			if jab_blow > 0.0:
 				play_action(jab, Creep.FEINT_HOP_SEC + Creep.FEINT_BACK_SEC, drawn * FEINT_FROM, drawn)
 		Mode.STUN:
-			if fall_down > 0.0:
+			if not sway.begin() and fall_down > 0.0:
 				play_action(fall, FALL_SEC, 0.0, fall_down, INF)
-		Mode.THROWN:
-			if fall_down > 0.0:
-				play_action(fall, THROWN_SEC, 0.0, fall_down, INF)
-		Mode.HELD:
-			if animation_player.has_animation(_named(HURT_CLIP)):
-				hold_pose(_named(HURT_CLIP), animation_player.get_animation(_named(HURT_CLIP)).length * HURT_AT)
 		_:
 			end_action()

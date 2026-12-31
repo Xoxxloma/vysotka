@@ -1,46 +1,49 @@
-## Rules §8ц.3 with the critic's §8ц.7 (task 21, idea 8): the house's guard
-## against the module the hero fires most (HouseMemory.module_answer) - on
-## house/guard_share of the run's creeps, shooters and shock-workers, drawn as
-## each comes in (WaveDirector). On the enemy: its meta META (the module), a
-## mark on its body of primitives and the props of the house (no red), a grey
-## ring round its red spot. What each guard does is the drum's (ModuleEffects)
-## and the hero's (the casing):
-## - stun «Помеха»: screened implants - never stunned by it;
-## - chain «Разрядник»: grounded - the discharge never jumps to them nor hurts;
-## - arson «Керогаз»: fireproof - never burn;
-## - lunge «Стриж»: steady - the lunge's blow x0.5, never knocked;
-## - heartburst «Синтез Корчатова»: in helmets - the blast x0.5;
-## - casing «Панцирь»: armour-piercing - their blow goes through the casing.
+## The house's guard against the module the hero fires most (§8ц.3, §8ц.7; HouseMemory.module_answer): on
+## house/guard_share of creeps, shooters and shock-workers as they come in. Marked on the body, a grey ring round
+## its red spot; the guard's effect lives in ModuleEffects and the casing.
 class_name HouseGuard
 extends RefCounted
 
-const META := &"house_guard"
 ## The roles a guard goes on.
 const ROLES: Array[StringName] = [&"creep", &"shooter", &"shock"]
 const MARK_NAME := "HouseGuardMark"
 const RING_NAME := "HouseGuardRing"
 const COLOR_RING := Color(0.6, 0.62, 0.66)
 const HALF := 0.5
-const MARK := preload("res://enemies/house_guard_mark.gd")
+const MARK := preload("res://art/house_guard_mark.gd")
+## §8ц.3: the share of creeps, shooters and shock-workers a guard goes on (F1, §8ц.5).
+const SHARE_KEY := &"house/guard_share"
+const TUNING: Dictionary[StringName, float] = {&"house/guard_share": 0.3}
 
 
-## The guard of `node` (an enemy, a hit's source): the module, &"" with none.
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+## Registers the guard's knobs (F1 lists them from the run's start; HouseMemory.register).
+static func register() -> void:
+	for key: StringName in TUNING:
+		tuned(key)
+
+
+## The guard of `node` (an enemy, a hit's source; Actor.house_guard): the module, &"" with none.
 static func of(node: Variant) -> StringName:
-	if node == null or not is_instance_valid(node) or node is not Node:
+	if not is_instance_valid(node) or node is not Actor:
 		return &""
-	return StringName((node as Node).get_meta(META, &""))
+	return (node as Actor).house_guard
 
 
-## True when `node` is guarded against `module`.
+## True when `node` is guarded against `module` (Actor.guarded_against).
 static func against(node: Variant, module: StringName) -> bool:
-	return module != &"" and of(node) == module
+	return Actor.guarded_against(node, module)
 
 
-## The guard `module` put on `enemy` (before or after it enters the tree): the
-## meta, its mark and the ring.
+## The guard `module` put on `enemy` (before or after it enters the tree): Actor.house_guard, its mark and the
+## ring.
 static func put(enemy: Node3D, module: StringName) -> void:
-	enemy.set_meta(META, module)
-	var visual := enemy.get(&"visual") as Node3D
+	if enemy is Actor:
+		(enemy as Actor).house_guard = module
+	var visual := (enemy as Enemy).visual if enemy is Enemy else null
 	var holder: Node3D = visual if visual != null else enemy
 	var mark := _mark(module)
 	if mark != null:
@@ -59,8 +62,7 @@ static func put(enemy: Node3D, module: StringName) -> void:
 	enemy.add_child(ring)
 
 
-## A body's mark of `module`'s guard (task 64.6: on the model's bones, house_guard_mark.gd);
-## null for a module with none.
+## A body's mark of `module`'s guard (on the model's bones, art/house_guard_mark.gd); null for a module with none.
 static func _mark(module: StringName) -> Node3D:
 	return MARK.make(module)
 

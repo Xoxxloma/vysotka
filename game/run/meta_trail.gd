@@ -1,16 +1,6 @@
-## «Шлейф» (rules §8м.4, task 18, the engineer's lasting purchase): every dash
-## lays a strip of interference along its way on the floor - teal, the hero's
-## own trace (§8г.15), as «Стриж»'s lane - `meta/trail/width` wide; it lives
-## `meta/trail/life` from the dash's end and fades. An enemy touching a live
-## strip walks `meta/trail/slow` as fast for `meta/trail/sec` (Enemy.slow, the
-## slow of «Конспект»); a touch does not renew it, and for `meta/trail/immune`
-## after it ends no strip takes him again; the boss and the elites never (the
-## critic's review, f8c3991). Each charge of the dash its own strip; the blow
-## out of a dash is as it was.
-##
-## The knobs are MetaPerks' (F1 «Мета»); the purchase acts while
-## MetaPerks.steps_acting(&"trail") > 0 - checked as each dash begins.
-## RunDirector keeps one in a run (setup); game time only, it stands in a pause.
+## «Шлейф» (rules §8м.4, the engineer's lasting purchase): every dash lays a teal strip of
+## interference (the hero's own trace, §8г.15), `meta/trail/width` wide, that slows the enemies
+## touching it - while MetaPerks.steps_acting(&"trail") > 0. RunDirector's; game time only.
 class_name MetaTrail
 extends Node3D
 
@@ -125,7 +115,7 @@ class Strip:
 		return _material.albedo_color.a
 
 
-var _player: Node3D
+var _player: Hero
 var _strips: Array[Strip] = []
 ## The strip of the dash on now, null with none.
 var _growing: Strip
@@ -134,6 +124,8 @@ var _clock: float = 0.0
 ## Enemy instance id -> the clock from which a strip may slow him again (the
 ## slow's end plus `meta/trail/immune`).
 var _free_at: Dictionary[int, float] = {}
+## The room's enemies, kept for the tick's reads (§11.2); made at the first.
+var _enemies: GroupList
 
 
 func _ready() -> void:
@@ -149,7 +141,7 @@ func _physics_process(delta: float) -> void:
 
 
 ## The hero whose dashes lay the strips.
-func setup(player: Node3D) -> void:
+func setup(player: Hero) -> void:
 	_player = player
 
 
@@ -185,13 +177,16 @@ func free_in(enemy: Node) -> float:
 	return maxf(_free_at.get(enemy.get_instance_id(), -INF) - _clock, 0.0)
 
 
-## Moves the strips on by `delta` seconds of the game and slows who touches them.
+## Moves the strips on by `delta` seconds of the game and slows who touches them. A strip lives
+## `meta/trail/life` from the dash's end and fades; an enemy touching it walks `meta/trail/slow`
+## as fast for `meta/trail/sec` (Enemy.slow); a touch does not renew it, and for
+## `meta/trail/immune` after it ends no strip takes him again. Each dash charge its own strip.
 func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
 	_clock += delta
 	if _growing != null:
-		if is_instance_valid(_player) and _player.has_method(&"is_dashing") and not _player.call(&"is_dashing"):
+		if is_instance_valid(_player) and not _player.is_dashing():
 			# The dash ended without its signal (a stun, a hit, a pit): laid where he is.
 			_lay()
 		elif is_instance_valid(_player):
@@ -208,22 +203,17 @@ func advance(delta: float) -> void:
 		_slow_touching()
 
 
-## True when `enemy` may be slowed by a strip at all: not the boss, not an elite.
-static func slows(enemy: Enemy) -> bool:
-	return enemy != null and not enemy is Boss and not enemy.is_elite
-
-
 func _slow_touching() -> void:
 	if not is_inside_tree():
 		return
 	var seconds := MetaPerks.tuned(&"meta/trail/sec")
 	var scale := MetaPerks.tuned(&"meta/trail/slow")
 	var immune := MetaPerks.tuned(&"meta/trail/immune")
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	if _enemies == null:
+		_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
+	for node in _enemies.nodes():
 		var enemy := node as Enemy
 		if enemy == null or enemy.is_queued_for_deletion() or enemy.health == null or enemy.health.is_dead():
-			continue
-		if not slows(enemy):
 			continue
 		var id := enemy.get_instance_id()
 		if _clock < _free_at.get(id, -INF):
@@ -266,5 +256,5 @@ func _lay() -> void:
 	_growing = null
 
 
-func _on_room_started(_info: Dictionary) -> void:
+func _on_room_started(_info: RoomInfo) -> void:
 	reset()

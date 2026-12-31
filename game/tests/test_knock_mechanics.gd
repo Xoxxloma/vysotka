@@ -1,9 +1,6 @@
-## Rules §8яа.8 with the critic's §8яа.8а (task 22, D-073): no grab - the tier 2
-## mechanics of a «thrown» enemy work by the strong strike's knock. «Отброшен»:
-## flying from the strong strike (Strike.TAG) faster than a wall's blow; a
-## series' blow, a shove - no. The fused takes a knocked body's blow x2 (the
-## wall's blow times fused/throw_scale), the press holds a knocked body under its
-## outline, a knocked body stuns a Brigade's worker.
+## Rules §8яа.8, §8яа.8а: no grab - tier 2's «thrown» mechanics work by the strong strike's knock
+## («Отброшен»: flying from Strike.TAG faster than a wall's blow); the fused takes its blow times
+## fused/throw_scale, the press holds it under its outline, a Brigade's worker is stunned by none.
 extends TestCase
 
 const SOURCE := &"test_knock_mechanics"
@@ -48,7 +45,7 @@ func test_knocked_by_the_strong_strike_only() -> bool:
 	check(creep.is_knocked(), "§8яа.8а the strong strike (16 m/s): knocked")
 	creep.clear_knockback()
 	_strike(creep, Vector3.RIGHT, 12.0, &"")
-	check(not creep.is_knocked(), "§8яа.8а a series' third blow (12 m/s): no")
+	check(not creep.is_knocked(), "§8яа.8а a push of 12 m/s not the strong strike's: no")
 	creep.clear_knockback()
 	creep.apply_knockback(Vector3.RIGHT * 16.0)
 	check(not creep.is_knocked(), "a shove (no strike): no")
@@ -81,7 +78,7 @@ func test_a_knocked_body_hits_the_fused_twice() -> bool:
 		await physics_frames(1)
 		if fused.health.hp < hp:
 			break
-	# §8яш.1 (task 64.10): the wall's blow by the speed - 30 to 45 - x2.
+	# §8яш.1: the wall's blow by the speed - 30 to 45 - x2.
 	var least := creep.tune(&"enemy/wall_slam_damage") * fused.tune(&"fused/throw_scale")
 	var most := creep.tune(&"enemy/wall_slam_max") * fused.tune(&"fused/throw_scale")
 	check(hp - fused.health.hp > 0.0, "§8яа.8 a knocked body hits the fused")
@@ -99,7 +96,7 @@ func test_a_knocked_body_hits_the_fused_twice() -> bool:
 	return true
 
 
-func test_a_knocked_body_stuns_a_brigade_worker() -> bool:
+func test_a_knocked_body_stuns_no_brigade_worker() -> bool:
 	_floor()
 	var hero := Node3D.new()
 	add_node(hero)
@@ -111,11 +108,13 @@ func test_a_knocked_body_stuns_a_brigade_worker() -> bool:
 	var worker := brigade.workers[0]
 	var creep := _creep(worker.global_position + Vector3(-2.0, 0.0, 0.0))
 	await physics_frames(2)
-	check(not worker.is_stunned(), "control: not stunned")
-	_strike(creep, Enemy.flat(worker.global_position - creep.global_position))
+	_strike(creep, Flat.of(worker.global_position - creep.global_position))
+	var stunned := false
+	var nearest := INF
 	for i in 40:
 		await physics_frames(1)
-		if worker.is_stunned():
-			break
-	check(worker.is_stunned(), "§8яа.8 a body knocked into a worker stuns it")
+		stunned = stunned or worker.is_stunned()
+		nearest = minf(nearest, Flat.distance(creep.global_position, worker.global_position) - creep.body_radius - worker.body_radius)
+	check(nearest < 0.3, "control: the body reached it: %.2f m off" % nearest)
+	check(not stunned, "§8у.5 a body knocked into a worker does not stun it")
 	return true

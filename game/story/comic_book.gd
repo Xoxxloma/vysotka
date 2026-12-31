@@ -1,36 +1,34 @@
-## The author's plan 26, А2 (7 December): a breakthrough's comic as data -
-## res://story/comics/<id>.json (scriptwriter's, by docs/features/comics/
-## storyboards.md), its texts keys of the strings table (as Dialogues' talks).
-## ComicPlayer plays it instead of the scene of task 19 (StoryDirector, the knob
-## story/comics). The format (fields the loader does not know are passed over):
-## - the comic: id (the scene's: BeforeTheJob.ID, BreakthroughScenes' JOB, VAN,
-##   TIME, WakeScene.WAKE_ID, &"stay"), glitch (the victory's frame breaking up
-##   first, DeathNoise's static), fade_color ("black" / "white": what it comes
-##   out of; it always ends in black), fade_in, fade_out, ambience (a looped
-##   sound's file, "" none), pages;
-## - a page: panels, hold (seconds at its end: the camera back on the whole page);
-## - a panel: stub (what is on it: the grey stand-in's words, the art's brief),
-##   image (res://...png; "" - its picture by its number if there is one,
-##   art_dir/<id>/<n>.jpg - the engine's frames; none: the grey stand-in),
-##   camera {move: still | push | pull | pan | snap, from, to (a point [x, y]
-##   of the panel, 0..1), zoom}, sec
-##   (0: its own - PANEL_MIN_SEC or its last line's end and LINE_AFTER), sound
-##   (a file played as it shows; "" none, a missing file silence), lines, slot
-##   ([x, y, w, h] of the page; none: laid by the page's count, slots_for());
-## - a line: key (of the strings table), as (subtitle at the bottom; caption on
-##   the panel at `where`), who (hero, teacher, engineer, doctor, house, "": the
-##   log's, a future voice's), at (seconds into its panel), sec (0: by its length).
-## - Task 49.P2: film (a block; none: pages as ever) - played as a film (ComicFilm,
-##   story/comic_film.gd): cuts (each panel's start on the comic's clock, in their
-##   order), end (the clock's last second), dark_from (the dark half's first panel,
-##   from 1), panels (each panel's picture full screen and its move, depth, layer,
-##   glitch, sound - ComicFilm's).
+## A breakthrough's comic as data - res://story/comics/<id>.json, its texts keys of
+## the strings table; ComicPlayer plays it (StoryDirector, the knob story/comics).
 class_name ComicBook
 extends RefCounted
 
+# The format (fields the loader does not know are passed over):
+# - the comic: id (the scene's: BeforeTheJob.ID, BreakthroughScenes' JOB, VAN,
+#   TIME, WakeScene.WAKE_ID, &"stay"), glitch (the victory's frame breaking up
+#   first, DeathNoise's static), fade_color ("black" / "white": what it comes
+#   out of; it always ends in black), fade_in, fade_out, ambience (a looped
+#   sound's file, "" none), pages;
+# - a page: panels, hold (seconds at its end: the camera back on the whole page);
+# - a panel: stub (what is on it: the grey stand-in's words, the art's brief),
+#   image (res://...png; "" - its picture by its number if there is one,
+#   art_dir/<id>/<n>.jpg - the engine's frames; none: the grey stand-in),
+#   camera {move: still | push | pull | pan | snap, from, to (a point [x, y]
+#   of the panel, 0..1), zoom}, sec
+#   (0: its own - PANEL_MIN_SEC or its last line's end and LINE_AFTER), sound
+#   (a file played as it shows; "" none, a missing file silence), lines, slot
+#   ([x, y, w, h] of the page; none: laid by the page's count, slots_for());
+# - a line: key (of the strings table), as (subtitle at the bottom; caption on
+#   the panel at `where`), who (hero, teacher, engineer, doctor, house, "": the
+#   log's, a future voice's), at (seconds into its panel), sec (0: by its length).
+# - film (a block; none: pages) - played as a film (ComicFilm): cuts (each panel's
+#   start on the comic's clock, in order), end (the clock's last second), dark_from
+#   (the dark half's first panel, from 1), panels (each picture and its move, depth,
+#   layer, glitch, sound - ComicFilm's).
+
 ## Where the comics lie (a test points it at its own).
 static var dir: String = "res://story/comics"
-## Plan 26, А2: the panels' pictures by their number in the comic (from 1) -
+## The panels' pictures by their number in the comic (from 1) -
 ## <id>/<n>.jpg here (game/art: in LFS), where a panel names none.
 static var art_dir: String = "res://art/comics"
 
@@ -67,7 +65,7 @@ var glitch: bool = false
 var fade_color: Color = Color.BLACK
 var fade_in: float = 1.0
 var fade_out: float = 1.0
-## Task 49.P2: its film block ({} none: pages).
+## Its film block ({} none: pages).
 var film: Dictionary = {}
 var ambience: String = ""
 ## {hold: float, panels: Array[Dictionary]} each; a panel {stub, image,
@@ -251,7 +249,7 @@ static func slots_for(count: int) -> Array[Rect2]:
 func seconds() -> float:
 	var total := (DeathNoise.NOISE_SEC if glitch else 0.0) + fade_out
 	if not film.is_empty():
-		# Task 49.P2: a film's panels back to back, its cuts its own.
+		# A film's panels back to back, its cuts its own.
 		return total + float(film.get("end", 0.0))
 	for index in pages.size():
 		var page: Dictionary = pages[index]

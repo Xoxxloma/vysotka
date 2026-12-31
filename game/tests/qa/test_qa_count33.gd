@@ -1,12 +1,6 @@
-## Acceptance, rules 8yan.9 (task 33.13, 8aafcb5e; the author on tier 1 with no upgrades: «с количеством врагов
-## всё же немного переборщили, снизь процентов на 15»): the waves' enemies on both tiers x wave/count_scale 0.85
-## (was 1); the elites and the roles' guarantees as they were; by the rooms - minus 15 % +- 2 % on seeds. In F1.
-## By game-developer's 31.13 (RoomsPart's cut at the end of a room's waves): only the mass is cut - the creeps
-## (tier 1, the vents), the shock-workers (tier 2) - never an elite, never the last of its kind in a wave, no
-## other role. TestCase pins the knob 1 (the catalog's counts elsewhere stand); here the rule's 0.85 set.
-## The room's waves as the director holds them for its first fighting room (RunDirector._room_waves, read as
-## the capital decree reads them), 20 seeds a tier, the knob at 1 and at 0.85; then rooms walked - what came.
-## PENDING till the game has wave/count_scale.
+## Acceptance, rules §8yan.9: the waves' enemies on both tiers x wave/count_scale 0.85 - only the mass cut (creeps,
+## shock-workers), never an elite nor the last of its kind, no other role; rooms minus 15 % +- 2 % on 20 seeds a
+## tier, planned (the director's room waves) and walked. TestCase pins the knob 1; here the rule's 0.85 set.
 extends "res://tests/qa/qa_base.gd"
 
 const SCALE := 0.85
@@ -16,7 +10,7 @@ const SEEDS := 20
 const WALKED := 3
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"t2/enemy_dmg": 0.0, &"shooter/rivet_damage": 0.0,
-	&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"run/structure": 1.0,
+	&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
 
 
@@ -105,7 +99,7 @@ static func _total_of(roles: Dictionary) -> int:
 ## room waves), default (the game's own knob, NaN while it has none)}.
 func _plan(run_seed: int, tier: int, scale: float) -> Dictionary:
 	await _start(run_seed, tier, scale)
-	var rows: Variant = director.get(&"_room_waves")
+	var rows: Variant = director.services.rooms.room_waves
 	var out := {"template": String(arena.layout.id), "waves": (rows as Array).duplicate(true) if rows is Array else [],
 		"default": _game_default()}
 	await finish()
@@ -147,7 +141,8 @@ static func _game_default() -> float:
 
 
 func _start(run_seed: int, tier: int, scale: float) -> void:
-	var knobs := KNOBS.merged({&"wave/count_scale": scale}, true)
+	# The cut alone: a tier's base adds its rungs to the same scale (§8яю.2).
+	var knobs := KNOBS.merged({&"wave/count_scale": scale, &"alarm/count_step": 0.0}, true)
 	if tier >= 2:
 		MetaStore.reach_tier(2)
 		knobs.merge({&"run/tiers": 2.0, &"run/start_tier": 2.0}, true)
@@ -159,7 +154,8 @@ func _start(run_seed: int, tier: int, scale: float) -> void:
 
 
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	RunSteps.answer_finds(director)
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -175,5 +171,5 @@ func _up_the_stairs() -> bool:
 	var until := clock.now + 3.0
 	while int(director.run.room) == 0 and clock.now < until and not tree.paused:
 		await physics_frames(1)
-	await physics_frames(3)
+	await room_built()
 	return int(director.run.room) == 1

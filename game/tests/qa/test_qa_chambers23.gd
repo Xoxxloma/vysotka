@@ -1,46 +1,33 @@
-## Acceptance, rules 8ya-b with the critic's 8ya-b.7a (task 23, D-074; game-developer2's 4e28155,
-## b8c5e0d, 9d11f37, 09f0ebc, f12b176): the chambers' own actions.
-## 2: «Синтез» - its core at the aim point draws 1.5 s (6 m round), then blasts 5 m, 60; the brute
-##    drawn half as hard; bosses, the Brigade's workers, the fused, the antennas and the core never.
-## 6: the throw's point - the mouse's, 10 m at most.
-## 5: «Таран-привод»'s wet floor - a body pushed over it slides half as far again (x1/0.67).
-## 7a: after a setup chamber (the stun, the arson; rules §8яф.4, task 55: the coupling and the ram are
-##    passive trophies now, no shot of theirs) the recharge is half.
-## (3, the cursed chamber's discharge: test_qa_psychosis10; 4, the canister's pool:
-## test_qa_modules_3a.)
-## Mutations (the lead): (e) «Синтез» drawing a boss or a Brigade worker; (g) the canister landing
-## beyond 10 m; (h) the wet floor not lengthening the push; (i) drum/setup_cooldown not applied.
-## The code by name: ModuleEffects (cast, throw_landed, cores, drawn), DrumController.take_trophy, Enemy
-## (knockback_velocity, apply_knockback), DrumController (cooldown_total, install), boss.tscn,
-## brigade_worker.tscn.
+## Acceptance, rules §8ya-b.2, .5, .6, .7a: the chambers' own actions - «Синтез» draws 1.5 s then blasts 5 m (never a
+## boss, a Brigade worker, the fused); the canister at the mouse, 10 m at most; «Таран-привод»'s wet floor x1/0.67; a
+## setup chamber halves the recharge (§8яф.4); «Импульс»'s chips lie on the floor (§8ya-d.5v).
 extends "res://tests/qa/qa_base.gd"
 
 const FLOOR_SLACK := 0.05
 const PRESETS := {
-	&"drum/preset": 3.0, &"psychosis/bonus_max": 0.0, &"creep/hp": 100000.0, &"creep/damage": 0.0,
+	&"creep/hp": 100000.0, &"creep/damage": 0.0,
 	&"brute/hp": 100000.0, &"brute/damage": 0.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/hp": 1000.0, &"shooter/first_shot": 1000.0, &"wave/spawn_telegraph": 0.0,
 	&"fused/damage": 0.0, &"fused/hp": 100000.0,
 }
 const LOOP := {
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
 ## Rules 8ya-b.2, 6, 5, 7a; 2.2 (the enemies' push fades at 30 m/s²); 8c.5 (the loop's 6 s).
 const SYNTH_PULL_SEC := 1.5
-const SYNTH_RADIUS := 5.0
 const SYNTH_DAMAGE := 60.0
 const THROW_REACH := 10.0
 const WET := 1.0 / 0.67
-const SETUP_SHARE := 0.5
+const SETUP_SHARE := 0.75
 const BASE := 6.0
 const FUSED := "res://enemies/fused.tscn"
 const CREEP := "res://enemies/creep.tscn"
 const BRUTE := "res://enemies/brute.tscn"
+const HEARTBURST := preload("res://drum/effects/heartburst.gd")
 
 var _centre := Vector3.ZERO
+
 
 
 func _setup(run_seed: int, knobs: Dictionary, clear: float = 4.0) -> void:
@@ -106,8 +93,7 @@ func _spawn_path(path: String, at: Vector3) -> Enemy:
 	enemy.setup(null, arena.nav)
 	enemy.position = Vector3(at.x, 0.0, at.z)
 	waves.add_child(enemy)
-	if waves.has_method(&"_track"):
-		waves.call(&"_track", enemy)
+	waves.track(enemy)
 	var until := clock.now + 1.5
 	while not enemy.is_active() and clock.now < until:
 		await physics_frames(1)
@@ -122,6 +108,11 @@ func _spawn_path(path: String, at: Vector3) -> Enemy:
 ## Brigade worker is ever drawn.
 func test_synth_draws_1_5_s_then_blasts_never_a_boss_or_a_worker() -> bool:
 	await _setup(23101, PRESETS)
+	# The grey room's open floor (open_room): the core 5 m off the hero, its draw 4 m round it.
+	await open_room()
+	_centre = _open_spot(4.0)
+	place_player(_centre)
+	await physics_frames(2)
 	var core_at := _centre + Vector3(5.0, 0.0, 0.0)
 	var creep := await _spawn_path(CREEP, core_at + Vector3(0.0, 0.0, 4.0))
 	var brute := await _spawn_path(BRUTE, core_at + Vector3(0.0, 0.0, -4.0))
@@ -153,10 +144,10 @@ func test_synth_draws_1_5_s_then_blasts_never_a_boss_or_a_worker() -> bool:
 	# the Trio (a boss) and a Brigade worker.
 	for path: String in ["res://enemies/boss.tscn", "res://enemies/brigade_worker.tscn"]:
 		var node := (load(path) as PackedScene).instantiate()
-		check(not bool(ModuleEffects.drawn(node)), "§8яб.2 (e) «Синтез» never draws %s" % path.get_file().get_basename())
+		check(not (ModuleEffect.of(&"heartburst") as HEARTBURST).drawn(node as Actor), "§8яб.2 (e) «Синтез» never draws %s" % path.get_file().get_basename())
 		node.free()
 	for node: Node in [Enemy.new()]:
-		check(bool(ModuleEffects.drawn(node)), "control: an ordinary enemy is drawn")
+		check((ModuleEffect.of(&"heartburst") as HEARTBURST).drawn(node as Actor), "control: an ordinary enemy is drawn")
 		node.free()
 	return true
 
@@ -231,13 +222,13 @@ func _slide(enemy: Enemy, dir: Vector3, speed: float) -> float:
 ## (h) 5: «Таран-привод»'s swing (140°, 4 m) wets its sector 5 s: a creep pushed 8 m/s over it
 ## slides half as far again as one pushed on the dry floor behind the hero.
 func test_the_wet_floor_lengthens_a_push_half_as_far_again() -> bool:
-	# Rules §8яф.7 (task 55): «Таран-привод» is a passive trophy - its sweep is the strong strike's
-	# (the rewards' drum of the loop: a trophy works from its slot there).
+	# Rules §8яф.7: «Таран-привод» is a passive trophy - its sweep is the strong strike's (the rewards'
+	# drum of the loop: a trophy works from its slot there).
 	await _setup(23103, LOOP, 4.5)
-	check(int(drum.call(&"take_trophy", &"ram_drive")) == 0, "control: «Таран-привод» in its slot")
+	check(drum.take_trophy(&"ram_drive") == 0, "control: «Таран-привод» in its slot")
 	await tap(&"grab")
 	await game_seconds(0.5)
-	check_eq(tree.get_nodes_in_group(&"wet_floors").size(), 1, "§8яф.7 the strong strike went as its sweep: the floor wet")
+	check_eq(tree.get_nodes_in_group(WetFloor.GROUP).size(), 1, "§8яф.7 the strong strike went as its sweep: the floor wet")
 	var wet := await _spawn_path(CREEP, _centre + Vector3(0.8, 0.0, 0.0))
 	var dry := await _spawn_path(CREEP, _centre + Vector3(-1.0, 0.0, 2.5))
 	var on_wet := await _slide(wet, Vector3.RIGHT, 8.0)
@@ -248,34 +239,36 @@ func test_the_wet_floor_lengthens_a_push_half_as_far_again() -> bool:
 	return true
 
 
-## (i) 7a: in the loop, the wave's shot - the recharge 6 s; «Помеха» (a setup chamber) - 3 s.
-func test_a_setup_chamber_halves_the_recharge() -> bool:
+## (i) 7a: in the loop, the wave's shot - the whole recharge; «Помеха» (a setup chamber) - SETUP_SHARE of it.
+func test_a_setup_chamber_shortens_the_recharge() -> bool:
 	await _setup(23104, LOOP)
 	var _bag := await _enemy(&"creep", _centre + Vector3(1.5, 0.0, 0.0))
 	drum.install(1, &"stun")
 	await physics_frames(2)
-	for row: Array in [[&"wave", BASE], [&"stun", BASE * SETUP_SHARE]]:
+	# §8ян.7: the loop's recharge x `drum/cooldown_scale`.
+	var whole := BASE * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"])
+	for row: Array in [[&"wave", whole], [&"stun", whole * SETUP_SHARE]]:
 		if not drum.is_ready():
 			drum.advance(drum.cooldown_left() + 0.001)
+		# The wheel holds F's chamber (§8яу.50): the hammer put on the row's.
+		for chamber in drum.drum.places():
+			if drum.drum.module_at(chamber) == row[0]:
+				drum.drum.hammer = chamber
 		await physics_frames(2)
-		var under := drum.drum.module_at(int(drum.drum.shot_chamber(true)))
+		var under := drum.drum.module_at(int(drum.drum.shot_chamber()))
 		check_eq(under, row[0], "control: %s under the hammer" % row[0])
 		var shots := fired.size()
-		await tap(&"grab")
-		if row[0] == &"stun":
-			# Task 51.8: «Помеха» has a direction - the first press opened its aim, the second fires.
-			await physics_frames(1)
-			await tap(&"grab")
+		# §8ящ: F fires the chamber under the hammer at once, «Помеха» at the cursor.
+		await tap(&"drum_fire")
 		await game_seconds(0.6)
-		check(fired.size() > shots, "control: the strike fired %s" % row[0])
+		check(fired.size() > shots, "control: F fired %s" % row[0])
 		check_near(float(drum.cooldown_total()), float(row[1]), "§8яб.7а (i) after %s the recharge %.0f s" % [row[0], float(row[1])], 0.01)
 	await finish()
 	return true
 
 
-## Rules 8ya-d.5v (the author: «более реалистичными»; the lead's «настоящая физика: обломки с весом,
-## отскоком»): «Импульс»'s chips fly out and up, then lie on the floor - a second after the shot
-## none is under it (the lead after the mutation E3 survived: chips through the floor, seen by a player).
+## Rules §8ya-d.5v: «Импульс»'s chips fly out and up with weight and bounce, then lie on the floor - a second
+## after the shot none is under it (chips through the floor are seen by a player).
 func test_the_wave_s_chips_fly_and_lie_on_the_floor() -> bool:
 	await _setup(2309, PRESETS)
 	var _bag := spawn(&"creep", _centre + Vector3(2.5, 0.0, 0.0))

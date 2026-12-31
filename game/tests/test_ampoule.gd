@@ -1,23 +1,26 @@
-## Rules §8яа.3, 7 with §8яа.8а (task 22, D-073): the ampoule - held 0.3 s on its
-## key (C, the pad's B): psychosis to the floor, the floor +5 (+4, +3 with the
-## doctor's «Стабилизатор»), the hero still 0.5 s; one a run (+1 with «Сброс»);
-## not spent at the floor; not read the first 0.2 s after a screen. The install
-## screen: «психоз за выстрел: +N» for an active module, none for a passive one.
+## Rules §8яа.3, 7, §8яа.8а, §8яд: the ampoule - a press drops psychosis to the floor and raises the
+## floor, one a run, nothing spent at the floor or right after a screen; the install screen's
+## «психоз за выстрел: +N»; «Сыворотка Неверова» and the rest's drain.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const SOURCE := &"test_ampoule"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const SAID := preload("res://tests/stubs/said.gd")
 
 var _player: Player
 var _controller: DrumController
+
+
+## The run gives an ampoule: its own rules are read here, the game gives none.
+func pinned() -> Dictionary:
+	return {&"psychosis/ampoules": 1.0}
 
 
 func cleanup() -> void:
 	Input.action_release(&"ampoule")
 	Tuning.remove_modifiers(SOURCE)
 	MetaPerks.clear()
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
 	super()
 
 
@@ -27,10 +30,8 @@ func _knob(key: StringName, value: float, op: Tuning.Op = Tuning.Op.SET) -> void
 
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumController.numbers_of = -99
-	for row: Array in [[&"run/rewards", 1.0], [&"run/structure", 1.0], [&"psychosis/start_accumulated", 0.0],
-			[&"psychosis/floor_mode", 1.0], [&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
+	for row: Array in [[&"psychosis/start_accumulated", 0.0],
+			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		_knob(row[0], row[1])
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -52,7 +53,7 @@ func _hold(seconds: float) -> void:
 	await physics_frames(2)
 
 
-## §8яд (task 25, section 4): a press pricks (no hold) - psychosis to the floor,
+## §8яд: a press pricks (no hold) - psychosis to the floor,
 ## the floor +5, the hero still; one a run - with none left a press says
 ## «Ампул нет» beside him and does nothing.
 func test_the_prick_to_the_floor_the_floor_plus_five_the_hero_still() -> bool:
@@ -114,7 +115,6 @@ func test_deaf_the_first_fifth_of_a_second_after_a_screen() -> bool:
 func test_the_doctor_stabilizer_and_purge() -> bool:
 	MetaStore.set_steps(&"stabilizer", 2)
 	MetaStore.set_steps(&"purge", 1)
-	_knob(&"meta/shop", 1.0)
 	_stage()
 	MetaPerks.apply()
 	await physics_frames(3)
@@ -130,45 +130,30 @@ func test_the_doctor_stabilizer_and_purge() -> bool:
 	return true
 
 
-func test_the_install_screen_s_shot_line() -> bool:
-	var ram := InstallScreen.traits_text(ModuleDb.get_def(&"ram"))
-	var chain := InstallScreen.traits_text(ModuleDb.get_def(&"chain"))
-	var synth := InstallScreen.traits_text(ModuleDb.get_def(&"heartburst"))
-	var line := Strings.of(&"INSTALL_SHOT_PSY").get_slice("%", 0)
-	check(not ram.contains(line) and not chain.contains(line), "§8яу.7 a plain shot no psychosis: no line (%s / %s)" % [ram, chain])
-	check(synth.contains(Strings.of(&"INSTALL_SHOT_PSY") % 10), "§8яу.3 «Синтез», overclocked always: +10 a shot: %s" % synth)
-	check(not ram.contains(Strings.of(&"INSTALL_GAIN").get_slice("%", 0)), "no base line")
-	for id in ModuleDb.ids():
-		var def := ModuleDb.get_def(id)
-		if def != null and def.passive:
-			check(not InstallScreen.traits_text(def).contains(Strings.of(&"INSTALL_SHOT_PSY").get_slice("%", 0)), "§8яа.8а a passive one: no line (%s)" % id)
-			break
-	return true
-
-
-## §8яд (task 25, section 6): «Сыворотка Неверова» one rule - +25 to the
+## §8яд: «Сыворотка Неверова» one rule - +25 to the
 ## maximum, those 25 full at once, no second heal: 150/200 -> 175/225.
 func test_the_serum_exactly_plus_25() -> bool:
 	# Its base 200 (a SET modifier would stand over the serum's ADD).
-	var base := Tuning.base(&"player/max_hp", 100.0)
+	var base := Tuning.base(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"])
 	Tuning.set_value(&"player/max_hp", 200.0)
 	_stage()
 	await physics_frames(3)
 	_player.health.apply_hit(HitInfo.make(50.0, HitInfo.KIND_AREA))
 	check_near(_player.health.hp, 150.0, "control: 150/200", 0.01)
-	Upgrades.apply({Upgrades.SERUM: 1})
+	Upgrades.apply({&"serum": 1})
 	await physics_frames(2)
-	check_near(_player.health.max_hp, 225.0, "§8яд the maximum +25", 0.01)
-	check_near(_player.health.hp, 175.0, "§8яд 150/200 -> 175/225: the 25 full, no second heal", 0.01)
-	check(not Upgrades.TUNING.has(&"upgrade/serum_heal"), "its second heal gone")
-	check_eq(Upgrades.line(Upgrades.SERUM), "+25 к здоровью и к максимуму", "§8яд its card (the author's words)")
+	# §8ян.7: the serum's +25 at power 1, a whole number x `upgrade/power` in the game.
+	var gain := roundi(25.0 * Tuning.f(CardMarks.POWER, CardMarks.TUNING[CardMarks.POWER]))
+	check_near(_player.health.max_hp, 200.0 + gain, "§8яд the maximum +25 x the power", 0.01)
+	check_near(_player.health.hp, 150.0 + gain, "§8яд 150/200 -> +gain/+gain: the gain full, no second heal", 0.01)
+	check(not StyleCards.has_knob(&"upgrade/serum_heal"), "its second heal gone")
+	check_eq(SAID.numbers(Upgrades.line(&"serum")), [str(gain)], "§8яд its card, by the knob")
 	Upgrades.apply({})
 	Tuning.set_value(&"player/max_hp", base)
 	return true
 
 
-## §8яд (task 25, section 6): a rest to the floor - the bar drains in 1 s, the
-## caption «Отдых: психоз до дна» beside him (the sigh's file to come).
+## §8яд: a rest - the bar drains in 1 s.
 func test_the_rest_drains_the_bar_in_a_second() -> bool:
 	_stage()
 	await physics_frames(3)
@@ -178,21 +163,24 @@ func test_the_rest_drains_the_bar_in_a_second() -> bool:
 	bar.bind(_controller)
 	_controller.raise_floor_to(10.0)
 	_controller.set_psychosis_total(50.0)
+	var relief := PsychosisLoop.tuned(&"psychosis/rest_relief")
+	var after := 50.0 - relief
+	check(relief > 1.0 and after > 10.0, "control: a rest takes some off, not down to the floor")
 	await physics_frames(2)
 	var drained: Array[float] = []
 	var heard := func(from: float, to: float) -> void: drained.append_array([from, to])
 	Events.psychosis_drained.connect(heard)
-	_controller.relieve_rest()
+	_controller.relieve_rest(relief)
 	await physics_frames(1)
 	Events.psychosis_drained.disconnect(heard)
-	check_eq(drained, [50.0, 10.0] as Array[float], "§8яд the rest's drain told: 50 -> 10")
-	check_near(_controller.psychosis_total(), 10.0, "psychosis at the floor at once", 0.01)
-	check(bar.is_draining() and bar.drawn_total() > 30.0, "§8яд the bar still drawing it high: %.1f" % bar.drawn_total())
+	check_eq(drained, [50.0, after] as Array[float], "§8яд the rest's drain told: 50 -> %.0f" % after)
+	check_near(_controller.psychosis_total(), after, "psychosis down at once", 0.01)
+	check(bar.is_draining() and bar.drawn_total() > 50.0 - relief * 0.5, "§8яд the bar still drawing it high: %.1f" % bar.drawn_total())
 	await seconds(0.5)
-	check(bar.drawn_total() > 15.0 and bar.drawn_total() < 40.0, "§8яд half way down at 0.5 s: %.1f" % bar.drawn_total())
+	check(bar.drawn_total() > after + relief * 0.125 and bar.drawn_total() < 50.0 - relief * 0.25, "§8яд half way down at 0.5 s: %.1f" % bar.drawn_total())
 	await seconds(0.6)
 	check(not bar.is_draining(), "§8яд gone down in 1 s")
-	check_near(bar.drawn_total(), 10.0, "at the floor", 0.01)
+	check_near(bar.drawn_total(), after, "at what is left", 0.01)
 	var caption := HeroCaption.of(_player)
-	check(caption != null and caption.said.has(Strings.of(ChamberMark.REST_TEXT)), "§8яд «Отдых: психоз до дна» beside him")
+	check(caption == null or caption.said.is_empty(), "nothing beside him: the room's caption says it once")
 	return true

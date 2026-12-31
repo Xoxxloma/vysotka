@@ -5,6 +5,8 @@ Run:  .venv/Scripts/python.exe -X utf8 -I tools/balance_model.py
           [roles|shop|milestones|walls|q|psychosis|overclock|rarity|trophies|all] [--current] [--before50]
       --current: the shop as docs/catalog.md had it before 44.6; else the critic's 44.6 proposal.
       --before50: the milestones as before task 50 (the cursed chamber, no rarity, three styles' scrap).
+      The game's numbers (the knobs' defaults, the cards' numbers at their levels) come from the engine's snapshot
+      (tools/knob_snapshot.gd -> .logs/balance/knob_snapshot.json, made anew when a game script is newer).
 
 What it is: a plain model, not a simulation. A card's or a purchase's worth is its gain in a
 style's damage a second times its gain in effective health («сила» = DPS x EHP), against the
@@ -41,18 +43,54 @@ time, radius and «one portion for all in it» do (puddle_eff; rules "t56p" - th
 is one portion divided among those in it, its 3 s and 1.5 m kept, every crit its own puddle - "t56" has thermo_split True;
 "t56p" is left as the critic's variant with 2 s.
 """
+import glob
+import json
 import math
+import os
 import random
+import subprocess
 import sys
 
-# --- the game (code) -----------------------------------------------------------------
-SERIES_DMG = (10.0, 10.0, 15.0)      # fists.gd fists/damage x2, fists/finisher_damage
-SERIES_SEC = (0.28, 0.28, 0.45)      # fists/interval x2, fists/finisher_recovery
-DRUM_CD = 6.0                        # drum_presets.gd: the loop's drum/cooldown
-DRUM_SCALE = 0.75                    # drum/cooldown_scale (33.8): the loop's recharge x this
-CHARGE_PER_HIT = 0.4                 # drum/charge_per_hit
-STRIKE_DMG = 12.0                    # strike/damage 20 x strike/uncharged_scale 0.6
-HP0 = 120.0                          # player/max_hp
+# --- the game (the engine's snapshot of the knobs, never a copy of its numbers) -------------
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SNAPSHOT = os.path.join(ROOT, ".logs", "balance", "knob_snapshot.json")
+GODOT = os.path.join(ROOT, ".tools", "godot", "Godot_v4.7.2-stable_win64_console.exe")
+
+
+def _snapshot():
+    """The knobs' defaults and the cards' numbers as the engine has them (tools/knob_snapshot.gd); made anew when
+    missing or older than a game script. Its user:// under .logs/balance, never the player's."""
+    newest = max(os.path.getmtime(p) for p in glob.glob(os.path.join(ROOT, "game", "**", "*.gd"), recursive=True))
+    if not os.path.exists(SNAPSHOT) or os.path.getmtime(SNAPSHOT) < newest:
+        os.makedirs(os.path.dirname(SNAPSHOT), exist_ok=True)
+        env = dict(os.environ, APPDATA=os.path.join(ROOT, ".logs", "balance", "appdata"))
+        subprocess.run([GODOT, "--headless", "--audio-driver", "Dummy", "--path", os.path.join(ROOT, "game"),
+                        "--script", os.path.join(ROOT, "tools", "knob_snapshot.gd"), "--", SNAPSHOT],
+                       env=env, check=True, stdout=subprocess.DEVNULL)
+    with open(SNAPSHOT, encoding="utf-8") as f:
+        return json.load(f)
+
+
+GAME = _snapshot()
+
+
+def game_knob(key):
+    """A knob's default in the game."""
+    return GAME["knobs"][key]
+
+
+def game_card(card_id, key, level=1):
+    """Card `card_id`'s own knob `key` in the game at `level` (the default upgrade/power on it)."""
+    return GAME["cards"][card_id]["knobs"][key][level - 1]
+
+
+SERIES_DMG = (game_knob("fists/damage"), game_knob("fists/damage"), game_knob("fists/finisher_damage"))
+SERIES_SEC = (game_knob("fists/interval"), game_knob("fists/interval"), game_knob("fists/finisher_recovery"))
+DRUM_CD = game_knob("drum/cooldown")      # the loop's recharge
+DRUM_SCALE = game_knob("drum/cooldown_scale")
+CHARGE_PER_HIT = game_knob("drum/charge_per_hit")
+STRIKE_DMG = 12.0                    # the model's own: the old strike/damage 20 x strike/uncharged_scale 0.6 (gone from the game)
+HP0 = game_knob("player/max_hp")
 # --- the author's fights (logs t44 and earlier, see .logs/critic/t44) -----------------
 SHOT_DMG = 25.0                      # a wave's damage on one target (175 on 7, 50 on 2)
 SHOT_TARGETS = 3.0
@@ -87,8 +125,8 @@ SCRAP_PSY_SHARE = {1: 0.15, 2: 0.20}  # the psychosis multiplier's share of his 
 TRIO_HP = 2700.0 / 3000.0             # boss/hp 3000 -> 2700
 AUTHOR_SHOT = (18.9, 28.4)            # his shot every N s in rooms / at bosses (t50 runs_pace)
 # --- task 51 (design §8яс.11а; .logs/critic/t51/model_variants.py) --------------------------
-TORSION_CAP, TORSION_SEC = 1.0, 4.0   # upgrade/torsion 0.667 x the power 1.5; upgrade/torsion_sec
-BLOW_DMG = 20.0                       # strike/damage: the charged strike's own blow (not in dps(): see torsion())
+TORSION_CAP, TORSION_SEC = game_card("torsion", "upgrade/torsion"), game_card("torsion", "upgrade/torsion_sec")
+BLOW_DMG = 20.0                       # the model's own: the old charged strike's blow (strike/damage, gone; see torsion())
 
 
 def fresh(style):
@@ -186,37 +224,37 @@ def torsion(style="T"):
 # id: (style, role, times, effects). Role 0 = step, "X" = crossing, "N" = neutral.
 DASH = {k: STYLES[k]["dash"] for k in STYLES}
 CARDS = {
-    "karepin": ("T", 1, 2, [("fist_dmg", "+", 0.23)]),
-    "keen_eye": ("L", 1, 2, [("crit", "+", 0.225)]),
-    "caliber": ("S", 1, 2, [("drum_dmg", "+", 0.15)]),
-    "windup": ("T", 2, 2, [("finisher", "*", 0.45)]),
-    "reflex": ("L", 2, 2, [("tempo", "*", 1.3)]),
-    "tsiatim": ("S", 2, 2, [("drum_k", "*", 0.80)]),
+    "karepin": ("T", 1, 2, [("fist_dmg", "+", game_card("karepin", "upgrade/karepin"))]),
+    "keen_eye": ("L", 1, 2, [("crit", "+", game_card("keen_eye", "upgrade/keen_eye"))]),
+    "caliber": ("S", 1, 2, [("drum_dmg", "+", game_card("caliber", "upgrade/caliber"))]),
+    "windup": ("T", 2, 2, [("finisher", "*", game_card("windup", "upgrade/windup_recovery"))]),
+    "reflex": ("L", 2, 2, [("tempo", "*", game_card("reflex", "upgrade/reflex"))]),
+    "tsiatim": ("S", 2, 2, [("drum_k", "*", game_card("tsiatim", "upgrade/tsiatim"))]),
     "torsion": ("T", 3, 1, torsion()),             # task 51: was second_swing «Довесок», strike_k x1.3 (3.8 %)
     "synapse": ("L", 3, 2, [("dodge", "+", 0.09)]),
     "clip": ("S", 3, 1, [("drum_bank", "+", 0.10)]),
-    "hammer": ("T", 4, 1, [("strike_aoe", "+", 0.25 * 3)]),
+    "hammer": ("T", 4, 1, [("strike_aoe", "+", game_card("hammer", "upgrade/hammer") * 3)]),
     "tupolin": ("L", 4, 1, [("after_dash", "+", 0.6 * 2.0)]),
-    "long_range": ("S", 4, 1, [("drum_targets", "*", 1.15 ** 2)]),
-    "payback": ("T", 5, 1, [("boost", "+", 4.0)]),
+    "long_range": ("S", 4, 1, [("drum_targets", "*", (1 + game_card("long_range", "upgrade/long_range")) ** 2)]),
+    "payback": ("T", 5, 1, [("boost", "+", game_card("payback", "upgrade/payback_blows"))]),
     "opening": ("L", 5, 1, [("crit_add", "+", min(DASH["L"], 0.5) * 0.67)]),
-    "bolt": ("S", 5, 1, [("drum_k", "*", 0.95 ** 3)]),
+    "bolt": ("S", 5, 1, [("drum_k", "*", game_card("bolt", "upgrade/bolt") ** game_knob("bolt/stacks"))]),
     "hydraulics": ("T", 6, 1, [("dodge", "+", 0.08)]),
-    "chronotrail": ("L", 6, 1, [("extra", "+", 10.0 * 0.45)]),
+    "chronotrail": ("L", 6, 1, [("extra", "+", game_knob("chronotrail/dps") * 0.45)]),
     "recoil": ("S", 6, 1, [("dodge", "+", 0.08)]),
-    "damper": ("T", 7, 2, [("", "cut", 0.23)]),          # x0.77 a take
+    "damper": ("T", 7, 2, [("", "cut", 1 - game_card("damper", "upgrade/damper"))]),          # x0.775 a take
     "dodge": ("L", 7, 1, [("", "cut", 0.60 * 1.0 * DASH["L"])]),   # -60 % for 1 s after a dash, on average (f4e02139)
-    "cover": ("S", 7, 1, [("", "cut", 0.40 * STYLES["S"]["far"])]),   # -40 % while far, on average
-    "tumbler": ("T", 8, 1, [("stand_cut", "+", 0.20), ("stand_dmg", "=", 0.15)]),
-    "hard_landing": ("L", 8, 1, [("after_dash", "+", 0.5 * 2.0)]),
-    "recuperator": ("S", 8, 1, [("charge", "+", 0.45)]),
-    "heavy_hand": ("T", 0, 1, [("third_x", "=", 2.0)]),
-    "second_wind": ("L", 0, 1, [("crit_x", "=", 3.0)]),
+    "cover": ("S", 7, 1, [("", "cut", (1 - game_card("cover", "upgrade/cover")) * STYLES["S"]["far"])]),   # -40 % while far, on average
+    "tumbler": ("T", 8, 1, [("stand_cut", "+", 1 - game_card("tumbler", "upgrade/tumbler_taken")), ("stand_dmg", "=", 0.15)]),
+    "hard_landing": ("L", 8, 1, [("after_dash", "+", game_knob("hard_landing/share") * 2.0)]),
+    "recuperator": ("S", 8, 1, [("charge", "+", game_card("recuperator", "upgrade/recuperator"))]),
+    "heavy_hand": ("T", 0, 1, [("third_x", "=", game_knob("upgrade/heavy_hand"))]),
+    "second_wind": ("L", 0, 1, [("crit_x", "=", game_knob("upgrade/second_wind"))]),
     # task 50: belt/reload 0.8 -> 0.9; passives never drawn - +18 % shots a charge against Q and RMB on a
     # drum of the author's mix (t50 q_drum: AAP +20 %, AAAPP +22 % over the hybrid), counted as drum_bank
-    "belt": ("S", 0, 1, [("drum_k", "*", 0.9), ("drum_bank", "+", 0.18)]),
-    "serum": ("N", "N", 2, [("hp", "+", 38.0)]),
-    "nanorem": ("N", "N", 2, [("heal", "+", 30.0)]),
+    "belt": ("S", 0, 1, [("drum_k", "*", game_knob("belt/reload")), ("drum_bank", "+", 0.18)]),
+    "serum": ("N", "N", 2, [("hp", "+", game_card("serum", "upgrade/serum_hp"))]),
+    "nanorem": ("N", "N", 2, [("heal", "+", game_knob("upgrade/nanorem_room_cap"))]),
     "thrust": ("N", "N", 2, [("dodge", "+", 0.03)]),
 }
 STEP_AT = 3   # the step comes with the third card of a style

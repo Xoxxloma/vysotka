@@ -1,12 +1,6 @@
-## Rules §8яд (the author's task 25, section 10) with §8яд.5-5б: every enemy
-## but a boss has a thin health bar over its head, turned to the camera - short
-## for the creep, middle for the shooter and the healer, long for the brute and
-## an elite; red, a glowing phantom's violet; full dim, hurt bright; what a blow
-## took white 0.4 s, then gone; the brute's armour a row of 10 steel cells (the
-## armour's count); an elite's shield a mark while it holds; never over the
-## hero's mark; the setting always / after a hit (3 s) / off, «всегда» the
-## default. A boss's big bar at the bottom in the middle, its name and the marks
-## of its phases (the Trio: «Трёхликая», 75 % and 35 %).
+## Enemy health bars (§8яд, §8яд.5-5б): a thin bar over every enemy but a boss, its length by kind, red, a
+## blow's white trail, the brute's armour cells, an elite's shield mark, faded over the hero's mark, the
+## setting always / after a hit / off; a boss's big bar at the bottom with its name and phase marks.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -16,22 +10,14 @@ const SUPPORT_SCENE := preload("res://enemies/support.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const SOURCE := &"test_enemy_bars25"
-
-
-class HeroStub:
-	extends Node3D
-
-	var control_enabled: bool = true
-
+const WOUNDS := preload("res://drum/wounds.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _hud: GameHud
 
 
-func _begin(loop: bool = true) -> void:
+func _begin() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET) if loop else 1.0)
-	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
-	Guards.new_run()
 	_hud = GameHud.new()
 	add_node(_hud)
 
@@ -48,7 +34,7 @@ func _enemy(scene: PackedScene, at: Vector3, elite: bool = false, shield: bool =
 	if elite:
 		enemy.make_elite()
 	if shield:
-		enemy.give_shield()
+		EliteShield.give(enemy)
 	add_node(enemy)
 	return enemy
 
@@ -64,9 +50,6 @@ func _hit(enemy: Enemy, amount: float, kind: StringName = HitInfo.KIND_MELEE, ta
 func test_the_numbers_come_from_the_rules() -> bool:
 	for key: StringName in EnemyHealthBar.TUNING:
 		EnemyHealthBar.tuned(key)
-	check_near(Tuning.default_of(&"bars/dim"), 0.35, "§8яд.5б a full bar ~35 %")
-	check_near(Tuning.default_of(&"bars/trail_hold"), 0.4, "section 10: white, then 0.4 s")
-	check_near(Tuning.default_of(&"bars/hurt_sec"), 3.0, "§8яд.5а «после урона» 3 s")
 	check_eq(Settings.health_bars(), Settings.BARS_ALWAYS, "section 10: «всегда» by default")
 	check_eq(EnemyHealthBar.GROUP, &"enemy_health_bars", "the group QA's colour test reads")
 	return true
@@ -96,12 +79,17 @@ func test_every_enemy_a_bar_by_its_kind() -> bool:
 	var boss := _enemy(BOSS_SCENE, Vector3(0.0, 0.0, 8.0))
 	await frames(3)
 	check(_bar(boss) == null, "section 10: a boss none over her (the HUD's big one)")
+	var harmless := CREEP_SCENE.instantiate() as Enemy
+	harmless.traits.append(Traits.HARMLESS)
+	add_node(harmless)
+	await frames(3)
+	check(_bar(harmless) == null, "a harmless body none: red is danger")
 	return true
 
 
 ## Red; full dim, hurt bright; the part a blow took white, held 0.4 s, then gone.
 func test_red_dim_when_full_and_the_white_trail() -> bool:
-	_begin(false)
+	_begin()
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
 	await frames(3)
 	var bar := _bar(creep)
@@ -132,8 +120,7 @@ func test_red_dim_when_full_and_the_white_trail() -> bool:
 	return true
 
 
-## A phantom's bar the glitch's white while it glows (task 57; was violet); red as it
-## stops (a breakdown).
+## A phantom's bar the glitch's white while it glows; red as it stops (a breakdown).
 func test_a_phantom_s_bar_is_the_glitch_s_while_it_glows() -> bool:
 	_begin()
 	var phantom := Phantom.scene(false).instantiate() as Enemy
@@ -171,8 +158,6 @@ func test_the_armour_s_ten_cells() -> bool:
 		await frames(1)
 	await frames(1)
 	check_eq(bar.shown()["cells_lit"], 7, "§8яд.5 three blows: seven")
-	var word := brute.find_child("GuardWord", true, false) as Node3D
-	check(word != null and word.global_position.y > bar.global_position.y + 0.3, "§8яд.5а «БРОНЯ» over its bar, not on it: %.2f over %.2f" % [word.global_position.y if word != null else 0.0, bar.global_position.y])
 	_hit(brute, 12.0, HitInfo.KIND_MELEE, Strike.TAG)
 	await frames(2)
 	check_eq(bar.shown()["cells_lit"], 4, "a strong strike: three more out")
@@ -203,9 +188,44 @@ func test_an_elite_s_shield_mark() -> bool:
 	return true
 
 
+## The wound's drop is seen on `bar`.
+func _bleeds(bar: EnemyHealthBar) -> bool:
+	return (bar.get_node(^"Drop") as MeshInstance3D).is_visible_in_tree()
+
+
+## A wound that bleeds marks the bar with one drop for as long as any of them lasts; a fire that clings marks nothing.
+func test_a_drop_while_a_wound_bleeds_none_for_a_fire() -> bool:
+	_begin()
+	var elite := _enemy(CREEP_SCENE, Vector3(-3.0, 0.0, -3.0), true, true)
+	var burnt := _enemy(CREEP_SCENE, Vector3(3.0, 0.0, -3.0))
+	await frames(3)
+	var bar := _bar(elite)
+	check(bar != null and _bar(burnt) != null, "control: bars")
+	if bar == null or _bar(burnt) == null:
+		return true
+	check(not _bleeds(bar), "unhurt: no drop")
+	var shot := Shot.new()
+	WOUNDS.lay(burnt, &"fire", shot, 1.0, 5.0, WOUNDS.LOOK.Kind.FIRE)
+	WOUNDS.lay(elite, &"fire", shot, 1.0, 5.0, WOUNDS.LOOK.Kind.FIRE)
+	WOUNDS.lay(elite, &"cut", shot, 1.0, 0.6, WOUNDS.LOOK.Kind.TORN)
+	WOUNDS.lay(elite, &"barbs", shot, 1.0, 1.2, WOUNDS.LOOK.Kind.TORN)
+	await frames(2)
+	check(burnt.wounded and not _bleeds(_bar(burnt)), "a fire alone: no drop")
+	check(_bleeds(bar), "bleeding: its drop")
+	var drop := bar.get_node(^"Drop") as MeshInstance3D
+	var shield := bar.get_node(^"Shield") as MeshInstance3D
+	check(drop.position.x > bar.length() * 0.5 and shield.position.x < -bar.length() * 0.5, "past the right end, the shield past the left")
+	check((drop.material_override as StandardMaterial3D).albedo_color.s < 0.15, "pale, no signal colour")
+	await seconds(0.9)
+	check(_bleeds(bar), "the first wound over, the second bleeds: the same drop")
+	await seconds(0.7)
+	check(elite.wounded and not _bleeds(bar), "no wound left, the fire still on: no drop")
+	return true
+
+
 ## «После урона»: shown 3 s after a hit, then gone; «выкл»: never.
 func test_the_setting_after_a_hit_and_off() -> bool:
-	_begin(false)
+	_begin()
 	Settings.set_health_bars(Settings.BARS_HURT)
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
 	await seconds(0.3)
@@ -233,7 +253,7 @@ func test_the_setting_after_a_hit_and_off() -> bool:
 
 ## Hidden while it spawns.
 func test_none_while_it_spawns() -> bool:
-	_begin(false)
+	_begin()
 	var creep := CREEP_SCENE.instantiate() as Enemy
 	creep.setup(null, null)
 	creep.position = Vector3(0.0, 0.0, -3.0)
@@ -249,7 +269,7 @@ func test_none_while_it_spawns() -> bool:
 
 ## Never over the hero's mark: faded to bars/cover_alpha while it stands over it.
 func test_faded_over_the_hero_s_mark() -> bool:
-	_begin(false)
+	_begin()
 	var hero := PLAYER_SCENE.instantiate() as Player
 	add_node(hero)
 	var camera := Camera3D.new()
@@ -260,7 +280,7 @@ func test_faded_over_the_hero_s_mark() -> bool:
 	mark.name = "ChamberMark"
 	hero.add_child(mark)
 	mark.top_level = true
-	mark.global_position = Vector3(0.0, ChamberMark.HEIGHT, 0.0)
+	mark.global_position = Vector3(0.0, Drum.MARK_HEIGHT, 0.0)
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -2.0))
 	var aside := _enemy(CREEP_SCENE, Vector3(6.0, 0.0, -3.0))
 	await frames(3)
@@ -278,7 +298,7 @@ func test_faded_over_the_hero_s_mark() -> bool:
 
 ## A boss's bar at the bottom in the middle, its name, its phases' marks.
 func test_the_boss_s_bar_at_the_bottom_with_her_name_and_marks() -> bool:
-	_begin(false)
+	_begin()
 	var boss := _enemy(BOSS_SCENE, Vector3(0.0, 0.0, -4.0))
 	await frames(3)
 	check(_hud.is_boss_bar_shown(), "section 10: her big bar")
@@ -306,8 +326,8 @@ func test_the_boss_s_bar_at_the_bottom_with_her_name_and_marks() -> bool:
 	return true
 
 
-## Rules §8яд.7 (the critic's check of task 25): the Brigade's entrance - its bar
-## hidden with the bottom HUD while its talk's window is open, shown as it shuts.
+## Rules §8яд.7: the Brigade's entrance - its bar hidden with the bottom HUD while its talk's window is
+## open, shown as it shuts.
 func test_the_brigade_s_bar_hidden_while_its_entrance_talks() -> bool:
 	var overlay := RunOverlay.new()
 	add_node(overlay)
@@ -344,11 +364,10 @@ func test_the_trio_s_bar_hidden_while_her_entrance_talks() -> bool:
 	var scene: Node = (load("res://main.tscn") as PackedScene).instantiate()
 	add_node(scene)
 	await physics_frames(3)
-	var director: RunDirector = scene.get(&"director")
 	var overlay := scene.get(&"overlay") as RunOverlay
 	var intro: BossIntro = null
 	for i in 300:
-		intro = director.boss_intro()
+		intro = _boss_intro()
 		if intro != null and intro.boss != null:
 			break
 		await physics_frames(1)
@@ -369,6 +388,59 @@ func test_the_trio_s_bar_hidden_while_her_entrance_talks() -> bool:
 	return true
 
 
+## §8яд with §8н.6: a room's boss built by the warm-up under the floor (the Chief, the Kadrovik, the Host) is no
+## fight - it tells no big bar, and its going does not take the Trio's away. Built as EnemyWarmup builds a kind:
+## its warm() builds each kind once a game, so a kind warmed by an earlier test would not be built again.
+func test_a_warm_up_s_boss_leaves_the_boss_s_bar_alone() -> bool:
+	_begin()
+	_enemy(BOSS_SCENE, Vector3(0.0, 0.0, -4.0))
+	await frames(3)
+	var title := _hud.get_boss_bar().get_parent().get_child(0) as Label
+	check(_hud.is_boss_bar_shown() and title.text == "Трёхликая", "control: her bar")
+	var built: Array[Node3D] = []
+	for path: String in [Roles.of(Roles.CHIEF).scene, Kadrovik.SCENE, Host.SCENE]:
+		var node := (load(path) as PackedScene).instantiate() as Node3D
+		(node as Actor).warmup = true
+		node.process_mode = Node.PROCESS_MODE_DISABLED
+		add_node(node)
+		node.global_position = Vector3(float(built.size()) * EnemyWarmup.APART, -EnemyWarmup.DEPTH, 0.0)
+		check(EnemyWarmup.is_warmup(node), "control: %s a warm-up's build" % node.name)
+		built.append(node)
+	await frames(EnemyWarmup.WARM_FRAMES)
+	check(_hud.is_boss_bar_shown(), "her bar while they stand under the floor")
+	check_eq(title.text, "Трёхликая", "hers, not theirs")
+	for node in built:
+		node.queue_free()
+	await frames(2)
+	check(_hud.is_boss_bar_shown(), "§8яд her bar after they went")
+	check_near(_hud.get_boss_bar().value, 100.0, "her share", 0.5)
+	return true
+
+
+## Engineering §11.1: a StandardMaterial3D's shader goes with the last material of its kind, so a paint of the bars'
+## kind outlives the last bar - an enemy coming into an empty room compiles none.
+func test_the_bars_paint_is_kept_past_the_last_bar() -> bool:
+	_begin()
+	var creep := _enemy(CREEP_SCENE, Vector3.ZERO)
+	await frames(2)
+	var bar := _bar(creep)
+	check(bar != null, "control: a bar")
+	if bar == null:
+		return true
+	var kept: WeakRef = weakref(EnemyHealthBar.warm())
+	for part_name: String in ["Back", "Trail", "Fill"]:
+		var part: MeshInstance3D = bar.get_node(part_name)
+		var paint: StandardMaterial3D = part.material_override
+		# What makes a StandardMaterial3D's shader, as far as the bars set it.
+		for key: String in ["shading_mode", "transparency", "no_depth_test", "cull_mode", "blend_mode", "billboard_mode"]:
+			check_eq(paint.get(key), (kept.get_ref() as StandardMaterial3D).get(key), "%s: the kept paint's kind (%s)" % [part_name, key])
+	creep.queue_free()
+	await frames(3)
+	check(tree.get_nodes_in_group(EnemyHealthBar.GROUP).is_empty(), "control: the last bar gone")
+	check(kept.get_ref() != null, "the bars' paint kept past the last bar (its shader not compiled anew at the next enemy)")
+	return true
+
+
 ## The setting's row in the settings screen.
 func test_the_setting_s_row() -> bool:
 	var screen := SettingsScreen.new()
@@ -383,3 +455,13 @@ func test_the_setting_s_row() -> bool:
 	row.picked.emit(2)
 	check_eq(Settings.health_bars(), Settings.BARS_OFF, "«выкл» picked")
 	return true
+
+
+## The Trio's entrance playing now (the stage's; null outside it).
+func _boss_intro() -> BossIntro:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.entrance() as BossIntro if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

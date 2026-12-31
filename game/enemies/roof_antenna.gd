@@ -1,18 +1,12 @@
-## Rules §8ф.3 with the critic's §8ф.7 (task 21, idea 6): an antenna of the
-## Housekeeper's core - a radio dish on a lattice mast (the kit roof_antenna).
-## While one stands, the core takes no damage (HouseCore). An enemy for the
-## drum (in the room's count: it works between the waves); never moves, is
-## never pushed, grabbed, stunned or an elite. Health `roof/antenna_hp` 400 (a
-## risen one `roof/rebuild_share` of it). The fists on it `roof/antenna_fist`
-## x0.5, the drum as on anyone; an enemy thrown into it or flung into it
-## faster than the shaft's edge lets go (§2.14, 6 m/s) - `roof/antenna_ram`
-## 100 (the waves are its shells; the flung one takes its slam as on a wall).
-## Broken, it keels over and sparks, a wreck till the room ends. A red light on
-## its head: an enemy's.
+## An antenna of the Housekeeper's core (§8ф.3, §8ф.7): while one stands the core takes no damage. An enemy for the
+## drum and the room's count; never moves, pushed, grabbed, stunned or elite. Fists `roof/antenna_fist`, a flung or
+## thrown enemy `roof/antenna_ram` (faster than §2.14 lets go); broken, it keels over, a wreck till the room ends.
 class_name RoofAntenna
 extends Enemy
 
 const ROLE := &"antenna"
+## Its traits (Traits): what the rules of the fight read of its body.
+const TRAITS: Array[StringName] = [Traits.NO_PULL, Traits.DECOY_PROOF, Traits.METAL, Traits.FIXED_BODY]
 const SCENE := "res://enemies/roof_antenna.tscn"
 const KIT := "roof_antenna"
 ## A flung enemy strikes it this close (beyond the two bodies: the bodies keep
@@ -38,6 +32,7 @@ var _light: MeshInstance3D
 
 func _init() -> void:
 	role = ROLE
+	traits.assign(TRAITS)
 
 
 func _ready() -> void:
@@ -57,7 +52,7 @@ func _max_hp() -> float:
 	return tune(&"roof/antenna_hp") * clampf(hp_share, 0.05, 1.0)
 
 
-func _knockback_scale() -> float:
+func push_scale() -> float:
 	return 0.0
 
 
@@ -65,16 +60,8 @@ func _strike_knockback_scale() -> float:
 	return 0.0
 
 
-func apply_knockback(_impulse: Vector3) -> void:
-	pass
-
-
 func stun(_seconds: float) -> void:
 	pass
-
-
-func can_be_grabbed() -> bool:
-	return false
 
 
 func make_elite() -> void:
@@ -90,13 +77,11 @@ func is_active() -> bool:
 	return not broken and super.is_active()
 
 
-## §8ф.7: the fists x0.5; a thrown or flung enemy `roof/antenna_ram`.
+## §8ф.7: the fists x0.5; an enemy flung into it brings `roof/antenna_ram` itself (_rams).
 func _pre_hit(hit: HitInfo) -> bool:
 	if broken:
 		return false
-	if hit.kind == HitInfo.KIND_THROW:
-		hit.amount = tune(&"roof/antenna_ram")
-	elif Guards.is_fist(hit):
+	if Guards.is_fist(hit):
 		hit.amount *= maxf(tune(&"roof/antenna_fist"), 0.0)
 	return true
 
@@ -110,7 +95,7 @@ func _tick(_delta: float) -> void:
 ## blow `roof/antenna_ram`, once a flight; it takes its slam as on a wall.
 func _rams() -> void:
 	var speed := tune(&"shaft/min_speed")
-	for node in get_tree().get_nodes_in_group(GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node == self or node is not Enemy or node is RoofAntenna or node is HouseCore:
 			continue
 		var other: Enemy = node
@@ -118,14 +103,14 @@ func _rams() -> void:
 		if other.knockback_velocity().length() < speed:
 			_rammed.erase(id)
 			continue
-		if _rammed.has(id) or flat_distance(other.global_position, global_position) > body_radius + other.body_radius + RAM_MARGIN:
+		if _rammed.has(id) or Flat.distance(other.global_position, global_position) > body_radius + other.body_radius + RAM_MARGIN:
 			continue
-		var at_it := Enemy.flat(global_position - other.global_position).normalized()
+		var at_it := Flat.of(global_position - other.global_position).normalized()
 		if other.knockback_velocity().normalized().dot(at_it) < RAM_AIM:
 			continue
 		_rammed[id] = true
 		# The hero's doing: he flung it (a blow, a wave, a ram of his).
-		hurtbox.take_hit(HitInfo.make(tune(&"roof/antenna_ram"), HitInfo.KIND_THROW, target, Enemy.flat(global_position - other.global_position).normalized(), 0.0, RAM_TAG))
+		hurtbox.take_hit(HitInfo.make(tune(&"roof/antenna_ram"), HitInfo.KIND_THROW, target, Flat.of(global_position - other.global_position).normalized(), 0.0, RAM_TAG))
 		other.clear_knockback()
 		other.stun(tune(&"enemy/wall_slam_stun"))
 
@@ -139,7 +124,7 @@ func _die(hit: HitInfo) -> void:
 	collision_mask = 0
 	if hurtbox != null:
 		hurtbox.set_deferred(&"monitorable", false)
-	var away := Enemy.flat(hit.direction) if hit != null and hit.direction != Vector3.ZERO else Vector3.FORWARD
+	var away := Flat.of(hit.direction) if hit != null and hit.direction != Vector3.ZERO else Vector3.FORWARD
 	_fall_axis = Vector3.UP.cross(away.normalized() if away.length_squared() > 0.0001 else Vector3.FORWARD).normalized()
 	_fall_age = 0.0
 	if _light != null:

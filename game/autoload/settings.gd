@@ -1,33 +1,6 @@
-## The player's settings (rules §8н.4-5, task 19, autoload `Settings`): sound,
-## screen, controls, accessibility, language and the mark of the flash warning,
-## in user://settings.cfg - not tuning.cfg (the host's numbers), not meta.cfg (the
-## save). Every change is put on at once and written.
-##
-## What changes the game's numbers lies on the knobs as modifiers of its own
-## source SOURCE: the base values and F1 stay as they were and tuning.cfg never
-## sees them. A value at its default adds nothing, so a clean user:// leaves the
-## source empty.
-##
-## Headless (the tests, the gate's smoke and soak) reads and writes no file
-## unless `path` is set (§8н.15б): every run on the machine shares one user://,
-## and the author's settings are his. TestCase puts the defaults back before each
-## test.
-##
-## The window (its mode, size, vsync, the frame cap) is put on by the game's
-## start (Boot, apply_screen()) and by the settings' screen, not by this autoload:
-## the team's frame scripts load their scenes in a window of their own. With no
-## file the first start is full screen at the monitor's own size (§8н.15б).
-##
-## The controls (§8н.15б): the player's actions (REBINDABLE) have one key or
-## mouse button and one gamepad button or trigger each - moving only its keys
-## (the left stick stays), the pause none (Esc and Start stay), the aim none (the
-## mouse and the right stick). rebind() puts a new one on, and the action that
-## held it takes the old one (they change places); Esc, Enter, F1-F12 and
-## Backspace are never the player's. key_name() and hint() name what an action
-## has now, for the hints on the screen: "{interact} — подобрать" -> "E — подобрать".
-##
-## The slice build (export feature `slice`) has no host's keys: F1, F2-F4, F6 and
-## Backspace lose their events at every load of the keys.
+## The player's settings (autoload `Settings`, §8н.4-5, §8н.15б): sound, screen, controls, accessibility,
+## language, the flash warning's mark, in user://settings.cfg (not tuning.cfg, not meta.cfg). A change is
+## put on at once and written; what changes game numbers lies on the knobs as modifiers of SOURCE.
 extends Node
 
 ## A value changed (its key, as in the file: &"audio/Music", &"access/shake").
@@ -35,6 +8,8 @@ signal changed(key: StringName)
 ## The keys of the actions changed (a rebind, the reset, a file read).
 signal controls_changed
 
+## §8э.3: which device an input event comes from.
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 const SOURCE := &"settings"
 const DEFAULT_PATH := "user://settings.cfg"
 
@@ -53,20 +28,17 @@ const FPS_CAPS: Array[int] = [30, 60, 120, 0]
 const GLITCH_FULL := 0
 const GLITCH_WEAK := 1
 const GLITCH_OFF := 2
-## Weak glitches: rate and strength times this (§8н.15а, R-86).
+## Weak glitches: rate and strength times this (§8н.15а).
 const GLITCH_WEAK_SCALE := 0.5
-## Rules §8яд (the author's task 25, section 10): the enemies' health bars -
-## always (the default), after a hit (§8яд.5а: 3 s), off.
+## Rules §8яд: the enemies' health bars - always (the default), after a hit (§8яд.5а), off.
 const BARS_ALWAYS := 0
 const BARS_HURT := 1
 const BARS_OFF := 2
-## §8яд.5г (task 25, section 11): the size of the game's cursor (FightCursor).
+## §8яд.5г: the size of the game's cursor (FightCursor).
 const CURSOR_SMALL := 0
 const CURSOR_MEDIUM := 1
 const CURSOR_LARGE := 2
-const CURSOR_SCRIPT := "res://ui/fight_cursor.gd"
-## The languages offered (the strings table's columns that are filled).
-const LOCALES: Array[String] = ["ru"]
+const LANGUAGES := preload("res://text/languages.gd")
 
 ## The knobs the accessibility settings lie on.
 const SHAKE_KEYS: Array[StringName] = [&"camera/shake_max_offset", &"camera/shake_max_roll_deg"]
@@ -75,12 +47,13 @@ const GLITCH_KEY := &"psychosis/screen_glitch"
 const HIT_STOP_KEY := &"feel/hit_stop_scale"
 
 ## The player's actions that may take other keys (§8н.4, §8н.15б): moving (its
-## keys), the punch, the strong strike and shot, the dash, turning a chamber,
-## interacting.
+## keys; the left stick stays), the punch, the strong strike and shot, the dash, turning a
+## chamber, interacting - one key or mouse button and one pad button or trigger each. The
+## pause (Esc, Start) and the aim (mouse, right stick) are not rebound.
 const REBINDABLE: Array[StringName] = [
 	&"move_up", &"move_down", &"move_left", &"move_right",
 	&"punch", &"grab", &"dash", &"drum_click", &"interact",
-	# Rules §8яа.3 (task 22): the ampoule - C, the pad's B; rebound as the others.
+	# Rules §8яа.3: the ampoule - C, the pad's B; rebound as the others.
 	&"ampoule",
 ]
 ## Moving's keys in the order of "WASD".
@@ -95,11 +68,16 @@ const REFUSED_KEYS: Array[Key] = [
 ]
 ## The host's actions: their keys are never given to the player's.
 const RESERVED: Array[StringName] = [
-	&"debug_toggle", &"session_drum", &"session_mode", &"session_peek", &"range_toggle", &"toggle_fullscreen",
+	&"debug_toggle", &"range_toggle", &"toggle_fullscreen",
 ]
+## The player's actions that are not rebound and whose keys no rebound one takes (§8ящ.2:
+## the shot's F and RB - the strike given RB would fire and strike at once; the pause's Esc and Start).
+const FIXED: Array[StringName] = [&"drum_fire", &"pause"]
+## The sticks' axes: moving and the aim are not rebound on a gamepad.
+const STICKS: Array[JoyAxis] = [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]
 ## The host's actions the slice build has no keys for (§8н.15б).
 const SLICE_STRIPPED: Array[StringName] = [
-	&"debug_toggle", &"session_drum", &"session_mode", &"session_peek", &"range_toggle", &"quit_game",
+	&"debug_toggle", &"range_toggle", &"quit_game",
 ]
 ## The names hint() puts into "{name}": each the action of the same name, but
 ## "move" and "aim" (the four keys or the stick as one).
@@ -117,31 +95,39 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	&"access/flicker": true,
 	&"access/glitches": GLITCH_FULL,
 	&"access/hit_stop": true,
+	# §9: the gamepad's rumble (FeelDirector).
+	&"access/vibration": true,
 	&"access/health_bars": BARS_ALWAYS,
 	&"access/cursor_size": CURSOR_MEDIUM,
-	# The author's plan 26, А9: the first meeting's hints (FirstHints).
+	# The first meeting's hints (FirstHints).
 	&"access/hints": true,
-	&"language/locale": "ru",
+	&"language/locale": LANGUAGES.SOURCE,
 	&"boot/flash_seen": false,
-	# Rules §8яс.17 (task 63.2): «Стиль забега» - a style's code (Styles), "" any.
+	# Rules §8яс.17: «Стиль забега» - a style's code (Styles), "" any.
 	&"run/style": "",
 }
 const VOLUME_DEFAULT := 100
-## The gamepad's buttons by SDL's index, named as on an Xbox pad (rules §9).
-const PAD_BUTTONS: Array[String] = ["A", "B", "X", "Y", "Back", "Guide", "Start", "LS", "RS", "LB", "RB", "D↑", "D↓", "D←", "D→"]
 const CONTROLS_SECTION := "controls"
 
 ## The file in use: "" is the default (user://settings.cfg with a window, none
-## headless). A test sets its own and calls reload().
+## headless: every run on the machine shares one user://, §8н.15б). A test sets its own
+## and calls reload(); TestCase puts the defaults back before each test.
 var path: String = ""
 
 var _values: Dictionary[StringName, Variant] = {}
 ## Something differs from a clean start: a file read, a value set, a key bound.
 var _touched: bool = false
-## The device the player touched last: &"keyboard" (keys and the mouse) or
-## &"gamepad" (the playtest log's header, §8н.15б).
-var last_device: StringName = &"keyboard"
-## Rules §8э.3 (task 21): the device of the last input changed - the screens
+## The device the player touched last: &"keyboard" (keys and the mouse) or &"gamepad" - the one word on it for the
+## whole game: the aim, the cursor, every hint (§8э.3), the playtest log's header (§8н.15б).
+var last_device: StringName = &"keyboard":
+	set(to):
+		if to == last_device:
+			return
+		last_device = to
+		device_changed.emit(is_gamepad())
+## The gamepad touched last, by the engine's number (its rumble goes to it).
+var pad: int = 0
+## Rules §8э.3: the device of the last input changed - the screens
 ## redraw their keys' lines (UiFocus.keys).
 signal device_changed(gamepad: bool)
 ## §8э.3: the screens' own substitutions - {accept} {back} {tab_left} {tab_right}
@@ -153,27 +139,25 @@ const SCREEN_ACTIONS: Dictionary[String, StringName] = {
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# The window tells of an event before any node's _input: a screen that takes it as handled hides no device.
+	get_tree().root.window_input.connect(_read_device)
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	reload()
-	# §8яд.5г (task 25, section 11): the game's own cursor over every scene, with a
-	# window (headless there is no mouse to draw; tests make their own).
-	if DisplayServer.get_name() != "headless":
-		_attach_cursor.call_deferred()
 
 
-func _attach_cursor() -> void:
-	var script := load(CURSOR_SCRIPT) as GDScript
-	if script != null:
-		script.call(&"attach", get_tree())
+func _read_device(event: InputEvent) -> void:
+	match INPUT_DEVICE.device_of(event):
+		INPUT_DEVICE.DEVICE_GAMEPAD:
+			pad = event.device
+			last_device = &"gamepad"
+		INPUT_DEVICE.DEVICE_KEYBOARD:
+			last_device = &"keyboard"
 
 
-func _input(event: InputEvent) -> void:
-	var was := last_device
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) >= 0.5):
-		last_device = &"gamepad"
-	elif event is InputEventKey or event is InputEventMouseButton:
+## The gamepad in hand gone (unplugged, its battery out): the keys' hints and the mouse's cursor again.
+func _on_joy_connection_changed(device: int, connected: bool) -> void:
+	if not connected and device == pad:
 		last_device = &"keyboard"
-	if last_device != was:
-		device_changed.emit(is_gamepad())
 
 
 ## §8э.3: the last input was the gamepad's.
@@ -200,14 +184,15 @@ func has_file() -> bool:
 	return file() != "" and FileAccess.file_exists(file())
 
 
-## True when anything differs from a clean start (TestCase's question).
+## True when anything differs from a clean start, the device in hand too (TestCase's question).
 func is_touched() -> bool:
-	return _touched or path != ""
+	return _touched or path != "" or is_gamepad()
 
 
 ## Reads the file (a missing one: every default) and puts everything on but the
-## window (apply_screen()).
+## window (apply_screen()); the device in hand - the keyboard, till one is touched.
 func reload() -> void:
+	last_device = &"keyboard"
 	_values.clear()
 	for bus in BUSES:
 		_values[_volume_key(bus)] = VOLUME_DEFAULT
@@ -215,7 +200,7 @@ func reload() -> void:
 		_values[key] = DEFAULTS[key]
 	_load_keys()
 	_touched = false
-	# Rules §8ы (task 21): read through SaveFile - its copy when broken, the version.
+	# Rules §8ы: read through SaveFile - its copy when broken, the version.
 	var source := file()
 	var config := SaveFile.read(source) if source != "" else ConfigFile.new()
 	if source != "" and SaveFile.status_of(source) != SaveFile.Status.NONE:
@@ -228,7 +213,8 @@ func reload() -> void:
 			for action in REBINDABLE:
 				for entry: Variant in config.get_value(CONTROLS_SECTION, String(action), []):
 					var event := event_from(entry)
-					if event != null:
+					# An old file may hold the shot's key on another action - not taken.
+					if event != null and not _is_fixed(event):
 						_put_event(action, is_pad(event), event)
 	_apply_all()
 	controls_changed.emit()
@@ -335,7 +321,8 @@ func set_fps_cap(cap: int) -> void:
 
 
 ## Puts the window as the settings say (the game's start, every change of the
-## screen's settings); headless only the frame cap.
+## screen's settings); headless only the frame cap. Not on the autoload's own start: the
+## team's frame scripts load scenes in their own window. No file: full screen, monitor size.
 func apply_screen() -> void:
 	Engine.max_fps = fps_cap()
 	if DisplayServer.get_name() == "headless":
@@ -343,7 +330,7 @@ func apply_screen() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync() else DisplayServer.VSYNC_DISABLED)
 	match window_mode():
 		FULLSCREEN:
-			# Not exclusive (the lead, §8н.15б): a recording (OBS) and Alt+Tab keep
+			# Not exclusive (§8н.15б): a recording (OBS) and Alt+Tab keep
 			# the picture - the monitor's whole screen, no frame.
 			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -401,6 +388,16 @@ func set_hit_stop(on: bool) -> void:
 	_apply_access()
 
 
+## The gamepad's rumble (FeelDirector asks at each).
+func vibration() -> bool:
+	var on: bool = _values[&"access/vibration"]
+	return on
+
+
+func set_vibration(on: bool) -> void:
+	_store(&"access/vibration", on)
+
+
 ## §8яд: the enemies' health bars - BARS_ALWAYS, BARS_HURT, BARS_OFF
 ## (EnemyHealthBar reads it every frame).
 func health_bars() -> int:
@@ -421,7 +418,7 @@ func set_cursor_size(size: int) -> void:
 	_store(&"access/cursor_size", clampi(size, CURSOR_SMALL, CURSOR_LARGE))
 
 
-## Rules §8яс.17 (task 63.2): the style of the coming runs (Styles.chosen() checks it), &"" any.
+## Rules §8яс.17: the style of the coming runs (Styles.chosen() checks it), &"" any.
 func run_style() -> StringName:
 	return StringName(str(_values.get(&"run/style", "")))
 
@@ -430,7 +427,7 @@ func set_run_style(style: StringName) -> void:
 	_store(&"run/style", String(style))
 
 
-## Plan 26, А9: the first meeting's hints shown (FirstHints reads it every frame).
+## The first meeting's hints shown (FirstHints reads it every frame).
 func hints() -> bool:
 	return bool(_values.get(&"access/hints", true))
 
@@ -439,7 +436,8 @@ func set_hints(on: bool) -> void:
 	_store(&"access/hints", on)
 
 
-## The modifiers of SOURCE as the accessibility settings stand: none at the defaults.
+## The modifiers of SOURCE as the accessibility settings stand: none at the defaults, so a
+## clean user:// leaves the source empty; base values and F1 never see them.
 func _apply_access() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	if shake() < 100:
@@ -463,8 +461,8 @@ func locale() -> String:
 
 
 func set_locale(code: String) -> void:
-	_store(&"language/locale", code if LOCALES.has(code) else LOCALES[0])
-	TranslationServer.set_locale(locale())
+	_store(&"language/locale", code if LANGUAGES.offered().has(code) else LANGUAGES.SOURCE)
+	LANGUAGES.turn_on(locale())
 
 
 ## The flash warning has been shown (§8н.5): not again at a start.
@@ -496,7 +494,7 @@ func key_name(action: StringName, gamepad: bool) -> String:
 		return move_name(gamepad)
 	if action == &"aim":
 		return aim_name(gamepad)
-	return event_name(event_of(action, gamepad))
+	return INPUT_DEVICE.event_name(event_of(action, gamepad))
 
 
 ## `text` with each "{name}" of HINT_ACTIONS, "{move}" and "{aim}" the key the
@@ -530,7 +528,7 @@ func _four_name(order: Array[StringName], gamepad: bool) -> String:
 	var sides := PackedStringArray()
 	for action: StringName in order:
 		var event := event_of(action, gamepad)
-		names.append(event_name(event))
+		names.append(INPUT_DEVICE.event_name(event))
 		var motion := event as InputEventJoypadMotion
 		sides.append("%d%s" % [motion.axis, "+" if motion.axis_value > 0.0 else "-"] if motion != null else "")
 	if gamepad:
@@ -555,16 +553,16 @@ func rebind(action: StringName, event: InputEvent) -> StringName:
 	var gamepad := is_pad(event)
 	if gamepad and KEYS_ONLY.has(action):
 		return &""
-	var clean := clean_event(event)
+	var clean := INPUT_DEVICE.clean_event(event)
 	var old := event_of(action, gamepad)
-	if old != null and same(old, clean):
+	if old != null and INPUT_DEVICE.same(old, clean):
 		return &""
 	var other := &""
 	for candidate in REBINDABLE:
 		if candidate == action:
 			continue
 		var held := event_of(candidate, gamepad)
-		if held != null and same(held, clean):
+		if held != null and INPUT_DEVICE.same(held, clean):
 			other = candidate
 			break
 	_put_event(action, gamepad, clean)
@@ -584,8 +582,7 @@ func reset_controls() -> void:
 	controls_changed.emit()
 
 
-## The project's keys; in the slice build and the build for people (task 49.P5)
-## without the host's.
+## The project's keys; in the slice build and the build for people without the host's.
 func _load_keys() -> void:
 	InputMap.load_from_project_settings()
 	if OS.has_feature("slice") or Tuning.public_build:
@@ -603,12 +600,12 @@ static func strip_host_keys() -> void:
 
 
 ## True when `event` may be bound: a key, a mouse button (not the wheel), a
-## gamepad button or a stick's or trigger's push - and not Esc, Enter, F1-F12,
-## Backspace or a host's key.
+## gamepad button or a trigger's push - and not Esc, Enter, F1-F12, Backspace, a host's
+## key, the shot's or the pause's (FIXED: F, RB, Start) or a stick.
 func bindable(event: InputEvent) -> bool:
 	if event == null or not is_bindable_kind(event):
 		return false
-	if event is InputEventKey and REFUSED_KEYS.has(_key_code(event as InputEventKey)):
+	if event is InputEventKey and REFUSED_KEYS.has(INPUT_DEVICE.key_code(event as InputEventKey)):
 		return false
 	var mouse := event as InputEventMouseButton
 	if mouse != null and mouse.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
@@ -616,14 +613,27 @@ func bindable(event: InputEvent) -> bool:
 	var motion := event as InputEventJoypadMotion
 	if motion != null and absf(motion.axis_value) < 0.5:
 		return false
-	var clean := clean_event(event)
+	var clean := INPUT_DEVICE.clean_event(event)
 	for action in RESERVED:
 		if not InputMap.has_action(action):
 			continue
 		for held in InputMap.action_get_events(action):
-			if same(held, clean):
+			if INPUT_DEVICE.same(held, clean):
 				return false
-	return true
+	return not _is_fixed(clean)
+
+
+## `event` is a key of a FIXED action (the shot's F or RB) or one of the two sticks: they walk and aim (§9).
+static func _is_fixed(event: InputEvent) -> bool:
+	var motion := event as InputEventJoypadMotion
+	if motion != null and STICKS.has(motion.axis):
+		return true
+	for action in FIXED:
+		if InputMap.has_action(action):
+			for held in InputMap.action_get_events(action):
+				if INPUT_DEVICE.same(held, event):
+					return true
+	return false
 
 
 static func is_bindable_kind(event: InputEvent) -> bool:
@@ -632,144 +642,6 @@ static func is_bindable_kind(event: InputEvent) -> bool:
 
 static func is_pad(event: InputEvent) -> bool:
 	return event is InputEventJoypadButton or event is InputEventJoypadMotion
-
-
-## `event` as the project keeps its keys: the physical key, the button, the axis
-## and its side; any device, not pressed.
-static func clean_event(event: InputEvent) -> InputEvent:
-	if event is InputEventKey:
-		var key := InputEventKey.new()
-		var source := event as InputEventKey
-		key.physical_keycode = source.physical_keycode if source.physical_keycode != KEY_NONE else source.keycode
-		return key
-	if event is InputEventMouseButton:
-		var mouse := InputEventMouseButton.new()
-		mouse.button_index = (event as InputEventMouseButton).button_index
-		return mouse
-	if event is InputEventJoypadButton:
-		var button := InputEventJoypadButton.new()
-		button.button_index = (event as InputEventJoypadButton).button_index
-		return button
-	if event is InputEventJoypadMotion:
-		var motion := InputEventJoypadMotion.new()
-		motion.axis = (event as InputEventJoypadMotion).axis
-		motion.axis_value = signf((event as InputEventJoypadMotion).axis_value)
-		return motion
-	return null
-
-
-## Two events of one key, button or axis side.
-static func same(a: InputEvent, b: InputEvent) -> bool:
-	if a is InputEventKey and b is InputEventKey:
-		return _key_code(a as InputEventKey) == _key_code(b as InputEventKey)
-	if a is InputEventMouseButton and b is InputEventMouseButton:
-		return (a as InputEventMouseButton).button_index == (b as InputEventMouseButton).button_index
-	if a is InputEventJoypadButton and b is InputEventJoypadButton:
-		return (a as InputEventJoypadButton).button_index == (b as InputEventJoypadButton).button_index
-	if a is InputEventJoypadMotion and b is InputEventJoypadMotion:
-		var first := a as InputEventJoypadMotion
-		var second := b as InputEventJoypadMotion
-		return first.axis == second.axis and signf(first.axis_value) == signf(second.axis_value)
-	return false
-
-
-static func _key_code(key: InputEventKey) -> Key:
-	return key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
-
-
-## An event's name for the player: the key as on a US keyboard (the game reads
-## physical keys), the mouse's and the gamepad's buttons by their names.
-static func event_name(event: InputEvent) -> String:
-	if event is InputEventKey:
-		var code := _key_code(event as InputEventKey)
-		# §8э: a key with Shift (Shift+Tab, the tabs back).
-		if (event as InputEventKey).shift_pressed and code != KEY_SHIFT:
-			var plain := (event as InputEventKey).duplicate() as InputEventKey
-			plain.shift_pressed = false
-			return "Shift+" + event_name(plain)
-		match code:
-			KEY_SPACE:
-				return _t(&"KEY_SPACE")
-			KEY_ESCAPE:
-				return "Esc"
-			KEY_UP:
-				return "↑"
-			KEY_DOWN:
-				return "↓"
-			KEY_LEFT:
-				return "←"
-			KEY_RIGHT:
-				return "→"
-		return OS.get_keycode_string(code)
-	if event is InputEventMouseButton:
-		match (event as InputEventMouseButton).button_index:
-			MOUSE_BUTTON_LEFT:
-				return _t(&"KEY_MOUSE_LEFT")
-			MOUSE_BUTTON_RIGHT:
-				return _t(&"KEY_MOUSE_RIGHT")
-			MOUSE_BUTTON_MIDDLE:
-				return _t(&"KEY_MOUSE_MIDDLE")
-		return _t(&"KEY_MOUSE_N") % int((event as InputEventMouseButton).button_index)
-	if event is InputEventJoypadButton:
-		var index := int((event as InputEventJoypadButton).button_index)
-		return PAD_BUTTONS[index] if index >= 0 and index < PAD_BUTTONS.size() else "#%d" % index
-	if event is InputEventJoypadMotion:
-		var motion := event as InputEventJoypadMotion
-		var positive := motion.axis_value > 0.0
-		match motion.axis:
-			JOY_AXIS_LEFT_X:
-				return _t(&"KEY_PAD_LEFT_STICK") + (" →" if positive else " ←")
-			JOY_AXIS_LEFT_Y:
-				return _t(&"KEY_PAD_LEFT_STICK") + (" ↓" if positive else " ↑")
-			JOY_AXIS_RIGHT_X:
-				return _t(&"KEY_PAD_RIGHT_STICK") + (" →" if positive else " ←")
-			JOY_AXIS_RIGHT_Y:
-				return _t(&"KEY_PAD_RIGHT_STICK") + (" ↓" if positive else " ↑")
-			JOY_AXIS_TRIGGER_LEFT:
-				return "LT"
-			JOY_AXIS_TRIGGER_RIGHT:
-				return "RT"
-		return "axis %d" % int(motion.axis)
-	return "—"
-
-
-## An event as the file keeps it: {"key": code} / {"mouse": button} /
-## {"button": index} / {"axis": axis, "side": ±1}.
-static func event_to(event: InputEvent) -> Dictionary:
-	if event is InputEventKey:
-		return {"key": int(_key_code(event as InputEventKey))}
-	if event is InputEventMouseButton:
-		return {"mouse": int((event as InputEventMouseButton).button_index)}
-	if event is InputEventJoypadButton:
-		return {"button": int((event as InputEventJoypadButton).button_index)}
-	if event is InputEventJoypadMotion:
-		var motion := event as InputEventJoypadMotion
-		return {"axis": int(motion.axis), "side": signf(motion.axis_value)}
-	return {}
-
-
-static func event_from(entry: Variant) -> InputEvent:
-	if entry is not Dictionary:
-		return null
-	var data: Dictionary = entry
-	if data.has("key"):
-		var key := InputEventKey.new()
-		key.physical_keycode = int(data["key"]) as Key
-		return key
-	if data.has("mouse"):
-		var mouse := InputEventMouseButton.new()
-		mouse.button_index = int(data["mouse"]) as MouseButton
-		return mouse
-	if data.has("button"):
-		var button := InputEventJoypadButton.new()
-		button.button_index = int(data["button"]) as JoyButton
-		return button
-	if data.has("axis"):
-		var motion := InputEventJoypadMotion.new()
-		motion.axis = int(data["axis"]) as JoyAxis
-		motion.axis_value = 1.0 if float(data.get("side", 1.0)) > 0.0 else -1.0
-		return motion
-	return null
 
 
 ## The action's event of one column replaced by `event` (null: none left).
@@ -801,8 +673,8 @@ func _apply_all() -> void:
 	_apply_access()
 	# The cap is the engine's, not the window's: a test's own goes with the defaults.
 	Engine.max_fps = fps_cap()
-	TranslationServer.set_locale(locale())
-	# The author's plan 26, А8: the strings stretched by the knob ui/strings_stretch.
+	LANGUAGES.turn_on(locale())
+	# The strings stretched by the knob ui/strings_stretch.
 	StringsStretch.apply_knob()
 
 
@@ -825,6 +697,46 @@ func _save() -> void:
 	var error := SaveFile.write(config, target)
 	if error != OK and error != ERR_UNAUTHORIZED and error != ERR_BUSY:
 		push_warning("Settings: cannot write %s (%s)" % [target, error_string(error)])
+
+
+## An event as the file keeps it: {"key": code} / {"mouse": button} /
+## {"button": index} / {"axis": axis, "side": ±1}.
+static func event_to(event: InputEvent) -> Dictionary:
+	if event is InputEventKey:
+		return {"key": int(INPUT_DEVICE.key_code(event as InputEventKey))}
+	if event is InputEventMouseButton:
+		return {"mouse": int((event as InputEventMouseButton).button_index)}
+	if event is InputEventJoypadButton:
+		return {"button": int((event as InputEventJoypadButton).button_index)}
+	if event is InputEventJoypadMotion:
+		var motion := event as InputEventJoypadMotion
+		return {"axis": int(motion.axis), "side": signf(motion.axis_value)}
+	return {}
+
+
+## The event of such a record; null for anything else.
+static func event_from(entry: Variant) -> InputEvent:
+	if entry is not Dictionary:
+		return null
+	var data: Dictionary = entry
+	if data.has("key"):
+		var key := InputEventKey.new()
+		key.physical_keycode = int(data["key"]) as Key
+		return key
+	if data.has("mouse"):
+		var mouse := InputEventMouseButton.new()
+		mouse.button_index = int(data["mouse"]) as MouseButton
+		return mouse
+	if data.has("button"):
+		var button := InputEventJoypadButton.new()
+		button.button_index = int(data["button"]) as JoyButton
+		return button
+	if data.has("axis"):
+		var motion := InputEventJoypadMotion.new()
+		motion.axis = int(data["axis"]) as JoyAxis
+		motion.axis_value = 1.0 if float(data.get("side", 1.0)) > 0.0 else -1.0
+		return motion
+	return null
 
 
 ## The text of `key` in the language now.

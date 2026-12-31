@@ -1,11 +1,6 @@
-## The hero's fall (rules §2.13, D-040): walking, the edge of the shaft or of a
-## chute hatch holds him; a dash or a push that carries his centre over it
-## drops him: 25 damage and back on the last safe point by the edge. A dash
-## that stops short of the edge costs nothing. Numbers are the rules'.
-## Task 41 (the author: «рывком нельзя его перепрыгнуть»): he falls as the dash or
-## the push ends over the pit (or stopped over it by a wall), where it ended; one
-## ending on the floor past it carries him over - the far edge sets him on that
-## floor, not back over the pit.
+## The hero's fall (rules §2.13): walking, the shaft's or a hatch's edge holds him; a dash or push that
+## ends with his centre over the pit drops him (25 damage, back on the last safe point), one ending on
+## the floor past it carries him over. Numbers are the rules'.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -112,9 +107,8 @@ func test_a_dash_that_stops_short_costs_nothing() -> bool:
 
 
 func test_pushed_into_the_slot_by_a_pit_he_is_put_back_unhurt() -> bool:
-	# The shaft 0.6 m off the west wall: a slot narrower than his body. A push
-	# carries him into it with his centre short of the pit (the soak bot was
-	# wedged there for minutes); as the push ends the edge puts him back.
+	# The shaft 0.6 m off the west wall: a slot narrower than his body. A push carries him into it with
+	# his centre short of the pit; as the push ends the edge puts him back.
 	_begin(Vector3(-9.6, 0.0, -5.5), Rect2(-9.4, -10.0, 3.0, 3.0))
 	await physics_frames(3)
 	var hp := _player.health.hp
@@ -151,9 +145,8 @@ func test_a_push_over_the_edge_drops_him_too() -> bool:
 
 
 func test_the_gallery_s_edge_drops_him_and_holds_his_walk() -> bool:
-	# The edge with no railing: the room's last 2 m by its wall (z 8 to 10, no
-	# floor past it, as in the game - task 41: a dash past a strip with floor
-	# behind it carries him over).
+	# The edge with no railing: the room's last 2 m by its wall (z 8 to 10, no floor past it, as in the
+	# game: a dash past a strip with floor behind it carries him over).
 	var edge := Rect2(-10.0, 8.0, 20.0, 2.0)
 	_begin(Vector3(3.0, 0.0, 5.5), SHAFT, [edge] as Array[Rect2])
 	await physics_frames(3)
@@ -171,7 +164,7 @@ func test_the_gallery_s_edge_drops_him_and_holds_his_walk() -> bool:
 	return true
 
 
-## Task 41: walks the hero up to the rail along `action` (his centre his radius off it).
+## Walks the hero up to the rail along `action` (his centre his radius off it).
 func _to_the_rail(action: StringName) -> void:
 	Input.action_press(action)
 	await seconds(1.0)
@@ -179,12 +172,11 @@ func _to_the_rail(action: StringName) -> void:
 	await physics_frames(3)
 
 
-## Task 41: the shaft 3 m across in the room's middle, floor past it (z -4 to -1):
-## the dash of 3.5 m from its rail ends on the floor 0.1 m past its far edge - he
-## is carried over, no fall, set on that floor (its edge took him back over the
-## shaft before); a longer dash («Туполинский разгон») the same, well past it.
+## The shaft 3 m across in the room's middle, floor past it (z -4 to -1): the dash of 3.5 m from its
+## rail ends on the floor 0.1 m past its far edge - he is carried over, no fall, set on that floor; a
+## longer dash («Туполинский разгон») the same, well past it.
 func test_a_dash_ending_past_the_shaft_carries_him_over() -> bool:
-	for longer: float in [1.0, Upgrades.TUNING[&"upgrade/tupolin"]]:
+	for longer: float in [1.0, Upgrades.default_of(&"upgrade/tupolin")]:
 		var shaft := Rect2(-1.5, -4.0, 3.0, 3.0)
 		_begin(Vector3(0.0, 0.0, 1.0), shaft)
 		if longer > 1.0:
@@ -212,8 +204,8 @@ func test_a_dash_ending_past_the_shaft_carries_him_over() -> bool:
 	return true
 
 
-## Task 41: a pit in the floor's middle (a drop: tier 2's openings, the gallery)
-## and a push - the dash and a push that end on the floor past it carry him over.
+## A pit in the floor's middle (a drop: tier 2's openings, the gallery): the dash and a push that end
+## on the floor past it carry him over.
 func test_a_drop_and_a_push_carry_him_over_ending_past() -> bool:
 	var pit := Rect2(-10.0, -4.0, 20.0, 3.0)
 	_begin(Vector3(3.0, 0.0, 1.0), SHAFT, [pit] as Array[Rect2])
@@ -241,9 +233,8 @@ func test_a_drop_and_a_push_carry_him_over_ending_past() -> bool:
 	return true
 
 
-## Task 41: a dash that ends over the shaft drops him there, as it ends - not at
-## the edge; stopped over it by the wall, the same; slowed (a grab, a puddle: his
-## walk under the run a dash leaves him at), at its end all the same, no slide on.
+## A dash that ends over the shaft drops him there, as it ends - not at the edge; stopped over it by the
+## wall, the same; slowed (a grab, a puddle), at its end all the same, no slide on.
 func test_a_dash_ending_over_the_shaft_drops_him_as_it_ends() -> bool:
 	for slow: float in [1.0, 0.5]:
 		for start: float in [-5.5, -6.4]:
@@ -279,10 +270,8 @@ func test_a_dash_ending_over_the_shaft_drops_him_as_it_ends() -> bool:
 	return true
 
 
-## Q-14 (the tester's chaos, seed 21): a strike's lunge right after a push
-## carried him over the shaft with the edge out of his mask and no check; as it
-## ended the edge's body pushed him 1.5 m off it, no fall. The lunge is his own
-## step: the edge holds it; and he never stands over a pit a frame without a fall.
+## A strike's lunge right after a push must not carry him over the shaft unchecked: the lunge is his own
+## step, the edge holds it; and he never stands over a pit a frame without a fall.
 func test_a_strike_s_lunge_after_a_push_never_leaves_him_over_the_shaft() -> bool:
 	_begin(Vector3(0.0, 0.0, -6.2))
 	await physics_frames(3)

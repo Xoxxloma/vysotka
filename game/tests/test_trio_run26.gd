@@ -1,10 +1,6 @@
-## The plan 26 A1 sheet (the author: «наверное клипы бега»): each persona of the
-## Trio moves at a share of the hero's speed - the cook 7.0, the cleaner 4.2,
-## the concierge 5.6 m/s - and her walk played x2.5 (its cap) and slid. Each has
-## her own Mixamo run (BossLook.RUN_FILES), its pace her planted foot's: at her
-## speed it plays her run at x0.8-1.4 of it (§8яд.6; the cook's Fast Run x1.44,
-## 3 % past it - the lead takes it, COOK_MOST), at that speed_scale; under
-## run_from her walk.
+## Each persona of the Trio has her own Mixamo run (BossLook.RUN_FILES) at a share of the hero's speed; its
+## pace her planted foot's, played at x0.8-1.4 of it at her speed (§8яд.6; the cook's Fast Run up to
+## COOK_MOST), at that speed_scale; under run_from her walk.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -56,7 +52,7 @@ func test_each_persona_runs_her_own_run_at_her_speed() -> bool:
 	for persona: StringName in [Boss.COOK, Boss.CLEANER, Boss.CONCIERGE]:
 		boss.become(persona)
 		await physics_frames(2)
-		var speed := float(boss.call(&"_walk_speed"))
+		var speed := boss.walk_speed()
 		# Her mind still (her velocity ours), her look on; put back as it was after.
 		var frozen := {}
 		for node in [boss] + boss.find_children("*", "", true, false):
@@ -67,7 +63,7 @@ func test_each_persona_runs_her_own_run_at_her_speed() -> bool:
 		# Her change of persona plays a blow of hers (Crouch_Pull_and_Throw); her mind
 		# still, nothing ends it: its end now, her movement on.
 		if not look.current_action().is_empty():
-			look.call(&"_end_action")
+			look.end_action()
 		var run := "%s/run_%s" % [BossLook.MIXAMO_LIBRARY, persona]
 		check_eq(look.run_animation, run, "A1: the %s runs her own run (%s)" % [persona, BossLook.RUN_FILES[persona]])
 		var rate := speed / look.natural_run_speed

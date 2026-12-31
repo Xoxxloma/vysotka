@@ -1,30 +1,33 @@
-## The author's plan 26, А9: the first meeting's hints (FirstHints) - a card at
-## the top, the game not paused, once a save (MetaStore [hints]), F1's reset,
-## off in the settings; queued one after another; every one of the six met by
-## the game itself in a fight (the drum's full charge, a throw chamber under the
-## hammer charged, an ampoule that may be pricked, an armoured brute, a misfire,
-## a rest room); their words in the strings table, the game's keys in them.
+## The first meeting's hints (FirstHints): a card at the top, the game not paused, once a save, F1's reset,
+## off in the settings, queued; each of the six met by the game itself in a fight; words in the strings
+## table with the game's keys.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const SOURCE := &"test_hints26"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
 var _director: RunDirector
 
 
+
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
 	Settings.set_hints(true)
 	super()
 
 
 func _hints(director: RunDirector = null, drum: DrumController = null) -> FirstHints:
 	var hints := add_node(FirstHints.new().setup(director, drum)) as FirstHints
+	if director != null:
+		# The director's word the hints wait out, wired as main.gd wires it.
+		director.house_plate.connect(hints.on_house_plate)
+		director.decree_started.connect(hints.on_decree_started)
+		director.style_rung.connect(hints.on_style_rung)
 	return hints
 
 
@@ -36,12 +39,12 @@ func test_a_hint_once_a_save_the_game_going_on() -> bool:
 	await frames(3)
 	check_eq(hints.current, FirstHints.MISFIRE, "shown")
 	check(hints.card.visible, "its card on")
-	check_eq(hints.text.text, Settings.hint(Strings.of(&"FIRST_MISFIRE"), false), "its words")
+	check_eq(hints.text.text, Settings.hint(Strings.of(FirstHints.text_key(FirstHints.MISFIRE)), false), "its words")
 	check(not tree.paused, "the game not paused")
 	check(MetaStore.hint_seen(FirstHints.MISFIRE), "seen in the save")
 	var card := hints.card.get_global_rect()
 	var screen := hints.get_viewport().get_visible_rect()
-	# Task 64.2 (§8яч.3): a narrow strip at the top left, away from the fight in the middle.
+	# §8яч.3: a narrow strip at the top left, away from the fight in the middle.
 	check(card.position.x < screen.size.x * 0.05 and card.position.y < screen.size.y * 0.1, "§8яч.3 at the top left: %s" % card)
 	check(card.end.x < screen.size.x * 0.35, "§8яч.3 short of the middle: %s" % card)
 	check(screen.encloses(card), "on the screen")
@@ -97,9 +100,7 @@ func test_every_hint_has_its_words() -> bool:
 ## A fight with the loop's drum (as test_ampoule stages it) and a director in it.
 func _fight() -> FirstHints:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumController.numbers_of = -99
-	for row: Array in [[&"psychosis/start_accumulated", 0.0], [&"psychosis/floor_mode", 1.0],
+	for row: Array in [[&"psychosis/start_accumulated", 0.0], 
 			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
 	var arena := Arena.new()
@@ -121,7 +122,7 @@ func _fight() -> FirstHints:
 	_director.set(&"state", RunDirector.State.FIGHT)
 	var hints := _hints(_director, _controller)
 	hints.show_sec = 0.1
-	# Task 62.3's six (test_explain62) seen: the queue here the six of plan 26 alone.
+	# The explain hints (test_explain62) seen: the queue here the six first-meeting hints alone.
 	for id: StringName in [FirstHints.OVERCLOCK, FirstHints.FLOOR, FirstHints.BREAKDOWN, FirstHints.PSY_STEP, FirstHints.RUNG, FirstHints.HERO_ARMOR]:
 		MetaStore.set_hint_seen(id)
 	return hints
@@ -139,7 +140,7 @@ func test_the_fight_meets_all_six() -> bool:
 	var hints := _fight()
 	# Out of a fight (the loop's drum may start charged): nothing.
 	_director.set(&"state", RunDirector.State.IDLE)
-	_controller.cut_cooldown(999.0, 0.0)
+	_controller.cut_cooldown(999.0)
 	check(_controller.is_ready(), "control: charged")
 	await seconds(0.5)
 	check(not MetaStore.hint_seen(FirstHints.DRUM_FULL), "no fight: no hint")
@@ -155,9 +156,11 @@ func test_the_fight_meets_all_six() -> bool:
 	check(chamber >= 0, "control: a chamber takes «Синтез»")
 	drum.install(chamber, &"heartburst")
 	drum.hammer = chamber
-	check(ModuleEffects.THROWN_MODULES.has(_controller.shot_under_hammer()), "control: «Синтез» under the hammer: %s" % _controller.shot_under_hammer())
+	var under := ModuleDb.get_def(_controller.shot_under_hammer())
+	check(under != null and under.thrown, "control: «Синтез» under the hammer: %s" % _controller.shot_under_hammer())
 	check(await _seen_within(FirstHints.AIM_CHAMBER, 1.0), "§А9 the first throw chamber")
-	# An ampoule that may be pricked.
+	# An ampoule that may be pricked, where the run gives one.
+	Tuning.add_modifier(SOURCE, &"psychosis/ampoules", Tuning.Op.SET, 1.0)
 	_controller.set_psychosis_total(60.0)
 	check(_controller.can_use_ampoule(), "control: an ampoule may be pricked")
 	check(await _seen_within(FirstHints.AMPOULE, 1.0), "§А9 the first ampoule")
@@ -165,14 +168,14 @@ func test_the_fight_meets_all_six() -> bool:
 	Tuning.add_modifier(SOURCE, &"brute/speed", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"brute/damage", Tuning.Op.SET, 0.0)
 	var brute := BRUTE_SCENE.instantiate() as Brute
-	brute.setup(_player, (_director.get(&"_arena") as Arena).nav)
+	brute.setup(_player, (_director.ctx.arena as Arena).nav)
 	brute.position = Vector3(0.0, 0.0, -4.0)
 	add_node(brute)
-	check(await _seen_within(FirstHints.ARMORED_BRUTE, 2.0), "§А9 the first armoured brute (armour %s)" % [brute.call(&"armor")])
+	check(await _seen_within(FirstHints.ARMORED_BRUTE, 2.0), "§А9 the first armoured brute (armour %s)" % [brute.armor()])
 	# A misfire, a rest room - by the game's events.
-	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE}))
 	check(await _seen_within(FirstHints.MISFIRE, 1.0), "§А9 the first misfire")
-	Events.tier_room_started.emit({"type": TierPlan.REST})
+	Events.tier_room_started.emit(Contracts.room({"type": Tiers.REST}))
 	_director.set(&"state", RunDirector.State.CLEARED)
 	check(await _seen_within(FirstHints.REST_ROOM, 1.0), "§А9 the first rest room")
 	check(not tree.paused, "the game never stood for them")
@@ -196,8 +199,8 @@ func test_none_over_a_screen_of_choice_or_the_house_s_plate() -> bool:
 	return true
 
 
-## Task 64.2 (the author: «все подсказки закрывают пол экрана»; §8яч.3): every card a strip
-## at most 1/6 of the screen high, its words whole, under the room's line, off the middle.
+## §8яч.3: every card a strip at most 1/6 of the screen high, its words whole, under the room's line,
+## off the middle.
 func test_every_card_a_narrow_strip_off_the_fight() -> bool:
 	var hints := _hints()
 	await frames(1)

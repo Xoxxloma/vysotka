@@ -9,6 +9,8 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const CAPITAL := preload("res://run/decrees/capital.gd")
 const SOURCE := &"test_capital_pit35"
 const SEED := 990099
 const SEED_TIER_2 := 691527
@@ -40,13 +42,14 @@ func _capital(tier: int = 1) -> Decree:
 	add_node(_scene)
 	await physics_frames(4)
 	var director: RunDirector = _scene.get(&"director")
+	await RunSteps.out_of_basement(director)
 	director.run.room = 3
 	if tier != 1:
-		for index in director.run.tier.size():
-			if Decree.fits(director.run.tier.type_of(index + 1)):
+		for index in director.plan().size():
+			if Decree.fits(director.plan().type_of(index + 1)):
 				director.run.room = index + 1
 				break
-	director.call(&"_start_tier_room")
+	director.start_room()
 	await physics_frames(3)
 	return director.decree()
 
@@ -91,7 +94,7 @@ func _rods_at(decree: Decree, index: int, side: int, reach: float) -> int:
 
 func test_neighbours_fallen_one_hole() -> bool:
 	var decree := await _capital()
-	check(decree != null and decree.id == Decree.CAPITAL, "control: «Капремонт» on tier 1, room 3")
+	check(decree != null and decree.id == &"capital", "control: «Капремонт» on tier 1, room 3")
 	if decree == null:
 		return true
 	var sections: Array[Rect2] = decree.sections
@@ -112,12 +115,12 @@ func test_neighbours_fallen_one_hole() -> bool:
 	var b: int = pair[1]
 	var side: int = pair[2]
 	var group_a: Array[int] = [a]
-	decree.call(&"_fall_group", group_a)
+	(decree as CAPITAL).fall_group(group_a)
 	await physics_frames(2)
 	var alone: Variant = _open_sides(decree, a)
 	var rods_before := _rods_at(decree, a, side, 0.8)
 	var group_b: Array[int] = [b]
-	decree.call(&"_fall_group", group_b)
+	(decree as CAPITAL).fall_group(group_b)
 	await physics_frames(2)
 	var place := String(decree.layout.id)
 	check(alone is Vector4 and (alone as Vector4) == Vector4.ZERO, "35.5 %s: a section fallen alone keeps its four edges (%s)" % [place, str(alone)])
@@ -142,7 +145,7 @@ func test_neighbours_fallen_one_hole() -> bool:
 
 func test_a_fall_on_tier_two_torn_over_the_painted_lines() -> bool:
 	var decree := await _capital(2)
-	check(decree != null and decree.id == Decree.CAPITAL, "control: «Капремонт» on tier 2")
+	check(decree != null and decree.id == &"capital", "control: «Капремонт» on tier 2")
 	if decree == null:
 		return true
 	var place := String(decree.layout.id)
@@ -156,7 +159,7 @@ func test_a_fall_on_tier_two_torn_over_the_painted_lines() -> bool:
 		return true
 	var edges_before := decree.arena.find_children("PitEdge*", "Node3D", true, false).size()
 	var group: Array[int] = [index]
-	decree.call(&"_fall_group", group)
+	(decree as CAPITAL).fall_group(group)
 	await physics_frames(2)
 	var pit := decree.arena.find_child("CapitalPit%d" % index, true, false)
 	var well := pit.get_node_or_null(^"Well") as MeshInstance3D if pit != null else null

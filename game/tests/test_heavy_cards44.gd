@@ -1,34 +1,23 @@
-## Rules §8яс.11 (task 44.5, step 2; matrix v3 docs/tasks/44_matrix.html, the
-## catalog's step-2 table, the lead's answers): the heavyweight's cards and the
-## neutral two (run/cards/heavy.gd, neutral.gd - dev1's) - each by its line:
-##   the cards' lines at power 1.5 and 1 (the catalog's two columns);
-##   «Торсион» (§8яс.11а, task 51: in «Довесок»'s place; its rule whole - test_torsion51): the
-##     uncharged strike heavier by the time since the last one, no second one in the pause;
-##   «Молот»: everyone within 3 m round him but the arc's takes its share of the blow, no push;
-##   «Ответка»: a hit on him - the next 4 swings (landed or not) +its share; a new hit 4 again; his own not;
-##   «Неваляшка»: still 0.5 s - no push moves him or breaks his windup (the heavy tags do),
-##     the damage he takes and the fists' by the card; moving - as before;
-##   «Тяжёлая рука»: the third punch ×2 and 16 m/s, its tag the fists' (the dash's push its own);
-##   «Разгон» (both steps): the third punch's recovery −55 % in the game, never under 0.05 s;
-##   «Старьёвщик»: the run's scrap +20 % in the game, its fractions carried on;
-##   «Заявка»: two places of the leading style in the next two choices.
+## Rules §8яс.11, §8яс.11а: the heavyweight's cards and the neutral two (run/cards/heavy.gd, neutral.gd),
+## each at power 1.5 and 1 - «Торсион», «Молот», «Ответка», «Неваляшка», «Тяжёлая рука» (§8ящ.3),
+## «Разгон», «Старьёвщик».
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const MAIN_SCENE := preload("res://main.tscn")
 const SOURCE := &"test_heavy_cards44"
+const Tumbler := preload("res://player/tumbler.gd")
 const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"dash", &"punch", &"grab"]
-## The catalog's lines: [at power 1.5 (the game), at power 1].
-const LINES: Dictionary[StringName, Array] = {
-	&"torsion": ["чем дольше без сильного удара, тем он тяжелее: за 4 с — до +100% урона", "чем дольше без сильного удара, тем он тяжелее: за 4 с — до +67% урона"],
-	&"hammer": ["сильный удар бьёт и всех в 3 м вокруг: 25% его урона, без отброса", "сильный удар бьёт и всех в 3 м вокруг: 17% его урона, без отброса"],
-	&"payback": ["после удара по герою следующие 4 удара кулаком +100%", "после удара по герою следующие 4 удара кулаком +67%"],
-	&"tumbler": ["стоит на месте 0,5 с — его не толкнуть, входящий урон −20%, урон кулака +15%", "стоит на месте 0,5 с — его не толкнуть, входящий урон −13%, урон кулака +10%"],
-	&"heavy_hand": ["третий удар серии — двойной урон и отброс 16 м/с, как у сильного удара", "третий удар серии — двойной урон и отброс 16 м/с, как у сильного удара"],
-	&"scavenger": ["лом за комнату +20%", "лом за комнату +13%"],
-	&"request": ["следующие 2 выбора — по 2 карты ведущего стиля", "следующие 2 выбора — по 2 карты ведущего стиля"],
+## The numbers their lines say: [at power 1.5 (the game), at power 1].
+const NUMBERS: Dictionary[StringName, Array] = {
+	&"torsion": [["2,5", "80", "1,5"], ["2,5", "53", "1,33"]],
+	&"hammer": [["70"], ["47"]],
+	&"payback": [["4", "100"], ["4", "67"]],
+	&"tumbler": [["0,5", "20", "3", "20"], ["0,5", "13", "3", "13"]],
+	&"scavenger": [["20"], ["13"]],
 }
+const SAID := preload("res://tests/stubs/said.gd")
 
 var _player: Player
 var _strike: Strike
@@ -51,9 +40,7 @@ func cleanup() -> void:
 
 ## The hero with the strong strike in the loop (no drum: every strike uncharged).
 func _begin() -> void:
-	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
-	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET))
+	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	# Every hit on him lands (no i-frames between the test's hits).
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -86,38 +73,36 @@ func _swing() -> void:
 
 func test_the_cards_lines_at_both_powers() -> bool:
 	for power: float in [1.5, 1.0]:
-		Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, power)
-		for id: StringName in LINES:
-			var expected: String = LINES[id][0 if power > 1.0 else 1]
-			check_eq(Upgrades.line(id), expected, "§8яс.11 «%s» at power %s: the catalog's line" % [StyleCards.title(id), power])
-			if power > 1.0:
-				check_eq(Upgrades.line(id), str(StyleCards.row(id).get("text", "")), "and its row's text")
+		Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, power)
+		for id: StringName in NUMBERS:
+			check_eq(SAID.numbers(Upgrades.line(id)), NUMBERS[id][0 if power > 1.0 else 1], "§8яс.11 «%s» at power %s: its numbers" % [StyleCards.title(id), power])
 		Tuning.remove_modifiers(SOURCE)
 	check(StyleCards.is_rung(&"heavy_hand") and StyleCards.style_of(&"heavy_hand") == Styles.HEAVY, "«Тяжёлая рука» the heavyweight's rung")
 	for id: StringName in [&"torsion", &"hammer", &"payback", &"tumbler"]:
 		check_eq(StyleCards.style_of(id), Styles.HEAVY, "«%s» the heavyweight's" % StyleCards.title(id))
-		check_eq(StyleCards.times(id), 1, "«%s» once a run" % StyleCards.title(id))
+		check(Upgrades.LEVELS.has_levels(id), "task 67 «%s»: three levels (the «Раз» gone)" % StyleCards.title(id))
 	return true
 
 
 func test_torsion_the_strike_heavier_by_the_time() -> bool:
 	_begin()
 	Tuning.add_modifier(SOURCE, PlayerDamage.KNOCKBACK_KEY, Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, 1.5)
+	Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, 1.5)
 	var creep := _enemy(Vector3(0.0, 0.0, -1.5))
 	await physics_frames(3)
 	Upgrades.apply({&"torsion": 1})
-	var blow := Strike.TUNING[&"strike/damage"] * Strike.TUNING[&"strike/uncharged_scale"]
+	# §8ящ.3: the loop's strike is the solo blow, 30.
+	var blow := Strike.TUNING[&"strike/solo_damage"]
 	check(_strike.try_strike(), "the first")
 	await seconds(_strike.windup() + 0.05)
-	check_near(_lost(creep), blow * 2.0, "§8яс.11а «Торсион»: no strong strike before it - +100 % (12 -> 24)", 0.01)
-	check(not _strike.try_strike(), "«Довесок» gone: no second uncharged strike in its pause")
-	# As soon as the pause (1.2 s) lets him, the windup 0.25 s on: 1.5 s of 4 since the blow.
+	check_near(_lost(creep), blow * 1.8, "«Торсион» level 1: no strong strike before it - +80 % (30 -> 54)", 0.01)
+	check(not _strike.try_strike(), "«Довесок» gone: no second strike in its pause")
+	# As soon as the pause (1 s, §8ящ.3) lets him, the windup 0.25 s on: 1.5 s of 2.5 since the blow.
 	await seconds(1.2)
 	var before := _lost(creep)
 	check(_strike.try_strike(), "the second after the pause")
 	await seconds(_strike.windup() + 0.05)
-	check_near(_lost(creep) - before, blow * (1.0 + 1.5 / 4.0), "the next as soon as it may: +38 % (16.5)", 0.3)
+	check_near(_lost(creep) - before, blow * (1.0 + 0.8 * 1.5 / 2.5), "the next as soon as it may: +48 % (44)", 0.8)
 	return true
 
 
@@ -126,17 +111,39 @@ func test_hammer_strikes_the_ring_round_him() -> bool:
 	Tuning.add_modifier(SOURCE, PlayerDamage.KNOCKBACK_KEY, Tuning.Op.SET, 0.0)
 	var front := _enemy(Vector3(0.0, 0.0, -1.5))
 	var behind := _enemy(Vector3(0.0, 0.0, 2.0))
-	var far := _enemy(Vector3(3.0, 0.0, 2.6))
+	var far := _enemy(Vector3(4.0, 0.0, 3.6))
 	await physics_frames(3)
 	Upgrades.apply({&"hammer": 1})
 	var spot := behind.global_position
 	check(_strike.try_strike(), "the strike")
 	await seconds(_strike.windup() + 0.1)
-	var blow := Strike.TUNING[&"strike/damage"] * Strike.TUNING[&"strike/uncharged_scale"]
-	check_near(_lost(front), blow, "§8яс.11 the arc's: the blow alone (12)", 0.01)
-	check_near(_lost(behind), blow * Upgrades.powered(&"upgrade/hammer"), "«Молот»: 2 m behind him its share of it", 0.01)
-	check_eq(_lost(far), 0.0, "past 3 m: none")
-	check(Enemy.flat(behind.global_position).distance_to(Enemy.flat(spot)) < 0.05, "no push")
+	var blow := Strike.TUNING[&"strike/solo_damage"]
+	check_near(_lost(front), blow, "§8яс.11 the arc's: the blow alone (30, §8ящ.3)", 0.01)
+	check_near(_lost(behind), blow * Upgrades.powered_at(&"upgrade/hammer", 1), "«Молот»: 2 m behind him its share of it", 0.01)
+	check_eq(_lost(far), 0.0, "past 4.5 m: none")
+	check(Flat.of(behind.global_position).distance_to(Flat.of(spot)) < 0.05, "no push")
+	return true
+
+
+## Rules §8яс.11: 70 / 80 / 90 % of the blow within 4.5 / 5 / 5.5 m (to a body's edge).
+func test_hammer_s_ring_by_its_levels() -> bool:
+	_begin()
+	Tuning.add_modifier(SOURCE, PlayerDamage.KNOCKBACK_KEY, Tuning.Op.SET, 0.0)
+	var blow := Strike.TUNING[&"strike/solo_damage"]
+	for level: int in [1, 2, 3]:
+		var share: float = [0.7, 0.8, 0.9][level - 1]
+		Upgrades.apply({&"hammer": level})
+		var by_level: Array[Enemy] = [_enemy(Vector3(0.0, 0.0, 4.7)), _enemy(Vector3(5.2, 0.0, 0.0)), _enemy(Vector3(-5.7, 0.0, 0.0))]
+		var far := _enemy(Vector3(-4.6, 0.0, 4.6))
+		await physics_frames(3)
+		check(_strike.try_strike(), "level %d: the strike" % level)
+		await seconds(_strike.windup() + 0.05)
+		for i in by_level.size():
+			check_near(_lost(by_level[i]), blow * share if level > i else 0.0, "level %d: %.1f m off - from level %d" % [level, 4.7 + 0.5 * i, i + 1], 0.01)
+		check_near(_lost(far), 0.0, "level %d: 6.5 m off none" % level)
+		for enemy: Enemy in by_level + [far]:
+			enemy.free()
+		await seconds(1.2)
 	return true
 
 
@@ -146,7 +153,7 @@ func test_payback_the_next_four_swings() -> bool:
 	var creep := _enemy(Vector3(0.0, 0.0, -1.2))
 	await physics_frames(3)
 	Upgrades.apply({&"payback": 1})
-	var share := Upgrades.powered(&"upgrade/payback")
+	var share := Upgrades.powered_at(&"upgrade/payback", 1)
 	_player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, creep))
 	check_eq(_fists.payback_left, 4, "§8яс.11 a hit on him: 4 swings")
 	var dealt: Array[float] = []
@@ -175,24 +182,24 @@ func test_payback_the_next_four_swings() -> bool:
 func test_tumbler_stands_still() -> bool:
 	_begin()
 	Upgrades.apply({&"tumbler": 1})
-	var tumbler := _player.get_node(^"Tumbler")
+	var tumbler := _player.get_node(^"Tumbler") as Tumbler
 	await seconds(0.3)
-	check(not tumbler.call(&"is_standing"), "not before 0.5 s")
+	check(not tumbler.is_standing(), "not before 0.5 s")
 	await seconds(0.3)
-	check(tumbler.call(&"is_standing"), "§8яс.11 still 0.5 s: he stands")
-	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), Upgrades.powered(&"upgrade/tumbler_taken"), "the damage he takes by the card")
-	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.0 + Upgrades.powered(&"upgrade/tumbler_fists"), "the fists' +its share")
+	check(tumbler.is_standing(), "§8яс.11 still 0.5 s: he stands")
+	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), Upgrades.powered_at(&"upgrade/tumbler_taken", 1), "the damage he takes by the card")
+	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.0, "81.3: the fists' as ever (its share gone)")
 	_player.velocity = Vector3.ZERO
 	_player.apply_knockback(Vector3(8.0, 0.0, 0.0))
 	check(_player.velocity.length() < 0.01, "no push moves him")
 	check(_strike.try_strike(), "a strike's windup")
 	_player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, null, Vector3.RIGHT, 8.0))
 	check(_strike.is_winding_up(), "a push of 8 m/s breaks it off no more")
-	_player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, null, Vector3.RIGHT, 0.0, Boss.MOP_TAG))
+	_player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, null, Vector3.RIGHT, 0.0, HitInfo.TAG_MOP))
 	check(not _strike.is_winding_up(), "the mop still does (BREAK_TAGS)")
 	Input.action_press(&"move_right")
 	await physics_frames(2)
-	check(not tumbler.call(&"is_standing"), "moving: no stand")
+	check(not tumbler.is_standing(), "moving: no stand")
 	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 1.0, "its modifiers gone")
 	Input.action_release(&"move_right")
 	_player.velocity = Vector3.ZERO
@@ -220,24 +227,76 @@ func test_heavy_hand_the_third_punch() -> bool:
 	if hits.size() == 3:
 		check_near(hits[0].amount, 10.0, "the first as ever", 0.01)
 		check_near(hits[2].amount, 30.0, "§8яс.11 the third ×2 (15 -> 30)", 0.01)
-		check_near(hits[2].knockback, 16.0, "pushed 16 m/s, as the strong strike", 0.01)
+		check_near(hits[2].knockback, 17.0, "task 66: pushed 17 m/s, as the loop's strong strike (§8ящ.3)", 0.01)
 		check_eq(hits[2].tag, Fists.FINISHER_TAG, "its tag the fists' (armour: one blow)")
-	check_near(_fists.tune(&"fists/finisher_knockback"), 12.0, "the strike out of a dash keeps its own push")
+	check_near(_fists.tune(&"player/dash_strike_knockback"), Fists.TUNING[&"player/dash_strike_knockback"], "the strike out of a dash keeps its own push")
+	return true
+
+
+## The amount of the series' third punch by the cards `taken`, on `creep`.
+func _third(taken: Dictionary, creep: Enemy) -> float:
+	Upgrades.apply(taken)
+	await seconds(1.5)
+	var before := 0.0
+	for i in 3:
+		creep.global_position = Vector3(0.0, 0.0, -1.2)
+		before = _lost(creep)
+		await _swing()
+		await seconds(0.32)
+	return _lost(creep) - before
+
+
+## The third punch +50 / +75 / +100 %, over «Тяжёлая рука»'s ×2 whichever came first.
+func test_razgon_the_third_punch_heavier() -> bool:
+	_begin()
+	Tuning.add_modifier(SOURCE, PlayerDamage.KNOCKBACK_KEY, Tuning.Op.SET, 0.0)
+	var creep := _enemy(Vector3(0.0, 0.0, -1.2))
+	await physics_frames(3)
+	var third := await _third({}, creep)
+	check_near(third, 15.0, "control: without it 15", 0.01)
+	for level: int in [1, 2, 3]:
+		var more: float = [1.5, 1.75, 2.0][level - 1]
+		check_near(await _third({&"windup": level}, creep), third * more, "level %d: the third" % level, 0.01)
+	check_near(await _third({&"windup": 3, &"heavy_hand": 1}, creep), third * 4.0, "with «Тяжёлая рука»", 0.01)
+	check_near(await _third({&"heavy_hand": 1, &"windup": 3}, creep), third * 4.0, "the other way round", 0.01)
+	return true
+
+
+## The slam an enemy's flight ends in +60 / +80 / +100 % of the hero's push, a stranger's as ever.
+func test_hydraulics_the_slams_of_his_pushes() -> bool:
+	_begin()
+	for level: int in [0, 1, 2, 3]:
+		Upgrades.apply({&"hydraulics": level} if level > 0 else {})
+		for by: Node in [_player, null]:
+			var flyer := _enemy(Vector3(3.0, 0.0, 0.0))
+			var victim := _enemy(Vector3(4.2, 0.0, 0.0))
+			await physics_frames(2)
+			flyer.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE if by != null else HitInfo.KIND_AREA, by, Vector3.RIGHT, 12.0))
+			await physics_frames(20)
+			var slam := _lost(victim)
+			check(slam >= 30.0, "control: a slam of 30 and over")
+			if by == null:
+				check(slam <= 45.0, "level %d: no push of his - the wall's own (%.1f)" % [level, slam])
+			else:
+				var more: float = [1.0, 1.6, 1.8, 2.0][level]
+				check(slam >= 30.0 * more and slam <= 45.0 * more, "level %d: ×%.1f (%.1f)" % [level, more, slam])
+			for enemy: Enemy in [flyer, victim]:
+				enemy.free()
 	return true
 
 
 func test_razgon_the_third_punch_s_recovery() -> bool:
 	_begin()
-	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, 1.5)
-	Upgrades.apply({Upgrades.WINDUP: 1})
-	check_near(_fists.call(&"_recovery"), 0.45 * 0.45, "§8яс «Разгон»: 0.45 -> 0.20 s (−55 %)", 0.001)
-	Upgrades.apply({Upgrades.WINDUP: 2})
-	check_near(_fists.call(&"_recovery"), 0.45 * 0.45 * 0.45, "twice: 0.09 s", 0.001)
+	Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, 1.5)
+	Upgrades.apply({&"windup": 1})
+	check_near(Fists.recovery(), 0.45 * 0.45, "§8яс «Разгон»: 0.45 -> 0.20 s (−55 %)", 0.001)
+	Upgrades.apply({&"windup": 2})
+	check_near(Fists.recovery(), 0.45 * 0.3, "task 67 ур. 2: −70 % (0.135 s)", 0.001)
 	Tuning.add_modifier(SOURCE, &"fists/finisher_recovery", Tuning.Op.SET, 0.01)
-	check_near(_fists.call(&"_recovery"), Fists.MIN_RECOVERY, "never under 0.05 s (the lead: a floor of the code)")
+	check_near(Fists.recovery(), Fists.MIN_RECOVERY, "never under 0.05 s (the lead: a floor of the code)")
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, 1.5)
-	Upgrades.apply({Upgrades.WINDUP: 2})
+	Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, 1.5)
+	Upgrades.apply({&"windup": 2})
 	check_near(_strike.windup(), Strike.TUNING[&"strike/windup"], "the strike's windup untouched")
 	return true
 
@@ -248,27 +307,28 @@ func test_scavenger_more_scrap() -> bool:
 	add_node(_scene)
 	await physics_frames(4)
 	var director := _scene.get(&"director") as RunDirector
-	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, 1.5)
+	Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, 1.5)
 	Upgrades.apply({&"scavenger": 1})
 	var before := director.run.scrap
-	director._add_scrap(10)
+	director.add_scrap(10)
 	check_eq(director.run.scrap - before, 12, "§8яс.11 «Старьёвщик»: 10 -> 12")
 	before = director.run.scrap
 	for i in 5:
-		director._add_scrap(1)
+		director.add_scrap(1)
 	check_eq(director.run.scrap - before, 6, "five ones: +1 more, the fractions carried on")
 	Upgrades.clear()
 	before = director.run.scrap
-	director._add_scrap(10)
+	director.add_scrap(10)
 	check_eq(director.run.scrap - before, 10, "without it: as ever")
 	return true
 
 
-func test_request_two_places_in_two_choices() -> bool:
-	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
-	var run := RunState.new()
-	check_eq(Styles.leading_slots(run), 1, "control: one place")
-	StyleCards.on_take(run, &"request")
-	check_eq(run.request_left, 2, "§8яс.11 «Заявка»: two choices")
-	check_eq(Styles.leading_slots(run), 2, "two places of the leading style")
+## «Заявка» gone with no card in its place, and «Модернизация» gone from the choice - neither a card
+## nor in any pool.
+func test_no_request_and_no_refine() -> bool:
+	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
+	for id: StringName in [&"request", &"refine"]:
+		check(not StyleCards.has(id), "task 67: no «%s» card" % id)
+		check(not Upgrades.pool().has(id) and not Upgrades.candidates({}).has(id), "task 67: «%s» in no choice" % id)
+	check(Upgrades.pool().has(&"servo"), "control: the neutral «Сервошарнир» in the pool")
 	return true

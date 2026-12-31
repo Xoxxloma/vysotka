@@ -1,0 +1,16 @@
+{
+  "id": "01a299a3-0439-73ec-94fb-b3838b70ec1e",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A wall sconce of grey steel and muted gilt with a frosted glass shade glowing cold neutral white from the palace level of a Soviet megablock in the year 2091, dark wood, dark marble, grey steel, muted antique gilt trim (dull, low saturation), new and expensive, well kept. Any screen is flat cold neutral white with no picture, no blue tint; any machine light is dim amber. Single object, three-quarter view from slightly above, whole object visible. Plain flat medium blue-grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797873927489,
+  "started_at": 1797873927499,
+  "finished_at": 1797873958553,
+  "expires_at": 1798133158553,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299a3-0439-73ec-94fb-b3838b70ec1e_0.png?Expires=1798133158&Signature=OlyB3PD3N7Y6gSb-llU3V~BBfz9OJKHzbuLGOKXzE1bwd1svVdsgyh6ZqzEVz2r8Y7nIwHGuX3fIM4lYxLfnzmq~bXALxohdEihJvhO0IdDHjrQnRiUEjSjAXXBPh9RHbzQsb8wAG2B8sPFRt-wsbpsrXV28pclja2xMRYtzE5pqavKDlLexv14FI5WEROerJtZfcPZcYHD8gfUvHxUBPb~Kih17cZWrKflJYD9GE5hlSL0SfYAKs6cVgGlFXQrOkIJvNQeDG6dRTXZJTLCgLv6FYuiy1MXVlrQejDH9PaWUk3YHHonJXBbpiWHpuFBM9eso2oxvqmGHeWW4HCu3DQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

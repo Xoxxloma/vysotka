@@ -1,0 +1,16 @@
+{
+  "id": "01a2acb8-7b3d-7482-bb83-981875817e9d",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Redraw this exact character as a dialogue portrait, very close to this image: keep the same face, age, body build and weight, hair, every piece of clothing, implants and colors exactly as they are - do not change or add clothes. The closed smooth glass helmet with the pattern of white chandelier lights covers the whole face, no face is seen; behind the helmet is the white ring of light of the armchair headrest, thick black cables. His black-gloved hands are pressed together at the chest, applauding. Frame: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Expression: no face, only an elegant tilt of the helmet. Lighting: white light from the ring behind the head, no colored rim light, no glowing outline around the figure. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background, nothing else behind the character. No red color anywhere, no teal, no cyan, no blue glow, no purple. No text, no letters, no numbers, no signs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798194109365,
+  "started_at": 1798194109376,
+  "finished_at": 1798194123914,
+  "expires_at": 1798453323914,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2acb8-7b3d-7482-bb83-981875817e9d_0.png?Expires=1798453323&Signature=X3~63~aI8Ep0A3pyn2KPBJZQQm2zJk7tDrdV77RUmW-rSaj5pdAhyUaNxF5VsjBUYUYezPvzWHRvhAssd4EuGo5EwUnbOtExPd-Prr7fuCicGr4SyK2ZZgq4~dG8hsnnxX1cPUH5r0JzXD2llwGD03CWBZIZ4IcFAvN83fxckZlIbUwHEacQ64N0q4xuh8vg87EtowppcH-4wE7nzkk5SRyxjWwscL9BvuXaDBQ0aYdP1U2x4a2ks8sBYDBESTDXRdhsm4D4-DUHFaRHqKlZP0DfhiGymQrmy1lWAi6ag~o3f6atHerBkEmMR1ZPuytpFlESRynCspQFuYte21vTOg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

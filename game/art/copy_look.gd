@@ -1,21 +1,15 @@
-## Rules §8яе.3 (the author's plan 26, step 11): the look of the Host's copy of
-## the hero - his model with another material: a cold white, flat (no texture - no
-## teal of his lenses and drum, no hair's colour), the toon's bands and ink kept
-## (its own copies of his toon materials: they are shared by every copy of the
-## model, AllyLook's lesson). An enemy's: an enemy's spot under it, none of the
-## hero's teal ring, outline or see-through silhouette (those are HeroLook's, not
-## this). Its punches are his Punch_Combo_1's parts (HeroLook.PUNCHES).
+## Rules §8яе.3: the look of the Host's copy of the hero - his model in a flat cold white, the toon's bands
+## and ink kept (its own toon copies: they are shared by every copy of the model). An enemy's: an enemy's spot,
+## none of the hero's teal ring, outline or see-through. Its punches are his (HeroLook.PUNCHES).
 class_name CopyLook
 extends CharacterVisual
 
 ## The cold white of the copy (art bible §2: not the hero's teal, not the
 ## glitch's static; no red - the danger is its spot and its telegraphs).
 const COLD_WHITE := Color(0.86, 0.9, 0.96)
-## The lead after the frames of slice B: its own render layer - a figure for the
-## room's figure lights (RoomLook.FIGURES_ONLY counts it), not for the hero's fist
-## glow (DrumLoop's lamp leaves it out): his teal light coloured the flat white
-## copy at his side.
-const LAYER := 3
+## Its own render layer - a figure for the room's figure lights (RoomKit.FIGURES_ONLY counts it), not for
+## the hero's fist glow (DrumLoop's lamp leaves it out): his teal light would colour the flat white copy.
+const LAYER := Layers.RENDER_COPY
 
 ## Its own toon copies (tests read them).
 var whites: Array[ShaderMaterial] = []

@@ -1,18 +1,6 @@
-## Rules §8як.8 (task 27, hud_B4): the psychosis in the HUD's dial as the approved
-## mock-up has it - an arc bottom right (HudDial.PSY_FROM..PSY_TO, its radius 104,
-## 10 wide) on its dark track, filled from its top end by the share of 100 with
-## static in a steady white contour (task 57, the author's variant D: the static's
-## grain harsher as psychosis grows), its thresholds marked across it (white over
-## a dark stroke), the floor's part dark (§8яа.1); on the plate «ПСИХОЗ» over its
-## number (a steady cold white) and the ampoule - the mock-up's glass (a rounded
-## white outline, static in its lower half) and «×N» after it, all grey when none
-## may be pricked.
-## Task 58 (rules §8яу.44): with the psychosis ladder its four steps' marks in place
-## of the thresholds (no mark at 70), the passed ones lit (_draw_step); it keeps the
-## ladder's looks in the world (the false zones' contour, the edges' static, the swap).
-## Everything else is PsychosisBar's: what is shown, its numbers, the bonus line
-## out of the loop, the events it listens to; its horizontal bar, marks and signs
-## hidden here, and its readiness ring (the glass's colour says it).
+## The psychosis in the HUD dial (§8як.8): an arc bottom right filled by the share of 100 with static in a steady
+## white contour, the psychosis ladder's step marks (§8яу.44), the floor's part dark (§8яа.1), «ПСИХОЗ» and the
+## ampoule on the plate. What is shown and when is PsychosisBar's; this draws it and hosts the ladder's world looks.
 class_name PsychosisArc
 extends PsychosisBar
 
@@ -28,14 +16,14 @@ const AMPOULE_S := 0.85
 const GLASS_LINE := 1.6
 const PSY_X := 168.0
 const CAPTION_UP := 13.0
-## Task 58 (rules §8яу.44): the ladder's four marks - a passed one the static's
-## white with a halo, longer by STEP_LIT_OVER each way; one ahead a dim grey.
+## The ladder's four marks (§8яу.44): a passed one the static's white with a halo, longer by STEP_LIT_OVER each
+## way; one ahead a dim grey.
 const STEP_LIT_OVER := 3.0
 const STEP_HALO := Color(Palette.GLITCH, 0.3)
 const STEP_HALO_WIDTH := 7.0
 const STEP_DIM := Color(0.4, 0.43, 0.48)
-## The ladder's looks in the world (task 58): they ride with the dial, the one
-## piece of the game's HUD every run has; each finds the ladder itself.
+## The ladder's looks in the world ride with the dial, the one HUD piece every run has; each finds the ladder
+## itself.
 const LIE_LOOK := preload("res://art/lie_look.gd")
 const EDGE_NOISE := preload("res://ui/edge_noise.gd")
 const SWAP_LOOK := preload("res://art/swap_look.gd")
@@ -84,11 +72,6 @@ func _layout() -> void:
 	if _small_caption != null:
 		HudDial.on_baseline(_small_caption, _local(left + PSY_X, base - CAPTION_UP))
 	HudDial.on_baseline(_caption, _local(left + PSY_X, base))
-	# The bonus line (out of the loop) over the dial's top right (the panel's foot
-	# is the screen's).
-	_bonus.reset_size()
-	_bonus.position = Vector2(size.x * 0.5, -_bonus.get_minimum_size().y - 2.0)
-	_bonus.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_glass_at = _local(left + AMPOULE_X, base - AMPOULE_UP)
 	if _ampoule.visible and is_instance_valid(_controller):
 		_ampoule.text = "×%d" % _controller.ampoules_left()
@@ -131,8 +114,7 @@ func _draw() -> void:
 		_draw_ampoule()
 
 
-## Task 58 (rules §8яу.44): a step's mark across the arc - a passed one lit (the
-## static's white, longer, a halo round it), one ahead dim.
+## A step's mark across the arc (§8яу.44): a passed one lit (white, longer, a halo), one ahead dim.
 func _draw_step(center: Vector2, k: float, angle: float, lit: bool) -> void:
 	var inner := HudDial.PSY_MARK_IN * k
 	var outer := HudDial.PSY_MARK_OUT * k
@@ -142,7 +124,7 @@ func _draw_step(center: Vector2, k: float, angle: float, lit: bool) -> void:
 	HudDial.tick(self, center, inner, outer + (STEP_LIT_OVER * k if lit else 0.0), angle, HudDial.COLOR_PSY_MARK if lit else STEP_DIM, 2.2 if lit else 1.4)
 
 
-## The four marks' look: what the steps passed show (task 58).
+## The four marks' look: which steps are passed.
 func step_lit(index: int) -> bool:
 	return index < ladder_step() and not ladder_marks().is_empty()
 

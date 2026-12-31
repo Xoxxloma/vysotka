@@ -1,0 +1,68 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="OfficeTv" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3, 2.45)
+break_class = &"cover"
+
+[node name="Radio" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0, -0.8)
+script = ExtResource("2_item")
+prop = "radio_desk"
+size = Vector3(1.092, 0.858, 0.577)
+
+[node name="Tv" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.82, -0.8)
+script = ExtResource("2_item")
+prop = "holo_tv"
+size = Vector3(0.807, 0.722, 0.518)
+color = Color(0.92, 0.94, 0.95, 1)
+light_energy = 1.1
+light_reach = 3.2
+
+[node name="Kiosk" type="Node3D" parent="."]
+transform = Transform3D(0.97815, 0, 0.20791, 0, 1, 0, -0.20791, 0, 0.97815, -1.15, 0, -0.9)
+script = ExtResource("2_item")
+prop = "ticket_kiosk"
+size = Vector3(0.48, 1.7, 0.51)
+glow_map = 2.0
+
+[node name="Dock" type="Node3D" parent="."]
+transform = Transform3D(0.99027, 0, -0.13917, 0, 1, 0, 0.13917, 0, 0.99027, 1.1, 0, -0.9)
+script = ExtResource("2_item")
+prop = "drone_dock"
+size = Vector3(0.65, 1, 0.49)
+glow_map = 2.0
+
+[node name="Chair" type="Node3D" parent="."]
+transform = Transform3D(-0.99027, 0, 0.13917, 0, 1, 0, -0.13917, 0, -0.99027, -0.7, 0, 0.35)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair2" type="Node3D" parent="."]
+transform = Transform3D(-0.98481, 0, -0.17365, 0, 1, 0, 0.17365, 0, -0.98481, 0.1, 0, 0.6)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair3" type="Node3D" parent="."]
+transform = Transform3D(-0.76604, 0, -0.64279, 0, 1, 0, 0.64279, 0, -0.76604, 0.85, 0, 0.2)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Stool" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -1.2, 0, 0.8)
+script = ExtResource("2_item")
+prop = "stool"
+size = Vector3(0.35, 0.45, 0.35)
+
+[node name="Bottles" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -1.2, 0.45, 0.8)
+script = ExtResource("2_item")
+prop = "bottles"
+size = Vector3(0.28, 0.3, 0.22)

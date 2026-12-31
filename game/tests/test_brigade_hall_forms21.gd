@@ -1,9 +1,5 @@
-## Rules §8у.14 (task 21, idea 5; the critic's play review): the Brigade's
-## formations in the real assembly hall (its walls, pilasters, machine rows,
-## benches, cabinets) - each from the hall's middle, two corners, by a wall and
-## by a pilaster: while it runs every worker is within 1 m of its place in 90 %
-## of the frames or more, and no chain stretches past 1.2 of its length; the
-## line never mirrors on its turn (no worker crosses it).
+## Rules §8у.14: the Brigade's formations in the real assembly hall from its middle, corners, a wall and a pilaster - every worker within
+## 1 m of its place in 90 % of frames, no chain past 1.2 of its length; the line never mirrors on its turn.
 extends TestCase
 
 const SOURCE := &"test_brigade_hall_forms21"
@@ -16,6 +12,8 @@ const SPOTS: Array[Vector3] = [
 const NEAR := 1.0
 const NEAR_SHARE := 0.9
 const STRETCH_MOST := 1.2
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -29,16 +27,14 @@ func _knob(key: StringName, value: float) -> void:
 
 func _enter() -> Brigade:
 	_knob(&"t2boss/brigade", 1.0)
-	_knob(&"run/structure", 1.0)
 	_knob(&"run/tiers", 2.0)
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	# Its formations alone: nobody let in at the breaks.
 	_knob(&"t2boss/extras_max", 0.0)
 	MetaPerks.open_tier(2)
 	_arena = Arena.new()
 	add_node(_arena)
-	_hero = CharacterBody3D.new()
+	_hero = HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0
@@ -51,7 +47,8 @@ func _enter() -> Brigade:
 	_director.setup(_arena, _hero, _waves)
 	_director.begin(4141)
 	await physics_frames(3)
-	_director.call(&"_enter_tier", 2, true)
+	await RunSteps.out_of_basement(_director)
+	_director.services.rooms.enter_tier(2, true)
 	await physics_frames(10)
 	# A stand-in hero that never stops a worker.
 	_hero.collision_layer = 0
@@ -73,7 +70,7 @@ func _watch(brigade: Brigade, form: Brigade.Form, spot: Vector3, most: float) ->
 	_hero.global_position = _arena.global_position + spot
 	brigade.next_override = form
 	brigade.phase = 2 if form == Brigade.Form.STAR else 1
-	brigade.call(&"_begin_break", 0.05)
+	brigade.begin_break(0.05)
 	var near: Array[int] = [0, 0, 0, 0, 0]
 	var frames := 0
 	var stretch := 0.0
@@ -117,7 +114,7 @@ func _check_form(form: Brigade.Form, label: String, most: float) -> void:
 	for spot in SPOTS:
 		var seen := await _watch(brigade, form, spot, most)
 		var where := "%s from %s" % [label, spot]
-		# (31.8b: the ring at 7 m/s from a corner closes in under a second.)
+		# At t2boss/ring_close the ring from a corner closes in under a second.
 		check(int(seen["frames"]) > 20, "control: %s ran (%d frames)" % [where, seen["frames"]])
 		var shares: Array[float] = seen["shares"]
 		check(shares.all(func(share: float) -> bool: return share >= NEAR_SHARE), "§8у.14 %s: each within 1 m of its place in 90 %%+ of the frames: %s" % [where, shares.map(func(s: float) -> String: return "%.2f" % s)])
@@ -145,3 +142,14 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tiers.clear_numbers()
 	super()
+
+
+## §8у.15: the pendulum and the scissors in the hall too.
+func test_the_pendulum_in_the_hall() -> bool:
+	await _check_form(Brigade.Form.PENDULUM, "the pendulum", 12.0)
+	return true
+
+
+func test_the_scissors_in_the_hall() -> bool:
+	await _check_form(Brigade.Form.SCISSORS, "the scissors", 8.0)
+	return true

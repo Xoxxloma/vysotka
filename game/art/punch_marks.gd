@@ -1,10 +1,6 @@
-## Rules §8г.15 (task 12): the hero's blows seen from the camera over the room -
-## a teal trail behind each fist on its swing (the arc of the blow) and a teal
-## flash where a blow lands, bigger for a heavy one (the third of a series, the
-## strong strike, the strike out of a dash). Teal: his colour (art bible §2).
-##
-## HeroLook owns it: `recording` is on while a blow plays, flash_at() on a hit.
-## The trails and the flashes are top_level: they stay where they were drawn.
+## Rules §8г.15: the hero's blows seen from above - a teal trail behind each fist on its swing and a teal flash where a blow
+## lands, bigger for a heavy one (the third of a series, the strong strike, out of a dash). Teal: his colour (art bible §2).
+## HeroLook owns it (`recording`, flash_at()); the trails and flashes are top_level: they stay where they were drawn.
 class_name PunchMarks
 extends Node3D
 

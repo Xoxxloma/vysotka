@@ -1,16 +1,10 @@
-## Task 49 (the lead; the author chose the track, 0b97017b; its dark loop a27170e9, the
-## author: «тёмный»): the prologue's music - game/audio/music/intro_theme.mp3, cut to
-## the intro comic intro_d (panel 6, the catastrophe, at 50.5 s): its first big hit in
-## panel 6, its final hit with panel 12; 121.5 s, once. On at full from the comic's first panel, by the comic's clock (played from it
-## again once they part by 0.1 s); held E skips the comic and takes the track out over
-## 1.5 s; after it the basement's shelter_calm as before; the menu's theme going over
-## 1.5 s under it as before; as loud as the menu's theme (music/intro_lufs -18).
-## The director is stepped by hand (its own frames off); the comic's seconds by its
-## advance() where they are counted.
+## The prologue's music (intro_theme.mp3) cut to the intro comic: its first big hit in panel 6, its final
+## hit with panel 12, once, by the comic's clock; held E skips the comic and fades it; then shelter_calm;
+## as loud as the menu's theme (music/intro_lufs). The director and the comic are stepped by hand.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
-## The track's cut (the lead's build, .logs/lead/music49/intro_theme_dark.json): panel
+## The track's cut: panel
 ## 6 at 50.5 s, its first big hit, its final hit; its length.
 const PANEL_6_AT := 50.5
 const FIRST_HIT := 50.99
@@ -25,7 +19,7 @@ const STEP := 1.0 / 60.0
 
 func pinned() -> Dictionary:
 	# The comics on (TestCase pins them off), a new game's run into the basement.
-	return {&"run/basement": 1.0, &"story/intro": 1.0, &"story/comics": 1.0, &"run/structure": 1.0, &"run/end_screen": 0.0, &"meta/shop": 0.0}
+	return {&"run/basement": 1.0, &"story/intro": 1.0, &"story/comics": 1.0}
 
 
 func cleanup() -> void:
@@ -41,7 +35,7 @@ func _music() -> MusicDirector:
 
 
 func _step(music: MusicDirector, seconds: float) -> void:
-	music.call(&"_process", seconds)
+	music._process(seconds)
 
 
 func _until(done: Callable, most: float) -> bool:
@@ -55,7 +49,7 @@ func _until(done: Callable, most: float) -> bool:
 func test_the_track_is_the_prologue_s_own_once_as_loud_as_the_menu_s() -> bool:
 	check(MusicDirector.is_there(MusicDirector.INTRO), "49 intro_theme.mp3 in the game")
 	check_eq(MusicDirector.COMIC_TRACKS.get(StoryDirector.INTRO_ID, &""), MusicDirector.INTRO, "the prologue's comic's own")
-	var stream := load(MusicDirector.DIR % MusicDirector.INTRO) as AudioStreamMP3
+	var stream := load(MusicVariants.path_of(MusicDirector.INTRO)) as AudioStreamMP3
 	check(stream != null and not stream.loop, "once, not looped")
 	if stream != null:
 		check_near(stream.get_length(), LENGTH, "121.5 s", 0.1)
@@ -135,7 +129,7 @@ func test_held_e_takes_it_out_in_1_5_s_then_the_basement_s() -> bool:
 	var music := _music()
 	await frames(5)
 	var director: RunDirector = scene.get(&"director")
-	var story := director.story()
+	var story := StoryDirector.of(tree)
 	check(await _until(func() -> bool: return story.comic != null and story.comic.is_running(), 3.0), "control: «Новая игра» plays the prologue")
 	if story.comic == null:
 		return true
@@ -143,7 +137,7 @@ func test_held_e_takes_it_out_in_1_5_s_then_the_basement_s() -> bool:
 	check_eq(music.playing(), MusicDirector.INTRO, "49 the prologue's track over the shelter")
 	var comic := story.comic
 	Input.action_press(&"interact")
-	check(await _until(func() -> bool: return not is_instance_valid(comic) or comic.skipped, Cutscene.HOLD_SEC + 1.0), "control: held E skips it")
+	check(await _until(func() -> bool: return not is_instance_valid(comic) or comic.skipped, HoldSkip.HOLD_SEC + 1.0), "control: held E skips it")
 	Input.action_release(&"interact")
 	_step(music, 0.75)
 	check(music.playing() != MusicDirector.INTRO, "49 skipped: the track going")

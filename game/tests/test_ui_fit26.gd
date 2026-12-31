@@ -1,8 +1,10 @@
-## The author's plan 26, А8: the screens hold their strings - as written and 40 %
-## longer (StringsStretch): the teacher's notebook with his notes, the engineer's
-## seventeen rows, the settings' controls keep within the screen; a list taller
-## than the screen scrolls, the right stick too.
+## The screens hold their strings as written and 40 % longer (StringsStretch): the teacher's notebook, the
+## engineer's seventeen rows, the settings keep within the screen; a list taller than it scrolls, by the right
+## stick too.
 extends TestCase
+
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
+const KIT := preload("res://ui/perk_shop_kit.gd")
 
 
 var _size_was: Vector2i = Vector2i.ZERO
@@ -63,7 +65,7 @@ func _ally(who: StringName) -> PerkShopScreen:
 	MetaStore.set_steps(&"notebook", 2)
 	MetaStore.add_task_done(TeacherTasks.LESSON_CURSED)
 	var screen := add_node(PerkShopScreen.new()) as PerkShopScreen
-	screen.open(RunOverlay.ally_page(who))
+	screen.show_offer(ALLY_OFFER.of(who))
 	return screen
 
 
@@ -106,7 +108,7 @@ func test_a_short_list_does_not_scroll() -> bool:
 	return true
 
 
-## The lead: a still line wider than its board runs (round and round); a still
+## A still line wider than its board runs (round and round); a still
 ## one stands only where it fits; a line shown again while one runs runs on.
 func test_a_still_line_wider_than_its_board_runs() -> bool:
 	var board := LedBoard.new()
@@ -135,9 +137,9 @@ func test_a_list_taller_than_the_screen_scrolls() -> bool:
 	var rows: Array = []
 	for index in 30:
 		rows.append({"id": StringName("row_%d" % index), "title": "Строка %d" % index, "line": "эффект ступени",
-			"bought": 0, "steps": 1, "price": 10, "state": PerkShopScreen.STATE_BUY, "tier": 0, "kind": &"power"})
+			"bought": 0, "steps": 1, "price": 10, "state": KIT.STATE_BUY, "tier": 0, "kind": &"power"})
 	var screen := add_node(PerkShopScreen.new()) as PerkShopScreen
-	screen.open({"who": PerkShopScreen.DOCTOR, "title": "Врач", "scrap": 999, "rows": rows})
+	screen.show_offer(ALLY_OFFER.new({"who": PerkShopScreen.DOCTOR, "title": "Врач", "scrap": 999, "rows": rows}))
 	await frames(3)
 	check_eq(screen.get_viewport().get_visible_rect().size, Vector2(1600.0, 900.0), "control: the screen 1600 x 900")
 	check(screen.list_scrolls(), "thirty rows: the list scrolls")

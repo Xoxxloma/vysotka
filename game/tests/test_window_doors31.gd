@@ -1,33 +1,23 @@
-## Task 31.9c (the lead before the author's playtest: «визуальный баг - двери
-## выхода рисуются поверх окон»): on tier 2 a door's bay is blind wall - no
-## window drawn (its glass, frame, sill and lintel) crosses a door drawn (its
-## doorway, steel frame, transom and leaves) or a way in of the enemies on the
-## same wall at its height: 0.85 m of blind wall between them (the lead's, room
-## for a pilaster). On a classic hall's double far wall (6 m) the city's windows
-## in a second row over the doors (the lead: «вторым ярусом над дверями») - in
-## every bay, over each door, their sills' foot 0.5 m over its head. Every room
-## of tier 2 - the paths' pools, the crowding's rooms, the rest, the boss's
-## rooms, «Капремонт»'s, the stairs - plain and mirrored, at three seeds.
-## Measured on the drawn nodes, not on the layout's numbers: the windows 1.5 m
-## from a door's middle stood 0.3-0.7 m into its frame and transom.
+## Tier 2 door bays are blind wall: no drawn window crosses a drawn door or enemy way in on the same wall at its
+## height (0.85 m between, room for a pilaster); a classic hall's double far wall puts the city's windows in a second
+## row over the doors. Every tier 2 room, plain and mirrored, at three seeds, measured on the drawn nodes.
 extends TestCase
 
 const SEEDS: Array[int] = [0, 1, 7]
-## The least blind wall between a window's trim and a door's frame at one
-## height (the lead's 0.85 less 0.02 of the measure).
+## The least blind wall between a window's trim and a door's frame at one height (0.85 less 0.02 of the measure).
 const PIER_LEAST := 0.83
-## The upper row's sill (drawn) over a door's head (drawn), the lead's.
+## The upper row's sill (drawn) over a door's head (drawn).
 const OVER_DOOR := 0.5
 
 
 ## Every room tier 2 can build.
 static func rooms() -> Array[StringName]:
 	var out: Array[StringName] = []
-	for path: StringName in RoomTemplates.TIER2_POOL:
-		for id: StringName in RoomTemplates.TIER2_POOL[path] + RoomTemplates.SmallRooms.places(path, 2):
+	for path: StringName in Tiers.def(2).pools:
+		for id: StringName in Tiers.def(2).pools[path] + RoomTemplates.SmallRooms.places(path, 2):
 			if not out.has(id):
 				out.append(id)
-	out.append(StringName(RoomTemplates.T2_PREFIX + String(RoomTemplates.TIER_REST)))
+	out.append(StringName(PlaceKit.T2_PREFIX + String(PlaceKit.TIER_REST)))
 	out.append(RoomTemplates.TIER2_BOSS)
 	out.append(AssemblyHall.ID)
 	out.append_array(CapitalRooms.TIER_2)
@@ -114,9 +104,9 @@ func test_no_window_drawn_over_a_door_on_tier_2() -> bool:
 				check(not openings.is_empty(), "control %s: its doors and ways in drawn" % label)
 				var own := _windows(arena)
 				windows += own.size()
-				if ClassicHall.HALLS.has(id) and not own.is_empty():
+				if ClassicPlan.HALLS.has(id) and not own.is_empty():
 					halls[id] = true
-				if ClassicHall.raised(layout):
+				if ClassicPlan.raised(layout):
 					over += _upper_row(arena, label, openings)
 				for window in own:
 					var wall := _wall(layout, window)
@@ -139,7 +129,7 @@ func test_no_window_drawn_over_a_door_on_tier_2() -> bool:
 	check(windows >= 60, "control: the windows of tier 2 drawn (%d)" % windows)
 	check(beside >= 10, "control: windows beside doors measured (%d)" % beside)
 	check(over >= 40, "control: doors under the upper row measured (%d)" % over)
-	for id: StringName in ClassicHall.HALLS:
+	for id: StringName in ClassicPlan.HALLS:
 		check(halls.has(id), "control %s: its city's windows still there" % id)
 	return true
 
@@ -152,7 +142,7 @@ func _upper_row(arena: Arena, label: String, openings: Array) -> int:
 	var upper: Array[AABB] = []
 	for node in arena.find_children("WindowUpper*", "Node3D", true, false):
 		upper.append(_drawn(arena, node))
-	var bays := ClassicHall.bays(layout.size.x)
+	var bays := ClassicPlan.bays(layout.size.x)
 	check(upper.size() == bays.size(), "31.9c %s: an upper window a bay: %d of %d" % [label, upper.size(), bays.size()])
 	var measured := 0
 	for opening: Array in openings:

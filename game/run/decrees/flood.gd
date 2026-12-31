@@ -1,31 +1,14 @@
-## Rules §8ям.9 (task 31.14, the author's tasks/31_roomds.md §4): «Затопление».
-## Ankle-deep water over the whole floor but the dry islands: the run of the
-## hero and of the enemies `decree/flood_slow` 0.8 in it ([РЕШЕНИЕ] of the
-## lead: one water for all). His dashes (31.14b, the author on question 45 -
-## «на свой вкус»): in the water they come back at `decree/flood_water_recharge`
-## 0.25 of their pace; on an island at their usual pace (task 51, the lead on the
-## author's build task-50: the islands' refill - all of them full at once, not
-## dashing - behind `decree/flood_island_refill`, 0 by default; 1 the rule before).
-## The water stands while the room does: past the fight (the director's tick
-## over) the hero's part goes on (_physics_process) - his run, his dashes' pace,
-## the dashes counted; before task 51 his last state in the fight stayed on him
-## till the next room and the record's `dashes` missed the ones after the fight.
-## The islands - `decree/flood_islands` (3-5 by the room's draw) decks ~2.5 m
-## square of ready props (crates, pallets, tables) standing out of the water,
-## walked onto; the enemies go there too, part of the waves
-## (`decree/flood_spawn_near` 0.5) come in by them. «Разрядник» in this room hits
-## every enemy in the water as well (a link of its chain's damage). The water a
-## plane with a shader (ripples, glints), splashes under his feet as he runs
-## and from his dash; dark and murky - no teal, no red.
-## The record: `island_share` (his time on the islands in the fight), `dashes`
-## (all of the room's), `refills` (the charges an island gave back: the knob's).
+## «Затопление» (rules §8ям.9): ankle-deep water over the floor but the dry islands, slowing the hero and the
+## enemies (`decree/flood_slow`, [РЕШЕНИЕ]: one water for all) and his dashes' recharge; it stands while the
+## room does. The record: `island_share` (his time on the islands in the fight), `dashes` (all of the room's).
 extends Decree
+
+## §8ям.4: its place in the decrees' order (`decree/force` 3).
+const ORDER := 3
 
 const KNOBS := {
 	&"decree/flood_slow": 0.8,
 	&"decree/flood_water_recharge": 0.25,
-	## Task 51: 1 - stepped onto an island, all his dashes full at once (the rule before).
-	&"decree/flood_island_refill": 0.0,
 	&"decree/flood_islands": 4.0,
 	&"decree/flood_spawn_near": 0.5,
 }
@@ -36,9 +19,11 @@ const ISLAND := 2.5
 ## The islands this far apart at least (their middles), clear of things by this.
 const APART := 4.0
 const CLEAR := 0.3
+## Under all else seen through on the floor: a puddle or a fire lies on it, not drowned.
+const WATER_PRIORITY := WaterPuddle.BOIL_LOOK.PRIORITY - 1
 const WATER_COLOR := Color(0.05, 0.065, 0.06, 0.86)
-## The decks lighter than the water (the frames of d899f60: a dark slab read
-## as a hole in it), a pale dry rim round their tops; the prop's scale.
+## The decks lighter than the water (a dark slab read as a hole in it), a pale dry rim
+## round their tops; the prop's scale.
 const DECK_COLOR_T1 := Color(0.5, 0.39, 0.26)
 const DECK_COLOR_T2 := Color(0.47, 0.48, 0.5)
 const RIM_COLOR := Color(0.82, 0.8, 0.72)
@@ -47,14 +32,15 @@ const PROP_SCALE := 0.75
 ## On a deck: a prop of the tier's at a corner (decor, no body).
 const PROPS_T1: Array[String] = ["basement_crates", "junk_crates", "basement_table"]
 const PROPS_T2: Array[String] = ["parts_pallet", "ingot_pallet", "store_crates"]
-## The spawn points by the islands this clear of every thing (a loader's body
-## 0.65 m and a margin; 31.14c: one stood inside a lathe of t2_lathe_hall).
+## The spawn points by the islands this clear of every thing (a loader's body 0.65 m
+## and a margin).
 const SPAWN_CLEAR := 0.8
 ## Splashes: a small one every SPLASH_EVERY s while he runs in the water, a big one as he dashes.
 const SPLASH_EVERY := 0.22
 const SPLASH_RUN := 2.5
 const SPLASH_COLOR := Color(0.72, 0.76, 0.76, 0.9)
 const CHAIN := &"chain"
+const CHAIN_EFFECT := preload("res://drum/effects/chain.gd")
 const HERO_SOURCE := &"decree/flood:hero"
 
 ## The islands (the floor's rects).
@@ -69,23 +55,22 @@ var _splash_small: CPUParticles3D
 var _splash_big: CPUParticles3D
 ## The water's node (Arena/Geometry/Flood): its loop's owner.
 var _root: Node3D
+## The hero's effects: «Разрядник»'s shots (shot_cast).
+var _effects: ModuleEffects
 
 
 func begin() -> void:
 	islands = lay_islands()
 	_draw()
-	# Task 47.7b (No. 72): the water's loop over the room while it stands. Task 51.5
-	# (the author on build task-50: «в комнатах соседей почему-то звук бега как по
-	# воде, так же по движущимся лентам на заводе»): on the water's own node, gone
-	# with it at end() - on the arena (the run's one, only its Geometry rebuilt) it
-	# lapped on in every room after the flood's till the run's end.
+	# The water's loop on the water's own node, gone with it at end(): on the arena (the
+	# run's one) it would lap on in every room after the flood's.
 	if is_instance_valid(_root) and _root.is_inside_tree():
 		Events.sfx_loop.emit(&"flood_loop", _root, true)
 	_spawns_by_islands()
-	if not Events.drum_fired.is_connected(_on_drum_fired):
-		Events.drum_fired.connect(_on_drum_fired)
+	_effects = ModuleEffects.of(drum)
+	if _effects != null and not _effects.shot_cast.is_connected(_on_shot_cast):
+		_effects.shot_cast.connect(_on_shot_cast)
 	counters["dashes"] = 0.0
-	counters["refills"] = 0.0
 	counters["island_share"] = 0.0
 
 
@@ -96,9 +81,9 @@ func tick(delta: float) -> void:
 	counters["island_share"] = _dry_time / maxf(_time, 0.001)
 
 
-## Task 51: the fight over (the director ticks no more), the water still stands.
+## The fight over (the director ticks no more), the water still stands.
 func _physics_process(delta: float) -> void:
-	if is_begun() and is_instance_valid(director) and director.state != RunDirector.State.FIGHT:
+	if is_begun() and is_instance_valid(director) and director.state != RunLive.State.FIGHT:
 		_wade(delta)
 
 
@@ -113,16 +98,14 @@ func _wade(delta: float) -> bool:
 		Tuning.remove_modifiers(HERO_SOURCE)
 		if hero_wet:
 			Tuning.add_modifier(HERO_SOURCE, &"player/speed", Tuning.Op.MUL, slow)
-	if is_instance_valid(player) and &"dash_recharge_rate" in player:
-		player.set(&"dash_recharge_rate", knob(&"decree/flood_water_recharge") if hero_wet else 1.0)
-	if is_instance_valid(player) and not hero_wet and knob(&"decree/flood_island_refill") >= 0.5:
-		_refill()
+	if is_instance_valid(player) and player is Player:
+		(player as Player).dash_recharge_rate = knob(&"decree/flood_water_recharge") if hero_wet else 1.0
 	# The enemies: the same water.
 	if is_instance_valid(waves):
 		for node in waves.get_enemies():
 			var enemy := node as Enemy
-			if enemy != null and is_instance_valid(enemy) and &"floor_pace" in enemy:
-				enemy.set(&"floor_pace", slow if in_water(enemy.global_position) else 1.0)
+			if enemy != null and is_instance_valid(enemy):
+				enemy.floor_pace = slow if in_water(enemy.global_position) else 1.0
 	_splash(delta, hero_wet)
 	return hero_wet
 
@@ -131,15 +114,15 @@ func end() -> void:
 	if is_instance_valid(_root):
 		Events.sfx_loop.emit(&"flood_loop", _root, false)
 	Tuning.remove_modifiers(HERO_SOURCE)
-	if is_instance_valid(player) and &"dash_recharge_rate" in player:
-		player.set(&"dash_recharge_rate", 1.0)
+	if is_instance_valid(player) and player is Player:
+		(player as Player).dash_recharge_rate = 1.0
 	if is_instance_valid(waves):
 		for node in waves.get_enemies():
-			if is_instance_valid(node) and &"floor_pace" in node:
-				node.set(&"floor_pace", 1.0)
+			if is_instance_valid(node) and node is Enemy:
+				(node as Enemy).floor_pace = 1.0
 		waves.spawn_points = []
-	if Events.drum_fired.is_connected(_on_drum_fired):
-		Events.drum_fired.disconnect(_on_drum_fired)
+	if is_instance_valid(_effects) and _effects.shot_cast.is_connected(_on_shot_cast):
+		_effects.shot_cast.disconnect(_on_shot_cast)
 	super()
 
 
@@ -150,18 +133,6 @@ func in_water(at: Vector3) -> bool:
 		if rect.has_point(point):
 			return false
 	return true
-
-
-## On an island with `decree/flood_island_refill` 1 (31.14b; off since task 51):
-## all his dashes full at once - not mid-dash (a dash over a deck is no step onto it).
-func _refill() -> void:
-	if not player.has_method(&"give_dash_charges") or not player.has_method(&"get_max_dash_charges"):
-		return
-	if player.has_method(&"is_dashing") and bool(player.call(&"is_dashing")):
-		return
-	var given := int(player.call(&"give_dash_charges", int(player.call(&"get_max_dash_charges"))))
-	if given > 0:
-		count("refills", given)
 
 
 ## The islands on the room's open floor: `decree/flood_islands` ±1 (3-5), each
@@ -239,7 +210,7 @@ func _spawns_by_islands() -> void:
 
 
 ## The spawn points by the islands: 0.9 m off each side of a deck, on the free
-## floor (31.14c) - no thing, shaft, hatch or drop within SPAWN_CLEAR
+## floor - no thing, shaft, hatch or drop within SPAWN_CLEAR
 ## (RoomLayout.is_free), no belt or press, not over a pit.
 func spawn_spots() -> Array[Vector3]:
 	var points: Array[Vector3] = []
@@ -264,30 +235,30 @@ func _free_spot(at: Vector2) -> bool:
 	return true
 
 
-## «Разрядник» shot: every enemy in the water takes a link of its chain.
-func _on_drum_fired(result: Dictionary) -> void:
-	if result.get("outcome", &"") != &"module" or result.get("module", &"") != CHAIN or not is_instance_valid(waves):
+## «Разрядник» shot: every enemy in the water no farther from the hero than the chain's own limit takes a link of it,
+## with no count of targets - through the shot, as its links strike (its level, its overclock, «Калибровка»; a grounded
+## one as the chain spares it, §8ц.3).
+func _on_shot_cast(shot: Shot) -> void:
+	if shot.id != CHAIN or not is_instance_valid(waves):
 		return
-	var damage := Tuning.f(&"mod/chain_damage", 35.0)
+	var damage := shot.tune(&"module/chain/damage", ModuleDb.PRESET_TUNING[&"module/chain/damage"])
 	var hit_count := 0
 	for node in waves.get_enemies():
 		var enemy := node as Enemy
 		if enemy == null or enemy.health == null or enemy.health.is_dead() or not in_water(enemy.global_position):
 			continue
-		var hit := HitInfo.new()
-		hit.amount = damage
-		hit.kind = HitInfo.KIND_DRUM
-		hit.source = player
-		hit.tag = &"flood_chain"
-		enemy.health.apply_hit(hit)
-		hit_count += 1
+		if not CHAIN_EFFECT.in_limit(shot, enemy):
+			continue
+		var away := Shot.flat(enemy.global_position) - shot.from()
+		if shot.strike(enemy, damage, away.normalized() if away.length() >= Shot.POINT_BLANK else shot.aim(), 0.0):
+			hit_count += 1
 	count("chain_hits", hit_count)
 
 
 func _splash(delta: float, wet: bool) -> void:
 	if not is_instance_valid(player) or _splash_small == null:
 		return
-	var dashing := player.has_method(&"is_dashing") and bool(player.call(&"is_dashing"))
+	var dashing := player is Hero and (player as Hero).is_dashing()
 	var feet := Vector3(player.global_position.x, WATER_Y, player.global_position.z)
 	if dashing and not _was_dashing:
 		count("dashes")
@@ -320,15 +291,15 @@ func _draw() -> void:
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	water.material_override = _water_material()
 	root.add_child(water)
-	var tier := director.run.level if is_instance_valid(director) and director.run != null else 1
+	var base := Tiers.def(director.run.level if is_instance_valid(director) and director.run != null else 1).base
 	var deck_material := StandardMaterial3D.new()
-	deck_material.albedo_color = DECK_COLOR_T2 if tier >= 2 else DECK_COLOR_T1
+	deck_material.albedo_color = DECK_COLOR_T1 if base else DECK_COLOR_T2
 	deck_material.roughness = 0.85
-	deck_material.metallic = 0.3 if tier >= 2 else 0.0
+	deck_material.metallic = 0.0 if base else 0.3
 	var rim_material := StandardMaterial3D.new()
 	rim_material.albedo_color = RIM_COLOR
 	rim_material.roughness = 0.7
-	var props := PROPS_T2 if tier >= 2 else PROPS_T1
+	var props := PROPS_T1 if base else PROPS_T2
 	for index in islands.size():
 		var rect := islands[index]
 		var island := Node3D.new()
@@ -396,8 +367,8 @@ func _splashes(amount: int, speed: float, life: float) -> CPUParticles3D:
 	return particles
 
 
-## The water (art/water.gdshader, task 47.5: one with the Triple-Faced's puddles;
-## loaded with the game, no shader made at the decree's start).
+## The water (art/water.gdshader, one with the Triple-Faced's puddles; loaded with the
+## game, no shader made at the decree's start).
 func _water_material() -> ShaderMaterial:
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.04
@@ -411,6 +382,7 @@ func _water_material() -> ShaderMaterial:
 	texture.noise = noise
 	var material := ShaderMaterial.new()
 	material.shader = WaterPuddle.WATER
+	material.render_priority = WATER_PRIORITY
 	material.set_shader_parameter(&"water_color", WATER_COLOR)
 	material.set_shader_parameter(&"ripples", texture)
 	return material

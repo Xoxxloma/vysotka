@@ -1,16 +1,6 @@
-## Task 51.4 (rules §8ям.9; the author on build task-50: «в уровне где пол в воде
-## рывки вроде бы восстанавливались просто так» - his record of seed 965097, tier 2's
-## room 2, t2_lathe_hall, kept `dashes` 0 of the 5 he made). That very room, the
-## flood the plan's own (no F1's force): the decree acts on the hero - his run
-## ×`decree/flood_slow`, his dashes ×`decree/flood_water_recharge` 0.25 - and counts
-## his dashes, the run's record reading the same numbers; the water stands past the
-## fight (his state no longer left as the fight's last frame had it, his dashes
-## after it counted - red before task 51: the tick stopped with the fight). The
-## lead's rule: an island fills no dash at once (`decree/flood_island_refill` 0 -
-## the usual pace there; 1 the rule before).
-## Task 51.5 (the author: «в комнатах соседей почему-то звук бега как по воде, так
-## же по движущимся лентам на заводе»): the water's loop goes with the flood's room
-## (red before: on the run's arena it lapped on in every room after it).
+## Rules §8ям.9 in the plan's own flood room (t2_lathe_hall): the decree slows the hero's run and dashes and counts
+## his dashes as the record does; the water stands past the fight (red before: its tick stopped with the fight), an
+## island fills no dash at once; the water's loop goes with the flood's room (red before: it lapped on after it).
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -45,8 +35,7 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## The author's run on tier 2, its room 2 in the lathe hall (every other place of
-## the tier had), the decree the plan's.
+## A run on tier 2 whose room 2 is the lathe hall (the tier's other places used up), its flood the plan's.
 func _the_author_s_room() -> Decree:
 	for key: StringName in HARMLESS:
 		_knob(key, HARMLESS[key])
@@ -59,18 +48,18 @@ func _the_author_s_room() -> Decree:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
-	check_eq(_director.run.tier.decree_of(ROOM), Decree.FLOOD, "control: seed %d lays the flood in tier 2's room %d" % [SEED, ROOM])
-	for path: StringName in TierPlan.PATHS:
+	check_eq(_director.plan().decree_of(ROOM), &"flood", "control: seed %d lays the flood in tier 2's room %d" % [SEED, ROOM])
+	for path: StringName in Tiers.PATHS:
 		for template in TierPlan.pool(path, 2):
 			for mirrored: bool in [false, true]:
 				if template != PLACE or mirrored:
 					_director.run.tier_used[TierPlan.room_key(template, mirrored)] = true
 	_director.run.room = ROOM
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	check_eq((_scene.get(&"arena") as Arena).layout.id, PLACE, "control: the author's place")
 	var decree := _director.decree()
-	check(decree != null and decree.id == Decree.FLOOD and decree.is_begun(), "§8ям.9 the plan's flood begun in the room")
+	check(decree != null and decree.id == &"flood" and decree.is_begun(), "§8ям.9 the plan's flood begun in the room")
 	# The enemies stood still: none pushes him while the test waits.
 	_waves().process_mode = Node.PROCESS_MODE_DISABLED
 	for node in _waves().get_enemies():
@@ -79,7 +68,7 @@ func _the_author_s_room() -> Decree:
 
 
 func _waves() -> WaveDirector:
-	return _director.get(&"_waves") as WaveDirector
+	return _director.ctx.waves as WaveDirector
 
 
 func _player() -> Player:
@@ -88,7 +77,7 @@ func _player() -> Player:
 
 ## The record's counters of the room in progress (RunLog reads the decree's own).
 func _recorded() -> Dictionary:
-	var room: Dictionary = (_scene.get(&"run_log") as Node).get(&"_room")
+	var room: Dictionary = (_scene.get(&"run_log") as RunLog).room_now
 	return room.get("decree_stats", {})
 
 
@@ -100,7 +89,7 @@ func _wet_point(decree: Decree, player: Player) -> Vector3:
 		var free := true
 		for step in 9:
 			var point := at + Vector3.RIGHT * 0.5 * step
-			free = free and bounds.has_point(Vector2(point.x, point.z)) and bool(decree.call(&"in_water", point)) and not player.body_blocked_at(point)
+			free = free and bounds.has_point(Vector2(point.x, point.z)) and (decree as FLOOD).in_water(point) and not player.body_blocked_at(point)
 		if free:
 			return at
 	return Vector3.INF
@@ -149,8 +138,6 @@ func test_an_island_fills_no_dash_at_once() -> bool:
 	var decree := await _the_author_s_room()
 	if decree == null:
 		return true
-	check(Tuning.has_key(&"decree/flood_island_refill"), "task 51: decree/flood_island_refill known (F1)")
-	check_near(float(FLOOD.KNOBS.get(&"decree/flood_island_refill", -1.0)), 0.0, "task 51: 0 by default")
 	var player := _player()
 	var tick := 1.0 / float(Engine.physics_ticks_per_second)
 	var cooldown := Tuning.f(&"player/dash_cooldown", 0.6)
@@ -165,15 +152,6 @@ func test_an_island_fills_no_dash_at_once() -> bool:
 	await physics_frames(roundi(cooldown / tick) + 2)
 	check_eq(player.get_dash_charges(), 1, "task 51: one back after %.1f s on the island" % cooldown)
 	check_near(float(decree.counters.get("refills", 0.0)), 0.0, "the record: no refill")
-	# The knob at 1: the rule before.
-	_knob(&"decree/flood_island_refill", 1.0)
-	player.teleport(_wet_point(decree, player))
-	await physics_frames(3)
-	_spend(player)
-	player.teleport(_island(decree))
-	await physics_frames(2)
-	check_eq(player.get_dash_charges(), 2, "decree/flood_island_refill 1: all his charges full within a tick")
-	check_near(float(decree.counters.get("refills", 0.0)), 2.0, "the record: the charges the island gave back")
 	return true
 
 
@@ -222,9 +200,9 @@ func test_the_water_s_loop_goes_with_the_room() -> bool:
 	var files := (_scene.get_node(^"AudioDirector") as AudioDirector).files
 	check_eq(files.looping(&"flood_loop"), 1, "47.7b No. 72: the water laps while the flood's room stands")
 	_director.run.room += 1
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
-	check(_director.decree() == null or _director.decree().id != Decree.FLOOD, "control: no flood in the next room")
+	check(_director.decree() == null or _director.decree().id != &"flood", "control: no flood in the next room")
 	check_eq(files.looping(&"flood_loop"), 0, "task 51.5: no water's loop in the room after the flood's")
 	for node in (_scene.get(&"arena") as Arena).find_children("Loop_flood_loop*", "AudioStreamPlayer3D", true, false):
 		check(node.is_queued_for_deletion(), "task 51.5: no player of it left on the arena: %s" % node.get_path())

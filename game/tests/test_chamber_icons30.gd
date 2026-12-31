@@ -1,20 +1,14 @@
-## Task 30 (the author's tasks/30_perks.md, «Карточки»; the lead's slice A): the
-## drum's chamber icons - every active and passive augment and the empty chamber
-## an icon (tools/art/chamber_icons.py: its SVG, its PNG and the small one), white
-## lines the engine colours by type: active teal, passive dim white; no red, no
-## violet. §8яу.1 (task 50): no cursed chamber, no sealed one - their icons gone;
-## task 50's new chambers (§8яу.19, 32) have theirs. On the dial's and the rewards'
-## drums instead of the letters (a trophy, a module of the old drum keep theirs),
-## on an augment's card.
+## The drum's chamber icons (tools/art/chamber_icons.py): every augment and the empty chamber an icon of white lines the
+## engine colours by type (active teal, passive dim white; no red, no violet); §8яу.1 no cursed or sealed chamber; on the
+## dial's and the rewards' drums in place of the letters, and on an augment's card.
 extends TestCase
 
-const STEP_3 := 3.0
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const SOURCE := &"test_chamber_icons30"
 const KNOBS: Dictionary[StringName, float] = {
-	&"run/rewards": 1.0,
 	&"drum/cooldown": 6.0,
-	&"drum/spin_cooldown": 1.5,
 	&"drum/enabled": 1.0,
-	&"drum/empty_mode": 0.0,
 	&"drum/cursed_always": 1.0,
 	&"drum/cursed_unseal": 3.0,
 	&"drum/passive_skip_cost": 0.5,
@@ -22,22 +16,23 @@ const KNOBS: Dictionary[StringName, float] = {
 	&"psychosis/start_accumulated": 0.0,
 	&"psychosis/gain_scale": 1.0,
 }
-## Task 50 (§8яу.19, 32): «Гиперболоид», «Гарпун», «Белый шум», «Инжектор»,
-## «Обратная связь» - their icons drawn by hand in the same vector (7b28fe3f); the
-## two passives of step 2 not among the drum's ids at step 1.
+## §8яу.19, 32: «Гиперболоид», «Гарпун», «Белый шум», «Инжектор», «Обратная связь» - their icons hand-drawn in the same
+## vector; the two passives of step 2 not among the drum's ids at step 1.
 const TASK_50: Array[StringName] = [&"rail", &"harpoon", &"white_noise", &"vent", &"whisper"]
-## The old drum's modules: no art, their letters (the trophies stand in no chamber
-## since §8яф.2, task 55: their slots' look is its own).
+## The old drum's modules: no art, their letters (the trophies stand in no chamber since §8яф.2: their slots' look is
+## its own).
 const LETTERS_ONLY: Array[StringName] = [&"ram", &"uppercut", &"stim", &"rage", &"rewind"]
 
 
+## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
+## (§8яс.10: step 2 has no caps, its own cards and augments).
 func pinned() -> Dictionary:
-	return OLD_PSYCHOSIS
+	return {&"upgrade/styles_step": 1.0}
 
 
 static func _ids() -> Array[StringName]:
 	var out: Array[StringName] = []
-	out.append_array(ModuleDb.AUGMENT_ACTIVES)
+	out.append_array(ModuleDb.augment_actives())
 	out.append_array(ModuleDb.passive_ids())
 	out.append(ChamberIcon.EMPTY_ID)
 	for id in TASK_50:
@@ -46,29 +41,26 @@ static func _ids() -> Array[StringName]:
 	return out
 
 
-## Rules §8яс.11 (task 44.5): step 2's chambers («Дублёр», «Рикошет») no icon till the
-## author's art - the dial writes their letters (as the new cards' posters).
-func test_step_two_chambers_draw_letters() -> bool:
+## Rules §8яс.11: step 2's chambers, «Инжектор» and «Обратная связь», are none of step 1's; they have icons of their own.
+func test_step_two_chambers_have_icons() -> bool:
 	for row: Dictionary in ModuleDb.PASSIVE_ROWS:
 		if int(row.get("step", 1)) >= 2:
 			check(not ModuleDb.passive_ids().has(row["id"]), "control: not at step 1: %s" % row["id"])
-			# Task 50's two («Инжектор», «Обратная связь») have theirs (game-developer-3's 7b28fe3f).
-			var want: StringName = row["id"] if [&"vent", &"whisper"].has(row["id"]) else &""
-			check_eq(ChamberIcon.icon_of(ChamberIcon.PASSIVE, row["id"]), want, "§8яс.11 %s: the letters till the author's art" % row["id"])
+			check_eq(ChamberIcon.icon_of(ChamberIcon.PASSIVE, row["id"]), row["id"], "§8яу.19 %s: its icon" % row["id"])
 	return true
 
 
 func test_every_chamber_of_the_drum_has_its_icon() -> bool:
 	var ids := _ids()
-	check_eq(ids.size(), 12 + 9 + 1 + 2, "control: twelve actives (§8яу.32: «Гиперболоид», «Гарпун»; §8яу.19 «Белый шум»), nine passives (§8яо: «Манекен», «Четвёртое измерение», «Колючка»), the empty one (§8яу.1: no cursed, no sealed), step 2's «Инжектор» and «Обратная связь»")
+	check_eq(ids.size(), 12 + 5 + 1 + 2, "control: twelve actives (§8яу.32: «Гиперболоид», «Гарпун»; §8яу.19 «Белый шум»), five passives (§8яо: «Манекен», «Четвёртое измерение», «Колючка»), the empty one (§8яу.1: no cursed, no sealed), step 2's «Инжектор» and «Обратная связь»")
 	for id in ids:
 		check(ChamberIcon.texture_of(id, false) != null, "task 30: %s's icon" % id)
 		check(ChamberIcon.texture_of(id, true) != null, "task 30: %s's small icon (the same vector)" % id)
-		check(FileAccess.file_exists(ChamberIcon.DIR + String(id) + ".svg"), "task 30: %s's vector (SVG)" % id)
+		check(FileAccess.file_exists(CardKind.ICON_DIR + String(id) + ".svg"), "task 30: %s's vector (SVG)" % id)
 	for id in LETTERS_ONLY:
 		check(not ChamberIcon.has_icon(id), "%s: no art yet, its letters" % id)
 	for gone: String in ["cursed", "sealed"]:
-		check(not FileAccess.file_exists(ChamberIcon.DIR + gone + ".png"), "§8яу.1: no %s chamber, no icon of it" % gone)
+		check(not FileAccess.file_exists(CardKind.ICON_DIR + gone + ".png"), "§8яу.1: no %s chamber, no icon of it" % gone)
 	return true
 
 
@@ -126,55 +118,39 @@ func test_the_colours_by_type() -> bool:
 
 func _drum() -> DrumController:
 	for key: StringName in KNOBS:
-		Tuning.set_value(key, KNOBS[key])
-	Tuning.set_value(&"drum/preset", STEP_3)
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, KNOBS[key])
 	var controller := DrumController.new()
 	add_node(controller)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1
-	controller.setup(rng)
-	controller.combat_active = true
+	LoopDrum.start(controller, 1)
 	return controller
 
 
 func _after() -> void:
-	Tuning.set_value(&"run/rewards", 1.0)
-	Tuning.set_value(&"drum/preset", 1.0)
+	Tuning.remove_modifiers(SOURCE)
 
 
-## The HUD's dial (§8як.8) and the rewards' drum: icons instead of the letters.
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	super()
+
+
+## The HUD's drum (§8як.8): the run's chamber and every place wear their icons.
 func test_the_drum_wears_its_icons() -> bool:
 	var controller := _drum()
-	for dial: bool in [true, false]:
-		var widget := DrumWidget.new()
-		widget.dial_look = dial
-		add_node(widget)
-		widget.size = Vector2(164.0, 164.0)
-		widget.bind(controller)
-		await frames(1)
-		var look := "the dial" if dial else "the rewards' drum"
-		check(widget.is_framed() or dial, "control: %s" % look)
-		check_eq(widget.chamber_icon(0), &"wave", "task 30 %s: «Импульс»'s icon" % look)
-		var letters := widget.chamber_node(0).get_node(^"Letters") as Label
-		check(letters.text.is_empty(), "%s: no letters under its icon" % look)
-		check(not widget.chamber_text(0).is_empty(), "control: its letters still known")
-		check_eq(widget.chamber_icon(1), ChamberIcon.EMPTY_ID, "%s: an empty one's dashed circle" % look)
-		check_eq(widget.chamber_count(), 6, "§8яу.1 %s: six chambers, no cursed one" % look)
-		widget.queue_free()
-		await frames(1)
 	var widget := DrumWidget.new()
-	widget.dial_look = true
 	add_node(widget)
 	widget.size = Vector2(164.0, 164.0)
 	widget.bind(controller)
-	controller.install(1, &"kinetic")
-	controller.install(2, &"chain")
+	check_eq(widget.own.module(), &"wave", "task 30: «Импульс» in its round")
+	check(ChamberIcon.has_icon(widget.own.module()), "with its icon")
+	check_eq(widget.place_icon(0), ChamberIcon.EMPTY_ID, "an empty place's dashed circle")
+	controller.install(0, &"nozzle")
 	check(not controller.can_install(3, &"thermo_loop") and controller.take_trophy(&"thermo_loop") == 0, "§8яф.2 a trophy into its slot, no chamber")
 	widget.refresh()
 	await frames(1)
-	check_eq(widget.chamber_icon(1), &"kinetic", "task 30: a passive one's icon")
-	check_eq(widget.dial_kind(1), ChamberIcon.PASSIVE, "control: passive")
-	check_eq(widget.chamber_icon(3), ChamberIcon.EMPTY_ID, "§8яф.2 a trophy taken: chamber 4 empty still")
+	check_eq(widget.place_icon(0), &"nozzle", "task 30: a passive one's icon")
+	check_eq(widget.place_kind(0), ChamberIcon.PASSIVE, "control: passive")
+	check_eq(widget.place_icon(3), ChamberIcon.EMPTY_ID, "§8яф.2 a trophy taken: the empty place empty still")
 	widget.advance(0.5)
 	await frames(1)
 	_after()
@@ -184,20 +160,20 @@ func test_the_drum_wears_its_icons() -> bool:
 ## Every augment's card wears its icon: the actives' teal, the passives' dim.
 func test_the_augment_cards_wear_them() -> bool:
 	var cards: Array[Dictionary] = []
-	for id in ModuleDb.AUGMENT_ACTIVES:
-		cards.append({"id": id, "kind": CardFrame.ACTIVE, "title": ModuleDb.get_def(id).title, "line": "—"})
+	for id in ModuleDb.augment_actives():
+		cards.append({"id": id, "kind": CardKind.ACTIVE, "title": ModuleDb.get_def(id).title, "line": "—"})
 	for id in ModuleDb.passive_ids():
-		cards.append({"id": id, "kind": CardFrame.PASSIVE, "title": ModuleDb.get_def(id).title, "line": "—"})
+		cards.append({"id": id, "kind": CardKind.PASSIVE, "title": ModuleDb.get_def(id).title, "line": "—"})
 	var screen := CardChoiceScreen.new()
 	add_node(screen)
 	for start in range(0, cards.size(), 3):
 		var some := cards.slice(start, mini(start + 3, cards.size()))
-		screen.open("АУГМЕНТАЦИЯ", some)
+		screen.show_offer(CARD_OFFER.new("АУГМЕНТАЦИЯ", some))
 		await frames(1)
 		for index in some.size():
 			var icon := screen.card_icon(index)
 			check(icon != null and icon.id == StringName(some[index]["id"]), "task 30: %s's card wears its icon" % some[index]["id"])
 			if icon != null:
-				var want := ChamberIcon.ACTIVE if some[index]["kind"] == CardFrame.ACTIVE else ChamberIcon.PASSIVE
+				var want := ChamberIcon.ACTIVE if some[index]["kind"] == CardKind.ACTIVE else ChamberIcon.PASSIVE
 				check_eq(icon.kind, want, "task 30: %s's by its type" % some[index]["id"])
 	return true

@@ -1,21 +1,6 @@
-## Rules §8яб (task 23), slice A: the chambers' own actions in the presets'
-## drum. «Синтез» - its core thrown to the aim draws the enemies 1.5 s (a brute
-## half, none of the bosses, the Brigade's workers, the fused, the antennas, the
-## core), then blasts there; the cursed one - a discharge at every enemy in the
-## camera's frame, none off it, no push; «Керогаз» - a canister on an arc, its
-## pool at the aim (10 m at most, short of a wall); «Таран-привод» - a wide
-## swing, its floor wet: a push over it slides half as far again; the aim - the
-## mouse's point (10 m at most), the stick's nearest group in its cone or 7 m;
-## the landing's outline while the throw is under the hammer; a setup's recharge
-## half. The old drum (preset -1) as it was.
-## Slice B (§8яб.8): each chamber's own look (violet only the cursed one's, in
-## the glitch's group), the cursed one's tear of the screen (a frame with the
-## glitches off), each chamber's own shot's sound. §8яд.5в (task 25, the author:
-## no hero's teal, no orange in the chambers' effects): every look in white,
-## grey, steel or a white-yellow heat - «Разрядник» a white bolt with sparks,
-## «Помеха» broken white arcs and static, «Панцирь» steel plates shattering,
-## «Таран» a wet sheen with mist, «Керогаз» a heat flame and its canister's
-## shards, «Сцепка» a steel chain.
+## Rules §8яб: the chambers' own actions in the presets' drum («Синтез», the screen's discharge, «Керогаз», «Таран-привод»,
+## the aim by mouse and stick, the landing's outline), their looks and sounds (§8яб.8, §8яд.5в: white, grey, steel or a
+## white-yellow heat, no teal, no orange) and the hero's clips (§8яб.7).
 extends TestCase
 
 const SOURCE := &"test_chambers23"
@@ -23,6 +8,10 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const TRACES := preload("res://drum/floor_traces_look.gd")
+## «Синтез»'s effect (whom its core draws).
+const HEARTBURST := preload("res://drum/effects/heartburst.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -34,7 +23,6 @@ var _psychosis: PsychosisLoop
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
 
 
 func _knob(key: StringName, value: float) -> void:
@@ -46,11 +34,6 @@ func _knob(key: StringName, value: float) -> void:
 ## its slot, §8яф.2); in a fight.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 3.0)
-	DrumController.numbers_of = -99
-	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
-	_knob(&"psychosis/bonus_max", 0.0)
 	_knob(&"drum/cooldown", 6.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -75,10 +58,8 @@ func _stage(ids: Array[StringName]) -> void:
 			chamber += 1
 
 
-## §8яф.7 (task 55): a strong strike now - its windup, its blow («Таран-привод» in
-## its slot: a sweep). The grab's button the strike's.
+## §8яф.7: a strong strike - its windup, its blow («Таран-привод» in its slot: a sweep).
 func _strong_strike() -> void:
-	_knob(&"grab/enabled", 0.0)
 	var strike := _player.get_node(^"WeaponMount/Strike") as Strike
 	check(strike.try_strike(), "control: the strong strike begins")
 	await seconds(strike.windup() + 0.1)
@@ -118,11 +99,11 @@ func test_synth_s_core_draws_then_blasts_at_the_aim() -> bool:
 	_effects.throw_landed.connect(func(kind: StringName, at: Vector3) -> void: landed.append([kind, at]))
 	_fire(1)
 	await seconds(0.55)
-	check(landed.size() == 1 and landed[0][0] == ModuleEffects.THROW_CORE, "§8яб.2 the core thrown")
+	check(landed.size() == 1 and landed[0][0] == HEARTBURST.THROW_KIND, "§8яб.2 the core thrown")
 	if landed.is_empty():
 		return true
 	check(_flat(landed[0][1]).distance_to(landing) < 0.3, "§8яб.2 at the aim's point: %s" % landed[0][1])
-	check_eq(_effects.cores(), 1, "it draws")
+	check_eq(_effects.find_children("Thrown_core*", "", false, false).size(), 1, "it lies there drawing")
 	var creep_from := _flat(creep.global_position).distance_to(landing)
 	var brute_from := _flat(brute.global_position).distance_to(landing)
 	await seconds(0.6)
@@ -131,23 +112,32 @@ func test_synth_s_core_draws_then_blasts_at_the_aim() -> bool:
 	check(creep_drawn > 1.0, "§8яб.2 drawn to the core: %.2f m in 0.6 s" % creep_drawn)
 	check(brute_drawn > 0.1 and brute_drawn < creep_drawn * 0.75, "§8яб.2 the brute half: %.2f vs %.2f" % [brute_drawn, creep_drawn])
 	check_near(creep.health.hp, 1000.0, "§8яб.2 the pull hurts nobody")
+	# The blast's own hits: its push may then fly one into another (§8яш.1, tags bump/bumped), a blow of its own, not
+	# the blast's.
+	var blasted: Dictionary = {}
+	var heard := func(enemy: Node3D, hit: HitInfo) -> void:
+		if hit.kind == HitInfo.KIND_DRUM and not [Enemy.FLIGHT.BUMP_TAG, Enemy.FLIGHT.BUMPED_TAG, Enemy.WALL_TAG].has(hit.tag):
+			blasted[enemy] = float(blasted.get(enemy, 0.0)) + hit.amount
+	Events.enemy_hit.connect(heard)
 	await seconds(1.0)
-	check_eq(_effects.cores(), 0, "§8яб.2 1.5 s, then the blast")
+	Events.enemy_hit.disconnect(heard)
+	check(_effects.find_children("Thrown_core*", "", false, false).is_empty(), "§8яб.2 1.5 s, then the blast: the core gone")
 	for enemy: Enemy in [creep, near]:
-		check_near(1000.0 - enemy.health.hp, 60.0, "§8яб.2 the blast: 60 within 5 m of the core", 0.01)
+		check_near(float(blasted.get(enemy, 0.0)), 60.0, "§8яб.2 the blast: 60 within 5 m of the core", 0.01)
 	check_near(far.health.hp, 1000.0, "none 9 m off")
 	# §8яб.2: they no core draws (bodies out of the tree: freed here, or they leak).
 	var bodies: Array[Node] = [Boss.new(), BrigadeWorker.new(), Creep.new()]
-	check(not ModuleEffects.drawn(bodies[0]), "not the boss")
-	check(not ModuleEffects.drawn(bodies[1]), "not the Brigade's workers")
-	check(ModuleEffects.drawn(bodies[2]), "a creep")
+	var synth := _effects.effect_of(&"heartburst") as HEARTBURST
+	check(not synth.drawn(bodies[0] as Actor), "not the boss")
+	check(not synth.drawn(bodies[1] as Actor), "not the Brigade's workers")
+	check(synth.drawn(bodies[2] as Actor), "a creep")
 	for body in bodies:
 		body.free()
 	return true
 
 
-## Rules §8яб.3 (the cursed shot's before §8яу.1; kept for «Срыв по заказу» and
-## «Белый шум», §8яу.18-19): a screen's discharge strikes everyone in the frame.
+## Rules §8яб.3 (no cursed shot since §8яу.1; kept for «Срыв по заказу» and «Белый шум», §8яу.18-19): a screen's
+## discharge strikes everyone in the frame.
 func test_a_screen_s_discharge_strikes_everyone_in_the_frame_none_off_it() -> bool:
 	_stage([])
 	var camera := Camera3D.new()
@@ -185,7 +175,7 @@ func test_the_canister_s_pool_at_the_aim_short_of_a_wall() -> bool:
 		return true
 	var pool := pools[0] as Node3D
 	check(_flat(pool.global_position).distance_to(landing) < 0.3, "§8яб.4 at the aim's point: %s" % pool.global_position)
-	check_near(float(pool.get(&"radius")), 2.0, "§8яб.4 4 m across")
+	check_near(float(pool.get(&"radius")), 1.6, "§8яб.4 3.2 m across")
 	await seconds(1.0)
 	check(inside.health.hp < 1000.0 - 10.0, "§8яб.4 one in it burns: %.0f" % (1000.0 - inside.health.hp))
 	check_near(outside.health.hp, 1000.0, "one out of it not")
@@ -200,10 +190,17 @@ func test_the_throw_s_aim_mouse_ten_metres_stick_its_group_or_seven() -> bool:
 	_knob(&"mod/throw_reach", 3.0)
 	check_near(_flat(_effects.throw_point()).length(), 3.0, "§8яб.6 no farther than the reach (its knob)", 0.05)
 	Tuning.remove_modifiers(SOURCE)
-	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
-	# The stick: no enemy in its cone - 7 m along it.
-	_player.set(&"_gamepad", true)
+	# The stick: no enemy in its cone - 7 m along it. A gamepad button touched: the hero aims by the gamepad.
+	var press := InputEventJoypadButton.new()
+	press.button_index = JOY_BUTTON_X
+	press.pressed = true
+	Input.parse_input_event(press)
+	await physics_frames(2)
+	var release := InputEventJoypadButton.new()
+	release.button_index = JOY_BUTTON_X
+	Input.parse_input_event(release)
+	await physics_frames(1)
+	check(_player.is_gamepad_mode(), "control: the gamepad aims")
 	check(_flat(_effects.throw_point()).distance_to(Vector3(0.0, 0.0, -7.0)) < 0.05, "§8яб.7а the stick, no enemies: 7 m")
 	# A group in its cone: its middle; one aside of the cone counts nothing.
 	_enemy(CREEP_SCENE, Vector3(-1.0, 0.0, -9.0))
@@ -211,24 +208,6 @@ func test_the_throw_s_aim_mouse_ten_metres_stick_its_group_or_seven() -> bool:
 	_enemy(CREEP_SCENE, Vector3(6.0, 0.0, -3.0))
 	await physics_frames(3)
 	check(_flat(_effects.throw_point()).distance_to(Vector3(0.0, 0.0, -9.0)) < 0.1, "§8яб.7а the nearest group in the cone: its middle (%s)" % _effects.throw_point())
-	return true
-
-
-func test_the_landing_s_outline_while_the_throw_is_under_the_hammer() -> bool:
-	_stage([&"arson", &"kinetic"])
-	await physics_frames(2)
-	_controller.drum.hammer = 1
-	_controller.advance(_controller.cooldown_left() + 0.01)
-	await physics_frames(2)
-	check(_effects.is_marker_shown(), "§8яб.6 the canister under the hammer, charged: its outline")
-	check(_effects.marker_point().distance_to(_flat(_effects.throw_point())) < 0.05, "at the landing")
-	_controller.combat_active = false
-	await physics_frames(2)
-	check(not _effects.is_marker_shown(), "no enemies to fight: none")
-	_controller.combat_active = true
-	_controller.drum.hammer = 2
-	await physics_frames(2)
-	check(not _effects.is_marker_shown(), "a passive under the hammer: none")
 	return true
 
 
@@ -243,7 +222,7 @@ func test_ram_drive_s_swing_and_its_wet_floor() -> bool:
 	var behind := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, 3.0))
 	await physics_frames(3)
 	await _strong_strike()
-	check_near(1000.0 - struck.health.hp, 10.0, "§8яф.13 the sweep: one past the strike's own 2.4 m - half the strong strike's 20", 0.01)
+	check_near(1000.0 - struck.health.hp, 15.0, "§8яф.13 the sweep: one past the strike's own 2.4 m - half the strong strike's 30 (the loop's, §8ящ.5)", 0.01)
 	check(struck.knockback_velocity().length() > 3.0, "and the strike's push")
 	check_near(behind.health.hp, 1000.0, "none behind the hero")
 	var wets := tree.get_nodes_in_group(WetFloor.GROUP)
@@ -269,46 +248,22 @@ func test_ram_drive_s_swing_and_its_wet_floor() -> bool:
 	return true
 
 
-func test_a_setup_s_recharge_is_half() -> bool:
+func test_a_setup_s_recharge_is_three_quarters() -> bool:
 	_stage([&"stun"])
 	await physics_frames(2)
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
 	await physics_frames(2)
 	_fire(1)
-	check_near(_controller.cooldown_left(), 3.0, "§8яб.7а after a setup («Помеха»): half the cooldown", 0.05)
-	_fire(0)
-	check_near(_controller.cooldown_left(), 6.0, "after the wave: the whole", 0.05)
+	# §8ян.7: the loop's 6 s x `drum/cooldown_scale`.
+	var whole := 6.0 * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"])
+	check_near(_controller.cooldown_left(), whole * 0.75, "§8яб.7а after a setup («Помеха»): three quarters of the cooldown", 0.05)
+	_fire(Drum.OWN)
+	check_near(_controller.cooldown_left(), whole, "after the wave: the whole", 0.05)
 	check(is_instance_valid(creep), "control")
 	return true
 
 
-func test_the_old_drum_keeps_the_old_ones() -> bool:
-	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", -1.0)
-	DrumController.numbers_of = -99
-	_player = PLAYER_SCENE.instantiate() as Player
-	add_node(_player)
-	_player.set_aim_override(AHEAD)
-	var holder := Node.new()
-	add_node(holder)
-	var rig := Stage.add_drum(holder, _player)
-	_effects = rig.effects
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	rig.drum.setup(rng)
-	var near := _enemy(CREEP_SCENE, Vector3(2.0, 0.0, 0.0))
-	await physics_frames(2)
-	_effects.cast(&"heartburst")
-	check(1000.0 - near.health.hp >= 59.9, "the old drum's «Синтез»: the blast round the hero at once")
-	check_eq(_effects.cores(), 0, "no core thrown")
-	var audio := AudioDirector.new()
-	add_node(audio)
-	await frames(2)
-	check_eq(audio.shot_sound(&"chain"), &"shot_wave", "§8яб.8 the old drum: every shot the wave's sound")
-	return true
-
-
-# --- slice B: the looks (§8яб.8) ---------------------------------------------------
+# --- the looks (§8яб.8) ------------------------------------------------------------
 
 ## The nodes under the hero's effects named `pattern` (they are renamed as they repeat).
 func _fx(pattern: String) -> Array[Node]:
@@ -332,7 +287,7 @@ func _colours(node: Node) -> Array[Color]:
 	return out
 
 
-## Amber of the technics: hue at most 0.09 (QA's gold of the elite is 0.1-0.16), warm.
+## Amber of the technics: hue at most 0.09 (the elite's gold is 0.1-0.16), warm.
 static func _amber(colour: Color) -> bool:
 	return colour.h <= 0.09 and colour.s >= 0.5 and colour.r > colour.b
 
@@ -341,7 +296,7 @@ static func _teal(colour: Color) -> bool:
 	return absf(colour.h - Palette.HERO.h) < 0.03 and colour.s > 0.3
 
 
-## Task 57: the glitch's white (its static's contour), no hue.
+## The glitch's white (its static's contour), no hue.
 static func _glitch_white(colour: Color) -> bool:
 	return Color(colour, 1.0).is_equal_approx(Palette.GLITCH) or (colour.s < 0.1 and colour.v > 0.85)
 
@@ -362,7 +317,8 @@ func test_each_chamber_s_own_look_in_its_colour() -> bool:
 	var bolts := _fx("FxBolt*")
 	check_eq(bolts.size(), 1, "§8яб.8 «Разрядник»: its lightning to the creep")
 	if not bolts.is_empty():
-		check(bolts[0].get_child_count() > ChamberFx.BOLT_PIECES, "broken in pieces, branching: %d" % bolts[0].get_child_count())
+		var line := bolts[0].get_child(0) as MultiMeshInstance3D
+		check(line != null and line.multimesh.instance_count > ChamberFx.BOLT_PIECES, "broken in pieces, branching")
 		var colours := _colours(bolts[0])
 		check(not colours.is_empty() and colours.all(_mono), "§8яд.5в white, no amber: %s" % [colours])
 		check(not bolts[0].is_in_group(ChamberFx.GLITCH_GROUP), "no glitch's")
@@ -385,7 +341,7 @@ func test_each_chamber_s_own_look_in_its_colour() -> bool:
 		var air := (shock[0].get_child(0) as MeshInstance3D).material_override as ShaderMaterial
 		check(air != null and air.shader == ChamberFx.AIR_SHOCK, "the air bent (air_shock.gdshader)")
 	check_eq(_fx("FxDust*").size(), 1, "dust ringing out")
-	# §8яд.5в (task 25): its debris flying, its cracks; no teal in it.
+	# §8яд.5в: its debris flying, its cracks; no teal in it.
 	check_eq(_fx("FxChips*").size(), 1, "§8яд.5в chips of the floor")
 	check_eq(_fx("FxCracks*").size(), 1, "the floor cracked")
 	for flash_node in _fx("FxFlash*"):
@@ -425,6 +381,20 @@ func test_each_chamber_s_own_look_in_its_colour() -> bool:
 	return true
 
 
+## Engineering §11: a crowd's shot draws a bolt a jump in one frame - each bolt and its glow one drawn node, all of one mesh.
+func test_a_shot_s_bolts_share_their_mesh() -> bool:
+	_stage([])
+	for turn in 5:
+		ChamberFx.discharge(_effects, Vector3.ZERO, Vector3.FORWARD.rotated(Vector3.UP, turn) * 4.0, 0.25, 1.0)
+	var lines := _effects.find_children("*", "MultiMeshInstance3D", true, false)
+	check_eq(lines.size(), 10, "five bolts and a glow each: a node for each")
+	var meshes := {}
+	for line: MultiMeshInstance3D in lines:
+		meshes[line.multimesh.mesh] = true
+	check(meshes.size() == 1, "one mesh for all of them")
+	return true
+
+
 func test_synth_s_and_the_canister_s_looks() -> bool:
 	_stage([&"heartburst", &"arson"])
 	await physics_frames(3)
@@ -442,7 +412,7 @@ func test_synth_s_and_the_canister_s_looks() -> bool:
 	var flash := _fx("FxFlash*")
 	if not flash.is_empty():
 		var light := flash[0].get_child(0) as OmniLight3D
-		# §8яд.5в (task 25, the author): white, no orange.
+		# §8яд.5в: white, no orange.
 		check(light != null and light.light_color.s < 0.35, "white, no orange: %s" % (light.light_color if light != null else Color()))
 	check_eq(_fx("FxFireball*").size(), 1, "§8яд.5в its fireball")
 	check(_fx("FxSmoke*").size() == 1 and _fx("FxChips*").size() >= 1, "its smoke column, its debris")
@@ -503,7 +473,7 @@ func test_a_screen_s_discharge_the_glitch_s_and_its_tear() -> bool:
 	return true
 
 
-# --- slice C: the hero's clips (§8яб.7) ----------------------------------------------
+# --- the hero's clips (§8яб.7) ----------------------------------------------------
 
 func _hero_look() -> HeroLook:
 	for node in _player.find_children("*", "", true, false):
@@ -560,7 +530,7 @@ func test_the_chambers_clips_are_on_the_hero() -> bool:
 	if look == null or not look.has_model():
 		return true
 	var moves := HeroLook.CAST_MOVES.duplicate()
-	# §8яф.7 (task 55): «Таран-привод»'s swing is the sweep's, no chamber's.
+	# §8яф.7: «Таран-привод»'s swing is the sweep's, no chamber's.
 	moves[&"ram_drive"] = HeroLook.SWEEP_MOVE
 	for module: StringName in moves:
 		var move: StringName = moves[module]
@@ -579,61 +549,12 @@ func test_the_chambers_clips_are_on_the_hero() -> bool:
 	return true
 
 
-func test_the_strong_strike_that_fires_a_chamber_plays_its_clip() -> bool:
-	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
-	_knob(&"run/rewards", 1.0)
-	_knob(&"run/structure", 1.0)
-	_knob(&"psychosis/bonus_max", 0.0)
-	_knob(&"grab/enabled", 0.0)
-	_player = PLAYER_SCENE.instantiate() as Player
-	add_node(_player)
-	_player.set_aim_override(AHEAD)
-	var holder := Node.new()
-	add_node(holder)
-	var rig := Stage.add_drum(holder, _player)
-	_controller = rig.drum
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	_controller.setup(rng)
-	_controller.combat_active = true
-	_controller.install(1, &"stun")
-	_controller.install(2, &"lunge")
-	await physics_frames(3)
-	var look := _hero_look()
-	if not _art_there():
-		return true
-	check(look != null and look.has_model(), "control: the hero's model with the clips there")
-	if look == null or not look.has_model():
-		return true
-	_controller.drum.hammer = 1
-	check_eq(_controller.shot_under_hammer(), &"stun", "control: «Помеха» under the hammer, ready")
-	look.call(&"_on_strike_windup")
-	check_eq(look.current_action(), "%s/cast_stun" % HeroLook.MIXAMO_LIBRARY, "§8яб.7 the strike that fires «Помеху» plays its clip")
-	_controller.drum.hammer = 2
-	look.call(&"_on_strike_windup")
-	check_eq(look.current_action(), "%s/strike" % HeroLook.MIXAMO_LIBRARY, "«Стриж»: the strike's, as before")
-	_controller.drum.hammer = 1
-	_controller.combat_active = false
-	check_eq(_controller.shot_under_hammer(), ModuleDb.NONE, "no fight: nothing fires")
-	look.call(&"_on_strike_windup")
-	check_eq(look.current_action(), "%s/strike" % HeroLook.MIXAMO_LIBRARY, "an uncharged strike: the strike's")
-	# §8яф.7 (task 55): a strike that goes as «Таран-привод»'s sweep plays its swing.
-	check(_controller.take_trophy(&"ram_drive") == 0, "control: «Таран-привод» in its slot")
-	var strike := _player.get_node(^"WeaponMount/Strike") as Strike
-	check(strike.try_strike() and strike.is_sweeping(), "control: a windup of a sweep")
-	check_eq(look.current_action(), "%s/%s" % [HeroLook.MIXAMO_LIBRARY, HeroLook.SWEEP_MOVE], "§8яф.7 a sweep: the swing's clip")
-	return true
-
-
-## Rules §8яб.3 (the lead's reading): a discharge's flash (CursedFlash, §3а - the
-## cursed shot's before §8яу.1) obeys the screen's glitches - full as it was, weak
-## half, off none.
+## Rules §8яб.3: a discharge's flash (CursedFlash, §3а) obeys the screen's glitches - full at full, weak at half, none
+## when off.
 func test_the_discharge_s_flash_obeys_the_screen_glitches() -> bool:
 	var flash := CursedFlash.new()
 	add_node(flash)
-	var cursed := func() -> void: tree.call_group(ModuleEffects.SCREEN_FLASH, &"flash")
+	var cursed := func() -> void: tree.call_group(preload("res://drum/screen_discharge.gd").SCREEN_FLASH, &"flash")
 	cursed.call()
 	check_near(flash.edge_strength(), 1.0, "«полные»: the edges at full")
 	check_near(flash.warp_strength(), 1.0, "and the warp")
@@ -655,22 +576,21 @@ func test_the_discharge_s_flash_obeys_the_screen_glitches() -> bool:
 	return true
 
 
-## §8яд.5в (the lead): «Стриж»'s trail and its landing ring white, no teal.
+## §8яд.5в: «Стриж»'s trail and its landing ring white, no teal.
 func test_the_lunge_s_trail_and_landing_white() -> bool:
 	_stage([&"lunge"])
 	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -4.0))
 	await physics_frames(3)
 	_effects.cast(&"lunge")
-	# Every frame for a second: the trail as it flies, the ring as it lands. Their
-	# own traces only: other looks lie under the effects too (the thorns' sign
-	# warm, teal at alpha 0 - task 38.3).
+	# Every frame for a second: the trail as it flies, the ring as it lands. Their own traces only: other looks lie under
+	# the effects too (the thorns' sign warm, teal at alpha 0).
 	var all: Array[Color] = []
 	var trail_seen := false
 	var ring_seen := false
 	for frame in 60:
 		await physics_frames(1)
 		for node in _effects.find_children("*", "MeshInstance3D", true, false):
-			var trace := node as ModuleEffects.Trace
+			var trace := node as TRACES.Trace
 			if trace == null:
 				continue
 			var trail := trace.mesh is BoxMesh
@@ -697,7 +617,7 @@ func test_coupling_s_chain_is_steel() -> bool:
 	var links := _effects.find_children("Coupling*", "MeshInstance3D", false, false)
 	check_eq(links.size(), 1, "§8яф.14 «Сцепка»'s chain under the hero's effects: a link between the two coupled")
 	for link in links:
-		# Task 58 (the author: «цепи … не видно вообще»): links drawn by a shader - its colours its parameters.
+		# Links drawn by a shader - its colours are its parameters.
 		var look := (link as MeshInstance3D).material_override as ShaderMaterial
 		var colours: Array[Color] = []
 		if look != null:
@@ -705,7 +625,7 @@ func test_coupling_s_chain_is_steel() -> bool:
 				if look.get_shader_parameter(key) is Color:
 					colours.append(look.get_shader_parameter(key))
 		check(colours.size() == 3 and colours.all(_mono) and not colours.any(_teal), "§8яд.5в steel, no teal: %s" % [colours])
-		# The lead (task 23's summary): it read near invisible from the camera.
+		# Wide enough to read from the camera.
 		var wide := float(look.get_shader_parameter(&"width")) if look != null else 0.0
 		check(wide >= 0.22, "thicker than the Brigade's links: %.2f m" % wide)
 		check(colours.size() == 3 and Palette.luminance(colours[1]) > 0.8, "a cold white sheen down it")

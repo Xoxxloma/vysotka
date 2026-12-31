@@ -1,18 +1,15 @@
-## Task 2, step 2 and task 3, C (rules §2.10, §2.16-19, D-040): a thrown enemy
-## knocks down everyone it hits; 2-4 hazards a room, spread over it: a
-## switchboard (out, the neighbours within 2 m stunned 1.5 s, the hero right by
-## it hurt 10), a steam pipe (30 and a stun of 1.5 s; a jet of steam every 6 s,
-## 1 s of hiss then 1.5 s of 10 every 0.5 s along 3 m, the hero too), a barrel
-## out on the floor (40 and a push of 10 m/s to everyone within 3 m, the hero
-## too; once) and a chute hatch (a fall, as the shaft); the panel and the pipe
-## then rest 5 s; the brute is too heavy for all of them. Numbers are the
-## rules', not the code's.
+## Hazards (rules §2.16-19, D-040): 2-4 a room, spread over it, each taking an enemy flung into it - the
+## switchboard, the steam pipe, the barrel, the chute hatch; the panel and the pipe then rest; the brute is
+## too heavy for all of them. Numbers are the rules', not the code's.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const SOURCE := &"test_env_targets"
+## m/s of the push that flings a creep into a hazard (_throw), and its blow's damage.
+const FLING := 20.0
+const FLING_DAMAGE := 1.0
 ## A 20 x 20 m room: a panel on the west wall at z 0, a pipe on the east wall at
 ## z 0, a hatch of 1.5 m at the middle of the far wall, a barrel on the floor.
 const PANEL := Vector2(-10.0, 0.0)
@@ -80,20 +77,21 @@ func _target(kind: StringName) -> EnvTarget:
 	return null
 
 
-## A creep thrown by the player from `at` along `direction`.
+## A creep flung by the player from `at` along `direction` (§2.17: a hazard takes a thrown
+## or flung enemy - one pushed at shaft/min_speed 6 m/s or harder): a blow of FLING_DAMAGE
+## at FLING m/s, enough to reach a wall's hazard 4.6 m off over the push's friction.
 func _throw(at: Vector3, direction: Vector3) -> Enemy:
 	var creep := _enemy(CREEP_SCENE, at)
-	creep.target = _player
 	await physics_frames(2)
-	creep.throw_along(direction)
+	creep.hurtbox.take_hit(HitInfo.make(FLING_DAMAGE, HitInfo.KIND_MELEE, _player, direction, FLING))
 	return creep
 
 
 func test_the_numbers_are_the_rules() -> bool:
-	check_near(EnvTargets.DEFAULTS[&"env/count_min"], 2.0, "env/count_min")
-	check_near(EnvTargets.DEFAULTS[&"env/count_max"], 4.0, "env/count_max (D-040)")
-	check_near(EnvTargets.DEFAULTS[&"env/recharge"], 5.0, "env/recharge")
-	check_near(EnvTargets.DEFAULTS[&"env/hatch_size"], 1.5, "env/hatch_size")
+	check_near(EnvKnobs.DEFAULTS[&"env/count_min"], 2.0, "env/count_min")
+	check_near(EnvKnobs.DEFAULTS[&"env/count_max"], 4.0, "env/count_max (D-040)")
+	check_near(EnvKnobs.DEFAULTS[&"env/recharge"], 5.0, "env/recharge")
+	check_near(EnvKnobs.DEFAULTS[&"env/hatch_size"], 1.5, "env/hatch_size")
 	var numbers := {
 		&"env/panel_stun_radius": 2.0, &"env/panel_stun": 1.5, &"env/panel_hero_reach": 0.8,
 		&"env/panel_hero_damage": 10.0, &"env/pipe_damage": 30.0, &"env/pipe_stun": 1.5,
@@ -102,15 +100,14 @@ func test_the_numbers_are_the_rules() -> bool:
 		&"env/barrel_damage": 40.0, &"env/barrel_knockback": 10.0,
 	}
 	for key: StringName in numbers:
-		check_near(EnvTargets.DEFAULTS[key], float(numbers[key]), "%s (§2.17)" % key)
-	check_near(Enemy.BASE_TUNING[&"throw/hit_knockdown"], 1.0, "throw/hit_knockdown")
+		check_near(EnvKnobs.DEFAULTS[key], float(numbers[key]), "%s (§2.17)" % key)
 	return true
 
 
 func test_every_fight_room_has_two_to_four_by_its_seed() -> bool:
 	Tuning.remove_modifiers(SOURCE)
 	var kinds_seen := {}
-	for id in RoomTemplates.FIGHT_IDS:
+	for id in RoomForms.FIGHT_IDS:
 		for mirrored: bool in [false, true]:
 			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
 			var layout := RoomTemplates.make(id, mirrored)
@@ -170,7 +167,7 @@ func test_the_kitchen_s_gas_stands_by_its_stoves() -> bool:
 			check(layout.barrels.has(at), "§8 the kitchen's gas cylinder %s is a hazard" % at)
 			var by_row := false
 			for index in layout.obstacles.size():
-				if layout.obstacle_kind(index) == RoomTemplates.TABLE and layout.obstacles[index].grow(ObstacleLook.GAS_BY_ROW).has_point(at):
+				if layout.obstacle_kind(index) == PlaceKit.TABLE and layout.obstacles[index].grow(ObstacleLook.GAS_BY_ROW).has_point(at):
 					by_row = true
 			check(by_row, "§8 by a row of tables and stoves")
 		var count := layout.panels.size() + layout.pipes.size() + layout.hatches.size() + layout.barrels.size()
@@ -190,31 +187,30 @@ func test_none_when_count_max_is_zero() -> bool:
 func test_a_creep_thrown_into_the_panel_is_out_and_the_panel_rests() -> bool:
 	_begin()
 	await physics_frames(2)
-	var panel := _target(EnvTarget.KIND_PANEL)
+	var panel := _target(RoomLayout.HAZARD_PANEL)
 	check(panel != null and panel.is_ready(), "control: a ready panel on the west wall")
 	await _throw(Vector3(-6.0, 0.0, 0.0), Vector3.LEFT)
 	await seconds(0.5)
-	check_eq(_took, [EnvTarget.KIND_PANEL] as Array[StringName], "§2.17 the panel takes it: Events.env_took")
+	check_eq(_took, [RoomLayout.HAZARD_PANEL] as Array[StringName], "§2.17 the panel takes it: Events.env_took")
 	check_eq(_deaths.size(), 1, "it is out")
 	if _deaths.size() == 1:
-		check_eq(_deaths[0].tag, EnvTarget.TAGS[EnvTarget.KIND_PANEL], "§2.18 tagged with the panel")
+		check_eq(_deaths[0].tag, EnvTarget.TAGS[RoomLayout.HAZARD_PANEL], "§2.18 tagged with the panel")
 		check(EnvTarget.is_env_tag(_deaths[0].tag), "a kill by the surroundings")
-		check_eq(_deaths[0].kind, HitInfo.KIND_THROW, "of the kind of the throw")
+		check_eq(_deaths[0].kind, HitInfo.KIND_MELEE, "of the kind of the blow that flung it")
 		check(_deaths[0].source == _player, "blamed on the player")
 	check(not panel.is_ready(), "§2.18 spent")
 	check_near(panel.spent_left(), 5.0 - 0.4, "for 5 s", 0.2)
 	# Spent, it lets the next one hit the wall and live.
-	var second := await _throw(Vector3(-6.0, 0.0, 0.0), Vector3.LEFT)
+	await _throw(Vector3(-6.0, 0.0, 0.0), Vector3.LEFT)
 	await seconds(0.5)
-	check(is_instance_valid(second) and not second.health.is_dead(), "spent, it takes nobody")
+	check_eq(_took.size(), 1, "spent, it takes nobody: %s" % [_took])
 	await seconds(4.5)
 	check(panel.is_ready(), "ready again after 5 s")
 	_end()
 	return true
 
 
-## Task 44 (§2.17, the author: «убрать урон от окружения по ГГ»): the hero right
-## by it (0.8 m) not hurt - no hit at all (no i-frames, no casing spent).
+## §2.17: the hero right by it (0.8 m) not hurt - no hit at all (no i-frames, no casing spent).
 func test_the_panel_shocks_its_neighbours_not_the_hero_right_by_it() -> bool:
 	_begin()
 	Tuning.add_modifier(SOURCE, &"creep/hp", Tuning.Op.SET, 500.0)
@@ -227,7 +223,7 @@ func test_the_panel_shocks_its_neighbours_not_the_hero_right_by_it() -> bool:
 	var hits := _count_hero_hits()
 	await _throw(Vector3(-6.0, 0.0, 0.0), Vector3.LEFT)
 	await seconds(0.4)
-	check_eq(_took, [EnvTarget.KIND_PANEL] as Array[StringName], "control: the panel takes the thrown one")
+	check_eq(_took, [RoomLayout.HAZARD_PANEL] as Array[StringName], "control: the panel takes the thrown one")
 	check(near.is_stunned(), "§2.17 a neighbour within 2 m is stunned")
 	check(not far.is_stunned(), "one 3.2 m off is not")
 	check(not near.health.is_dead(), "and the neighbour lives")
@@ -238,20 +234,25 @@ func test_the_panel_shocks_its_neighbours_not_the_hero_right_by_it() -> bool:
 	await seconds(0.3)
 	check(not near.is_stunned(), "and no longer")
 	_end()
+	# A room of its own: the first one's spent panel gone with it.
+	_arena.queue_free()
+	_player.queue_free()
+	await physics_frames(1)
 	_begin()
 	await physics_frames(2)
-	_player.teleport(Vector3(-8.0, 0.0, 0.0))
+	# 2.5 m off it, out of the flung one's way (a flung body, unlike a thrown one, meets his).
+	_player.teleport(Vector3(-8.0, 0.0, -1.5))
 	await physics_frames(2)
 	hp = _player.health.hp
-	await _throw(Vector3(-5.0, 0.0, 1.0), Vector3.LEFT)
+	await _throw(Vector3(-5.0, 0.0, 0.0), Vector3.LEFT)
 	await seconds(0.4)
-	check_eq(_took, [EnvTarget.KIND_PANEL] as Array[StringName], "control: taken again")
-	check_near(_player.health.hp, hp, "the hero 2 m off it is not hurt", 0.01)
+	check_eq(_took, [RoomLayout.HAZARD_PANEL] as Array[StringName], "control: taken again")
+	check_near(_player.health.hp, hp, "the hero 2.5 m off it is not hurt", 0.01)
 	_end()
 	return true
 
 
-## Task 44: counts the hits on the hero from now (Events.player_hit) - [count, its call].
+## Counts the hits on the hero from now (Events.player_hit) - [count, its call].
 func _count_hero_hits() -> Array:
 	var seen := [0]
 	var on_hit := func(_hit: HitInfo) -> void: seen[0] = int(seen[0]) + 1
@@ -259,8 +260,7 @@ func _count_hero_hits() -> Array:
 	return [seen, on_hit]
 
 
-## Task 44 (§2.17): no hit on the hero since `hits` began; `casing` his casing's
-## charges he had (none spent on it).
+## §2.17: no hit on the hero since `hits` began; `casing` his casing's charges he had (none spent on it).
 func _hero_unhit(hits: Array, what: String, casing: int = 0) -> void:
 	Events.player_hit.disconnect(hits[1] as Callable)
 	check_eq(int((hits[0] as Array)[0]), 0, "§2.17 (task 44) %s: no hit on the hero at all" % what)
@@ -271,13 +271,13 @@ func test_a_creep_thrown_into_the_pipe_takes_30_and_a_stun() -> bool:
 	_begin()
 	Tuning.add_modifier(SOURCE, &"creep/hp", Tuning.Op.SET, 500.0)
 	await physics_frames(2)
-	var pipe := _target(EnvTarget.KIND_PIPE)
+	var pipe := _target(RoomLayout.HAZARD_PIPE)
 	# Its jet far off: this is the throw alone.
 	pipe.set_jet_clock(3.0)
 	var creep := await _throw(Vector3(6.0, 0.0, 0.0), Vector3.RIGHT)
 	await seconds(0.4)
-	check_eq(_took, [EnvTarget.KIND_PIPE] as Array[StringName], "§2.17 the pipe takes it")
-	check_near(creep.health.max_hp - creep.health.hp, 30.0, "§2.17 30, no landing on top", 0.01)
+	check_eq(_took, [RoomLayout.HAZARD_PIPE] as Array[StringName], "§2.17 the pipe takes it")
+	check_near(creep.health.max_hp - creep.health.hp, FLING_DAMAGE + 30.0, "§2.17 30 (and the blow that flung it)", 0.01)
 	check(creep.is_stunned(), "and stunned")
 	check(not pipe.is_ready(), "§2.18 the pipe rests")
 	await seconds(1.0)
@@ -292,7 +292,7 @@ func test_the_pipe_hisses_1_s_then_blows_its_jet_on_everyone_in_it() -> bool:
 	_begin()
 	Tuning.add_modifier(SOURCE, &"creep/hp", Tuning.Op.SET, 500.0)
 	await physics_frames(2)
-	var pipe := _target(EnvTarget.KIND_PIPE)
+	var pipe := _target(RoomLayout.HAZARD_PIPE)
 	# The jet runs from the pipe at x 10 west to x 7, 1.1 m wide.
 	_player.teleport(Vector3(8.6, 0.0, 0.2))
 	var in_jet := _enemy(CREEP_SCENE, Vector3(7.3, 0.0, -0.45))
@@ -328,7 +328,7 @@ func test_a_creep_thrown_into_the_barrel_blows_it_up_once() -> bool:
 	_begin()
 	Tuning.add_modifier(SOURCE, &"creep/hp", Tuning.Op.SET, 500.0)
 	await physics_frames(2)
-	var barrel := _target(EnvTarget.KIND_BARREL)
+	var barrel := _target(RoomLayout.HAZARD_BARREL)
 	check(barrel != null and barrel.is_ready(), "control: a barrel on the floor")
 	# The barrel at (0, -4): one 2.2 m off it, one 4 m off, the hero 2.5 m off.
 	var near := _enemy(CREEP_SCENE, Vector3(2.0, 0.0, -5.0))
@@ -338,25 +338,24 @@ func test_a_creep_thrown_into_the_barrel_blows_it_up_once() -> bool:
 	var hp := _player.health.hp
 	_player.set_casing(1)
 	var hits := _count_hero_hits()
-	var hero_was := Enemy.flat(_player.global_position - Vector3(BARREL.x, 0.0, BARREL.y)).length()
+	var hero_was := Flat.of(_player.global_position - Vector3(BARREL.x, 0.0, BARREL.y)).length()
 	var thrown := await _throw(Vector3(-3.0, 0.0, -4.0), Vector3.RIGHT)
 	await seconds(0.3)
-	check_eq(_took, [EnvTarget.KIND_BARREL] as Array[StringName], "§2.17 the thrown one sets it off")
-	check_near(thrown.health.max_hp - thrown.health.hp, 40.0, "§2.17 40 to the thrown one, no landing on top", 0.01)
+	check_eq(_took, [RoomLayout.HAZARD_BARREL] as Array[StringName], "§2.17 the thrown one sets it off")
+	check_near(thrown.health.max_hp - thrown.health.hp, FLING_DAMAGE + 40.0, "§2.17 40 to the flung one (and the blow that flung it)", 0.01)
 	check_near(near.health.max_hp - near.health.hp, 40.0, "to an enemy within 3 m", 0.01)
 	check_near(far.health.hp, far.health.max_hp, "not to one 4 m off", 0.01)
 	check_near(hp - _player.health.hp, 0.0, "§2.17 (task 44) not to the hero within 3 m", 0.01)
 	_hero_unhit(hits, "the barrel", 1)
-	var hero_now := Enemy.flat(_player.global_position - Vector3(BARREL.x, 0.0, BARREL.y)).length()
+	var hero_now := Flat.of(_player.global_position - Vector3(BARREL.x, 0.0, BARREL.y)).length()
 	check(hero_now > hero_was + 0.3, "§2.17 (task 44) its blast pushes him away as ever: %.2f m off it, %.2f before" % [hero_now, hero_was])
-	var pushed := Enemy.flat(near.global_position - Vector3(BARREL.x, 0.0, BARREL.y))
+	var pushed := Flat.of(near.global_position - Vector3(BARREL.x, 0.0, BARREL.y))
 	check(pushed.length() > 2.4, "§2.17 pushed away from it: %.2f m" % pushed.length())
 	check(not barrel.is_ready(), "§2.17 the barrel is gone")
 	_took.clear()
-	var second := await _throw(Vector3(-3.0, 0.0, -4.0), Vector3.RIGHT)
+	await _throw(Vector3(-3.0, 0.0, -4.0), Vector3.RIGHT)
 	await seconds(0.8)
 	check(_took.is_empty(), "once: the next one flies through")
-	check_near(second.health.max_hp - second.health.hp, 25.0, "and lands as any throw", 0.01)
 	_end()
 	return true
 
@@ -369,16 +368,16 @@ func test_the_gallery_s_drop_takes_a_thrown_creep_and_a_flung_brute() -> bool:
 	await physics_frames(2)
 	await _throw(Vector3(1.0, 0.0, 4.25), Vector3.RIGHT)
 	await seconds(0.5)
-	check_eq(_took, [EnvTarget.KIND_EDGE] as Array[StringName], "§2.17 thrown over the pit: it falls")
+	check_eq(_took, [RoomLayout.HAZARD_EDGE] as Array[StringName], "§2.17 thrown over the pit: it falls")
 	if _deaths.size() == 1:
-		check_eq(_deaths[0].tag, EnvTarget.TAGS[EnvTarget.KIND_EDGE], "tagged with the drop")
+		check_eq(_deaths[0].tag, EnvTarget.TAGS[RoomLayout.HAZARD_EDGE], "tagged with the drop")
 		check_eq(_deaths[0].source, _player as Node, "blamed on the player")
 	_took.clear()
 	var brute := _enemy(BRUTE_SCENE, Vector3(2.4, 0.0, 4.25))
 	await physics_frames(2)
 	brute.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 60.0))
 	await seconds(0.6)
-	check_eq(_took, [EnvTarget.KIND_EDGE] as Array[StringName], "§2.17 the drop takes the brute too")
+	check_eq(_took, [RoomLayout.HAZARD_EDGE] as Array[StringName], "§2.17 the drop takes the brute too")
 	check(not is_instance_valid(brute) or brute.health.is_dead(), "and it is out")
 	_end()
 	return true
@@ -391,7 +390,7 @@ func test_a_creep_flung_into_the_pipe_is_out_a_slow_one_is_not() -> bool:
 	await physics_frames(2)
 	fast.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 12.0))
 	await seconds(0.4)
-	check_eq(_took, [EnvTarget.KIND_PIPE] as Array[StringName], "§2.17 flung at 12 m/s into the pipe: out")
+	check_eq(_took, [RoomLayout.HAZARD_PIPE] as Array[StringName], "§2.17 flung at 12 m/s into the pipe: out")
 	_end()
 	_begin()
 	await physics_frames(2)
@@ -419,7 +418,7 @@ func test_the_brute_is_too_heavy_for_any() -> bool:
 	await seconds(0.6)
 	check(_took.is_empty(), "§2.17 no hazard takes a brute, flung at 15 m/s")
 	check(not brute.health.is_dead() and not over_hatch.health.is_dead(), "both alive")
-	check(_target(EnvTarget.KIND_BARREL).is_ready(), "the barrel it ran into stays")
+	check(_target(RoomLayout.HAZARD_BARREL).is_ready(), "the barrel it ran into stays")
 	_end()
 	return true
 
@@ -440,42 +439,19 @@ func test_the_hatch_is_a_wall_to_walkers_and_a_fall_to_the_thrown() -> bool:
 	await physics_frames(2)
 	await _throw(Vector3(0.0, 0.0, -5.0), Vector3.FORWARD)
 	await seconds(0.5)
-	check_eq(_took, [EnvTarget.KIND_HATCH] as Array[StringName], "§2.17 a creep thrown over the hatch falls")
+	check_eq(_took, [RoomLayout.HAZARD_HATCH] as Array[StringName], "§2.17 a creep thrown over the hatch falls")
 	if _deaths.size() == 1:
-		check_eq(_deaths[0].tag, EnvTarget.TAGS[EnvTarget.KIND_HATCH], "tagged with the hatch")
+		check_eq(_deaths[0].tag, EnvTarget.TAGS[RoomLayout.HAZARD_HATCH], "tagged with the hatch")
 	_end()
 	return true
 
 
-func test_a_thrown_enemy_knocks_down_everyone_it_hits() -> bool:
-	_begin()
-	await physics_frames(2)
-	var first := _enemy(CREEP_SCENE, Vector3(-3.0, 0.0, 4.0))
-	var second := _enemy(CREEP_SCENE, Vector3(-1.0, 0.0, 4.0))
-	var brute := _enemy(BRUTE_SCENE, Vector3(3.0, 0.0, 4.0))
-	await _throw(Vector3(-5.0, 0.0, 4.0), Vector3.RIGHT)
-	await seconds(0.15)
-	check(first.is_stunned(), "§2.10 the first one on the way is knocked down")
-	await seconds(0.15)
-	check(second.is_stunned(), "and the second")
-	check(not brute.is_stunned(), "not the brute it stops at")
-	await seconds(0.7)
-	check(first.is_stunned(), "§2.10 it lies 1 s")
-	await seconds(0.3)
-	check(not first.is_stunned(), "and gets up")
-	_end()
-	return true
-
-
-## The critic's review of the run 1: the pipe's jet read as an interface (a red
-## strip with white balls along it). The jet is steam now - translucent, its
-## noise running, white-grey; red is only the edge of its zone on the floor, on
-## the border of the zone it hurts in, nothing across the middle, and only in the
-## warning before the jet (task 5: the author took it for a debug frame).
+## The pipe's jet is steam, never read as an interface: translucent, its noise running, white-grey; red only
+## the edge of its zone on the floor, nothing across the middle, and only in the warning before the jet.
 func test_the_pipe_s_jet_is_steam_with_a_red_edge_on_the_floor() -> bool:
 	_begin()
 	await physics_frames(2)
-	var pipe := _target(EnvTarget.KIND_PIPE)
+	var pipe := _target(RoomLayout.HAZARD_PIPE)
 	var mark := pipe.get_node(^"JetMark") as Telegraph
 	var steam := pipe.steam()
 	check(steam != null, "control: the pipe's steam")
@@ -505,9 +481,9 @@ func test_the_pipe_s_jet_is_steam_with_a_red_edge_on_the_floor() -> bool:
 	await physics_frames(2)
 	check(pipe.is_hissing() and mark.visible, "§2.19 its zone shows on the floor in the warning")
 	var length := EnvTarget.tuned(&"env/pipe_jet_length")
-	var along := Enemy.flat(pipe.global_basis.z).normalized()
+	var along := Flat.of(pipe.global_basis.z).normalized()
 	var side := Vector3(-along.z, 0.0, along.x)
-	var start := Enemy.flat(pipe.global_position)
+	var start := Flat.of(pipe.global_position)
 	var middle := start + along * length * 0.5
 	# Just inside its border, halfway along: on either side the edge is there.
 	var borders: Array[Vector3] = [
@@ -530,7 +506,7 @@ func test_the_pipe_s_jet_is_steam_with_a_red_edge_on_the_floor() -> bool:
 			for k in borders.size():
 				on_border[k] = on_border[k] or Geometry2D.point_is_inside_triangle(Vector2(borders[k].x, borders[k].z), a, b, c)
 		for point in points:
-			var offset := Enemy.flat(point) - start
+			var offset := Flat.of(point) - start
 			widest = maxf(widest, absf(offset.dot(side)))
 			furthest = maxf(furthest, offset.dot(along))
 	var edge := (2.0 * length + EnvTarget.JET_WIDTH) * EnvTarget.JET_EDGE

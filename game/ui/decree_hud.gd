@@ -1,14 +1,10 @@
-## Rules §8ям.3 (task 31): the decree on the screen. As it begins, a plate at
-## the top for PLATE_SEC - its sign, its name (DECREE_<ID>_NAME) and its rule in
-## one line (DECREE_<ID>_RULE); while the fight lasts, its sign and name by the
-## wave counter (under the room's line). The Housekeeper's amber (Decree.AMBER),
-## no red. RunOverlay puts it on the HUD and tells it (begin, end, fighting).
-## Rules §8ян.5, task 33.9 (the author on build task-31d: «а это была рулетка — я не
-## увидел»): the plate 5 s (was 3), larger (was a 64 px sign, the heading's
-## and the body's fonts), still at the top's middle; the mark's sign by the
-## wave counter pulses its first MARK_PULSE_SEC.
+## The decree on the screen (§8ям.3, §8ян.5): a plate at the top for PLATE_SEC with its sign, name and rule,
+## then its sign and name by the wave counter while the fight lasts, the sign pulsing at first. The
+## Housekeeper's amber (DECREE_LOOK.AMBER), no red. RunOverlay puts it on the HUD and drives it.
 extends Control
 
+## A decree's name, sign and amber (§8ям.2-3).
+const DECREE_LOOK := preload("res://rooms/decree_look.gd")
 const PLATE_SEC := 5.0
 const FADE_SEC := 0.4
 ## Under the room's line (GameHud: the line at 14 px, the house's plate at 58).
@@ -19,8 +15,7 @@ const RULE_FONT := UiStyle.FONT_HEADING
 const BORDER := 3
 const MARK_ICON := 30.0
 const MARK_FONT := UiStyle.FONT_BODY
-## 33.9: the mark's sign pulses this long as it first shows - MARK_PULSES
-## times, up to MARK_PULSE_SCALE its size.
+## The mark's sign pulses this long as it first shows - MARK_PULSES times, up to MARK_PULSE_SCALE its size.
 const MARK_PULSE_SEC := 2.0
 const MARK_PULSES := 3
 const MARK_PULSE_SCALE := 0.45
@@ -37,7 +32,7 @@ var _mark_icon: TextureRect
 var _mark_name: Label
 var _left: float = 0.0
 var _fighting: bool = false
-## 33.9: the mark's pulse left, and whether this decree's mark has had it.
+## The mark's pulse left, and whether this decree's mark has had it.
 var _pulse_left: float = 0.0
 var _pulsed: bool = false
 
@@ -47,17 +42,25 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
+	for panel: Control in [_plate, _mark]:
+		panel.add_to_group(Groups.KEEP_CLEAR)
 	_refresh()
+
+
+## §8яэ: a decree's live count by its mark («НАРУШЕНИЙ 2 ИЗ 3»), till the next.
+func set_count(text: String) -> void:
+	if id != &"":
+		_mark_name.text = DECREE_LOOK.name_of(id) + (" · " + text if text != "" else "")
 
 
 ## `decree` began in the room: its plate for PLATE_SEC, then its mark while the fight lasts.
 func begin(decree: StringName) -> void:
 	id = decree
-	_plate_icon.texture = Decree.icon(id)
-	_mark_icon.texture = Decree.icon(id, true)
-	_name.text = Decree.name_of(id)
+	_plate_icon.texture = DECREE_LOOK.icon(id)
+	_mark_icon.texture = DECREE_LOOK.icon(id, true)
+	_name.text = DECREE_LOOK.name_of(id)
 	_rule.text = Decree.rule_of(id)
-	_mark_name.text = Decree.name_of(id)
+	_mark_name.text = DECREE_LOOK.name_of(id)
 	_left = PLATE_SEC
 	_fighting = true
 	_pulsed = false
@@ -97,7 +100,7 @@ func mark() -> Control:
 	return _mark
 
 
-## 33.9: the mark's sign pulsing now (its first MARK_PULSE_SEC).
+## The mark's sign pulsing now (its first MARK_PULSE_SEC).
 func mark_pulsing() -> bool:
 	return _mark.visible and _pulse_left > 0.0
 
@@ -135,8 +138,8 @@ func _refresh() -> void:
 	_pulse()
 
 
-## Centred at the top under the room's line; a label never shrinks below its
-## old text - sized and placed again.
+## Centred at the top under the room's line; a label never shrinks below its previous text, so it is sized
+## and placed again.
 func _place(node: Control) -> void:
 	node.reset_size()
 	node.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
@@ -151,7 +154,7 @@ func _build() -> void:
 	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var band := StyleBoxFlat.new()
 	band.bg_color = UiStyle.COLOR_DIM
-	band.border_color = Decree.AMBER
+	band.border_color = DECREE_LOOK.AMBER
 	band.set_border_width_all(BORDER)
 	band.content_margin_left = 24.0
 	band.content_margin_right = 30.0
@@ -169,10 +172,10 @@ func _build() -> void:
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(words)
-	_name = UiStyle.label("", NAME_FONT, Decree.AMBER)
+	_name = UiStyle.label("", NAME_FONT, DECREE_LOOK.AMBER)
 	_name.name = "Name"
 	words.add_child(_name)
-	_rule = UiStyle.label("", RULE_FONT, Decree.AMBER)
+	_rule = UiStyle.label("", RULE_FONT, DECREE_LOOK.AMBER)
 	_rule.name = "Rule"
 	words.add_child(_rule)
 	add_child(_plate)
@@ -183,7 +186,7 @@ func _build() -> void:
 	_mark.add_theme_constant_override(&"separation", 8)
 	_mark_icon = _icon(MARK_ICON)
 	_mark.add_child(_mark_icon)
-	_mark_name = UiStyle.label("", MARK_FONT, Decree.AMBER)
+	_mark_name = UiStyle.label("", MARK_FONT, DECREE_LOOK.AMBER)
 	_mark_name.name = "Name"
 	_mark_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_mark.add_child(_mark_name)
@@ -195,6 +198,6 @@ func _icon(size: float) -> TextureRect:
 	rect.custom_minimum_size = Vector2(size, size)
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	rect.modulate = Decree.AMBER
+	rect.modulate = DECREE_LOOK.AMBER
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return rect

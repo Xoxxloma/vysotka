@@ -1,0 +1,16 @@
+{
+  "id": "01a299a1-b277-77bc-98d2-fd1f654af286",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A theatre stage manager console of dark wood and grey steel with a gooseneck microphone, rows of dim amber call buttons and a small screen from the palace level of a Soviet megablock in the year 2091, dark wood, dark marble, grey steel, muted antique gilt trim (dull, low saturation), new and expensive, well kept. Any screen is flat cold neutral white with no picture, no blue tint; any machine light is dim amber. Single object, three-quarter view from slightly above, whole object visible. Plain flat light grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797873841092,
+  "started_at": 1797873841100,
+  "finished_at": 1797873868305,
+  "expires_at": 1798133068305,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299a1-b277-77bc-98d2-fd1f654af286_0.png?Expires=1798133068&Signature=NkmDwBouMCvl92VYuwEo-2EO~mR~vP2gC00le80B7NqOxlABBRj9l9R5TjX56GLx2iqGYKcB5X1TkW2-mYv8PbAPstKcpY3S3QIpX09Yqf4DhcEWbh7YymCmsqowK2rF7oa3IL2TFREWJwReU9APLd6AQwO0UzAODVmBkMpJaFMMwkufCoebi7N936-F7TqhiluRc8Fev81yjBJ0c1nS-iquUnCWABF8F2aX~l85LSz1Ff8s~KtzytoFQXW0Z2FLBbAFMb0Qiy~uH6nQ1VflNsq8FWT92gnrkSLdfnLisNQTNos4lPWhAvZg66UgUS1Bav9-JAPYQJROxP63rPIxWQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

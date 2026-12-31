@@ -1,21 +1,12 @@
-## Task 60.11 (the author on the sheet of the three Mixamo clips: «ну попробуй сделай
-## смесь и тоже покажи», then «4» - the mix): the brute's «Наскок» (brute_leap.gd) as
-## one clip on the game's clock, made of two of the author's clips on its skeleton
-## (MixamoClip.retarget, HIPS_ALL):
-## - 0 .. WINDUP_END (the windup, `brute/leap_windup` 0.6 s): «Mutant Jump Attack»
-##   from its start to its takeoff (TAKEOFF) - the crouch, the piston swung up;
-## - WINDUP_END .. LAND (the jump, `brute/leap_sec` 0.28 s): its flight (TAKEOFF ..
-##   FLIGHT_END) squeezed in, the hips' rise × RISE_SHARE (up to ~0.76 m on the
-##   brute of 1.2), their way along taken out - the code moves the body its 4 m;
-##   over its second half «Mutant Punch» comes in to its blow of the right hand,
-##   the piston, at the landing (PUNCH_BLOW);
-## - LAND .. END (open, `brute/leap_recovery` 0.8 s): the thrust held HOLD, then the
-##   upper body straight back to the punch's stance (not through its second swing),
-##   the legs and the hips kept where it landed (no foot slides).
-## The look plays each part over its state's own time. No class_name:
-## preload("res://art/brute_leap_clip.gd").
+## The brute's «Наскок» (brute_leap.gd) as one clip on the game's clock, mixed from «Mutant Jump Attack» and
+## «Mutant Punch» on its skeleton (MixamoClip.retarget, HIPS_ALL); the look plays each part over its state's time.
+## No class_name: preload("res://art/brute_leap_clip.gd").
 extends RefCounted
 
+## The parts: 0..WINDUP_END (`brute/leap_windup`) the jump to its takeoff (TAKEOFF), the crouch and the piston up;
+## WINDUP_END..LAND (`brute/leap_sec`) its flight squeezed in, its way along taken out (the code moves the body), the
+## punch coming in over its second half to the blow at the landing (PUNCH_BLOW); LAND..END (`brute/leap_recovery`)
+## the thrust held HOLD, the upper body back to the punch's stance, legs and hips kept where it landed (no foot slides).
 const WINDUP_END := 0.6
 const LAND := 0.88
 const END := 1.68

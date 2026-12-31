@@ -1,36 +1,21 @@
-## Acceptance, rules 8s.5 with the critic's 8s.12 (task 21, idea 3, D-060; game-developer's
-## slice B f58f8b4): the workshops' machines in the rooms of tier 2, as the game lays them.
-## Belt: whoever stands on it rides along at t2/belt_speed 4 m/s - the hero, an enemy; it
-##   hurts nobody; the dash over it as over the floor; things never on it (no free point for
-##   upgrades, an elite's container, an enemy's way in).
-## Press: on its own timer only - a blow every t2/press_period 4 s, t2/press_damage 40 to
-##   everyone in its 2 x 2 m zone, the hero and the enemies alike, not scaled by
-##   t2/enemy_dmg; lit t2/press_warn 0.8 s before (red outline: test_qa_colors); a brute's
-##   armour broken by it.
-## The rooms: a belt or a press in every second fighting room of tier 2; a press with a belt
-##   over the belt's last 2 m.
-## The code by name: Conveyor (group conveyors: rect, along, direction()), MachinePress (group
-## machine_presses: rect, clock, strikes, is_warning(), covers()), RoomLayout belts / presses.
+## Acceptance, rules §8s.5, §8s.12, §8с.13: the workshops' machines on tier 2 as the game lays them - the belt
+## carries whoever stands on it (t2/belt_speed), hurts nobody, the dash over it as over the floor, nothing lies on it;
+## the press strikes on its own timer the enemies in its zone (not the hero, §2.17); a belt or a press every second room.
 extends "res://tests/qa/qa_base.gd"
 
 const KNOBS := {
-	&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0, &"wave/spawn_telegraph": 0.0,
+	&"run/tiers": 2.0, &"run/start_tier": 2.0, &"wave/spawn_telegraph": 0.0,
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
 	# No defence of psychosis on the hero: the press's 40 as it lands.
-	&"psychosis/bonus_max": 0.0,
 	# The drum's loop as the game comes (its brutes armoured, §8в.13), not the old drum.
-	&"drum/preset": 7.0,
 }
 ## §8г.13: the dash 3.5 m (0.2 s at 17.5 m/s).
 const DASH := 3.5
 const BELT_SPEED := 4.0
 const PERIOD := 4.0
 const WARN := 0.8
-## §8с.5 with §2.17 as task 44 has it (e2adc21b, the author: «убрать урон от окружения по ГГ»): the press's
-## blow takes nothing off the hero (it hit him for 40 before); the enemies in its zone as ever.
+## §8с.5 with §2.17: the press's blow takes nothing off the hero; the enemies in its zone as ever.
 const PRESS_HERO_DAMAGE := 0.0
-## 8s.12: a press paired with a belt covers its last 2 m.
-const PAIR_COVER := 2.0
 const FIGHTS: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 
 
@@ -56,6 +41,7 @@ func _machines(group: StringName) -> Array[Node3D]:
 
 
 func _a_door() -> StringName:
+	RunSteps.answer_finds(director)
 	for kind: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_VENT, Door.KIND_REST]:
 		if door_of(kind) != null:
 			return kind
@@ -64,7 +50,8 @@ func _a_door() -> StringName:
 
 ## Up the stairs (E at the way up) to tier 2's room 1.
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	RunSteps.answer_finds(director)
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -80,15 +67,15 @@ func _up_the_stairs() -> bool:
 	var until := clock.now + 3.0
 	while int(director.run.room) == 0 and clock.now < until:
 		await physics_frames(1)
-	await physics_frames(3)
+	await room_built()
 	return int(director.run.room) == 1
 
 
 ## Tier 2 walked from its room 1 till a room with `group`'s machine (its fight stopped:
 ## no enemy); seeds tried in turn. True when one is reached.
-func _to_a_room_with(group: StringName, first_seed: int) -> bool:
+func _to_a_room_with(group: StringName, first_seed: int, more: Dictionary = {}) -> bool:
 	for attempt in 6:
-		await start_main(first_seed + attempt, KNOBS)
+		await start_main(first_seed + attempt, KNOBS.merged(more, true))
 		no_hit_stop()
 		await physics_frames(5)
 		if not await _up_the_stairs():
@@ -127,9 +114,9 @@ func test_the_belt_carries_the_hero_and_an_enemy() -> bool:
 	if belts.is_empty():
 		await _done()
 		return true
-	var belt := belts[0]
-	var way: Vector3 = belt.call(&"direction")
-	var length := float(belt.call(&"length"))
+	var belt := belts[0] as Conveyor
+	var way := belt.direction()
+	var length := belt.length()
 	# Upstream of its middle, a third of its length to ride.
 	var start := _middle_of(belt) - way * length * 0.3
 	place_player(start)
@@ -165,9 +152,9 @@ func test_the_dash_over_the_belt_as_over_the_floor() -> bool:
 	if belts.is_empty():
 		await _done()
 		return true
-	var belt := belts[0]
-	var way: Vector3 = belt.call(&"direction")
-	var length := float(belt.call(&"length"))
+	var belt := belts[0] as Conveyor
+	var way := belt.direction()
+	var length := belt.length()
 	# Against its way from near its end, along it from near its start: the whole dash on it.
 	var against := await _dash_from(_middle_of(belt) + way * (length * 0.5 - 0.6), -way)
 	var along := await _dash_from(_middle_of(belt) - way * (length * 0.5 - 0.6), way)
@@ -207,9 +194,8 @@ func _dash_from(at: Vector3, toward: Vector3) -> float:
 	return went
 
 
-## 5 with 12: the press on its own timer - a blow every 4 s, lit 0.8 s before each; an enemy
-## in its zone hit, none outside it; a brute's armour broken. Task 44 (e2adc21b): the hero in
-## its zone unhurt (40 before).
+## 5 with 12: the press on its own timer - a blow every 4 s, lit 0.8 s before each; an enemy in its zone hit,
+## none outside it; a brute's armour broken; the hero in its zone unhurt (§2.17).
 func test_the_press_strikes_on_its_timer_everyone_in_its_zone() -> bool:
 	_fresh_meta()
 	check(await _to_a_room_with(MachinePress.GROUP, 21521), "control: a room of tier 2 with a press")
@@ -217,7 +203,7 @@ func test_the_press_strikes_on_its_timer_everyone_in_its_zone() -> bool:
 	if presses.is_empty():
 		await _done()
 		return true
-	var press := presses[0]
+	var press := presses[0] as MachinePress
 	var rect: Rect2 = press.get(&"rect")
 	var middle := arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y))
 	# The hero and a brute in its zone, a creep outside it.
@@ -233,12 +219,12 @@ func test_the_press_strikes_on_its_timer_everyone_in_its_zone() -> bool:
 	var strikes := int(press.get(&"strikes"))
 	var hero_hp := player.health.hp
 	var outside_hp := (outside.get_node(^"Health") as Health).hp
-	var armor: Node = brute.call(&"armor") if brute.has_method(&"armor") else null
-	var armoured := armor != null and bool(armor.call(&"is_intact"))
+	var armor: BruteArmor = (brute as Brute).armor() if brute is Brute else null
+	var armoured := armor != null and armor.is_intact()
 	var until := clock.now + PERIOD * 2.0 + 0.5
 	while clock.now < until:
 		await physics_frames(1)
-		var lit := bool(press.call(&"is_warning"))
+		var lit := press.is_warning()
 		if lit and not was_lit:
 			lit_from.append(clock.now)
 		was_lit = lit
@@ -265,7 +251,7 @@ func test_the_press_strikes_on_its_timer_everyone_in_its_zone() -> bool:
 	check(not is_instance_valid(brute) or (brute.get_node(^"Health") as Health).hp < (brute.get_node(^"Health") as Health).max_hp, "§8с.5 the press hits the enemies in its zone too")
 	check(armoured, "control: the brute's armour intact before the blow")
 	if armoured and is_instance_valid(armor):
-		check(not bool(armor.call(&"is_intact")), "§8с.12 the press breaks the brute's armour")
+		check(not armor.is_intact(), "§8с.12 the press breaks the brute's armour")
 	await _done()
 	return true
 
@@ -275,12 +261,14 @@ func test_the_press_strikes_on_its_timer_everyone_in_its_zone() -> bool:
 ## after the last.
 func test_an_enemy_knocked_into_its_zone_does_not_bring_the_blow() -> bool:
 	_fresh_meta()
-	check(await _to_a_room_with(MachinePress.GROUP, 21531), "control: a room of tier 2 with a press")
+	# No decree: in «Капремонт»'s press room (§8ям.6) the creep set on a cracked section walks off it and the hero on
+	# a falling one is set out beside it, 2 m aside - its floor's rule, not the press's timer this test is about.
+	check(await _to_a_room_with(MachinePress.GROUP, 21531, {&"decree/enabled": 0.0}), "control: a room of tier 2 with a press")
 	var presses := _machines(MachinePress.GROUP)
 	if presses.is_empty():
 		await _done()
 		return true
-	var press := presses[0]
+	var press := presses[0] as MachinePress
 	var rect: Rect2 = press.get(&"rect")
 	var middle := arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y))
 	# The way in: from the side of the zone with more free floor (east or west).
@@ -303,11 +291,11 @@ func test_an_enemy_knocked_into_its_zone_does_not_bring_the_blow() -> bool:
 	for punch in 6:
 		await tap(&"punch")
 		await game_seconds(0.25)
-		if not is_instance_valid(creep) or bool(press.call(&"covers", creep.global_position)):
+		if not is_instance_valid(creep) or press.covers(creep.global_position):
 			knocked_in = is_instance_valid(creep)
 			break
 	check(knocked_in, "control: the creep knocked into the zone, the outline dark: %.2f s after the blow" % (clock.now - blow_0))
-	check(not bool(press.call(&"is_warning")) or not knocked_in, "control: knocked in before the outline lit")
+	check(not press.is_warning() or not knocked_in, "control: knocked in before the outline lit")
 	until = blow_0 + PERIOD + 0.5
 	while int(press.get(&"strikes")) == strikes and clock.now < until:
 		await physics_frames(1)
@@ -316,34 +304,31 @@ func test_an_enemy_knocked_into_its_zone_does_not_bring_the_blow() -> bool:
 	return true
 
 
-## 12: no thing lies on a machine - a module dropped by an enemy killed on the belt lies off
+## 12: no thing lies on a machine - the augmentation's container of an elite killed on the belt (§8б.7) lies off
 ## it; an upgrade aimed at the belt's middle lies off it.
 func test_nothing_lies_on_a_machine() -> bool:
 	_fresh_meta()
-	var knobs := {&"loot/module_chance": 1.0}
 	check(await _to_a_room_with(Conveyor.GROUP, 21551), "control: a room of tier 2 with a belt")
 	var belts := _machines(Conveyor.GROUP)
 	if belts.is_empty():
 		await _done()
 		return true
-	for key: StringName in knobs:
-		knob(key, knobs[key])
-	var belt := belts[0]
+	var belt := belts[0] as Conveyor
 	var rect: Rect2 = belt.get(&"rect")
 	var on_belt := _middle_of(belt)
-	place_player(on_belt + (belt.call(&"direction") as Vector3).cross(Vector3.UP) * 3.0)
-	var before := (director.call(&"get_pickups") as Array).size()
-	# An elite: its drop (a module, §8а) where it dies.
+	place_player(on_belt + belt.direction().cross(Vector3.UP) * 3.0)
+	var before := director.get_augment_pickups().size()
+	# An elite: its drop (an augmentation's container, §8б.7) where it dies.
 	var creep := spawn(&"creep", on_belt, false, true)
 	await physics_frames(2)
 	kill(creep)
 	await physics_frames(10)
-	var pickups: Array = director.call(&"get_pickups")
-	check(pickups.size() > before, "control: a module dropped (loot/module_chance 1): %d" % pickups.size())
+	var pickups: Array = director.get_augment_pickups()
+	check(pickups.size() > before, "control: an elite's container dropped (§8б.7): %d" % pickups.size())
 	for i in range(before, pickups.size()):
 		var at := _flat((pickups[i] as Node3D).global_position)
-		check(not rect.grow(0.1).has_point(at), "§8с.12 a module dropped on the belt lies off it: %s, belt %s" % [at, rect])
-	var spot: Vector2 = director.call(&"upgrade_spot", rect.get_center())
+		check(not rect.grow(0.1).has_point(at), "§8с.12 a container dropped on the belt lies off it: %s, belt %s" % [at, rect])
+	var spot: Vector2 = director.upgrade_spot(rect.get_center())
 	check(not rect.grow(0.1).has_point(spot), "§8с.12 an upgrade aimed at the belt's middle lies off it: %s, belt %s" % [spot, rect])
 	await _done()
 	return true
@@ -358,6 +343,7 @@ func test_the_machines_in_every_second_fighting_room() -> bool:
 	var pairs := 0
 	var on_machine: Array[String] = []
 	for run_seed: int in [21541, 21542]:
+		# Seed 21541's tier 2 has the event room and its last room with machines the pair's last chance (Q-54).
 		await start_main(run_seed, KNOBS)
 		no_hit_stop()
 		await physics_frames(5)
@@ -367,7 +353,7 @@ func test_the_machines_in_every_second_fighting_room() -> bool:
 		var machine_rooms: Array[bool] = []
 		for room in 9:
 			await physics_frames(3)
-			var type := StringName(director.room_info().get("type", &""))
+			var type := StringName(director.room_info().type)
 			var belts := _machines(Conveyor.GROUP)
 			var presses := _machines(MachinePress.GROUP)
 			if FIGHTS.has(type):
@@ -381,9 +367,8 @@ func test_the_machines_in_every_second_fighting_room() -> bool:
 						pairs += 1
 						paired = true
 						var along: Vector2 = belt.get(&"along")
-						var end := b.get_center() + along * float(belt.call(&"length")) * 0.5
-						# §8с.13 (the critic's play-review): the plate centred on the belt's end - 1 m
-						# over the belt, 1 m past it.
+						var end := b.get_center() + along * (belt as Conveyor).length() * 0.5
+						# §8с.13: the plate centred on the belt's end - 1 m over the belt, 1 m past it.
 						check(p.get_center().distance_to(end) <= 0.15, "§8с.13 seed %d room %d: the press's plate centred on the belt's end: plate %s, the end %s" % [run_seed, int(director.run.room), p.get_center(), end])
 			if FIGHTS.has(type) and (not belts.is_empty() or not presses.is_empty()):
 				machine_rooms.append(paired)
@@ -410,8 +395,8 @@ func test_the_machines_in_every_second_fighting_room() -> bool:
 		for i in range(1, pattern.size()):
 			alternate = alternate and pattern[i] != pattern[i - 1]
 		check(pattern.size() >= 4 and alternate, "§8с.12, §8с.13 seed %d: machines in the odd fighting rooms (1, 3, 5): %s" % [run_seed, pattern])
-		# §8с.13 as the lead amended it (6 Dec, task 24's first stretch): the sure pair in the first
-		# room with machines from the second on where it fits - and there before the Brigade.
+		# §8с.13: the sure pair in the first room with machines from the second on where it fits - and there
+		# before the Brigade.
 		check(machine_rooms.size() >= 2 and machine_rooms.slice(1).has(true), "§8с.13 seed %d: the sure pair in a room with machines from the second on, before the Brigade: %s" % [run_seed, machine_rooms])
 		with_machines.append_array(pattern)
 	check(on_machine.is_empty(), "§8с.12 no enemy comes in on a machine: %s" % [on_machine])

@@ -1,8 +1,6 @@
-## Task 5 §4: no black round the room (RoomLook._outside). Beyond the north,
-## west and east walls the dark cut of the flats next door at the walls' height,
-## beyond the near curb at the curb's height - none beyond a near edge with a
-## drop (the gallery's city); behind a side wall's door or breach a pocket of
-## the room next door in the half-dark with its lamp; nothing of it has a body.
+## No black round the room (RoomLook._outside): the dark cut of the flats next door beyond the walls, none
+## beyond a near edge with a drop; behind a side wall's door or breach a half-dark pocket of the room next
+## door with its lamp; nothing of it has a body.
 extends TestCase
 
 
@@ -17,7 +15,7 @@ func _arena(id: StringName) -> Arena:
 
 
 func _look(arena: Arena) -> Node3D:
-	return arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomLook.LOOK_NAME)) as Node3D
+	return arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomKit.LOOK_NAME)) as Node3D
 
 
 func test_the_house_goes_on_round_the_kitchen() -> bool:

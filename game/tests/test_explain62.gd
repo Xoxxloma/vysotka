@@ -1,21 +1,13 @@
-## Task 62.3 (the author, 15 Dec 2026: «у нас отсутствую пояснения и некоторые важные
-## подписи / допустим у нас нет разогнанных имплантов и я пикаю карточку с эффектом
-## импланта - она сразу разгоняет имплант (но нигде это не указано) / что такое дно
-## нигде не рассказывается»; the drafts of the scriptwriter, .logs/scriptwriter/t62):
-## - the card that overclocks as it is taken says it before: «сразу перепрошьёт «…»»
-##   («Перепрошивка» always, «перепрошивать нечего» with no plain module; the style's
-##   first card with no source in the drum), nothing changed by saying; taken -
-##   «ПЕРЕПРОШИТ: «…»» after the card's caption;
-## - the floor is «кобальт в крови» to the player: its rise by a tier «КОБАЛЬТ В КРОВИ: N»,
-##   the prick's and the breakdown's «… · кобальт +N», at its cap «… · кобальт на пределе»;
-##   the breakdown says as it begins that the drum is silent;
-## - six more first meetings (FirstHints): an overclocked module, the floor over 0, a
-##   breakdown, a step of the ladder, a style's rung, a blow on the hero's armour.
+## Explanations: a card that overclocks as it is taken says so before and after («сразу перепрошьёт «…»»,
+## «ПЕРЕПРОШИТ: «…»»); the floor of psychosis is «кобальт в крови» to the player in every caption; six more
+## first meetings (FirstHints).
 extends TestCase
 
+const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const MAIN_SCENE := preload("res://main.tscn")
 const SOURCE := &"test_explain62"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -34,8 +26,6 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.remove_modifiers(TierRewards.SOURCE)
 	Tiers.clear_numbers()
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
 	Settings.set_hints(true)
 	for each: Signal in [Events.caption_requested, Events.caption_requested_for]:
 		if each.is_connected(_on_caption):
@@ -58,10 +48,8 @@ func _listen() -> void:
 ## The loop's drum with the floor, as test_ampoule stages it.
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumController.numbers_of = -99
-	for row: Array in [[&"run/rewards", 1.0], [&"run/structure", 1.0], [&"psychosis/start_accumulated", 0.0],
-			[&"psychosis/floor_mode", 1.0], [&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
+	for row: Array in [[&"psychosis/start_accumulated", 0.0],
+			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -76,7 +64,6 @@ func _stage() -> void:
 
 ## The real scene in tier 1's first room, the drum's loop (test_psych59's way).
 func _start(seed: int) -> Array:
-	Tuning.add_modifier(SOURCE, &"drum/preset", Tuning.Op.SET, float(DrumPresets.LOOP))
 	(load("res://main.gd") as GDScript).set(&"pending_seed", seed)
 	_scene = MAIN_SCENE.instantiate()
 	add_node(_scene)
@@ -87,7 +74,7 @@ func _start(seed: int) -> Array:
 
 func _overclocked(drum: Drum) -> Array[int]:
 	var out: Array[int] = []
-	for chamber in drum.chamber_count():
+	for chamber in drum.places():
 		if drum.is_overclocked_chamber(chamber):
 			out.append(chamber)
 	return out
@@ -99,7 +86,7 @@ func _name(drum: Drum, chamber: int) -> String:
 
 ## The note the choice's card `index` shows ("" none).
 func _note(overlay: RunOverlay, index: int) -> String:
-	var button := overlay.cards.card_button(index)
+	var button := (overlay.screen(&"cards") as CardChoiceScreen).card_button(index)
 	var note := button.find_child("Note", true, false) as Label if button != null else null
 	return note.text if note != null and note.visible else ""
 
@@ -112,35 +99,28 @@ func test_the_card_says_it_overclocks_before_it_is_taken() -> bool:
 	check(_overclocked(drum).is_empty(), "control: no source of psychosis at the start")
 	var due := Upgrades.PSYCH_CARDS.overload_target(drum)
 	check(due >= 0, "control: a plain module to overclock")
-	overlay.call(&"_on_upgrade_offered", [&"overload", &"n7", &"karepin"] as Array[StringName])
+	# The choice's cards as the run builds them (no reroll), on the overlay's screen of cards.
+	overlay.screen(&"cards").show_offer(REWARD_CARDS.upgrades(_director.run, drum, [&"overload", &"n7", &"karepin"] as Array[StringName], 0))
 	await frames(2)
 	var says := Strings.of(&"CARD_NOTE_OVERCLOCK") % _name(drum, due)
 	check_eq(_note(overlay, 0), says, "«Перепрошивка»: «сразу перепрошьёт «…»» the one under the hammer")
-	check_eq(_note(overlay, 1), says, "§8яц.4 the style's first card with no source: the same")
+	check_eq(_note(overlay, 1), Strings.of(&"CARD_NOTE_FLASH") % _name(drum, Drum.OWN), "another card of the style: «сразу прошьёт «…»» the run's chamber")
 	check_eq(_note(overlay, 2), "", "a card of another style: no note")
-	check(_overclocked(drum).is_empty(), "saying overclocks nothing")
-	var note := overlay.cards.card_button(0).find_child("Note", true, false) as Label
+	check(_overclocked(drum).is_empty() and drum.flashed_total() == 0, "saying changes nothing")
+	var note := (overlay.screen(&"cards") as CardChoiceScreen).card_button(0).find_child("Note", true, false) as Label
 	check_eq(note.get_theme_color(&"font_color"), preload("res://ui/overclock_look.gd").NOTE_COLOR, "in the static's cold white (the overclock's)")
-	overlay.cards.visible = false
+	(overlay.screen(&"cards") as CardChoiceScreen).visible = false
 	# Taken: the module named overclocked, its caption after the card's.
 	_listen()
 	_director.state = RunDirector.State.CHOOSE
-	_director.set(&"_upgrade_offer", [&"n7"] as Array[StringName])
-	check(_director.take_upgrade(&"n7"), "control: «Препарат Н-7» taken")
+	_director.services.rewards.offer_upgrades([&"overload"] as Array[StringName])
+	check(_director.services.rewards.take_upgrade(&"overload"), "control: «Перепрошивка» taken")
 	check_eq(_overclocked(drum), [due] as Array[int], "the one the card named")
-	await seconds(ShotCaption.SHOW_SEC + 0.2)
+	await seconds(Events.CAPTION_SEC + 0.2)
 	check(_captions.has(Strings.of(&"RUN_CAPTION_OVERCLOCKED") % _name(drum, due)), "«ПЕРЕПРОШИТ: «…»» after: %s" % [_captions])
-	check(_captions.find(Strings.of(RunDirector.CAPTION_UPGRADE) % Upgrades.title_of(&"n7")) < _captions.size() - 1, "after the card's own caption: %s" % [_captions])
-	# A source now: the style's next card says nothing; «Перепрошивка» names the next plain one.
-	var next := Upgrades.PSYCH_CARDS.overload_target(drum)
-	var card := Upgrades.PSYCH_CARDS.noted(Upgrades.card(&"nobrakes"), _director.run, drum)
-	check(not card.has("note"), "a source in the drum: the style's card says nothing")
-	card = Upgrades.PSYCH_CARDS.noted(Upgrades.card(&"overload"), _director.run, drum)
-	check_eq(str(card.get("note", "")), Strings.of(&"CARD_NOTE_OVERCLOCK") % _name(drum, next) if next >= 0 else Strings.of(&"CARD_NOTE_OVERCLOCK_NONE"), "«Перепрошивка»: the next plain one")
-	for chamber in drum.chamber_count():
-		if drum.module_at(chamber) != ModuleDb.NONE:
-			drum.overclock(drum.module_at(chamber))
-	card = Upgrades.PSYCH_CARDS.noted(Upgrades.card(&"overload"), _director.run, drum)
+	check(_captions.find(Strings.of(RunDirector.Services.RewardsPart.CAPTION_UPGRADE) % Upgrades.title_of(&"overload")) < _captions.size() - 1, "after the card's own caption: %s" % [_captions])
+	# Overclocked now: «Перепрошивка» finds none.
+	var card := Upgrades.PSYCH_CARDS.noted(Upgrades.card(null, &"overload"), drum, 0)
 	check_eq(str(card.get("note", "")), Strings.of(&"CARD_NOTE_OVERCLOCK_NONE"), "none plain: «перепрошивать нечего»")
 	return true
 
@@ -155,6 +135,8 @@ func test_the_cobalt_s_captions() -> bool:
 	_controller.raise_floor_to(10.0)
 	check(_captions.is_empty(), "no rise: no caption")
 	_controller.set_psychosis_total(50.0)
+	# The prick's caption: the game gives no ampoule of itself.
+	Tuning.add_modifier(SOURCE, &"psychosis/ampoules", Tuning.Op.SET, 1.0)
 	check(_controller.use_ampoule(), "control: the prick")
 	check(_captions.has(Strings.of(&"PSY_AMPOULE_USED") % 5), "«УКОЛ · кобальт +5»: %s" % [_captions])
 	check(Strings.of(&"PSY_AMPOULE_USED").contains("кобальт"), "the word is cobalt: %s" % Strings.of(&"PSY_AMPOULE_USED"))
@@ -177,7 +159,7 @@ func test_the_cobalt_s_captions() -> bool:
 
 func _hints() -> FirstHints:
 	_stage()
-	Tuning.add_modifier(SOURCE, &"psychosis/ladder", Tuning.Op.SET, 1.0)  # Task 58's ladder (TestCase pins it off).
+	Tuning.add_modifier(SOURCE, &"psychosis/ladder", Tuning.Op.SET, 1.0)  # The ladder (TestCase pins it off).
 	var arena := Arena.new()
 	add_node(arena)
 	var waves := WaveDirector.new()
@@ -187,6 +169,10 @@ func _hints() -> FirstHints:
 	_director.setup(arena, _player, waves)
 	_director.set(&"state", RunDirector.State.FIGHT)
 	var hints := add_node(FirstHints.new().setup(_director, _controller)) as FirstHints
+	# The director's word the hints wait out, wired as main.gd wires it.
+	_director.house_plate.connect(hints.on_house_plate)
+	_director.decree_started.connect(hints.on_decree_started)
+	_director.style_rung.connect(hints.on_style_rung)
 	hints.show_sec = 0.1
 	return hints
 
@@ -201,7 +187,7 @@ func _seen_within(id: StringName, seconds_max: float) -> bool:
 
 func test_six_more_first_meetings() -> bool:
 	var hints := _hints()
-	# The six of plan 26 seen (test_hints26's): the queue here the six of task 62.3 alone.
+	# The older first hints seen (test_hints26's): the queue here the six new ones alone.
 	for id: StringName in [FirstHints.DRUM_FULL, FirstHints.MISFIRE, FirstHints.AIM_CHAMBER, FirstHints.ARMORED_BRUTE, FirstHints.AMPOULE, FirstHints.REST_ROOM]:
 		MetaStore.set_hint_seen(id)
 	await frames(2)
@@ -211,8 +197,8 @@ func test_six_more_first_meetings() -> bool:
 	var drum := _controller.drum
 	var plain := Upgrades.PSYCH_CARDS.overload_target(drum)
 	check(plain >= 0, "control: a module in the drum")
-	drum.overclock(drum.module_at(plain))
-	check(await _seen_within(FirstHints.OVERCLOCK, 1.0), "the first overclocked module")
+	drum.flash(drum.module_at(plain))
+	check(await _seen_within(FirstHints.OVERCLOCK, 1.0), "the first flashed card")
 	_controller.raise_floor_to(10.0)
 	check(await _seen_within(FirstHints.FLOOR, 1.0), "the cobalt's first rise")
 	_controller.set_psychosis_total(35.0)
@@ -234,21 +220,49 @@ func test_six_more_first_meetings() -> bool:
 	return true
 
 
-## The drafts' §5: the floor of psychosis is «кобальт» in every word the player reads
-## (the tier «Дно» is a place: its name stays).
+## The hint of the flashed cards: a clean taking brings none, the first flashed one brings it, the next none again.
+func test_the_first_flashed_card_is_told_once() -> bool:
+	var hints := _hints()
+	for id: StringName in FirstHints.IDS:
+		if id != FirstHints.OVERCLOCK:
+			MetaStore.set_hint_seen(id)
+	var shown: Array[StringName] = []
+	hints.card.visibility_changed.connect(func() -> void:
+		if hints.card.visible:
+			shown.append(hints.current))
+	var drum := _controller.drum
+	var free: Array[int] = []
+	free.assign(range(drum.chamber_count()).filter(func(place: int) -> bool: return drum.module_at(place) == ModuleDb.NONE))
+	var clean := ModuleDb.own_passives(&"rail")
+	check(free.size() >= 2, "control: two places free")
+	_controller.install(free[0], clean[0])
+	check(drum.module_ids().has(clean[0]) and drum.flashed_total() == 0, "control: a clean one taken")
+	await seconds(0.6)
+	check(shown.is_empty(), "a clean one: no hint: %s" % [shown])
+	check(drum.flash(clean[0]), "control: its level taken flashed")
+	check(await _seen_within(FirstHints.OVERCLOCK, 1.0), "the first flashed taking: the hint")
+	_controller.install(free[1], clean[1])
+	check(drum.flash(clean[1]), "control: another one flashed")
+	await seconds(FirstHints.GAP_SEC + 0.8)
+	check_eq(shown, [FirstHints.OVERCLOCK] as Array[StringName], "told once")
+	return true
+
+
+## The floor of psychosis is «кобальт» in every word the player reads.
 func test_the_floor_is_cobalt_to_the_player() -> bool:
-	for key: StringName in [&"PSY_FLOOR", &"PSY_AMPOULE_USED", &"PSY_BREAKDOWN_FLOOR", &"PSY_AT_FLOOR", &"PSY_REST_FLOOR",
-			&"HINT_AMPOULE", &"FIRST_AMPOULE", &"FIRST_REST_ROOM", &"STATS_PSYCHOSIS_FLOOR", &"PSY_FLOOR_RAISED", &"FIRST_FLOOR"]:
+	for key: StringName in [&"PSY_FLOOR", &"PSY_AMPOULE_USED", &"PSY_BREAKDOWN_FLOOR", &"PSY_AT_FLOOR",
+			&"HINT_AMPOULE", &"FIRST_AMPOULE", &"STATS_PSYCHOSIS_FLOOR", &"PSY_FLOOR_RAISED", &"FIRST_FLOOR"]:
 		var words := Strings.of(key).to_lower()
 		check(words.contains("кобальт"), "%s says cobalt: %s" % [key, words])
 		for old: String in [" дно", "дна", "дне ", "дном"]:
 			check(not (" " + words + " ").contains(old), "%s: no «дно»: %s" % [key, words])
-	for id: StringName in [&"sweep", &"numb", &"resonance", &"nobrakes", &"n7", &"tremor"]:
+	# The psychosis' cards say «психоз» alone.
+	for id: StringName in [&"sweep", &"numb", &"nobrakes", &"n7", &"tremor", &"resonance"]:
 		var line := Upgrades.line(id)
-		check(line.contains("выше кобальта") and not line.contains("дном"), "«%s»: %s" % [Upgrades.title_of(id), line])
+		check(line.contains("психоз") and not line.contains("кобальт") and not line.contains("дно"), "«%s»: %s" % [Upgrades.title_of(id), line])
 	for id: StringName in [&"booster", &"clock", &"stabilizer"]:
 		check(not MetaPerks.line(id, 1).contains("дно") and MetaPerks.line(id, 1).contains("кобальт"), "the shop's «%s»: %s" % [id, MetaPerks.line(id, 1)])
-	# The fixed lines (the drafts' §1.3): no misfire on an empty chamber; the test at 60.
-	check(not Strings.of(&"FIRST_MISFIRE").contains("пустая"), "FIRST_MISFIRE: an empty chamber is skipped, no misfire")
+	# The fixed lines: no misfire on an empty chamber; the test at 60.
+	check(not Strings.of(FirstHints.text_key(FirstHints.MISFIRE)).contains("пустая"), "the misfire's first hint: an empty chamber is skipped, no misfire")
 	check(Strings.of(&"TASK_NOTE_TEST_BOSS70").contains("шестидесяти"), "the teacher's test at 60 (task 58)")
 	return true

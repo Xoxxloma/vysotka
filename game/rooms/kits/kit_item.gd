@@ -1,19 +1,9 @@
-## A thing of a kit (task 5 §1): the model `game/art/props/<prop>/model.glb`
-## brought to `size` when it is there, otherwise a grey box of `size` - so a
-## prop the lead is still making stands in its place by name and turns into its
-## model as its file comes. A flat thing on a wall (`flat`) is the picture
-## `game/art/props/<prop>/flat.png` on a plane of `size` x and y, otherwise a
-## grey board.
-##
-## Its kit dresses it by a seed: it is there with `chance`, it is `alt` instead
-## with `alt_chance` (a broken or another version), it turns up to `yaw_jitter`
-## degrees and shifts up to `shift` metres. A thing that breaks (break_class
-## `small` or `cover`, task 5 §3) is in the group &"breakable" with the meta
-## &"break_class": game-developer's Breakables breaks it by the box of its meshes.
+## A thing of a kit: the model `game/art/props/<prop>/model.glb` brought to `size`, else a grey box (a flat
+## wall thing: `flat.png` on a plane, else a grey board). Its kit dresses it by a seed (`chance`, `alt`, jitter);
+## a breakable one is in Groups.BREAKABLE with &"break_class" for Breakables.
 class_name KitItem
 extends Node3D
 
-const GROUP := &"breakable"
 const META := &"break_class"
 const FLAT_FILE := "flat.png"
 const COLOR_BOX := Color(0.42, 0.42, 0.44)
@@ -33,25 +23,24 @@ const FOOTPRINT_SLACK := 1.3
 @export_range(0.0, 1.0) var alt_chance: float = 0.0
 @export var yaw_jitter: float = 0.0
 @export var shift: float = 0.0
-## Task 13 (rules §8д.1): in its assembly's swapped variant (Kit.VARIANT_SWAP)
+## Rules §8д.1: in its assembly's swapped variant (Kit.VARIANT_SWAP)
 ## it is `swap` instead - a thing of the same kind - of `swap_size` (ZERO: its
 ## own size).
 @export var swap: String = ""
 @export var swap_size: Vector3 = Vector3.ZERO
 ## A piece of a thing drawn of boxes (a scaffold's poles, a duct's sheets): the
-## thing is counted once, by its piece that is no `part` (R-61).
+## thing is counted once, by its piece that is no `part`.
 @export var part: bool = false
 ## Its stand-in rolled up (a carpet, §8д.26): a cylinder lying along x, `size.x`
 ## long and `size.y` across.
 @export var roll: bool = false
-## Task 13 (the critic on the sheet): its model's colours times this - a cloth
-## of its own (the bundles' ochre, green, grey-blue: never a signal's hue).
+## Its model's colours times this - a cloth of its own (the bundles' ochre, green, grey-blue: never a signal's hue).
 @export var tint: Color = Color.WHITE
 ## Its stand-in turning about its own middle round z, degrees a second (a
 ## fan's blades in their grille); 0 still.
 @export var spin: float = 0.0
-## Task 13 (the critic: the people's bundles the colour of the rubbish): its
-## model in a cloth of its own instead of its colours - CLOTH_* a check of a
+## Its model in a cloth of its own instead of its colours (the people's bundles
+## never the colour of the rubbish) - CLOTH_* a check of a
 ## blanket or a kerchief in one of three muted palettes, or the rubbish's
 ## polyethylene, black or grey. 0 its own. Never a signal's hue.
 @export var cloth: int = CLOTH_NONE
@@ -86,13 +75,16 @@ var _spun: Node3D
 ## A stand-in that glows (a lens, a lamp): its colour times this; a flat
 ## picture glows by its own colours times `color` and this; 0 none.
 @export var glow: float = 0.0
-## Task 27, §4: a machine's screen - its paint dark, its amber in a map of its
+## A machine's screen - its paint dark, its amber in a map of its
 ## own (T2Materials.screen), not the box's colour glowing.
 @export var screen: bool = false
-## Task 27, §4: a pane of glass (the checkpoint's guard booth): its colour seen
+## A pane of glass (the checkpoint's guard booth): its colour seen
 ## through, GLASS_ALPHA of it, glossy.
 @export var glass: bool = false
 const GLASS_ALPHA := 0.3
+## A window's pane on the street: the night city in it (NIGHT_CITY), `size` x by y, at its front.
+@export var city: bool = false
+const NIGHT_CITY := preload("res://art/night_city.gd")
 ## A small light of its colour at its middle; 0 none.
 @export var light_energy: float = 0.0
 ## How far its light reaches (rules §8г.19, art bible §2.7: a screen's amber
@@ -100,7 +92,7 @@ const GLASS_ALPHA := 0.3
 @export var light_reach: float = LIGHT_REACH
 ## Its model's colours lifted as every prop's are (PropLight.lift: from above
 ## they read apart from the floor); false: its own texture as it is (the
-## shelter's half car, task 16: the author wants its grey-blue and rust).
+## shelter's half car: its grey-blue and rust).
 @export var lifted: bool = true
 ## The colour of its stand-in (no model, no picture): grey, or what a plain
 ## thing of its own is (a stage's boards, a cloth); never a colour of the
@@ -108,6 +100,26 @@ const GLASS_ALPHA := 0.3
 @export var color: Color = COLOR_BOX
 
 static var _flats: Dictionary[String, Texture2D] = {}
+## tier3.md §4 (the institution's own screens cold white, the Housekeeper's
+## amber): its model's amber screens cold - the copy of its picture
+## beside it, "<picture>_cold.<ext>" (game/art/props only, assets/ untouched); a
+## model with no copy as it is.
+@export var cold: bool = false
+const COLD_SUFFIX := "_cold"
+static var _colds: Dictionary = {}
+## tier3.md §4 (the institution's screens, the memory bank's crystals cold white;
+## the coolant's liquid is `liquid`, amber): its model's light parts glow - the emission
+## map "<picture>_glow.jpg" beside its picture (game/art/props only), cold white
+## times this; 0 none. One material per picture, made once and kept (§7).
+@export var glow_map: float = 0.0
+const GLOW_SUFFIX := "_glow.jpg"
+const COLOR_GLOW := Color(0.92, 0.94, 0.95)
+static var _glows: Dictionary = {}
+## The coolant's liquid seen through: its model's light parts glass tubes of a liquid
+## glowing amber (CoolantLook.LIQUID), bubbles
+## rising in it (art/coolant_look.gd), this strong; 0 none. For a model whose liquid is only painted.
+@export var liquid: float = 0.0
+const COOLANT := preload("res://art/coolant_look.gd")
 
 
 ## Builds the thing by `rng` (as its `swap` when `swapped`): false when it is
@@ -126,12 +138,12 @@ func dress(rng: RandomNumberGenerator, swapped: bool = false) -> bool:
 	rotation.y += deg_to_rad(rng.randf_range(-yaw_jitter, yaw_jitter))
 	position += Vector3(rng.randf_range(-shift, shift), 0.0, rng.randf_range(-shift, shift))
 	var drawn := _flat(name_now) if flat else _solid(name_now)
-	# Which prop it is (game-developer's Breakables looks for "<prop>_broken").
+	# Which prop it is (Breakables looks for "<prop>_broken").
 	drawn.set_meta(&"prop", name_now)
 	set_meta(&"prop", name_now)
 	add_child(drawn)
-	# Task 30.8: the foundry's pouring robot on its cut model moves (its phase
-	# read off the kit's dice, not thrown: the rest of the kit dressed as ever).
+	# The foundry's pouring robot on its cut model moves (its phase read off the kit's dice, not thrown: the
+	# rest of the kit dressed as ever).
 	if name_now == FoundryMotion.ROBOT:
 		FoundryMotion.robot(self, drawn, float(posmod(rng.state, 1000)) / 1000.0)
 	if spin != 0.0:
@@ -149,22 +161,26 @@ func dress(rng: RandomNumberGenerator, swapped: bool = false) -> bool:
 		light.position = Vector3(0.0, size.y * 0.5, size.z * 0.6)
 		add_child(light)
 	if holo != "":
-		var path := ObstacleLook.PROPS_DIR.path_join(name_now).path_join(holo)
+		var path := PropModels.PROPS_DIR.path_join(name_now).path_join(holo)
 		if ResourceLoader.exists(path):
 			var face := HoloFace.make(load(path) as Texture2D, holo_height)
 			face.position = holo_at
 			add_child(face)
 	if break_class != &"":
-		add_to_group(GROUP)
+		add_to_group(Groups.BREAKABLE)
 		set_meta(META, break_class)
 	return true
 
 
 func _solid(name_now: String) -> Node3D:
-	var scene := ObstacleLook.scene_of(name_now)
+	var scene := PropModels.scene_of(name_now)
+	if scene == null and city:
+		var pane := NIGHT_CITY.pane(Vector2(size.x, size.y), position.x)
+		pane.position = Vector3(0.0, size.y * 0.5, size.z * 0.5)
+		return pane
 	if scene == null:
 		return _box(size)
-	var box := ObstacleLook.bounds_of(name_now)
+	var box := PropModels.bounds_of(name_now)
 	var scale := size.y / maxf(box.size.y, 0.001)
 	var footprint := maxf(box.size.x * scale / maxf(size.x, 0.001), box.size.z * scale / maxf(size.z, 0.001))
 	if footprint > FOOTPRINT_SLACK:
@@ -174,6 +190,12 @@ func _solid(name_now: String) -> Node3D:
 		PropLight.lift(model)
 	if tint != Color.WHITE:
 		_tinted(model)
+	if cold:
+		cold_screens(model)
+	if glow_map > 0.0:
+		glow_parts(model, glow_map)
+	if liquid > 0.0:
+		COOLANT.apply(model, liquid)
 	if cloth != CLOTH_NONE:
 		_clothed(model, cloth_of(cloth))
 	model.scale = Vector3.ONE * scale
@@ -204,8 +226,8 @@ static func cloth_of(kind: int) -> StandardMaterial3D:
 		else:
 			var colours: Array = CHECKS.get(kind, CHECKS[CLOTH_OCHRE])
 			var image := Image.create(32, 32, false, Image.FORMAT_RGB8)
-			for y in 32:
-				for x in 32:
+			for y: int in 32:
+				for x: int in 32:
 					var colour: Color = colours[0]
 					if (x % 16) < 5 or (y % 16) < 5:
 						colour = colours[1]
@@ -226,8 +248,68 @@ static func _clothed(model: Node3D, material: StandardMaterial3D) -> void:
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null:
 			continue
-		for surface in mesh.mesh.get_surface_count():
+		for surface: int in mesh.mesh.get_surface_count():
 			mesh.set_surface_override_material(surface, material)
+
+
+## Every surface of `model` whose picture has a cold copy beside it (COLD_SUFFIX)
+## in that copy - one material made a material, kept.
+static func cold_screens(model: Node3D) -> int:
+	var swapped := 0
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		for surface: int in mesh.mesh.get_surface_count():
+			var material := mesh.get_active_material(surface) as StandardMaterial3D
+			if material == null or material.albedo_texture == null:
+				continue
+			if not _colds.has(material):
+				var path := material.albedo_texture.resource_path
+				var cold_path := "%s%s.%s" % [path.get_basename(), COLD_SUFFIX, path.get_extension()]
+				var copy: StandardMaterial3D = null
+				if path != "" and ResourceLoader.exists(cold_path):
+					copy = material.duplicate() as StandardMaterial3D
+					copy.albedo_texture = load(cold_path) as Texture2D
+					if material.emission_texture == material.albedo_texture:
+						copy.emission_texture = copy.albedo_texture
+				_colds[material] = copy
+			if _colds[material] != null:
+				mesh.set_surface_override_material(surface, _colds[material])
+				swapped += 1
+	return swapped
+
+
+## Every surface of `model` whose picture has a glow map beside it (GLOW_SUFFIX)
+## glowing by it, cold white x `energy`; the count of such surfaces.
+static func glow_parts(model: Node3D, energy: float) -> int:
+	var lit := 0
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		for surface: int in mesh.mesh.get_surface_count():
+			var material := mesh.get_active_material(surface) as StandardMaterial3D
+			if material == null or material.albedo_texture == null:
+				continue
+			var key := [material, energy]
+			if not _glows.has(key):
+				var path := material.albedo_texture.resource_path
+				var glow_path := path.get_basename() + GLOW_SUFFIX
+				var copy: StandardMaterial3D = null
+				if path != "" and ResourceLoader.exists(glow_path):
+					copy = material.duplicate() as StandardMaterial3D
+					copy.emission_enabled = true
+					copy.emission_texture = load(glow_path) as Texture2D
+					# Its map times the colour (ADD would light the whole model).
+					copy.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+					copy.emission = COLOR_GLOW
+					copy.emission_energy_multiplier = energy
+				_glows[key] = copy
+			if _glows[key] != null:
+				mesh.set_surface_override_material(surface, _glows[key])
+				lit += 1
+	return lit
 
 
 ## Its model's surfaces times `tint` (a copy of each: the shared ones stay).
@@ -236,7 +318,7 @@ func _tinted(model: Node3D) -> void:
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null:
 			continue
-		for surface in mesh.mesh.get_surface_count():
+		for surface: int in mesh.mesh.get_surface_count():
 			var material := mesh.get_active_material(surface) as StandardMaterial3D
 			if material == null:
 				continue
@@ -245,8 +327,13 @@ func _tinted(model: Node3D) -> void:
 			mesh.set_surface_override_material(surface, copy)
 
 
+## The flat picture at `path` held no more: the next to ask loads it again.
+static func let_go(path: String) -> void:
+	_flats.erase(path)
+
+
 func _flat(name_now: String) -> Node3D:
-	var path := ObstacleLook.PROPS_DIR.path_join(name_now).path_join(FLAT_FILE)
+	var path := PropModels.PROPS_DIR.path_join(name_now).path_join(FLAT_FILE)
 	if not _flats.has(path):
 		_flats[path] = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	var picture: Texture2D = _flats[path]
@@ -257,8 +344,8 @@ func _flat(name_now: String) -> Node3D:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	material.roughness = 0.9
 	if glow > 0.0:
-		# A picture that shines by itself (the shelter's heater, its coils: task
-		# 16): each of its colours as bright as it is, times `color`.
+		# A picture that shines by itself (the shelter's heater, its coils): each of its colours as bright as it
+		# is, times `color`.
 		material.emission_enabled = true
 		material.emission_texture = picture
 		material.emission = color

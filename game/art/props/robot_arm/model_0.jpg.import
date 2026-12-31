@@ -3,23 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cpy2bjl57y3x4"
-path="res://.godot/imported/model_0.jpg-93f3db367476050d68d761b97c9daddc.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-93f3db367476050d68d761b97c9daddc.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "d2f323fbd02b858f874b79d39089dc7c"
+"md5": "4e4897fe722d51c97dd3d79fd6f203e1"
 }
 
 [deps]
 
 source_file="res://art/props/robot_arm/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-93f3db367476050d68d761b97c9daddc.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-93f3db367476050d68d761b97c9daddc.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

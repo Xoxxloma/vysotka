@@ -1,10 +1,5 @@
-## The neighbours' portraits in their talks (the author 10 Dec, 407cb2ac: one
-## portrait each, assets/characters/<who>/portrait/portrait_v2_1.png; the lead):
-## each speaker's picture in res://art/portraits/<who>/ - the neighbour's own voice,
-## the queue's three by theirs; his line his portrait bright on the left and the
-## hero's dimmed, the hero's line his bright and the neighbour's dimmed, as the
-## three's in the basement; the stray thing as before (no portrait); the cat's
-## picture there, said by nobody yet; the Brigade's foreman («foreman») still none.
+## The neighbours' portraits in their talks: the speaker's picture bright on the left, the listener's dimmed,
+## as the three's in the basement; the stray thing and the Brigade's foreman have none.
 extends TestCase
 
 const IDS: Array[StringName] = [&"moonshiner", &"snitch", &"radio_ham", &"granny", &"pacesetter", &"storekeeper", &"lecturer", &"fixer", &"queue_oldman", &"queue_woman", &"queue_man"]
@@ -13,15 +8,17 @@ const IDS: Array[StringName] = [&"moonshiner", &"snitch", &"radio_ham", &"granny
 func test_each_neighbour_s_portrait_is_there() -> bool:
 	for who: StringName in IDS:
 		check(Dialogues.portrait(who, Dialogues.CALM) != null, "«%s»'s portrait in res://art/portraits" % who)
-	for id: StringName in NeighbourTalks.TALKS:
+	for id in NeighbourTour.stops(1) + NeighbourTour.stops(2):
+		if not NeighbourTalks.is_neighbour(id):
+			continue
 		check(IDS.has(NeighbourTalks.portrait_of(id)), "%s speaks with a portrait: %s" % [id, NeighbourTalks.portrait_of(id)])
-	check_eq(NeighbourTalks.portrait_of(ResidentEvents.QUEUE, NeighbourTalks.WOMAN), &"queue_woman", "the queue's woman her own")
-	check_eq(NeighbourTalks.portrait_of(ResidentEvents.QUEUE, NeighbourTalks.MAN), &"queue_man", "the queue's man his own")
+	check_eq(NeighbourTalks.portrait_of(ResidentEvents.QUEUE, "NAME_WOMAN"), &"queue_woman", "the queue's woman her own")
+	check_eq(NeighbourTalks.portrait_of(ResidentEvents.QUEUE, "NAME_MAN"), &"queue_man", "the queue's man his own")
 	check_eq(NeighbourTalks.portrait_of(ResidentEvents.QUEUE), &"queue_oldman", "«Крайний» the old man with the can")
 	check_eq(NeighbourTalks.portrait_of(ResidentEvents.FOREMAN, NeighbourTalks.HERO), Dialogues.HERO, "the hero's lines his")
 	check_eq(NeighbourTalks.portrait_of(ResidentEvents.STRAY_THING), &"", "the stray thing none")
 	check(Dialogues.portrait(&"granny_cat", Dialogues.CALM) != null, "the cat's picture is there")
-	check(not NeighbourTalks.PORTRAITS.values().has(&"granny_cat") and not NeighbourTalks.VOICES.values().has(&"granny_cat"), "said by nobody yet (the author says where)")
+	check_eq(NeighbourTalks.portrait_of(ResidentEvents.GRANNY, "CAPTCHA_NAME"), &"granny_cat", "the cat's lines his own, not the granny's")
 	check(Dialogues.portrait(&"foreman", Dialogues.CALM) == null, "the Brigade's foreman (BrigadeIntro.WHO) still none")
 	var line := NeighbourTalks.opening(ResidentEvents.MOONSHINE, RandomNumberGenerator.new(), NeighbourTalks.GREET)
 	check(not line.is_empty() and line[0].get("who", &"") == &"moonshiner", "each line says whose: %s" % [line])

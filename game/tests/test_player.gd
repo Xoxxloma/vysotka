@@ -8,7 +8,7 @@ const MAX_DASH_TICKS := 240
 
 
 func pinned() -> Dictionary:
-	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+	# Its numbers are of a hero of 100 (the default is 120).
 	return OLD_HERO
 
 
@@ -44,7 +44,7 @@ func _spawn_enemy(at: Vector3) -> TargetDummy:
 	var enemy := TargetDummy.new()
 	enemy.collision_layer = Layers.ENEMY_BODY
 	enemy.collision_mask = 0
-	enemy.add_to_group(&"enemies")
+	enemy.add_to_group(Groups.ENEMIES)
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.4
 	capsule.height = 1.8
@@ -116,7 +116,7 @@ func _await_dash_end(player: Player) -> int:
 
 func test_scene_matches_the_actor_contract() -> bool:
 	var player := _spawn()
-	check(player.is_in_group(&"player"), "player is in the `player` group")
+	check(player.is_in_group(Groups.PLAYER), "player is in the `player` group")
 	check_eq(player.collision_layer, Layers.PLAYER_BODY, "body layer")
 	check_eq(player.collision_mask, Layers.WORLD | Layers.ENEMY_BODY | Layers.RAIL, "body mask")
 	check_eq(player.hurtbox.collision_layer, Layers.PLAYER_HURTBOX, "hurtbox layer")
@@ -257,14 +257,14 @@ func test_dash_cooldown_and_buffer() -> bool:
 
 
 func test_ray_to_floor() -> bool:
-	var straight := Player.ray_to_floor(Vector3(2.0, 10.0, -3.0), Vector3.DOWN)
+	var straight := Player.AIM.ray_to_floor(Vector3(2.0, 10.0, -3.0), Vector3.DOWN)
 	check(straight.is_equal_approx(Vector3(2.0, 0.0, -3.0)), "straight down hits under the origin")
-	var slanted := Player.ray_to_floor(Vector3(0.0, 10.0, 10.0), Vector3(0.0, -1.0, -1.0).normalized())
+	var slanted := Player.AIM.ray_to_floor(Vector3(0.0, 10.0, 10.0), Vector3(0.0, -1.0, -1.0).normalized())
 	check(slanted.is_equal_approx(Vector3.ZERO), "45 degree ray lands 10 m ahead")
-	var raised := Player.ray_to_floor(Vector3(1.0, 5.0, 0.0), Vector3(1.0, -1.0, 0.0).normalized(), 2.0)
+	var raised := Player.AIM.ray_to_floor(Vector3(1.0, 5.0, 0.0), Vector3(1.0, -1.0, 0.0).normalized(), 2.0)
 	check(raised.is_equal_approx(Vector3(4.0, 2.0, 0.0)), "custom floor height")
-	check(not Player.ray_to_floor(Vector3(0.0, 5.0, 0.0), Vector3.RIGHT).is_finite(), "parallel ray misses")
-	check(not Player.ray_to_floor(Vector3(0.0, 5.0, 0.0), Vector3.UP).is_finite(), "ray pointing away misses")
+	check(not Player.AIM.ray_to_floor(Vector3(0.0, 5.0, 0.0), Vector3.RIGHT).is_finite(), "parallel ray misses")
+	check(not Player.AIM.ray_to_floor(Vector3(0.0, 5.0, 0.0), Vector3.UP).is_finite(), "ray pointing away misses")
 	return true
 
 
@@ -291,7 +291,7 @@ func test_aim_follows_the_camera_ray() -> bool:
 	player.global_position = Vector3(1.0, 0.0, 2.0)
 	await physics_frames(3)
 	var mouse := tree.root.get_mouse_position()
-	var expected := Player.ray_to_floor(
+	var expected := Player.AIM.ray_to_floor(
 		camera.project_ray_origin(mouse), camera.project_ray_normal(mouse)
 	)
 	check(expected.is_finite(), "the camera ray hits the floor")
@@ -377,13 +377,13 @@ func test_no_hurt_invulnerability_by_default() -> bool:
 	check_near(player.health.hp, 76.0, "they add up: 3 x 8")
 	check_eq(hits[0], 3, "three hits taken")
 	check(not player.is_hurt_invulnerable() and not player.health.invulnerable, "no i-frames")
-	var body := player.get_node(^"Body") as MeshInstance3D
+	var body := (player.get_node(^"Look") as CharacterVisual).body_meshes()[0]
 	var looks: Dictionary[int, bool] = {}
 	for i in 30:
 		await frames(1)
-		looks[body.material_override.get_instance_id() if body.material_override != null else 0] = true
+		looks[body.material_overlay.get_instance_id() if body.material_overlay != null else 0] = true
 	check_eq(looks.size(), 2, "the flash of the hit and back, no blink after it (%d looks)" % looks.size())
-	check(body.material_override == null, "the normal look is back")
+	check(body.material_overlay == null, "the normal look is back")
 	return true
 
 
@@ -457,8 +457,8 @@ func test_aim_plane_height_is_tunable() -> bool:
 	var mouse := tree.root.get_mouse_position()
 	var origin := camera.project_ray_origin(mouse)
 	var normal := camera.project_ray_normal(mouse)
-	var raised := Player.ray_to_floor(origin, normal, 1.0)
-	var on_floor := Player.ray_to_floor(origin, normal, 0.0)
+	var raised := Player.AIM.ray_to_floor(origin, normal, 1.0)
+	var on_floor := Player.AIM.ray_to_floor(origin, normal, 0.0)
 	check(raised.is_finite() and on_floor.is_finite(), "the camera ray hits both planes")
 	check(Vector2(raised.x, raised.z).distance_to(Vector2(on_floor.x, on_floor.z)) > 0.3, "the two planes give different points under a tilted camera")
 	var aim_point := player.get_aim_point()
@@ -583,7 +583,7 @@ func test_dash_charges_recharge_one_at_a_time() -> bool:
 	return true
 
 
-## Rules §8г.9 (was: an enemy body stopped the dash): the dash goes through it.
+## §8г.9: the dash goes through an enemy body.
 func test_a_dash_goes_through_an_enemy() -> bool:
 	var player := _spawn()
 	var enemy := _spawn_enemy(Vector3(0.0, 0.0, -1.6))
@@ -615,7 +615,7 @@ func test_aim_override_replaces_the_mouse() -> bool:
 	check(player.get_aim_direction().is_equal_approx(expected), "the mouse no longer changes it")
 	check((-player.weapon_mount.global_basis.z).is_equal_approx(expected), "the weapon mount follows the override")
 	var point := player.get_aim_point()
-	check(point.is_equal_approx(player.global_position + expected * Player.AIM_OVERRIDE_REACH), "the aim point is 5 m ahead")
+	check(point.is_equal_approx(player.global_position + expected * Player.AIM.OVERRIDE_REACH), "the aim point is 5 m ahead")
 
 	player.clear_aim_override()
 	await physics_frames(3)
@@ -666,7 +666,11 @@ func test_dash_iframes_cover_its_last_tick() -> bool:
 	return true
 
 
+## The owners' tables (the hero's, PlayerDamage's), not Tuning.default_of(): a knob's registered default is its
+## first reader's fallback (several files read player/max_hp with 100), so it hung on the files' order.
 func test_numbers_come_from_the_rules() -> bool:
+	# The game's health over this file's OLD_HERO pin (put back after the test).
+	Tuning.set_value(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"])
 	var player := _spawn()
 	# Rules, section 1 and the Numbers table.
 	var expected: Dictionary[StringName, float] = {
@@ -675,12 +679,17 @@ func test_numbers_come_from_the_rules() -> bool:
 		&"player/casing_invuln": 0.6,
 		&"player/dash_charges": 1.0, &"player/damage_scale": 1.0, &"player/damage_taken_scale": 1.0,
 	}
+	var owned: Dictionary[StringName, float] = Player.TUNING_DEFAULTS.duplicate()
+	owned[PlayerDamage.SCALE_KEY] = PlayerDamage.SCALE_DEFAULT
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered by the player" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
+		var own: float = owned[key] if owned.has(key) else -1.0
+		check_near(own, expected[key], "the default of `%s` in its owner's table" % key)
+	check_near(player.health.max_hp, 120.0, "§1 a hero at the game's numbers: 120 health")
+	check_near(player.health.hp, 120.0, "and starts full")
 	for gone: StringName in [&"dash/damage", &"player/hurt_shockwave", &"player/shockwave_radius"]:
 		check(not Player.TUNING_DEFAULTS.has(gone), "the implant key `%s` is gone" % gone)
-	# 3.5 m in 0.2 s, as the rules say (§1.2, §8г.13; was 22 m/s for 0.16 s).
+	# 3.5 m in 0.2 s, as the rules say (§1.2, §8г.13).
 	check_near(_tuned(&"player/dash_speed") * _tuned(&"player/dash_duration"), 3.5, "the dash covers 3.5 m", 0.05)
 	check(player.is_inside_tree(), "checked right after spawn")
 	return true

@@ -1,133 +1,99 @@
-## The brute: walks at the target and slams the area around itself. The circle
-## is fixed where the brute stood when the telegraph began and grows on the
-## floor until it lands: hitting it up close is fine, staying is not. On the
-## Bottom it hurts and pushes the brute's own in the circle too (rules §7.4).
-##
-## Further off (till task 60.1; since 60.9 the loader's thrust only), the
-## piston (rules §7, D-035): a windup of `brute/piston_windup` with a strip of
-## `brute/piston_width` x `brute/piston_length` on the floor towards the target,
-## fixed at the start; then the blow to everybody in the strip, the brute's own
-## too, and the piston is jammed for `brute/piston_jam`: the main window.
-## Further than `brute/charge_min_range` with a clear line, no more often than
-## every `brute/charge_cooldown` (D-040): the charge across the room. It crouches
-## and its piston hisses for `brute/charge_windup`, the path drawn on the floor;
-## then it runs straight at where the target stood as the windup began, at
-## `brute/charge_speed`, `brute/charge_length` at most. Whoever it runs into, its
-## own too, takes `brute/charge_damage` and is thrown aside at
-## `brute/charge_knockback`; an enemy lies `brute/charge_knockdown`, flashes, and
-## dust rises where it was struck. Into a wall or a column: stunned for
-## `brute/charge_stun`, the window to punish it.
-##
-## Pushed four times weaker than others, never staggered by punches and never
-## grabbed; a thrown enemy stops at it. Modules stun it like anybody else.
-##
-## Task 4: it walks at `brute/speed` (0.9 of a creep's: slow are only its
-## windups); the piston's rebar sticks in the floor `brute/piston_stuck` after
-## the blow, the brute open. The grab of the hero: him within `brute/grab_range`
-## and within GRAB_CONE_DEG in front of it, it winds up `brute/grab_windup` with
-## a small red zone before its hands; a dash in the windup gets away (a punch does
-## not stop it, a stun does); caught, he is held `brute/grab_hold` - lifted and
-## thrown down - and takes `brute/grab_damage_frac` of his maximum health.
-##
-## Task 60.1 (the author on build task-59: «громилы на первом уровне нерабочие,
-## разгон очень долгий… будто бы громилы на втором уровне куда более удачные»):
-## between attacks `brute/rest`; further than `brute/charge_min_range` the charge
-## (up to `brute/charge_max`, its cooldown counted from the run's end), the aim
-## following the hero the first `brute/charge_aim_track` of the windup, then still -
-## only where its body runs to him (_free_run): by the eye-line alone it wound up at
-## an inner corner, ran a metre into it and stood stunned there. Task 60.2: its blows
-## never hurt its own (`brute/friendly_fire` 0); the loader's as before.
-## Task 60.9 (the author: «не говорил переделывать громилу 1 в 1 как погрузчик …
-## свои уникальные атаки … атаку по кругу, резкое сближение и атака рукой»): its own
-## set by where the hero is - up close in front the grab (task 4's numbers), up close
-## behind or at its side the slam round itself (`brute/slam_close` 1, D-038), from
-## `brute/leap_from` 3 m to the charge's 6 m «Наскок» (brute_leap.gd), further the
-## charge. No piston of its own (the piston's code is the loader's thrust's).
-## Task 60.12 (QA's R-103): in front past its hands and nearer than 3 m no slam - it
-## steps in for the grab.
+## The brute (§7, «Громила задания 60.9»): by where the hero is - up close in front the grab, behind or at its side the
+## slam round itself, from `brute/leap_from` «Наскок» (brute_leap.gd), further the charge; its blows never hurt an
+## enemy (§7.4). Pushed four times weaker, never staggered or grabbed. The piston code here is the loader's thrust.
 class_name Brute
 extends Enemy
 
-## LEAP_WINDUP, LEAP: task 60.9's «Наскок» (brute_leap.gd).
+## LEAP_WINDUP, LEAP: «Наскок» (brute_leap.gd).
 enum State { IDLE, CHASE, TELEGRAPH, RECOVERY, PISTON, JAMMED, CHARGE_WINDUP, CHARGE, GRAB_WINDUP, GRAB_HOLD, LEAP_WINDUP, LEAP }
 const LEAP_MOVES := preload("res://enemies/brute_leap.gd")
-## Task 47.7 (QA's list Nos. 21, 25, 27): the sounds of its states as it enters them
-## (the windups of the piston and the charge: Events' own, AudioDirector's); the
-## loader, its kind, says its own (_state_sounds()). Untyped: QA's knob lookup asks
-## this file's dictionaries by a knob's name.
+## The sounds of its states as it enters them (the piston's and the charge's windups: asked at their begin); the
+## loader, its kind, says its own (_state_sounds()). Untyped: a test's knob lookup asks this file's dictionaries by name.
 const STATE_SOUNDS := {State.TELEGRAPH: &"brute_slam_windup", State.JAMMED: &"brute_jammed", State.CHARGE: &"brute_charge_run"}
-## No. 34: a heavy step every this many metres walked.
+## The attacks its windups begin (Actor.attack_tried): the circle, the piston, the charge, the grab, «Наскок».
+## Untyped, as STATE_SOUNDS (a test's knob lookup asks this file's dictionaries by name).
+const STATE_ATTACKS := {
+	State.TELEGRAPH: "circle", State.PISTON: "piston", State.CHARGE_WINDUP: "charge", State.GRAB_WINDUP: "grab",
+	State.LEAP_WINDUP: "leap",
+}
+## A heavy step every this many metres walked.
 const STEP_EVERY := 1.6
-## A run (its charge, the loader's ram) held still between things none of which
-## stands head on (a narrowing wedge: the wall check never sees a wall) is over as a
-## crash once it made less than STALL_SHARE of its way in STALL_SEC (the soak of
-## 4d21c068: a loader in CHARGE for good, the room never cleared).
+## A run (its charge, the loader's ram) held still between things none of which stands head on (a narrowing wedge:
+## the wall check never sees a wall) is over as a crash once it made less than STALL_SHARE of its way in STALL_SEC,
+## so a loader never stays in CHARGE for good with the room uncleared.
 const STALL_SEC := 0.25
 const STALL_SHARE := 0.1
 
 const TUNING: Dictionary[StringName, float] = {
 	&"brute/hp": 120.0,
-	## Rules §8ям.12б (31.17b, the author: «броню только на 30 % врагов»): the share
-	## of the brutes and loaders of the waves armoured in the drum's loop.
+	## §8ям.12б: the share of the waves' brutes and loaders armoured in the drum's loop.
 	&"brute/armored_share": 0.3,
-	## Task 4: 0.9 of the creep's walk (creep/speed 6.6).
+	## A little slower than a creep: only its windups are slow.
 	&"brute/speed": 6.0,
 	&"brute/attack_range": 3.0,
-	&"brute/telegraph": 0.8,
+	## The circle's windup, above the floor of blows by area (§7а.2).
+	&"brute/telegraph": 0.65,
 	&"brute/slam_radius": 3.2,
 	&"brute/damage": 25.0,
 	&"brute/recovery": 0.8,
 	&"brute/knockback_scale": 0.25,
 	&"brute/knockback": 8.0,
-	## Task 60.1: the piston on the loader's thrust (loader/thrust_*; were 0.9 s,
-	## 1.6 x 7 m, a push of 14, stuck 1 s). Task 60.9: the brute strikes no piston -
-	## these are the loader's thrust's keys (Loader.KEY_MAP); its range knobs gone.
-	&"brute/piston_windup": 0.8,
+	## The brute strikes no piston: these are the loader's thrust's keys (Loader.KEY_MAP); the red of a blow no
+	## shorter than the Kadrovik's stamp's.
+	&"brute/piston_windup": 0.6,
 	&"brute/piston_width": 1.2,
 	&"brute/piston_length": 6.0,
 	&"brute/piston_damage": 20.0,
 	&"brute/piston_knockback": 10.0,
-	## Task 4: the rebar stuck in the floor after the blow (was brute/piston_jam 1.4).
+	## The rebar stuck in the floor after the blow.
 	&"brute/piston_stuck": 0.8,
-	## Task 60.1: the charge on the loader's ram - from 6 m (was 7) to 11 m (no
-	## limit), every 2.5 s after the last ended (6 s from the last began), 14 m/s
-	## (12) for 10 m (14); its aim follows the hero this long of the windup.
+	## The charge on the loader's ram; its cooldown counts from the last run's end; its aim follows the hero
+	## brute/charge_aim_track of the windup.
 	&"brute/charge_min_range": 6.0,
 	&"brute/charge_max": 11.0,
 	&"brute/charge_cooldown": 2.5,
-	&"brute/charge_windup": 1.0,
-	&"brute/charge_aim_track": 0.7,
+	## The windup's red no shorter than the Kadrovik's stamp's; the aim still for its last part.
+	&"brute/charge_windup": 0.7,
+	&"brute/charge_aim_track": 0.4,
 	&"brute/charge_speed": 14.0,
 	## 0: no charge.
 	&"brute/charge_length": 10.0,
-	## Task 60.1: between its attacks (loader/rest).
+	## Between its attacks (loader/rest).
 	&"brute/rest": 1.5,
-	## Task 60.2 (the author: «скорее всего френдли файер их можно убрать, они мне
-	## вообще урона не наносят а своих бьют»): 1 - its slam, piston and charge hurt
-	## its own too while enemy/friendly_fire is on (rules §7.4); 0 - never.
-	&"brute/friendly_fire": 0.0,
 	&"brute/charge_damage": 20.0,
 	&"brute/charge_knockback": 10.0,
 	&"brute/charge_stun": 1.75,
-	&"brute/charge_knockdown": 1.0,
-	## Task 4, the grab of the hero.
+	## The grab of the hero.
 	&"brute/grab_windup": 0.7,
-	## Task 4 (task 60.1's 2.1 back to it by 60.9: its own grab, in front).
+	## Its own grab, in front.
 	&"brute/grab_range": 1.6,
 	&"brute/grab_hold": 0.5,
 	&"brute/grab_damage_frac": 0.25,
-	## 1: the slam round itself when the hero is within brute/attack_range (as
-	## before task 4); 0 (task 4: up close in front the grab, behind and at the
-	## side it is safe): no slam.
-	## Task 60.9: 1 again - up close behind it and at its side (rules «Громила задания 60.9»).
+	## 1: the slam round itself when the hero is within brute/attack_range behind it or at its side (rules
+	## «Громила задания 60.9»); 0: no slam.
 	&"brute/slam_close": 1.0,
-	## Task 14 (rules §8ж.4): the brute as big as the elite one was (D-043) - its
-	## model, body, route grid and the zones of its blows (the slam's radius, the
-	## piston's width, the grab's reach and zone); the elite brute this much more.
-	## Its health and damage stay.
+	## §8ж.4: the brute's size - its model, body, route grid and the zones of its blows (the slam's radius, the
+	## piston's width, the grab's reach and zone); the elite brute this much more. Its health and damage stay.
 	&"brute/scale": 1.2,
 	&"elite/brute_scale": 1.15,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows; not its leap: brute/leap_damage is its
+## helper's (BruteLeap), no tier scales it.
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"brute/hp": Knob.TIER_HP,
+	&"brute/charge_damage": Knob.TIER_DAMAGE,
+	&"brute/damage": Knob.TIER_DAMAGE,
+	&"brute/grab_damage_frac": Knob.TIER_DAMAGE,
+	&"brute/piston_damage": Knob.TIER_DAMAGE,
+}
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
+const DEALT: Array[StringName] = [
+	&"brute/charge_damage",
+	&"brute/damage",
+	&"brute/grab_damage_frac",
+	&"brute/leap_damage",
+	&"brute/piston_damage",
+]
 ## The grab: the cone in front it catches in (the whole angle), the zone drawn
 ## before its hands (this wide), how high the hero is lifted, where he is held.
 const GRAB_CONE_DEG := 60.0
@@ -136,20 +102,16 @@ const GRAB_LIFT := 1.3
 const GRAB_HOLD_OUT := 0.45
 ## Of the hold, this share lifts him; the rest throws him down.
 const GRAB_LIFT_SHARE := 0.7
-## Held in grab_slam's hands (the lead: in them, a little off its chest): his
-## middle HELD_DEPTH beyond them (they hold his near side), his feet HELD_CHEST
-## under them, never nearer its middle than its body and HELD_CLEAR.
+## Held in grab_slam's hands, a little off its chest: his middle HELD_DEPTH beyond them (they hold his near side),
+## his feet HELD_CHEST under them, never nearer its middle than its body and HELD_CLEAR.
 const HELD_DEPTH := 0.2
 const HELD_CHEST := 0.9
 const HELD_CLEAR := 0.1
-## The tag of the grab's blow: the run log names it brute_grab.
-const GRAB_TAG := &"grab"
 const GRAB_SHAKE := 0.5
 const SLAM_SHAKE := 0.6
 const PISTON_SHAKE := 0.45
 const CHARGE_SHAKE := 0.55
 const PISTON_TAG := &"piston"
-const CHARGE_TAG := &"charge"
 const TIMER_EPSILON := 0.00001
 ## Whoever's centre comes this close to the charging brute's body is run into:
 ## the hero's body radius (the strip on the floor is as wide).
@@ -161,9 +123,9 @@ const HAZARD_RING := 0.9
 ## The body that finds the path rides this high over the floor (which is a
 ## `world` body too): anything taller stops a charge.
 const CHARGE_FLOOR_GAP := 0.05
-## A struck enemy flashes white this long: the friendly fire is seen (D-040).
-const CHARGE_FLASH_SEC := 0.3
 
+## Its heavy step's sound by its kind (&"": none, the loader rolls).
+var step_sound: StringName = &"brute_step"
 var state: State = State.IDLE
 var telegraph: Telegraph
 
@@ -183,38 +145,43 @@ var _charge_reach: float = 0.0
 var _charge_travelled: float = 0.0
 var _charge_last_at: Vector3 = Vector3.ZERO
 var _charge_struck: Dictionary[int, bool] = {}
-## Task 47.7: metres walked since its last step's sound.
+## Metres walked since its last step's sound.
 var _walked: float = 0.0
 ## The run's stall check: its window's seconds, the way made and the way meant.
 var _stall_time: float = 0.0
 var _stall_moved: float = 0.0
 var _stall_meant: float = 0.0
 var _charge_cooldown_left: float = 0.0
-## Task 60.1: seconds before its next attack (brute/rest after one); seconds of the
-## charge's windup gone (its aim follows the hero before brute/charge_aim_track).
+## Seconds before its next attack (brute/rest after one); seconds of the charge's windup gone (its aim follows the
+## hero before brute/charge_aim_track).
 var _rest_after: float = 0.0
 var _aim_for: float = 0.0
-## Task 60.9: its «Наскок»; its knobs with its own (_tuning).
+## Its «Наскок»; its knobs with its own (_tuning).
 var _leap = LEAP_MOVES.new(self)
 var _all_tuning: Dictionary[StringName, float] = {}
 ## The grab: which way it reaches (fixed as the windup begins), the hero held.
 var _grab_direction: Vector3 = Vector3.FORWARD
 var _held: Player = null
-## §8ям.12б: its armour's draw, set by the wave it comes with (WaveDirector); -1
-## for one put by no wave (a test's, a script's) - armoured as before.
+## §8ям.12б: its armour's draw, set by the wave it comes with (WaveDirector); -1 for one put by no wave (a test's,
+## a script's) - armoured.
 var armored_roll: float = -1.0
 
 
 func _init() -> void:
 	role = &"brute"
+	# Its traits (Traits): its blows are heavy, the drum's pulls move it at half speed - its kin's too (the loader,
+	# the piano).
+	traits.append(Traits.HITS_HEAVY)
+	traits.append(Traits.HALF_PULL)
+	# The wave's heavy push (§3а): every heavy body's - the brute and its kin alike.
+	traits.append(Traits.WAVE_HEAVY_PUSH)
 
 
 func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
-	# Rules §8в.13: in the drum's loop it comes armoured - since §8ям.12б only
-	# brute/armored_share of the waves' (an elite always).
-	if Guards.loop_on() and health != null and wears_armor():
+	# §8в.13: it comes armoured - only brute/armored_share of the waves' (§8ям.12б), an elite always.
+	if health != null and wears_armor():
 		BruteArmor.attach(self)
 
 
@@ -226,6 +193,14 @@ func wears_armor() -> bool:
 ## Its armour (rules §8в.13); null outside the drum's loop.
 func armor() -> BruteArmor:
 	return guard_of(BruteArmor) as BruteArmor
+
+
+## §8яд.5: its armour's cells over its bar while it holds.
+func armor_row() -> Vector2i:
+	var plates := armor()
+	if plates == null or not plates.is_intact():
+		return Vector2i.ZERO
+	return Vector2i(plates.cells_left(), plates.hits_to_break())
 
 
 ## Centre of the slam being telegraphed.
@@ -252,7 +227,7 @@ func piston_direction() -> Vector3:
 
 ## True when `point` (flat) lies in the piston's strip.
 func in_piston_strip(point: Vector3) -> bool:
-	var offset := flat(point) - _piston_from
+	var offset := Flat.of(point) - _piston_from
 	var along := offset.dot(_piston_direction)
 	var across := absf(offset.dot(_piston_direction.cross(Vector3.UP)))
 	return along >= 0.0 and along <= tune(&"brute/piston_length") and across <= _zone(&"brute/piston_width") * 0.5
@@ -266,6 +241,11 @@ func charge_left() -> float:
 ## True while it winds up a charge or runs it.
 func is_charging() -> bool:
 	return state == State.CHARGE_WINDUP or state == State.CHARGE
+
+
+## Its charge's windup and the charge itself count as its windup («Контратака»).
+func is_winding() -> bool:
+	return is_charging()
 
 
 ## Which way the charge goes.
@@ -297,6 +277,11 @@ func is_grabbing() -> bool:
 	return state == State.GRAB_WINDUP or state == State.GRAB_HOLD
 
 
+## §8ям.6 (Actor.in_swing): its charge and its grab - «Капремонт»'s cracked section does not move it off.
+func in_swing() -> bool:
+	return is_charging() or is_grabbing()
+
+
 ## The hero it holds; null when none.
 func held() -> Player:
 	return _held if is_instance_valid(_held) else null
@@ -305,7 +290,7 @@ func held() -> Player:
 ## The zone before its hands the grab catches in (flat world points, in order
 ## round it): as long as `brute/grab_range`, GRAB_ZONE_WIDTH wide.
 func grab_outline() -> PackedVector3Array:
-	var from := flat(global_position)
+	var from := Flat.of(global_position)
 	var side := _grab_direction.cross(Vector3.UP) * GRAB_ZONE_WIDTH * body_size * 0.5
 	var to := from + _grab_direction * _zone(&"brute/grab_range")
 	return PackedVector3Array([from - side, from + side, to + side, to - side])
@@ -314,7 +299,7 @@ func grab_outline() -> PackedVector3Array:
 ## True when `point` is within `brute/grab_range` of it and within GRAB_CONE_DEG
 ## in front of it along `along`.
 func in_grab_reach(point: Vector3, along: Vector3) -> bool:
-	var offset := flat(point) - flat(global_position)
+	var offset := Flat.of(point) - Flat.of(global_position)
 	if offset.length() > _zone(&"brute/grab_range"):
 		return false
 	if offset.length_squared() < 0.0001:
@@ -328,13 +313,12 @@ func break_attack() -> void:
 	_interrupt()
 
 
-## Too heavy to lift: the player's grab is refused.
-func can_be_grabbed() -> bool:
-	return false
-
-
 func stops_thrown() -> bool:
 	return true
+
+
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:
@@ -344,7 +328,7 @@ func _tuning() -> Dictionary[StringName, float]:
 	return _all_tuning
 
 
-func _grown_scale() -> float:
+func grown_scale() -> float:
 	return tune(&"brute/scale") * (tune(&"elite/brute_scale") if is_elite else 1.0)
 
 
@@ -353,8 +337,7 @@ func _elite_model_scale() -> float:
 	return body_size
 
 
-## Task 14 (rules §8ж.4): a measure of the zone of its blows, `key`'s metres
-## grown with its body.
+## §8ж.4: a measure of the zone of its blows, `key`'s metres grown with its body.
 func _zone(key: StringName) -> float:
 	return tune(key) * body_size
 
@@ -363,7 +346,7 @@ func _max_hp() -> float:
 	return tune(&"brute/hp")
 
 
-func _knockback_scale() -> float:
+func push_scale() -> float:
 	return tune(&"brute/knockback_scale")
 
 
@@ -384,11 +367,11 @@ func _physics_process(delta: float) -> void:
 	_charge_cooldown_left = maxf(_charge_cooldown_left - delta, 0.0)
 	_rest_after = maxf(_rest_after - delta, 0.0)
 	super._physics_process(delta)
-	# Task 47.7 (No. 34): heard far off by its steps (the loader rolls).
-	_walked += flat(velocity).length() * delta if role == &"brute" else 0.0
+	# Heard far off by its steps.
+	_walked += Flat.of(velocity).length() * delta
 	if _walked >= STEP_EVERY:
 		_walked = 0.0
-		Events.sfx.emit(&"brute_step", global_position)
+		Events.sfx.emit(step_sound, global_position)
 
 
 func _tick(delta: float) -> void:
@@ -400,16 +383,7 @@ func _tick(delta: float) -> void:
 		State.IDLE:
 			_enter(State.CHASE)
 		State.CHASE:
-			# A wall in between stops the blow: keep to the route, it leads round the wall.
-			if _rest_after <= 0.0 and _pick_attack():
-				return
-			if _rest_after > 0.0 and distance_to_target() <= _zone(&"brute/attack_range"):
-				# Task 60.9: up close it rests where it stands, not turning: behind it the slam comes.
-				stop()
-				return
-			walk_to(target.global_position, tune(&"brute/speed") * pace(), delta)
-			if move_velocity.length_squared() > 0.0001:
-				face(move_velocity)
+			_tick_chase(delta)
 		State.TELEGRAPH:
 			_state_left -= delta
 			if _state_left <= TIMER_EPSILON:
@@ -430,49 +404,77 @@ func _tick(delta: float) -> void:
 			else:
 				_draw_strip()
 		State.CHARGE_WINDUP:
-			_state_left -= delta
-			_aim_for += delta
-			if _aim_for < tune(&"brute/charge_aim_track"):
-				_aim_charge()
-			if _state_left <= TIMER_EPSILON:
-				_enter(State.CHARGE)
-			else:
-				_draw_charge()
+			_tick_charge_windup(delta)
 		State.CHARGE:
 			_run(delta)
 		State.LEAP_WINDUP, State.LEAP:
 			_leap.tick(delta)
 		State.GRAB_WINDUP:
-			_state_left -= delta
-			if _state_left <= TIMER_EPSILON:
-				if _seize():
-					_enter(State.GRAB_HOLD)
-				else:
-					# He got away (a dash, or out of reach): the hands close on air.
-					_enter(State.RECOVERY)
-			else:
-				_draw_grab()
+			_tick_grab(delta)
 		State.GRAB_HOLD:
-			_state_left -= delta
-			if _held == null or not is_instance_valid(_held) or not _held.is_seized():
-				_release_hold()
-				_enter(State.RECOVERY)
-			elif _state_left <= TIMER_EPSILON:
-				_throw_down()
-				_enter(State.RECOVERY)
-			else:
-				_carry()
+			_tick_hold(delta)
+
+
+## A wall in between stops the blow: it keeps to the route, which leads round the wall.
+func _tick_chase(delta: float) -> void:
+	if _rest_after <= 0.0 and _pick_attack():
+		return
+	if _rest_after > 0.0 and distance_to_target() <= _zone(&"brute/attack_range"):
+		# Up close it rests where it stands, not turning: behind it the slam comes.
+		stop()
+		return
+	walk_to(target.global_position, tune(&"brute/speed") * pace(), delta)
+	if move_velocity.length_squared() > 0.0001:
+		face(move_velocity)
+
+
+## The charge's windup: its aim follows the hero for brute/charge_aim_track, then it runs.
+func _tick_charge_windup(delta: float) -> void:
+	_state_left -= delta
+	_aim_for += delta
+	if _aim_for < tune(&"brute/charge_aim_track"):
+		_aim_charge()
+	if _state_left <= TIMER_EPSILON:
+		_enter(State.CHARGE)
+	else:
+		_draw_charge()
+
+
+## The grab's windup: at its end the hero still in reach is held.
+func _tick_grab(delta: float) -> void:
+	_state_left -= delta
+	if _state_left <= TIMER_EPSILON:
+		if _seize():
+			_enter(State.GRAB_HOLD)
+		else:
+			# He got away (a dash, or out of reach): the hands close on air.
+			_enter(State.RECOVERY)
+	else:
+		_draw_grab()
+
+
+## The hold: carried up, then thrown down; over at once when he is out of its hands.
+func _tick_hold(delta: float) -> void:
+	_state_left -= delta
+	if _held == null or not is_instance_valid(_held) or not _held.is_seized():
+		_release_hold()
+		_enter(State.RECOVERY)
+	elif _state_left <= TIMER_EPSILON:
+		_throw_down()
+		_enter(State.RECOVERY)
+	else:
+		_carry()
 
 
 func _enter(next: State) -> void:
 	var was := state
 	state = next
-	Events.sfx.emit(_state_sounds().get(next, &""), global_position)  # Task 47.7 (&"": none).
+	var moment: StringName = _state_sounds().get(next, &"")  # &"": none.
+	Events.sfx.emit(_own_sound(moment), global_position)
 	if was == State.GRAB_HOLD and next != State.GRAB_HOLD:
-		# Out of the hold by any way but its slam (its target lost, a crash): a hero
-		# still in its hands is let go on the floor where he is - never left hanging
-		# in them for the rest of the room (game-developer-3's find, task 31). After
-		# the slam or a hold already broken it holds no one: nothing to do.
+		# Out of the hold by any way but its slam (its target lost, a crash): a hero still in its hands is let go
+		# on the floor where he is, never left hanging for the rest of the room. After the slam or a hold already
+		# broken it holds no one.
 		_let_go()
 	if (was == State.CHARGE or was == State.LEAP) and next != was:
 		# Bodies stop it again.
@@ -483,54 +485,22 @@ func _enter(next: State) -> void:
 			telegraph.clear()
 			separation_enabled = true
 		State.TELEGRAPH:
-			stop()
-			separation_enabled = false
-			face(direction_to_target())
-			_slam_centre = flat(global_position)
-			_slam_outline = blast_outline(_slam_centre, _zone(&"brute/slam_radius"))
-			_state_total = tune(&"brute/telegraph")
-			_state_left = _state_total
-			_draw_circle()
+			_begin_slam()
 		State.RECOVERY:
 			stop()
 			telegraph.clear()
 			_state_left = tune(&"brute/recovery") * rest_scale()
 		State.PISTON:
-			stop()
-			separation_enabled = false
-			_piston_direction = direction_to_target()
-			face(_piston_direction)
-			_piston_from = flat(global_position)
-			_state_total = tune(&"brute/piston_windup")
-			_state_left = _state_total
-			_draw_strip()
-			# Task 25, section 8: the piston hisses through its windup (as the ram's).
-			Events.brute_piston_windup.emit(self)
+			_begin_piston()
 		State.JAMMED:
 			stop()
 			telegraph.clear()
 			separation_enabled = true
 			_state_left = tune(&"brute/piston_stuck") * rest_scale()
 		State.CHARGE_WINDUP:
-			stop()
-			separation_enabled = false
-			_charge_direction = direction_to_target()
-			face(_charge_direction)
-			_charge_from = flat(global_position)
-			_charge_reach = _free_run(_charge_from, _charge_direction, tune(&"brute/charge_length"))
-			_charge_cooldown_left = tune(&"brute/charge_cooldown")
-			_state_total = tune(&"brute/charge_windup")
-			_state_left = _state_total
-			_draw_charge()
-			Events.brute_charge_windup.emit(self)
+			_begin_charge_windup()
 		State.GRAB_WINDUP:
-			stop()
-			separation_enabled = false
-			_grab_direction = direction_to_target()
-			face(_grab_direction)
-			_state_total = tune(&"brute/grab_windup")
-			_state_left = _state_total
-			_draw_grab()
+			_begin_grab()
 		State.GRAB_HOLD:
 			stop()
 			telegraph.clear()
@@ -538,23 +508,78 @@ func _enter(next: State) -> void:
 			_state_left = _state_total
 			_carry()
 		State.CHARGE:
-			separation_enabled = false
-			# It runs through bodies: whoever is in the way is struck and thrown aside.
-			collision_mask &= ~(Layers.PLAYER_BODY | Layers.ENEMY_BODY)
-			_start_run()
-			_charge_struck.clear()
-			_charge_last_at = flat(global_position)
-			face(_charge_direction)
-			move_velocity = _charge_direction * tune(&"brute/charge_speed")
-			_draw_charge()
+			_begin_charge()
 
 
-## Task 60.9 (rules «Громила задания 60.9»): its attack by where the hero is - further
-## than brute/charge_min_range the charge (when it may, else it walks on); with a
-## clear line up close in front (its grab's reach and cone) the grab; else within
-## brute/attack_range behind it or at its side the slam round itself
-## (brute/slam_close); from brute/leap_from «Наскок»; in front past its hands and
-## nearer than that none - it steps in for the grab (60.12). True when one began.
+## The slam's windup: its circle, cut by walls, round where it stands.
+func _begin_slam() -> void:
+	stop()
+	separation_enabled = false
+	face(direction_to_target())
+	_slam_centre = Flat.of(global_position)
+	_slam_outline = blast_outline(_slam_centre, _zone(&"brute/slam_radius"))
+	_state_total = tune(&"brute/telegraph")
+	_state_left = _state_total
+	_draw_circle()
+
+
+## The piston's windup: its strip towards the hero.
+func _begin_piston() -> void:
+	stop()
+	separation_enabled = false
+	_piston_direction = direction_to_target()
+	face(_piston_direction)
+	_piston_from = Flat.of(global_position)
+	_state_total = tune(&"brute/piston_windup")
+	_state_left = _state_total
+	_draw_strip()
+	# The piston hisses through its windup (as the ram's).
+	Events.sfx.emit(&"brute_piston_windup", global_position)
+
+
+## The charge's windup: its path towards the hero to the first wall; its cooldown starts.
+func _begin_charge_windup() -> void:
+	stop()
+	separation_enabled = false
+	_charge_direction = direction_to_target()
+	face(_charge_direction)
+	_charge_from = Flat.of(global_position)
+	_charge_reach = _free_run(_charge_from, _charge_direction, tune(&"brute/charge_length"))
+	_charge_cooldown_left = tune(&"brute/charge_cooldown")
+	_state_total = tune(&"brute/charge_windup")
+	_state_left = _state_total
+	_draw_charge()
+	Events.sfx.emit(&"brute_charge_windup", global_position)
+
+
+## The grab's windup: which way it reaches is fixed now.
+func _begin_grab() -> void:
+	stop()
+	separation_enabled = false
+	_grab_direction = direction_to_target()
+	face(_grab_direction)
+	_state_total = tune(&"brute/grab_windup")
+	_state_left = _state_total
+	_draw_grab()
+
+
+## The run: through bodies - whoever is in the way is struck and thrown aside.
+func _begin_charge() -> void:
+	separation_enabled = false
+	collision_mask &= ~(Layers.PLAYER_BODY | Layers.ENEMY_BODY)
+	_start_run()
+	_charge_struck.clear()
+	_charge_last_at = Flat.of(global_position)
+	face(_charge_direction)
+	move_velocity = _charge_direction * tune(&"brute/charge_speed")
+	_draw_charge()
+
+
+## Its attack by where the hero is (rules «Громила задания 60.9»): further than brute/charge_min_range the charge
+## (when it may, else it walks on); with a clear line up close in front (its grab's reach and cone) the grab; else
+## within brute/attack_range behind it or at its side the slam round itself (brute/slam_close); from
+## brute/leap_from «Наскок»; in front past its hands and nearer than that none - it steps in for the grab. True when
+## one began.
 func _pick_attack() -> bool:
 	var distance := distance_to_target()
 	if distance > tune(&"brute/charge_min_range"):
@@ -568,9 +593,8 @@ func _pick_attack() -> bool:
 	if _may_grab():
 		_enter(State.GRAB_WINDUP)
 		return true
-	# Task 60.12 (QA's R-103: in front past its hands it slammed, its grab all but never
-	# came): the hero in front, past its hands, is no slam's - from leap_from the leap,
-	# nearer it steps in (_tick walks on) and grabs. Behind it or at its side: the slam.
+	# The hero in front, past its hands, is no slam's (else its grab would all but never come): from leap_from the
+	# leap, nearer it steps in (_tick walks on) and grabs. Behind it or at its side: the slam.
 	if tune(&"brute/slam_close") > 0.0 and distance <= _zone(&"brute/attack_range") and not _grabbable_in_front():
 		_enter(State.TELEGRAPH)
 		return true
@@ -581,7 +605,7 @@ func _pick_attack() -> bool:
 	return false
 
 
-## The hero within reach in front of it (task 4: GRAB_CONE_DEG) and not in a dash.
+## The hero within reach in front of it (GRAB_CONE_DEG) and not in a dash.
 func _may_grab() -> bool:
 	var hero := target as Player
 	if hero == null or tune(&"brute/grab_windup") < 0.0 or hero.is_dashing() or hero.is_seized():
@@ -589,23 +613,23 @@ func _may_grab() -> bool:
 	return in_grab_reach(hero.global_position, facing)
 
 
-## Task 60.12: the hero (one it may grab: not held by another, its grab on) within
+## The hero (one it may grab: not held by another, its grab on) within
 ## its grab's cone in front of it, at any distance; a dash does not take him out.
 ## A target it cannot grab (not the hero, or held by another) is no grab's: the slam takes it.
 func _grabbable_in_front() -> bool:
 	var hero := target as Player
 	if hero == null or tune(&"brute/grab_windup") < 0.0 or hero.is_seized():
 		return false
-	var offset := flat(hero.global_position) - flat(global_position)
+	var offset := Flat.of(hero.global_position) - Flat.of(global_position)
 	return offset.length_squared() < 0.0001 or rad_to_deg(facing.angle_to(offset)) <= GRAB_CONE_DEG * 0.5
 
 
-## Task 60.1 (the loader's aim, §8яв.1): the charge's path turned at the hero again
+## The loader's aim (§8яв.1): the charge's path turned at the hero again
 ## from where it stands - the first brute/charge_aim_track of the windup.
 func _aim_charge() -> void:
 	_charge_direction = direction_to_target()
 	face(_charge_direction)
-	_charge_from = flat(global_position)
+	_charge_from = Flat.of(global_position)
 	_charge_reach = _free_run(_charge_from, _charge_direction, tune(&"brute/charge_length"))
 
 
@@ -616,7 +640,7 @@ func _seize() -> bool:
 		return false
 	if not hero.seize(self, tune(&"brute/grab_hold")):
 		return false
-	Events.sfx.emit(&"brute_grab" if role == &"brute" else &"loader_lift", global_position)  # Task 47.7, Nos. 30, 41.
+	Events.sfx.emit(_own_sound(&"brute_grab"), global_position)
 	_held = hero
 	# Held in its hands, close to its chest: their bodies do not push apart.
 	add_collision_exception_with(hero)
@@ -637,7 +661,7 @@ func _release_hold() -> Player:
 func _carry() -> void:
 	if _held == null or not is_instance_valid(_held):
 		return
-	# Rules §8г.22 (the lead): in the hands of its grab_slam - across and up
+	# §8г.22: in the hands of its grab_slam - across and up
 	# with the middle of its hands, a little beyond them, off its chest.
 	var look := SkinShell.look_of(self) as BruteLook
 	if look != null:
@@ -652,7 +676,7 @@ func _carry() -> void:
 	var total := maxf(_state_total, 0.001)
 	var done := clampf(1.0 - _state_left / total, 0.0, 1.0)
 	var height := GRAB_LIFT * body_size * (done / GRAB_LIFT_SHARE if done < GRAB_LIFT_SHARE else (1.0 - done) / (1.0 - GRAB_LIFT_SHARE))
-	var at := flat(global_position) + _grab_direction * (body_radius + GRAB_HOLD_OUT * body_size)
+	var at := Flat.of(global_position) + _grab_direction * (body_radius + GRAB_HOLD_OUT * body_size)
 	_held.carry_to(Vector3(at.x, maxf(height, 0.0), at.z))
 
 
@@ -661,12 +685,12 @@ func _throw_down() -> void:
 	var hero := _release_hold()
 	if hero == null or not is_instance_valid(hero):
 		return
-	Events.sfx.emit(&"brute_throw_down", hero.global_position)  # Task 47.7, No. 31.
+	Events.sfx.emit(&"brute_throw_down", hero.global_position)
 	# Where he was held down (by the clip's hands or the code's lift).
-	var at := flat(hero.global_position)
+	var at := Flat.of(hero.global_position)
 	hero.release_seized(at)
 	var amount := hero.health.max_hp * tune(&"brute/grab_damage_frac")
-	hero.hurtbox.take_hit(HitInfo.make(amount, HitInfo.KIND_AREA, self, _grab_direction, 0.0, GRAB_TAG))
+	hero.hurtbox.take_hit(HitInfo.make(amount, HitInfo.KIND_AREA, self, _grab_direction, 0.0, HitInfo.TAG_GRAB))
 	DustCloud.puff(at, get_parent())
 	Events.camera_shake_requested.emit(GRAB_SHAKE)
 
@@ -675,7 +699,7 @@ func _throw_down() -> void:
 func _let_go() -> void:
 	var hero := _release_hold()
 	if hero != null and is_instance_valid(hero) and hero.is_seized():
-		hero.release_seized(flat(hero.global_position))
+		hero.release_seized(Flat.of(hero.global_position))
 
 
 ## The small zone before its hands, filling as the windup runs out.
@@ -689,19 +713,24 @@ func _draw_circle() -> void:
 	telegraph.show_blast(_slam_centre, _slam_outline, _zone(&"brute/slam_radius"), done)
 
 
-## Task 47.7: the sounds of its states by its kind (the loader's own).
+## The sounds of its states by its kind (the loader's own).
 func _state_sounds() -> Dictionary:
 	return STATE_SOUNDS
 
 
+## The brute's or the loader's sound `id` as its kind says it, as tune() reads their keys.
+func _own_sound(id: StringName) -> StringName:
+	return id
+
+
+func attack_tried() -> String:
+	return STATE_ATTACKS.get(state, "")
+
+
 func _slam() -> void:
-	Events.sfx.emit(&"brute_slam", _slam_centre)  # Task 47.7, No. 22.
+	Events.sfx.emit(_own_sound(&"brute_slam"), _slam_centre)
 	for found in player_hurtboxes_near(_slam_centre, _zone(&"brute/slam_radius")):
 		found.take_hit(_slam_hit(found.global_position))
-	# On the Bottom the slam hurts the brute's own as well, pushing them outward
-	# into walls (rules §2.15) and down the shaft (§2.14): rules §7; task 60.2: not the brute's.
-	for other in _own_in(_slam_outline):
-		other.hurtbox.take_hit(_slam_hit(other.global_position))
 	# The ground shakes whether or not anyone was hit.
 	Events.camera_shake_requested.emit(SLAM_SHAKE)
 
@@ -712,30 +741,26 @@ func _draw_strip() -> void:
 	var length := tune(&"brute/piston_length")
 	var to := _piston_from + _piston_direction * length
 	var grown := _piston_from + _piston_direction * maxf(length * done, 0.05)
-	# Q-18: the strip a full zone, its timer over it with a white front.
+	# The strip a full zone, its timer over it with a white front.
 	telegraph.show_path(_piston_from, to, grown, _zone(&"brute/piston_width"))
 
 
-## The blow of the piston: everybody in the strip and not behind a wall, the
-## brute's own too (rules §7), damage and a push along the strip.
+## The blow of the piston: the hero in the strip and not behind a wall, damage
+## and a push along the strip (rules §7).
 func _piston() -> void:
-	Events.sfx.emit(&"brute_piston_hit", global_position)  # Task 47.7, No. 24.
+	Events.sfx.emit(&"brute_piston_hit", global_position)
 	var length := tune(&"brute/piston_length")
 	var middle := _piston_from + _piston_direction * length * 0.5
 	var reach := Vector2(length * 0.5, _zone(&"brute/piston_width") * 0.5).length()
 	for found in player_hurtboxes_near(middle, reach):
 		if in_piston_strip(found.global_position) and has_clear_line(found.global_position):
 			found.take_hit(_piston_hit())
-	for other in _own_in(piston_outline(), global_position):
-		other.hurtbox.take_hit(_piston_hit())
 	Events.camera_shake_requested.emit(PISTON_SHAKE)
 
 
-## Further than brute/charge_min_range and no further than brute/charge_max, a
-## clear line, the last charge over brute/charge_cooldown ago, and room to run:
-## task 60.1 - its body runs to him (within its radius of his spot, or its whole
-## length). The eye-line passes an inner corner its body does not: it wound up there
-## and ran a metre into the corner.
+## Further than brute/charge_min_range and no further than brute/charge_max, a clear line, the last charge over
+## brute/charge_cooldown ago, and room for its body to run to him (within its radius of his spot, or its whole
+## length): the eye-line passes an inner corner its body does not.
 func _may_charge(distance: float) -> bool:
 	var length := tune(&"brute/charge_length")
 	if length <= 0.0 or tune(&"brute/charge_speed") <= 0.0:
@@ -745,7 +770,7 @@ func _may_charge(distance: float) -> bool:
 	if not charge_line_clear(target.global_position):
 		return false
 	var way := minf(distance, length)
-	return _free_run(flat(global_position), direction_to_target(), way) >= way - body_radius
+	return _free_run(Flat.of(global_position), direction_to_target(), way) >= way - body_radius
 
 
 ## A clear line for a charge: what breaks is no wall to it (rules §2а.4).
@@ -771,8 +796,7 @@ func _free_run(from: Vector3, direction: Vector3, limit: float) -> float:
 	query.transform = Transform3D(Basis.IDENTITY, Vector3(from.x, body_radius + CHARGE_FLOOR_GAP, from.z))
 	query.motion = direction * limit
 	query.collision_mask = Layers.WORLD | Layers.RAIL
-	# Task 5 (rules §2а.4): it breaks through the covers and the small things:
-	# only what bears ends its run.
+	# §2а.4: it breaks through the covers and the small things: only what bears ends its run.
 	query.exclude = Breakables.bodies(self)
 	var share := get_world_3d().direct_space_state.cast_motion(query)
 	if share.is_empty():
@@ -787,14 +811,14 @@ func _draw_charge() -> void:
 	# Rules §2а.8: a hazard on the path is lit with it (a ring round it).
 	var rings: Array = []
 	for hazard in hazards_on_path():
-		rings.append([flat(hazard.global_position), HAZARD_RING])
+		rings.append([Flat.of(hazard.global_position), HAZARD_RING])
 	if state == State.CHARGE:
-		var here := flat(global_position)
+		var here := Flat.of(global_position)
 		telegraph.show_path(here, to, here, _charge_half_width() * 2.0, rings)
 		return
 	var done := 1.0 if _state_total <= 0.0 else clampf(1.0 - _state_left / _state_total, 0.0, 1.0)
 	var grown := _charge_from + _charge_direction * maxf(_charge_reach * done, 0.05)
-	# Q-18: the path a full zone, its timer over it with a white front.
+	# The path a full zone, its timer over it with a white front.
 	telegraph.show_path(_charge_from, to, grown, _charge_half_width() * 2.0, rings)
 
 
@@ -804,13 +828,13 @@ func hazards_on_path() -> Array[EnvTarget]:
 	var out: Array[EnvTarget] = []
 	if not is_inside_tree():
 		return out
-	var from := flat(_charge_from)
+	var from := Flat.of(_charge_from)
 	var length := maxf(_charge_reach, 0.0)
 	var reach := _charge_half_width() + HAZARD_MARGIN
 	for target in EnvTargets.targets(get_tree().root):
-		if target.kind == EnvTarget.KIND_HATCH or target.kind == EnvTarget.KIND_EDGE:
+		if target.kind == RoomLayout.HAZARD_HATCH or target.kind == RoomLayout.HAZARD_EDGE:
 			continue
-		var offset := flat(target.global_position) - from
+		var offset := Flat.of(target.global_position) - from
 		var ahead := offset.dot(_charge_direction)
 		if ahead < -reach or ahead > length + reach:
 			continue
@@ -822,12 +846,11 @@ func hazards_on_path() -> Array[EnvTarget]:
 ## One tick of the run: a wall met on the last step ends it stunned; whoever is
 ## in reach now is struck; the whole length run ends it.
 func _run(delta: float) -> void:
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	var moved := here.distance_to(_charge_last_at)
 	_charge_last_at = here
 	_charge_travelled += moved
-	# Task 5 (rules §2а.4): the covers and the small things in its way break, the
-	# hazards go off; the run goes on, unstunned.
+	# §2а.4: the covers and the small things in its way break, the hazards go off; the run goes on, unstunned.
 	Breakables.charge_through(self, here, body_radius + CHARGE_REACH)
 	var wall := _wall_met()
 	if not wall.is_finite() and _stalled(moved, delta):
@@ -839,7 +862,7 @@ func _run(delta: float) -> void:
 	var speed := tune(&"brute/charge_speed")
 	var left := tune(&"brute/charge_length") - _charge_travelled
 	if left <= 0.0001:
-		_charge_cooldown_left = tune(&"brute/charge_cooldown")  # Task 60.1: from the run's end.
+		_charge_cooldown_left = tune(&"brute/charge_cooldown")  # From the run's end.
 		_enter(State.RECOVERY)
 		return
 	face(_charge_direction)
@@ -860,7 +883,7 @@ func _start_run() -> void:
 func _stalled(moved: float, delta: float) -> bool:
 	_stall_time += delta
 	_stall_moved += moved
-	_stall_meant += flat(move_velocity).length() * delta
+	_stall_meant += Flat.of(move_velocity).length() * delta
 	if _stall_time < STALL_SEC:
 		return false
 	var stalled := _stall_meant > 0.0 and _stall_moved < STALL_SHARE * _stall_meant
@@ -878,7 +901,7 @@ func _wall_met() -> Vector3:
 		var body := collision.get_collider() as CollisionObject3D
 		if body == null or body.collision_layer & (Layers.WORLD | Layers.RAIL) == 0:
 			continue
-		var normal := flat(collision.get_normal())
+		var normal := Flat.of(collision.get_normal())
 		if normal.length_squared() < 0.25:
 			continue
 		if normal.normalized().dot(_charge_direction) <= -0.5:
@@ -893,74 +916,37 @@ func _wall_met() -> Vector3:
 
 ## Into a wall: the dust, the shake, and it is stunned for brute/charge_stun.
 func _crash(at: Vector3) -> void:
-	Events.sfx.emit(&"brute_wall_crash", at)  # Task 47.7, No. 29.
+	Events.sfx.emit(_own_sound(&"brute_wall_crash"), at)
 	stop()
 	_enter(State.IDLE)
 	DustCloud.puff(at, get_parent())
 	Events.camera_shake_requested.emit(CHARGE_SHAKE)
 	stun(tune(&"brute/charge_stun"))
-	_charge_cooldown_left = tune(&"brute/charge_cooldown")  # Task 60.1: from the run's end.
+	_charge_cooldown_left = tune(&"brute/charge_cooldown")  # From the run's end.
 
 
-## Everyone whose centre is within reach of the brute's body, once a charge:
-## the hero, and its own (with enemy/friendly_fire on), who also lie
-## brute/charge_knockdown, flash and raise dust.
+## The hero within reach of the brute's body, once a charge (enemies never: rules §7.4).
 func _strike_around() -> void:
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	for found in player_hurtboxes_near(here, _charge_half_width()):
 		var id := found.get_instance_id()
 		if _charge_struck.has(id):
 			continue
 		_charge_struck[id] = true
 		found.take_hit(_charge_hit(found.global_position))
-	if tune(&"enemy/friendly_fire") <= 0.0 or not hurts_own():
-		return
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
-		if node == self or node is not Enemy:
-			continue
-		var other: Enemy = node
-		var id := other.get_instance_id()
-		if _charge_struck.has(id) or not other._takes_space() or other.is_thrown():
-			continue
-		if flat_distance(other.global_position, here) > body_radius + other.body_radius + THROW_HIT_MARGIN:
-			continue
-		_charge_struck[id] = true
-		var at := other.global_position
-		other.hurtbox.take_hit(_charge_hit(at))
-		DustCloud.puff(at, get_parent())
-		var look := other.visual.get_node_or_null(^"Look") as CharacterVisual if other.visual != null else null
-		if look != null:
-			look.flash_color(Palette.WHITE, CHARGE_FLASH_SEC)
-		if not other.health.is_dead():
-			other.stun(tune(&"brute/charge_knockdown"))
 
 
 ## The charge's blow on whoever stands at `at`: thrown aside, away from the
 ## line, and on along the run.
 func _charge_hit(at: Vector3) -> HitInfo:
-	Events.sfx.emit(&"brute_charge_hit", at)  # Task 47.7, No. 28.
+	Events.sfx.emit(&"brute_charge_hit", at)
 	var right := _charge_direction.cross(Vector3.UP)
-	var side := (flat(at) - flat(global_position)).dot(right)
-	var sign := 1.0 if side > 0.05 else (-1.0 if side < -0.05 else (1.0 if get_instance_id() % 2 == 0 else -1.0))
+	var side := (Flat.of(at) - Flat.of(global_position)).dot(right)
+	var sign := 1.0 if side > 0.05 else (-1.0 if side < -0.05 else (1.0 if appearance % 2 == 0 else -1.0))
 	var direction := (_charge_direction + right * sign).normalized()
 	return HitInfo.make(
-		tune(&"brute/charge_damage"), HitInfo.KIND_AREA, self, direction, tune(&"brute/charge_knockback"), CHARGE_TAG
+		tune(&"brute/charge_damage"), HitInfo.KIND_AREA, self, direction, tune(&"brute/charge_knockback"), HitInfo.TAG_CHARGE
 	)
-
-
-## Task 60.2 (rules §7.4): the brute's blows never hurt its own unless
-## brute/friendly_fire is on; the loader's (its kind, §8яв.3а) do as before -
-## both while enemy/friendly_fire is on (enemies_in, _strike_around).
-func hurts_own() -> bool:
-	return role != &"brute" or tune(&"brute/friendly_fire") > 0.0
-
-
-## Its own in `outline` its blow hurts (Enemy.enemies_in); none when it hurts none.
-func _own_in(outline: PackedVector3Array, origin: Vector3 = Vector3.INF) -> Array[Enemy]:
-	if not hurts_own():
-		var none: Array[Enemy] = []
-		return none
-	return enemies_in(outline, origin)
 
 
 func _piston_hit() -> HitInfo:
@@ -972,6 +958,6 @@ func _piston_hit() -> HitInfo:
 ## The slam's blow on whoever stands at `at`: `brute/damage`, pushed away from
 ## the centre at `brute/knockback`.
 func _slam_hit(at: Vector3) -> HitInfo:
-	var outward := flat(at) - _slam_centre
+	var outward := Flat.of(at) - _slam_centre
 	var direction := outward.normalized() if outward.length_squared() > 0.0001 else facing
 	return HitInfo.make(tune(&"brute/damage"), HitInfo.KIND_AREA, self, direction, tune(&"brute/knockback"))

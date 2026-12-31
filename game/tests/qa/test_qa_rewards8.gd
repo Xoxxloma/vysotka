@@ -1,30 +1,17 @@
-## Acceptance, rules 8b.13, 15-17, 22 (task 8, D-044; e054673, a30e1df): the rewards
-## of the rooms. 17: scrap for a cleared fighting room - a skirmish 5, a fight 10, a
-## horde 15, an elite room 20 (`reward/scrap_*`); no «scrap or nothing», no choice of
-## 8a.9; healing only by a rest (`tier/rest_heal` 20) and the serum. 13: after every
-## second cleared fighting room an upgrade at the free point of navigation nearest the
-## room's centre; E - three cards, the game standing still; not taken - gone with the
-## room. 21: Space does nothing on the screen. 22: the pause lists the upgrades taken.
-## 15-16: the director's part of the upgrades - «Рекуператор» -0.3 s for a swing that
-## touched anyone, never ready sooner than 4 s after the shot; «Нанорем» 5 kills in
-## 3 s heal 10; «Сыворотка» 50/100 -> 100/125 (R-44); «Без тормозов» +15 at once.
-##
-## The code (game-developer's slice 8.1, part B): RunDirector room_type(),
-## get_upgrade_pickups(), offered_upgrades(), taken_upgrades(), state CHOOSE,
-## run.scrap, run.upgrades; UpgradePickup (taken); the overlay's cards
-## (CardChoiceScreen); PauseOverlay.get_taken_text(). Read by name at run time;
-## until the code holds `reward/scrap_skirmish`, PENDING.
+## Acceptance, rules §8b.13, 15-17, 22: the rooms' rewards - scrap by the cleared room's type (17), an upgrade after
+## every second fighting room near its centre, three cards on E with the game still (13), the pause lists them (22);
+## the director's upgrades (15-16). PENDING until the code holds `reward/scrap_skirmish`.
 extends "res://tests/qa/qa_base.gd"
 
 var META_PATH: String = qa_meta_path("rewards8")
 ## Rules 8b.17.
 const SCRAP := {&"skirmish": 5, &"fight": 10, &"horde": 15, &"elite": 20}
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-const REST_HEAL := 25.0  # 20 before task 32 T1 (the author's balance, §8в.15)
+## Rest rooms heal nothing by themselves: only the doctor's «Отдых» heals there.
+const REST_HEAL := 0.0
 const QUIET := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
-	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
 ## Every upgrade at its «Раз» but the serum and «Без тормозов» (rules 8b.16): a
 ## choice then offers just those two. «Разгон» among them since §8яс (offered with the grab too, «Раз» 2).
@@ -34,20 +21,23 @@ const ALL_BUT_SERUM_AND_NOBRAKES := {
 }
 
 
-static func global_script(name: StringName) -> Script:
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == name:
-			return load(entry["path"])
-	return null
+## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
+## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
+## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
+## (§8яс.10: step 2 has no caps, its own cards and augments).
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
+func pinned() -> Dictionary:
+	return super().merged({&"upgrade/power": 1.0}).merged({&"upgrade/styles_step": 1.0}).merged({&"meta/unlock_stage": 4.0})
 
 
 func _use_test_meta() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
-	global_script(&"MetaStore").set(&"path", META_PATH)
+	MetaStore.path = META_PATH
 
 
 func _drop_test_meta() -> void:
-	global_script(&"MetaStore").set(&"path", "")
+	MetaStore.path = ""
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 
 
@@ -56,11 +46,12 @@ func _state(name: String) -> int:
 
 
 func _pickups() -> Array:
-	return director.call(&"get_upgrade_pickups")
+	return director.get_upgrade_pickups()
 
 
 func _a_door() -> StringName:
 	var names := (Door as Script).get_script_constant_map()
+	RunSteps.answer_finds(director)
 	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_VENT", "KIND_FLATS", "KIND_REST"]:
 		if names.has(key) and door_of(names[key]) != null:
 			return names[key]
@@ -78,7 +69,7 @@ func _open(pickup: Node3D) -> bool:
 
 ## Picks the card of `id` (or the first) with its number key; the id picked.
 func _pick(id: StringName = &"") -> StringName:
-	var offered: Array = director.call(&"offered_upgrades")
+	var offered: Array = director.services.rewards.offered_upgrades()
 	var index := maxi(offered.find(id), 0) if id != &"" else 0
 	var chosen: StringName = offered[index] if index < offered.size() else &""
 	await press_key([KEY_1, KEY_2, KEY_3, KEY_4][mini(index, 3)])
@@ -95,8 +86,7 @@ func _free(local: Vector2) -> bool:
 	return arena.layout.is_free(local, WALKER)
 
 
-## Rules 8b.13 (665c2e8): seen by the camera - 2.5 m of free floor south of it (the
-## camera looks from the south, +z).
+## Rules 8b.13: seen by the camera - 2.5 m of free floor south of it (the camera looks from the south, +z).
 const SEEN := 2.5
 
 
@@ -139,17 +129,16 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 	no_hit_stop()
 	var cleared := 0
 	var taken: Dictionary = {}
-	var left_behind: Node3D = null
 	var rests := 0
 	for room in 14:
 		await physics_frames(3)
-		var type: StringName = director.call(&"room_type")
+		var type: StringName = director.room_type()
 		if type == &"boss":
 			break
 		if FIGHTING.has(type):
 			var scrap: int = director.run.scrap
 			var heals := healed.size()
-			var extra := 0 if bool(director.call(&"augment_due")) or type != &"elite" else 1
+			var extra := 0 if director.augment_due() or type != &"elite" else 1
 			await clear_room(120.0)
 			await physics_frames(5)
 			cleared += 1
@@ -164,62 +153,57 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 				var at := Vector2(local.x, local.z)
 				check(_free(at), "§8b.13 %s: the upgrade lies on a free point (no obstacle, shaft, hatch): %s" % [room_label(), at])
 				check(_seen(at), "§8b.13 (665c2e8) %s: 2.5 m of free floor south of the upgrade - the camera sees it: %s" % [room_label(), at])
-				# One upgrade: the seen free point nearest the centre (two: 1.6 m to either
-				# side, R-42); the slack is the search grid and the floor's clearance.
+				# One upgrade: the seen free point nearest the centre (two: 1.6 m to either side); the slack is
+				# the search grid and the floor's clearance.
 				var nearest := _nearest_free_from_centre()
 				var slack := 1.0 + (1.6 if pickups.size() > 1 else 0.0)
 				check(at.length() <= nearest + slack, "§8b.13 %s (%s): the free point nearest the centre is %.2f m off, the upgrade %.2f m" % [room_label(), arena.layout.id, nearest, at.length()])
-			if not pickups.is_empty() and cleared == 4:
-				left_behind = pickups[0]
-			elif not pickups.is_empty():
+			if not pickups.is_empty():
+				check(open_doors().is_empty(), "§8б.13а %s: the doors wait for the upgrade" % room_label())
 				for pickup: Node3D in pickups:
 					if not await _open(pickup):
 						failures.append("§8b.13 %s: E by the upgrade opened no choice" % room_label())
 						continue
-					var offered: Array = director.call(&"offered_upgrades")
-					var distinct: Dictionary = {}
-					for id in offered:
-						distinct[id] = true
-					check(offered.size() == 3 and distinct.size() == 3, "§8b.14 three different: %s" % [offered])
+					var offered: Array = director.services.rewards.offered_upgrades()
+					# §8яь.3: a risky room has a card more.
+					var size := 4 if director.services.rewards.risky_room() else 3
+					check(offered.size() == size and offered.all(func(each: StringName) -> bool: return offered.count(each) == 1), "§8b.14 %d different: %s" % [size, offered])
 					check(tree.paused, "§8b.13 the game stands still")
-					check(overlay.cards.is_open() and overlay.cards.cards().size() == 3, "§8b.13 a screen of three cards")
+					check((overlay.screen(&"cards") as CardChoiceScreen).is_open() and (overlay.screen(&"cards") as CardChoiceScreen).cards().size() == size, "§8b.13 a screen of %d cards" % size)
 					await press_key(KEY_SPACE)
 					await physics_frames(3)
-					check(director.state == _state("CHOOSE") and overlay.cards.is_open(), "§8b.21 Space does nothing on the screen")
-					var id := await _pick()
-					taken[id] = int(taken.get(id, 0)) + 1
+					check(director.state == _state("CHOOSE") and (overlay.screen(&"cards") as CardChoiceScreen).is_open(), "§8b.21 Space does nothing on the screen")
+					# §8яь.3: the first tier brings level 1 alone, a risky room too, and a taken one no more.
+					check(not offered.any(func(each: StringName) -> bool: return taken.has(each)), "§8яь.3 no taken card comes on the first tier: %s" % [offered])
+					taken[await _pick()] = 1
 					check(director.state == _state("CLEARED") and not tree.paused, "§8b.13 a card taken - the game goes on")
-					check_eq(director.call(&"taken_upgrades"), taken, "§8b.14 the run holds what was taken, stacked")
+					check_eq(director.taken_upgrades(), taken, "§8b.14 the run holds what was taken")
 		elif type == &"rest":
 			rests += 1
 		var kind := _a_door()
 		if kind == &"":
 			break
 		# Before a rest the hero is hurt, so its heal shows.
-		var next_is_rest := String(director.call(&"room_info").get("next_type", "")) == "rest"
+		var next_is_rest := String((director.room_info() as RoomInfo).next_type) == "rest"
 		if next_is_rest:
 			player.health.hp = player.health.max_hp - 50.0
 		var heals_before := healed.size()
 		if not await walk_through(kind):
 			break
-		if left_behind != null:
-			await physics_frames(2)
-			check(not is_instance_valid(left_behind) or not left_behind.is_inside_tree(), "§8b.13 the upgrade not taken is gone with its room")
-			left_behind = null
 		if next_is_rest:
 			await physics_frames(5)
 			var got := healed.slice(heals_before)
-			check(got.size() == 1 and is_equal_approx(got[0], REST_HEAL), "§8b.17 a rest heals %d: %s" % [int(REST_HEAL), got])
+			check(Array(got) == ([] if REST_HEAL <= 0.0 else [REST_HEAL]), "§8b.17 a rest heals %d (79.8): %s" % [int(REST_HEAL), got])
 	check(cleared >= 6, "control: the walk cleared the fighting rooms of the tier: %d" % cleared)
 	check(rests >= 1, "control: the walk passed a rest")
 	# 22: the pause names what was taken.
-	var pause := main.get_node(^"PauseOverlay")
+	var pause := main.get_node(^"PauseOverlay") as PauseOverlay
 	await press_key(KEY_ESCAPE)
 	await frames(3)
 	check(PauseOverlay.is_menu_open(tree), "control: the pause menu is open")
-	var text := String(pause.call(&"get_taken_text"))
+	var text := pause.get_taken_text()
 	for id: StringName in taken:
-		var title := ui_text(global_script(&"Upgrades").get_script_constant_map()["TITLES"][id])
+		var title := ui_text(Upgrades.title_of(id))
 		var named := "«%s»" % title + (" ×%d" % taken[id] if int(taken[id]) > 1 else "")
 		check(text.contains(named), "§8b.22 the pause lists %s: «%s»" % [named, text])
 	await finish()
@@ -227,23 +211,24 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 	return true
 
 
-## 16 with task 25 §6: the serum - 50/100 to 75/125 (+25 to the max, those 25 full; R-44's
-## 100/125 before); «Без тормозов» - §8яу.18 (task 50): no psychosis at once any more (it was +15).
-## Every other upgrade at its «Раз»: the choice offers just these two.
+## 16: the serum - 50/100 to 75/125 (+25 to the max, those 25 full); «Без тормозов» - §8яу.18: no psychosis at
+## once. Every other upgrade at its top level: the choice offers just these two.
 func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 	_use_test_meta()
 	await start_main(8402, QUIET)
 	no_hit_stop()
 	var all_but := _with_task_34(ALL_BUT_SERUM_AND_NOBRAKES)
-	# §8ж.5 (task 14): «Нанорем» taken twice now.
-	all_but[&"nanorem"] = 2
+	# Every one but the two at its top level 3.
 	for id: StringName in all_but:
-		director.run.upgrades[id] = all_but[id]
-	global_script(&"Upgrades").call(&"apply", director.run.upgrades)
+		director.run.upgrades[id] = 3
+	Upgrades.apply(director.run.upgrades)
+	# «Без тормозов» comes to an overclocked chamber alone (rules §8яяд.3).
+	check(drum.drum.overclock(drum.drum.module_at(drum.drum.hammer)), "control: the chamber overclocked")
+	Events.drum_changed.emit()
 	var choices := 0
 	for room in 8:
 		await physics_frames(3)
-		if not FIGHTING.has(director.call(&"room_type")):
+		if not FIGHTING.has(director.room_type()):
 			if _a_door() == &"" or not await walk_through(_a_door()):
 				break
 			continue
@@ -252,17 +237,17 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 		for pickup: Node3D in _pickups():
 			if not await _open(pickup):
 				continue
-			var offered: Array = director.call(&"offered_upgrades")
+			var offered: Array = director.services.rewards.offered_upgrades()
 			var sorted := offered.map(func(id: StringName) -> String: return String(id))
 			sorted.sort()
-			check_eq(sorted, ["nobrakes", "serum"], "§8b.14 the rest at their «Раз»: the serum and «Без тормозов» only")
+			# §8яь.3: the serum once taken comes no more on the first tier.
+			check_eq(sorted, ["nobrakes", "serum"] if choices == 0 else ["nobrakes"], "§8b.14 the rest at their top level (task 67): the serum and «Без тормозов» only")
 			if choices == 0:
 				player.health.hp = 50.0
 				var max_before := player.health.max_hp
 				await _pick(&"serum")
 				check_near(player.health.max_hp, max_before + 25.0, "§8b.16 the serum: the max +25")
-				# Task 25 §6 (the author): one rule - +25 to the max, those 25 full at once; no second
-				# heal of 25 (it was R-44's 50/100 -> 100/125).
+				# One rule: +25 to the max, those 25 full at once; no second heal.
 				check_near(player.health.hp, 75.0, "§8яд §6 the serum: 50/100 -> 75/125")
 			else:
 				var psychosis := drum.psychosis_accumulated()
@@ -274,77 +259,6 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 		if _a_door() == &"" or not await walk_through(_a_door()):
 			break
 	check_eq(choices, 2, "control: two choices made")
-	await finish()
-	_drop_test_meta()
-	return true
-
-
-## 15-16: «Рекуператор» - a swing that touched three: -0.3 s once; a swing that missed:
-## nothing; swinging on, the drum is ready 4 s after the shot, not sooner - with two
-## «Циатим-46» (4 s) too. Brutes for bags: a finisher hardly moves them.
-func test_the_recuperator_cuts_0_3_a_swing_never_under_4_s() -> bool:
-	_use_test_meta()
-	await start_main(8403, QUIET.merged({&"brute/hp": 100000.0, &"creep/hp": 100000.0}))
-	no_hit_stop()
-	await stage()
-	director.run.upgrades[&"recuperator"] = 1
-	var ahead := _inward()
-	var side := ahead.cross(Vector3.UP)
-	# Far off, out of the wave's 5 m: the drum works while it lives.
-	var keeper := spawn(&"creep", player.global_position - ahead * 9.0)
-	await physics_frames(3)
-	_ready_times.clear()
-	Events.drum_ready.connect(_on_drum_ready)
-	for row: Array in [[0, "one shot"], [2, "two «Циатим-46»"]]:
-		director.run.upgrades[&"tsiatim"] = int(row[0])
-		global_script(&"Upgrades").call(&"apply", director.run.upgrades)
-		await game_seconds(0.7)
-		if not drum.is_ready():
-			drum.advance(drum.cooldown_left() + 0.001)
-		await tap(&"drum_fire")
-		var shot_at := clock.now
-		# The bags come after the wave.
-		var bags: Array[Enemy] = []
-		for offset in [-1.2, 0.0, 1.2]:
-			bags.append(await _enemy(&"brute", player.global_position + ahead * 1.6 + side * offset))
-		await game_seconds(0.3)
-		# A swing away from them: no cut.
-		aim(-ahead)
-		var left := drum.cooldown_left()
-		var swung_at := clock.now
-		await tap(&"punch")
-		await game_seconds(0.25)
-		check_near(left - drum.cooldown_left(), clock.now - swung_at, "§8b.16 %s: a swing that touched no one cuts nothing" % row[1], 1.5 * TICK)
-		await game_seconds(0.7)
-		# One swing over all three: -0.3 once.
-		aim(ahead)
-		var from := enemy_hits.size()
-		left = drum.cooldown_left()
-		swung_at = clock.now
-		await tap(&"punch")
-		await game_seconds(0.25)
-		var touched: Dictionary = {}
-		for hit in enemy_hits.slice(from):
-			touched[hit["enemy"]] = true
-		check_eq(touched.size(), 3, "control: the swing touched the three")
-		if int(row[0]) == 0:
-			var cut := left - drum.cooldown_left() - (clock.now - swung_at)
-			check_near(cut, 0.3, "§8b.16 «Рекуператор»: a swing that touched three: -0.3 s, once", 1.5 * TICK)
-		# Swinging on till the drum is ready.
-		_ready_times.clear()
-		var until := shot_at + 7.0
-		while _ready_times.is_empty() and clock.now < until:
-			await tap(&"punch")
-			await physics_frames(2)
-		check(not _ready_times.is_empty(), "control: the drum got ready")
-		if not _ready_times.is_empty():
-			check_near(_ready_times[0] - shot_at, 4.0, "§8b.15 %s and «Рекуператор» swinging on: ready 4 s after the shot, not sooner" % row[1], 2.0 * TICK)
-		for bag in bags:
-			kill(bag)
-		await physics_frames(3)
-	Events.drum_ready.disconnect(_on_drum_ready)
-	kill(keeper)
-	global_script(&"Upgrades").call(&"clear")
 	await finish()
 	_drop_test_meta()
 	return true
@@ -374,14 +288,14 @@ func _enemy(role: StringName, at: Vector3) -> Enemy:
 	return enemy
 
 
-## Rules 8yao.4-5 (task 34): «Хронослед» and «Жёсткая посадка», each taken once - counted once the game's
-## upgrades (Upgrades.ALL) hold them.
+## Rules 8yao.4-5: «Хронослед» and «Жёсткая посадка», each taken once - counted once the game's upgrades
+## (StyleCards.offered_ids(1)) hold them.
 const TASK_34 := {&"chronotrail": 1, &"hard_landing": 1}
 
 
 static func _with_task_34(times: Dictionary) -> Dictionary:
 	var out := times.duplicate()
-	var known: Array = global_script(&"Upgrades").get_script_constant_map().get("ALL", [])
+	var known: Array = StyleCards.offered_ids(1)
 	for id: StringName in TASK_34:
 		if known.has(id):
 			out[id] = TASK_34[id]

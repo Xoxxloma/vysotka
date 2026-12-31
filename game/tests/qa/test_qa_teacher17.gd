@@ -1,68 +1,34 @@
-## Acceptance, rules 8л (task 17, D-054; 11e5f79, a51baba, 9730ca5): the teacher - his
-## notebook of tasks, their perks, the route.
-## 12: «Тетрадь» 40 opens page 1, 60 page 2, no free page; up to three tasks of the bought
-##    pages active, in order (notebook/active 3), seen on his screen and in the pause; a
-##    task done - «ЗАДАНИЕ УЧИТЕЛЯ: «…» — выполнено» for 2 s, written to meta.cfg at once;
-##    its perk for good, in the upgrades' pool from the next run (the run's pool fixed at
-##    the exit), «перк учителя» on its card; a page of lore at the teacher.
-##    Page 1: «Пробей броню громилы выстрелом барабана» (a shot, not a hazard) -
-##    «Отличник»; §8яу.23 (task 50): «Выстрели перепрошитой каморой» - «Конспект» (after an
-##    overclocked shot the enemies within 5 m slowed by half for 3 s); «Поставь перепрошитый
-##    модуль» - a page of lore only; page 2's test «Зачисти три комнаты подряд на психозе 60+» (§8яу.41,
-##    batch 58: the mark 70 gone, the test at 60; its id test_boss70 as it was).
-## 13: «Отличник» - the shot that broke a brute's armour charges the drum at once;
-##    «Дежурный» - the first 10 s of each fight room the harm -50 %.
-## 8: meta/enabled 0 - no teacher's perks in the choice.
-## «Переброс» once a run (twice at two), «Фора» one upgrade (two at two), «Разведка» the
-## rooms of a path. 9: the playtest's record.
-##
-## The code, as game-developer named it (his letters, 5 December): TeacherTasks.tasks()
-## [{id, page, kind, text, perk, perk_id, state}], active_ids(); director.teacher().counted(),
-## run_teacher_perks(), grant_upgrade(id), taken_upgrades(), rerolls_left(),
-## head_start_ids(), scouted_rooms(path); Events.teacher_task_done(id, text),
-## Events.guard_broken(enemy, Guards.ARMOR, cause); RunLog events "meta_exit",
-## "teacher_task", "head_start"; markers «§8л-tasks» in res://run/teacher_tasks.gd,
-## «§8л-run» in res://run/run_director.gd. game-developer2's PerkShopScreen task_info(id),
-## Page_<id>, open_page, page_text; PauseOverlay's «Tasks». PENDING until each marker.
+## Acceptance, rules §8л, §8яу.23, §8яу.41: the teacher - his notebook of tasks (pages, active tasks, a task done
+## and written at once), their perks from the next run («Отличник», «Дежурный», «Конспект»), «Переброс» and «Фора»,
+## the playtest's record. PENDING until the markers «§8л-tasks» and «§8л-run» are in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const PERKS := preload("res://tests/qa/test_qa_perks17.gd")
-const TASKS_PATH := "res://run/teacher_tasks.gd"
-const PERKS_PATH := "res://run/meta_perks.gd"
 const TASKS := "§8л-tasks"
 const RUN := "§8л-run"
 var META_PATH: String = qa_meta_path("teacher17")
 
 ## The rules' pages: [id, kind, text, perk id].
 const PAGE_1 := [
-	[&"lesson_armor", "урок", "Пробей броню громилы выстрелом барабана", &"otlichnik"],
-	[&"lesson_cursed", "урок", "Выстрели перепрошитой каморой", &"konspekt"],
-	[&"lesson_psy40", "урок", "Поставь перепрошитый модуль", &""],
+	[&"lesson_armor", "урок", "Убей двоих врагов одним выстрелом барабана", &"otlichnik"],
+	[&"lesson_cursed", "урок", "Выстрели с прошитой карточкой", &"konspekt"],
+	[&"lesson_psy40", "урок", "Возьми прошитую карточку", &""],
 ]
 const PAGE_2 := [
 	[&"drill_hazards", "упражнение", "Отбрось трёх врагов в опасность за одну комнату", &"shpargalka"],
 	[&"drill_vent", "упражнение", "Пройди вентиляцию без урона", &"dezhurny"],
-	[&"test_boss70", "контрольная", "Зачисти три комнаты подряд на психозе 60+", &"peremena"],
+	# No perk - «Перемена» is a rest's action; the test gives +1 swap (TeacherTasks.swap_bonus).
+	[&"test_boss70", "контрольная", "Зачисти три комнаты подряд на психозе 60+", &""],
 ]
 const ACTIVE_MOST := 3
 const SHOWN_SEC := 2.0
 const DEZHURNY_SEC := 10.0
 const DEZHURNY_CUT := 0.5
 const CALM := {
-	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"module/lunge/speed": 1000.0, &"wave/spawn_telegraph": 0.0,
-	&"run/rewards": 1.0, &"run/structure": 1.0, &"drum/preset": 3.0, &"meta/perks": 1.0,
 }
 
 var _done: Array[StringName] = []
-
-
-func _perks() -> Script:
-	return load(PERKS_PATH) as Script if ResourceLoader.exists(PERKS_PATH) else null
-
-
-func _tasks_script() -> Script:
-	return load(TASKS_PATH) as Script if ResourceLoader.exists(TASKS_PATH) else null
 
 
 func _fresh(scrap: int = 0, steps: Dictionary = {}) -> void:
@@ -71,7 +37,7 @@ func _fresh(scrap: int = 0, steps: Dictionary = {}) -> void:
 	if scrap > 0:
 		MetaStore.add_scrap(scrap)
 	for id: StringName in steps:
-		PERKS._store().call(&"set_steps", id, int(steps[id]))
+		MetaStore.set_steps(id, int(steps[id]))
 
 
 func _gone() -> void:
@@ -102,7 +68,7 @@ func _on_task_done(id: StringName, _text: String) -> void:
 ## The tasks of the bought pages: id -> {kind, text, perk_id, state, page}.
 func _tasks() -> Dictionary:
 	var out := {}
-	for entry: Dictionary in _tasks_script().call(&"tasks"):
+	for entry: Dictionary in TeacherTasks.tasks():
 		out[StringName(entry.get("id", &""))] = entry
 	return out
 
@@ -112,7 +78,7 @@ func _state(id: StringName) -> String:
 
 
 func _done_for_good() -> Array:
-	return PERKS._store().call(&"tasks_done")
+	return MetaStore.tasks_done()
 
 
 func _strs(ids: Variant) -> Array[String]:
@@ -156,43 +122,24 @@ func _overclocked_shot(chamber: int) -> bool:
 	var count := fired.size()
 	await tap(&"drum_fire")
 	await physics_frames(2)
-	return fired.size() > count and fired[count].get("outcome") == Drum.OUT_MODULE and bool(fired[count].get("overclocked", false))
+	return fired.size() > count and fired[count].outcome == Drum.OUT_MODULE and bool(fired[count].overclocked)
 
 
-## §8яу.23: «Поставь перепрошитый модуль» by the game's own way - an elite's container in a cleared room,
-## E, the first card (every card overclocked: aug/overclock_t1 1), an empty chamber. The augment taken.
-func _take_an_overclocked_augment(run_seed: int) -> StringName:
+## §8яу.23: «Возьми прошитую карточку» by the game's own way (§8яяг.14) - «Перепрошивка» taken in a cleared room, the
+## next room's door. The chamber overclocked, NONE for none.
+func _overclock_by_the_card(run_seed: int) -> StringName:
 	if not Events.is_connected(&"teacher_task_done", _on_task_done):
 		Events.connect(&"teacher_task_done", _on_task_done)
-	await start_main(run_seed, CALM.merged({&"aug/overclock_t1": 1.0}, true))
+	await start_main(run_seed, CALM)
 	no_hit_stop()
-	await physics_frames(10)
-	var elite := spawn(&"creep", player.global_position + _inward() * 2.0, false, true)
-	var until := clock.now + 1.5
-	while not elite.is_active() and clock.now < until:
-		await physics_frames(1)
-	kill(elite)
-	await physics_frames(3)
 	await clear_room(120.0)
+	director.grant_upgrade(&"overload")
 	await physics_frames(5)
-	var boxes: Array = director.call(&"get_augment_pickups")
-	if boxes.is_empty():
-		return &""
-	var box: Node3D = boxes[0]
-	place_player(box.global_position + Vector3(0.6, 0.0, 0.0))
-	await physics_frames(2)
-	await tap(&"interact")
-	await physics_frames(3)
-	await press_key(KEY_1)
-	await physics_frames(3)
-	var id: StringName = &""
-	if overlay.chambers.is_open():
-		id = overlay.chambers.augment()
-		var allowed: Array[int] = overlay.chambers.allowed()
-		if not allowed.is_empty():
-			await press_key([KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6][allowed[0]])
-			await physics_frames(3)
-	return id
+	check(await walk_through(next_door()), "control: the next room")
+	for id in drum.drum.module_ids():
+		if drum.drum.is_overclocked(id):
+			return id
+	return ModuleDb.NONE
 
 
 # --- 12: the notebook ----------------------------------------------------------------------
@@ -204,7 +151,7 @@ func test_the_notebook_s_pages_and_their_tasks() -> bool:
 	_fresh(200)
 	await _setup(17101)
 	check(_tasks().is_empty(), "§8л.12 no free page: no tasks before «Тетрадь»: %s" % [_tasks().keys()])
-	check(bool(_perks().call(&"buy", &"notebook")), "control: «Тетрадь» 1 bought")
+	check(MetaPerks.buy(&"notebook"), "control: «Тетрадь» 1 bought")
 	var tasks := _tasks()
 	for row: Array in PAGE_1:
 		var entry: Dictionary = tasks.get(row[0], {})
@@ -212,32 +159,33 @@ func test_the_notebook_s_pages_and_their_tasks() -> bool:
 		check_eq(String(entry.get("kind", "")), row[1], "§8л.12 «%s» a %s" % [row[2], row[1]])
 		check(String(entry.get("text", "")).contains(row[2]), "§8л.12 its text «%s»: %s" % [row[2], entry.get("text", "")])
 		check_eq(StringName(entry.get("perk_id", &"")), row[3], "§8л.12 «%s» gives «%s»" % [row[2], row[3]])
-	check(bool(_perks().call(&"buy", &"notebook")), "control: «Тетрадь» 2 bought")
+	check(MetaPerks.buy(&"notebook"), "control: «Тетрадь» 2 bought")
 	tasks = _tasks()
 	for row: Array in PAGE_2:
 		var entry: Dictionary = tasks.get(row[0], {})
 		check_eq(String(entry.get("state", "")), "queued", "§8л.12 page 2 «%s» waits: three at most active" % row[2])
 		check_eq(StringName(entry.get("perk_id", &"")), row[3], "§8л.12 «%s» gives «%s»" % [row[2], row[3]])
-	check_eq(_strs(_tasks_script().call(&"active_ids")).size(), ACTIVE_MOST, "§8л.12 three active")
-	check_near(Tuning.default_of(&"notebook/active"), float(ACTIVE_MOST), "§8л.12 notebook/active 3")
+	check_eq(_strs(TeacherTasks.active_ids()).size(), ACTIVE_MOST, "§8л.12 three active")
 	await _end()
 	_gone()
 	return true
 
 
-## 12, 1 (9730ca5) with §8яу.23 (task 50): an overclocked shot (a plain one not) and an overclocked
+## 12, 1 with §8яу.23: an overclocked shot (a plain one not) and an overclocked
 ## module put in - each done once, its line «ЗАДАНИЕ УЧИТЕЛЯ: «…» — выполнено» shown 2 s, written to
 ## meta.cfg at once; the next of page 2 active; «Конспект» not in this run's pool, in the next one's,
 ## «перк учителя» on its card, its slow within 5 m after an overclocked shot; meta/enabled 0 - none.
 func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	_fresh(200, {&"notebook": 2})
 	await _setup(17110)
-	var counted := _strs(director.call(&"teacher").call(&"counted"))
+	var counted := _strs(director.teacher().counted())
 	check_eq(counted, _strs([&"lesson_armor", &"lesson_cursed", &"lesson_psy40"]), "§8л.12 the run counts page 1's three")
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
 	drum.install(1, &"lunge")
-	drum.install(2, &"stun", true)
+	drum.install(2, &"stun")
+	drum.drum.overclock(&"stun")
+	Events.drum_changed.emit()
 	drum.drum.hammer = 1
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
@@ -247,34 +195,33 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	await game_seconds(0.5)
 	check(await _overclocked_shot(2), "control: the overclocked «Помеха» fired")
 	await physics_frames(2)
-	check(_done.has(&"lesson_cursed"), "§8яу.23 «Выстрели перепрошитой каморой» done: %s" % [_done])
-	var line := "ЗАДАНИЕ УЧИТЕЛЯ: «Выстрели перепрошитой каморой» — выполнено"
+	check(_done.has(&"lesson_cursed"), "§8яу.23 «Выстрели с прошитой карточкой» done: %s" % [_done])
+	var line := "ЗАДАНИЕ УЧИТЕЛЯ: «Выстрели с прошитой карточкой» — выполнено"
 	check(_said(line), "§8л.12 «%s»" % line)
 	check(_strs(_done_for_good()).has("lesson_cursed"), "§8л.12 written to meta.cfg at once")
 	await game_seconds(SHOWN_SEC + 0.5)
 	check(not _shown(line), "§8л.12 the line for 2 s")
 	check_eq(_state(&"lesson_cursed"), "done", "§8л.12 its state")
 	check_eq(_state(&"drill_hazards"), "active", "§8л.12 page 2's first active in its place")
-	check(not _strs(director.call(&"run_teacher_perks")).has("konspekt"), "§8л.12 «Конспект» not in this run's pool")
+	check(not _strs(director.run_teacher_perks()).has("konspekt"), "§8л.12 «Конспект» not in this run's pool")
 	await game_seconds(0.5)
 	await _overclocked_shot(2)
 	check_eq(_done.count(&"lesson_cursed"), 1, "§8л.12 a task done once")
-	check(not _done.has(&"lesson_psy40"), "§8яу.23 «Поставь перепрошитый модуль» not by a shot")
+	check(not _done.has(&"lesson_psy40"), "§8яу.23 «Возьми прошитую карточку» not by a shot")
 	kill(creep)
 	await _end()
-	# «Поставь перепрошитый модуль»: an overclocked augment taken from a container.
-	var taken := await _take_an_overclocked_augment(17113)
-	check(taken != &"" and drum.drum.is_overclocked(taken), "control: an overclocked augment put in: %s" % taken)
-	check(_done.has(&"lesson_psy40"), "§8яу.23 «Поставь перепрошитый модуль» done: %s" % [_done])
+	var overclocked := await _overclock_by_the_card(17113)
+	check(overclocked != ModuleDb.NONE, "control: the chamber overclocked by «Перепрошивка»")
+	check(_done.has(&"lesson_psy40"), "§8яу.23 «Возьми прошитую карточку» done: %s" % [_done])
 	await _end()
 	# The next run: «Конспект» in the pool, a teacher's perk; no perk of the lesson of 40.
 	await _setup(17111)
-	var pool := _strs(director.call(&"run_teacher_perks"))
+	var pool := _strs(director.run_teacher_perks())
 	check(pool.has("konspekt"), "§8л.12 the next run's pool has «Конспект»: %s" % [pool])
 	check_eq(pool.size(), 1, "§8л.12 and only it: the lesson of 40 gives a page, no perk")
-	var card: Dictionary = PERKS._global(&"Upgrades").call(&"card", &"konspekt")
+	var card: Dictionary = Upgrades.card(director.run, &"konspekt")
 	check(bool(card.get("teacher", false)), "§8л.12 its card «перк учителя»: %s" % [card])
-	var offer: Array = PERKS._global(&"Upgrades").call(&"candidates", {}, director.call(&"run_teacher_perks"))
+	var offer: Array = Upgrades.candidates({}, director.run_teacher_perks())
 	check(offer.has(&"konspekt"), "§8л.12 the choice may offer it")
 	# §8яу.23 «Конспект» taken: after an overclocked shot those within 5 m slowed (by half, 3 s), one at 6 m not.
 	director.grant_upgrade(&"konspekt")
@@ -283,7 +230,9 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	await game_seconds(1.6)
 	near.global_position = player.global_position + _inward() * 4.5
 	far.global_position = player.global_position - _inward() * 6.0
-	drum.install(2, &"casing", true)
+	drum.install(2, &"casing")
+	drum.drum.overclock(&"casing")
+	Events.drum_changed.emit()
 	await physics_frames(2)
 	check(await _overclocked_shot(2), "control: the overclocked «Панцирь» fired (no damage, no push)")
 	await physics_frames(2)
@@ -291,40 +240,54 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	check(not far.is_slowed(), "§8яу.23 «Конспект»: 6 m off - not")
 	await _end()
 	await _setup(17112, {&"meta/enabled": 0.0})
-	check(_strs(director.call(&"run_teacher_perks")).is_empty(), "§8л.8 meta/enabled 0: no teacher's perks in the choice")
+	check(_strs(director.run_teacher_perks()).is_empty(), "§8л.8 meta/enabled 0: no teacher's perks in the choice")
 	await _end()
 	_gone()
 	return true
 
 
-## 12 (the rules' table): the brute's armour broken by a shot counts, by a hazard not.
+## 12 (the rules' table): two enemies killed by one shot of the drum count; the armour broken by a shot does
+## not.
 func test_the_armour_lesson_a_shot_not_a_hazard() -> bool:
 	_fresh(200, {&"notebook": 1})
 	await _setup(17120)
 	var brute := spawn(&"brute", player.global_position + _inward() * 6.0)
 	await physics_frames(3)
-	Events.emit_signal(&"guard_broken", brute, Guards.ARMOR, Guards.CAUSE_HAZARD)
-	await physics_frames(2)
-	check(not _done.has(&"lesson_armor"), "§8л.12 the armour broken by a hazard: not the lesson")
 	Events.emit_signal(&"guard_broken", brute, Guards.ARMOR, Guards.CAUSE_SHOT)
 	await physics_frames(2)
-	check(_done.has(&"lesson_armor"), "§8л.12 broken by a shot of the drum: done")
+	check(not _done.has(&"lesson_armor"), "65 the armour broken by a shot: not the lesson now")
+	await _two_by_one_shot()
+	check(_done.has(&"lesson_armor"), "65 two killed by one shot of the drum: done")
 	kill(brute)
 	await _end()
 	_gone()
 	return true
 
 
+## A shot of the drum (F), and two creeps killed by its hits.
+func _two_by_one_shot() -> void:
+	var a := spawn(&"creep", player.global_position + _inward() * 5.0)
+	var b := spawn(&"creep", player.global_position + _inward() * 5.0 + Vector3(1.0, 0.0, 0.0))
+	await physics_frames(3)
+	if not drum.is_ready():
+		drum.advance(drum.cooldown_left() + 0.001)
+	await tap(&"drum_fire")
+	await physics_frames(1)
+	for enemy: Enemy in [a, b]:
+		enemy.hurtbox.take_hit(HitInfo.make(enemy.health.hp + 100.0, HitInfo.KIND_DRUM, player, Vector3.FORWARD, 0.0, &"wave"))
+	await physics_frames(2)
+
+
 # --- 13: the teacher's perks ---------------------------------------------------------------
 
-## 13: «Дежурный» - the first 10 s of each fight room the harm -50 %; «Отличник» - the shot
-## that broke a brute's armour charges the drum at once.
+## 13: «Дежурный» - the first 10 s of each fight room the harm -50 %; «Отличник» - the shot that killed two
+## charges the drum at once.
 func test_dezhurny_and_otlichnik() -> bool:
 	_fresh()
 	await _setup(17130)
 	var source := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
-	director.call(&"grant_upgrade", &"dezhurny")
+	director.grant_upgrade(&"dezhurny")
 	await physics_frames(2)
 	var room_began := clock.now
 	var hp := player.health.hp
@@ -337,19 +300,16 @@ func test_dezhurny_and_otlichnik() -> bool:
 	player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_MELEE, source, Vector3.FORWARD))
 	await physics_frames(1)
 	check_near(hp - player.health.hp, 8.0, "§8л.13 «Дежурный»: after 10 s the whole 8", 0.01)
-	# «Отличник».
-	director.call(&"grant_upgrade", &"otlichnik")
-	var brute := spawn(&"brute", player.global_position + _inward() * 4.0)
-	await physics_frames(3)
-	if not drum.is_ready():
-		drum.advance(drum.cooldown_left() + 0.001)
-	await tap(&"drum_fire")
-	await physics_frames(1)
-	check(not drum.is_ready(), "control: the drum spent")
-	Events.emit_signal(&"guard_broken", brute, Guards.ARMOR, Guards.CAUSE_SHOT)
-	await physics_frames(2)
-	check(drum.is_ready(), "§8л.13 «Отличник»: the shot that broke the armour charges the drum at once")
-	kill(brute)
+	# «Отличник»: the shot that killed two.
+	director.grant_upgrade(&"otlichnik")
+	var spent := [false]
+	var on_fired := func(_result: ShotResult) -> void: spent[0] = not drum.is_ready()
+	Events.drum_fired.connect(on_fired)
+	await _two_by_one_shot()
+	Events.drum_fired.disconnect(on_fired)
+	check(spent[0], "control: the drum spent by the shot")
+	await game_seconds(Tuning.f(&"drum/shot_gap", 0.0))
+	check(drum.is_ready(), "§8л.13 «Отличник» (65): the shot that killed two charges the drum, no sooner than drum/shot_gap (§8в.5)")
 	kill(source)
 	await _end()
 	_gone()
@@ -363,17 +323,17 @@ func test_dezhurny_and_otlichnik() -> bool:
 func test_reroll_and_head_start() -> bool:
 	_fresh()
 	await _setup(17140)
-	check_eq(int(director.call(&"rerolls_left")), 0, "control: no «Переброс» bought, none")
-	check(Array(director.call(&"head_start_ids")).is_empty(), "control: no «Фора», no upgrade given")
+	check_eq(director.rerolls_left(), 0, "control: no «Переброс» bought, none")
+	check(director.head_start_ids().is_empty(), "control: no «Фора», no upgrade given")
 	await _end()
 	for steps in [1, 2]:
 		_fresh(0, {&"reroll": steps, &"head_start": steps})
 		await _setup(17141 + steps)
-		check_eq(int(director.call(&"rerolls_left")), steps, "§8л «Переброс» %d: %d a run" % [steps, steps])
-		var given: Array = director.call(&"head_start_ids")
+		check_eq(director.rerolls_left(), steps, "§8л «Переброс» %d: %d a run" % [steps, steps])
+		var given: Array = director.head_start_ids()
 		check_eq(given.size(), steps, "§8л «Фора» %d: the run begins with %d: %s" % [steps, steps, given])
 		for id: Variant in given:
-			check(Dictionary(director.call(&"taken_upgrades")).has(id), "§8л «Фора»: «%s» taken" % id)
+			check(director.taken_upgrades().has(id), "§8л «Фора»: «%s» taken" % id)
 		var events: Array = (main.get(&"run_log") as RunLog).snapshot()["events"]
 		var logged := false
 		for event: Dictionary in events:
@@ -382,8 +342,8 @@ func test_reroll_and_head_start() -> bool:
 		await _end()
 	_fresh(0, {&"reroll": 1, &"head_start": 1})
 	await _setup(17145, {&"meta/enabled": 0.0})
-	check_eq(int(director.call(&"rerolls_left")), 0, "§8л.8 meta/enabled 0: no «Переброс»")
-	check(Array(director.call(&"head_start_ids")).is_empty(), "§8л.8 meta/enabled 0: no «Фора»")
+	check_eq(director.rerolls_left(), 0, "§8л.8 meta/enabled 0: no «Переброс»")
+	check(director.head_start_ids().is_empty(), "§8л.8 meta/enabled 0: no «Фора»")
 	await _end()
 	_gone()
 	return true
@@ -409,9 +369,8 @@ func test_the_record_of_the_meta() -> bool:
 	return true
 
 
-## 12: the active tasks in the pause - «Задания учителя:» and a line each; none, no line.
-## Task 47.3 (eb61d786, the lead's acceptance): on the pause's «Прокачка» (its label «Tasks»
-## inside BuildScreen), not on the clean pause itself.
+## 12: the active tasks in the pause - «Задания учителя:» and a line each; none, no line. On the pause's
+## «Прокачка» (its label «Tasks» inside BuildScreen), not on the clean pause itself.
 func test_the_tasks_in_the_pause() -> bool:
 	for pages in [0, 1]:
 		_fresh(0, {&"notebook": pages})

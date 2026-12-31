@@ -1,0 +1,16 @@
+{
+  "id": "01a299ed-ef01-70c9-9476-ce36069f5265",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A corps de ballet dancer, the mass enemy of the palace level, a real human, thin and long-limbed but clearly a living person, small head, a resident of a Soviet megablock in the year 2091, a performer of the endless gala evening in the palace on the top level. A living human face with heavy pale stage make-up, dark painted eyes glowing red, hair slicked back; no mask, a tired sharp face, a thin steel jaw brace. Worn dark rehearsal clothes: a sleeveless leotard over a long-sleeved undershirt, baggy leg warmers and a knitted belt, a large white number plate screen hanging on the back like a rehearsal bib. Steel spring tendons bolted along the shins and behind the knees with small red lights, for the lunge and the leap back. Not a robot, not a mannequin, no blank mask. Elite augmentations: neat, expensive, heavy Soviet engineering of the AI era, dark steel and graphite with muted antique gilt trim, never bright gold, never brass yellow. Clothes black, graphite and cold grey; no burgundy, no purple, no blue. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no logos, no state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797878837250,
+  "started_at": 1797878837263,
+  "finished_at": 1797878863581,
+  "expires_at": 1798138063581,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299ed-ef01-70c9-9476-ce36069f5265_0.png?Expires=1798138063&Signature=qCj0PKgUr-0gJnanLUfXWayRuqBNcqkS~JegqW0MVl2TMXC-hicoznd4mtiXV-aVQbpcEzjJVVGYJjt9txqQGWbR7CL3tEaRqDvxJ3dO0uojQZ~9PFKLxU0YqVXXn4ddwDbQjDnAYEGQjFZuWIR-KJ9JOmZdX-kKbrQGwW0qpPiEL-yeBJM3iBy7~O32gBj-C3TSih1o4jC5mzthu1WgkxrKOaP-NtVmEZZz4yckcwT1XbuufSwjmhHYsQy8zw81iNk~1OXOhGe29icm98UgqGode4-fDM8zS3UH~MxbAYpfC5dg2et14I4DVBEKSNsx1ETeadUxOSlR3OjVKgOAVg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

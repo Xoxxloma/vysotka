@@ -1,8 +1,6 @@
-## The screen of a wall monitor (art bible, "Техника 2146 года"): the pictures
-## `assets/props/tier1_workers/_screens/screen_*_1.png` one after another, a
-## short static between them, a dull amber glow; glitch() runs a ripple of static
-## over it for a moment, as every monitor of the room does when the hero's drum
-## glitches. A child of the monitor prop, in front of its face.
+## The screen of a wall monitor (art bible, "Техника 2146 года"): the pictures `_screens/screen_*_1.png` one after
+## another, short static between, a dull amber glow; glitch() ripples static over it, as every monitor of the room
+## does when the hero's drum glitches. A child of the monitor prop, in front of its face.
 extends Node3D
 
 const ArtGlb := preload("res://art_test/art_glb.gd")

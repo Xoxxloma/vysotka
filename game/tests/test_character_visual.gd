@@ -1,8 +1,6 @@
 extends TestCase
-## The models of the characters in the game (D-037): the hero, the creep with
-## blades and the brute wear their models at their height, with a spot under
-## their feet; `art/models` = 0 gives the grey capsules back. Gameplay is not
-## touched: the bodies, hurtboxes and numbers stay as they were.
+## The characters' models in the game: the hero, the creep with blades and the brute wear their models at their height,
+## with a spot under their feet; `art/models` 0 gives the grey capsules back; bodies, hurtboxes and numbers stay.
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
@@ -176,10 +174,8 @@ func test_a_part_of_a_clip_stops_on_its_last_frame() -> bool:
 	return true
 
 
-## The author's demo (30 Nov): the creep's mesh, bound under an armature turned
-## upright, has a box that lies on its side on the floor; the renderer culls by
-## it and the creep could vanish with its body in view. Every model is culled by
-## its drawn body now, with room for a blow or a flight up.
+## Every model is culled by its drawn body, with room for a blow or a flight up: a mesh bound under an armature turned
+## upright has a box lying on the floor, and the renderer culled the creep with its body in view.
 func test_every_model_is_culled_by_its_drawn_body() -> bool:
 	var creep := _enemy(CREEP_SCENE)
 	var brute := _enemy(BRUTE_SCENE)
@@ -198,10 +194,8 @@ func test_every_model_is_culled_by_its_drawn_body() -> bool:
 	return true
 
 
-## The critic's review of the run 1: the hero was lost under a crowd. His model
-## has a copy of each mesh that draws his teal silhouette where something hides
-## him, over the floor's telegraphs; his spot is larger and brighter than an
-## enemy's. An enemy has neither.
+## The hero shows through a crowd: a copy of each mesh draws his teal silhouette where something hides him, over the
+## floor's telegraphs; his spot is larger and brighter than an enemy's. An enemy has neither.
 func test_the_hero_shows_through_the_crowd_and_has_a_larger_spot() -> bool:
 	var player := (load("res://player/player.tscn") as PackedScene).instantiate() as Node3D
 	add_node(player)
@@ -228,7 +222,7 @@ func test_the_hero_shows_through_the_crowd_and_has_a_larger_spot() -> bool:
 	check_eq(xray.size() * 2, meshes.size(), "one copy for every mesh of his")
 	check(look.spot_radius >= HeroLook.HERO_SPOT_RADIUS and look.spot_strength >= HeroLook.HERO_SPOT_STRENGTH, "his spot larger and stronger")
 	check(look.spot.size.x >= 2.0 * HeroLook.HERO_SPOT_RADIUS - 0.001, "as drawn")
-	# §8яд.5г (task 25): the spot hidden for good; a thin sharp ring under his feet.
+	# §8яд.5г: the spot hidden for good; a thin sharp ring under his feet.
 	check(not look.spot.visible, "§8яд.5г no soft spot under him")
 	check(look.ring() != null and look.ring().visible, "§8яд.5г his ring instead")
 	for ghost in xray:
@@ -240,9 +234,8 @@ func test_the_hero_shows_through_the_crowd_and_has_a_larger_spot() -> bool:
 	return true
 
 
-## The eye pass (task 12): a pose held from another clip is drawn - it blends in
-## (the player playing, kept at its second), then stands still. Paused at once,
-## the player never ended its blend: the old pose stayed on the screen.
+## A pose held from another clip is drawn - it blends in (the player playing, kept at its second), then stands still;
+## paused at once, the player would never end its blend and the old pose would stay on the screen.
 func test_a_held_pose_from_another_clip_is_drawn() -> bool:
 	var look := _walker(&"creep_blades", 1.75)
 	await frames(3)

@@ -1,16 +1,15 @@
-## Rules §8г.1 (task 12, the author's playtest: from the camera above the
-## props read small - a stove less than half the hero): every prop
-## `props/scale` (the rules' 1.3; 1.0 till the rooms are laid again as islands,
-## §8г.2-5 - the lead: grown, today's layouts break their rules) times its
-## category's knob - furniture, appliances, junk (`props/scale_furniture`,
-## `_appliance`, `_junk`, 1). Not the hero, the
-## enemies, the walls, the doors, the columns, the ducts, the mains, the
-## scaffolding, the stage (NONE); not the small litter (papers, shards: the
-## floor's texture) - a kit's flat thing (is_litter) keeps its size. The hazards
-## and covers are props: they grow with their bodies and their reach, the
-## threshold (6 m/s) stays. A room reads the knobs when it is made: the next one.
+## Prop scale (§8г.1): from the camera above props read small, so each grows by `props/scale` times its
+## category's knob (furniture, appliances, junk). The frame of the house (NONE) and flat litter keep their
+## size; hazards grow with their bodies and reach. A room reads the knobs when it is made.
 class_name PropScale
 extends RefCounted
+
+## An obstacle of kind "props:<model>[,<model>...]" is those things, side
+## by side along its longer side, turned by its yaw; a few turned a little more
+## (THINGS_JITTER degrees): a pile, not a row.
+const THINGS_PREFIX := "props:"
+## An obstacle of kind "kit:<name>" is the kit `name` (Kit, game/rooms/kits).
+const KIT_PREFIX := "kit:"
 
 const TUNING: Dictionary[StringName, float] = {
 	&"props/scale": 1.3,
@@ -34,7 +33,7 @@ const KITS: Dictionary[String, StringName] = {
 	"upravdom_terminal": APPLIANCE, "wall_cables": NONE, "wall_kitchen": FURNITURE,
 	"wall_neon": APPLIANCE, "wall_notice": APPLIANCE, "wall_pipes": NONE, "wall_pipes_run": NONE, "wall_shelf_high": FURNITURE, "wall_pipes_top": NONE,
 	"wall_portraits": FURNITURE, "wall_stand": FURNITURE,
-	# Task 13 (§8д.1), the assemblies: they grow whole, as a kit on the floor.
+	# The assemblies (§8д.1): they grow whole, as a kit on the floor.
 	"kitchen_pots": APPLIANCE, "kitchen_sink": FURNITURE, "kitchen_stove_row": APPLIANCE,
 	"kitchen_dinner": FURNITURE, "kitchen_commons": FURNITURE,
 	"flat_bundles": JUNK, "flat_coats": FURNITURE, "flat_barricade": FURNITURE,
@@ -46,22 +45,20 @@ const KITS: Dictionary[String, StringName] = {
 	"tech_valves": APPLIANCE, "tech_cabinets": APPLIANCE, "tech_generator": APPLIANCE,
 	"tech_pump_room": APPLIANCE,
 	"junk_crates": JUNK, "junk_tyres": JUNK, "junk_wrecks": JUNK,
-	# Task 15 (§8з), the basement: laid tight at its size (R-81) - it keeps it.
+	# The basement (§8з): laid tight at its size - it keeps it.
 	"basement_bench": NONE, "basement_board": NONE, "basement_cabinet": NONE,
 	"basement_clinic": NONE, "basement_desk": NONE, "basement_generator": NONE,
 	"basement_seat": NONE, "basement_trolley": NONE,
-	# Task 16 (§8к.3), the shelter's everyday corner and its stores.
+	# The shelter's everyday corner and its stores (§8к.3).
 	"basement_bed": NONE, "basement_heater": NONE, "basement_radio": NONE,
 	"basement_stores": NONE,
 	# §8к.9: the dense zones - the teacher's archive, files and pile, the crates
 	# by the door, the crew's table, the water.
 	"basement_archive": NONE, "basement_crates": NONE, "basement_files": NONE,
 	"basement_pile": NONE, "basement_table": NONE, "basement_water": NONE,
-	# Rules §8с.2 (task 21): the stairs' flight between the tiers - the house's
-	# frame, not a prop: it keeps its size.
+	# The stairs' flight between the tiers (§8с.2): the house's frame, not a prop.
 	"stair_flight": NONE,
-	# Rules §8ф.2 (task 21): the roof's kits - its frame and its places, laid to
-	# the metre (the gaps, the bot's ways): they keep their size.
+	# The roof's kits (§8ф.2): laid to the metre (the gaps, the bot's ways) - they keep their size.
 	"roof_core": NONE, "roof_antenna": NONE, "roof_booth": NONE, "roof_vent": NONE,
 	"roof_tank": NONE, "roof_hatch": NONE,
 	# Rules §8с.4: the workshops' assemblies, grown whole.
@@ -71,38 +68,88 @@ const KITS: Dictionary[String, StringName] = {
 	"honor_small": FURNITURE, "honor_board": FURNITURE,
 	"boiler_valves": APPLIANCE, "boiler_unit": APPLIANCE, "boiler_room": APPLIANCE,
 	"store_crates": JUNK, "store_rack": JUNK, "store_aisle": JUNK,
-	# Rules §8яв.7 (task 24): tier 2's stand-ins, laid at their own size (the
-	# halls' ways are measured on them: flush or 2.5 m) - none grows.
+	# Tier 2's stand-ins (§8яв.7): the halls' ways are measured on them, so none grows.
 	"cnc_lathe": NONE, "machine_stub": NONE, "guard_booth": NONE, "locker_bench": NONE, "assembly_line": NONE, "cupola": NONE, "mould_row": NONE,
 	"slag_heap": NONE, "oil_barrels": NONE, "ladle_hoist": NONE, "crane_bridge": NONE,
-	# Tier 2's props, batch A without stand-ins: at their own size too.
+	# Tier 2's props: at their own size too.
 	"factory_gates": NONE, "parts_bin": NONE, "pouring_robot": NONE,
 	"truss_run": NONE, "loudspeaker": NONE, "sewing_row": NONE, "mannequins": NONE,
 	"cloth_rolls": NONE, "overall_rack": NONE, "cutting_table": NONE, "winch": NONE,
 	"cable_trunks": NONE, "lift_cage": NONE, "lockers": NONE, "helmet_shelf": NONE,
 	"battery_rack": NONE, "turnstiles": NONE, "soda_machine": NONE, "honor_empty": NONE,
 	"locker_row": NONE, "soda_corner": NONE,
-	# Batches A and B's kits said late (test_prop_scale caught them): at their own size.
 	"bunk_bed": NONE, "punch_clock": NONE, "sewing_row_fallen": NONE, "shop_stand": NONE, "house_camera": NONE,
-	# Batch C: at their own size (the scanning gate's posts flush with the turnstiles).
+	# The things of the real world (§8н.11): the van's parts and what the three left by it, at their size.
+	"real_van_door": NONE, "real_van_front": NONE, "real_wheel": NONE, "real_tyre": NONE, "real_seat": NONE,
+	"real_drip": NONE, "real_jacket": NONE, "real_notebook": NONE, "real_days": NONE,
+	# The scanning gate's posts flush with the turnstiles.
 	"steam_press": NONE, "scrap_basket": NONE, "sand_box": NONE, "scan_gate": NONE, "scan_gate_post": NONE,
-	# Batches B and C, the lathe hall's and the foundry's (task 28): at their own size
-	# (laid flush with their neighbours and walls - no gap of a trap).
+	# The lathe hall's and the foundry's: laid flush with their neighbours and walls - no gap of a trap.
 	"workbench": NONE, "blank_rack": NONE, "parts_pallet": NONE, "hand_cart": NONE, "forklift_broken": NONE,
 	"ingot_moulds": NONE, "ingot_pallet": NONE, "furnace_panel": NONE, "foundry_tools": NONE, "brick_stack": NONE,
 	"chain_hoist": NONE,
-	# Task 39.6 (§8яр.1), the neighbours' own rooms: laid to the metre at their
-	# size (each thing flush with its wall, the ways round them measured).
+	# The neighbours' own rooms (§8яр.1): laid to the metre, each thing flush with its wall.
 	"nb_stoves": NONE, "nb_kitchen_table": NONE, "nb_kitchen_sink": NONE, "nb_laundry": NONE,
 	"nb_issue_window": NONE, "nb_stair_rail": NONE, "nb_radio_desk": NONE, "nb_cot": NONE,
 	"nb_wardrobe": NONE, "nb_window": NONE, "nb_radiator": NONE, "nb_wall_clock": NONE,
 	"nb_storeroom": NONE, "nb_store_shelves": NONE, "nb_store_counter": NONE, "nb_tribune": NONE,
 	"nb_chair_row": NONE, "nb_thing": NONE, "nb_window_mast": NONE,
+	"nb_twin_desks": NONE, "nb_twin_coats": NONE, "nb_keeper_tea": NONE, "nb_keeper_chair": NONE, "nb_shawl_stool": NONE,
+	"nb_wait_row": NONE, "nb_bicycle": NONE, "nb_sleeper_desk": NONE, "nb_slippers": NONE, "nb_parcels": NONE,
+	"nb_walk_belt": NONE, "nb_strap": NONE, "nb_spotlight": NONE, "nb_singer_chair": NONE, "nb_scripts": NONE,
+	"nb_prompt_glass": NONE, "nb_script_lines": NONE, "nb_piano": NONE, "nb_tuning_forks": NONE, "nb_felt": NONE,
+	"nb_barre": NONE, "nb_ballet_chair": NONE, "nb_dive_pair": NONE, "nb_guest_table": NONE,
+	# Tier 3's office kits: the narrow ways round them are measured on them, so none grows.
+	"office_desk_triple": NONE, "office_cabin": NONE, "office_tribune": NONE, "office_plan": NONE,
+	"office_shelf": NONE, "office_shelf_short": NONE,
+	"office_window": NONE, "office_bench": NONE, "office_table": NONE, "office_paper": NONE,
+	"office_glass": NONE, "office_cabinets": NONE, "office_servers": NONE, "office_boxes": NONE,
+	# Tier 3's own models (assets/props/tier3): laid to the metre as well.
+	"office_cartridges": NONE, "office_memory": NONE, "bureau_pods": NONE, "bureau_coolant": NONE,
+	"bureau_neural": NONE, "bureau_stamp": NONE, "bureau_disposer": NONE, "bureau_kiosk": NONE,
+	"bureau_terminal": NONE, "bureau_screens": NONE, "bureau_dock": NONE, "bureau_wreck": NONE,
+	# Tier 3's and 4's ways behind the walls (rooms/service_ways.gd): each as big as the workshop kit it stands for.
+	"post_rack": NONE, "post_cart": NONE, "post_parcels": NONE, "post_dock": NONE, "post_sorter": NONE,
+	"post_lockers": NONE, "post_office": NONE, "post_station": NONE, "post_exchange": NONE, "post_tray": NONE,
+	"post_operator": NONE,
+	"backstage_weights": NONE, "backstage_cases": NONE, "backstage_flats": NONE, "backstage_projector": NONE,
+	"backstage_winch": NONE, "backstage_console": NONE, "backstage_desk": NONE, "backstage_deck": NONE,
+	"backstage_power": NONE, "backstage_rail": NONE, "backstage_watch": NONE,
+	# Tier 3's postal things one a kit: laid to the metre.
+	"bureau_capsules": NONE, "bureau_sorter": NONE, "bureau_cart": NONE, "bureau_locker": NONE,
+	# Tier 3's cyberpunk furniture (tools/models/props/bureau_props.py), one thing a kit.
+	"bureau_scan_bench": NONE, "bureau_chip_vault": NONE, "bureau_holo_table": NONE, "bureau_plug_chair": NONE,
+	"bureau_sedative": NONE, "bureau_tree": NONE, "bureau_chip_copier": NONE, "bureau_chip_catalogue": NONE,
+	"bureau_auto_typist": NONE, "bureau_ration_counter": NONE,
+	# Tier 4's props (tools/models/props/tier4_kits.py), one thing a kit sized by tier4.md §3.
+	"office_checkpoint": NONE, "office_delegates": NONE,
+	"office_lesson": NONE, "office_mail": NONE, "office_moving": NONE,
+	"office_night_shift": NONE, "office_queue": NONE, "office_radio": NONE,
+	"office_shredding": NONE, "office_stampers": NONE, "office_tea": NONE,
+	"office_tv": NONE, "palace_dressing": NONE, "palace_exhibit": NONE,
+	"palace_fireside": NONE, "palace_buffet": NONE, "palace_garden": NONE,
+	"palace_orchestra": NONE, "palace_kitchen": NONE, "palace_neuro_watch": NONE,
+	"palace_projector_crew": NONE, "palace_rehearsal": NONE, "palace_rigging": NONE,
+	"palace_scenery_store": NONE, "palace_stage_manager": NONE,
+	"palace_armchair": NONE, "palace_ballet_barre": NONE, "palace_balustrade": NONE,
+	"palace_banquet_chair": NONE, "palace_banquet_spread": NONE, "palace_banquet_table": NONE, "palace_banquette": NONE,
+	"palace_box_parapet": NONE, "palace_buffet_automat": NONE, "palace_bust_pedestal": NONE,
+	"palace_centerpiece": NONE, "palace_chandelier": NONE, "palace_cloches": NONE, "palace_console_table": NONE,
+	"palace_cooling_grille": NONE, "palace_costume_rail": NONE, "palace_counterweights": NONE,
+	"palace_display_case": NONE, "palace_door": NONE, "palace_dumbwaiter_hatch": NONE,
+	"palace_fireworks_crate": NONE, "palace_flight_case": NONE, "palace_floor_urn": NONE,
+	"palace_fly_batten": NONE, "palace_footlights": NONE, "palace_holo_fireplace": NONE,
+	"palace_holo_projector": NONE, "palace_hydro_column": NONE, "palace_makeup_station": NONE,
+	"palace_music_stands": NONE, "palace_palm_tub": NONE, "palace_panel_switch": NONE,
+	"palace_portrait_screen": NONE, "palace_presidium_table": NONE, "palace_projection_console": NONE,
+	"palace_prompter_box": NONE, "palace_rigging_winch": NONE, "palace_scenery_flat": NONE,
+	"palace_sconce": NONE, "palace_seat_row": NONE, "palace_service_door": NONE, "palace_sm_console": NONE,
+	"palace_sofa": NONE, "palace_stage_lift": NONE, "palace_switch_cabinets": NONE, "palace_waiter_drone": NONE,
 }
 ## The kits that hang on a wall: their things grow where they hang, not up it.
 const ON_WALLS: Array[String] = [
 	"electrical", "upravdom_eye", "upravdom_terminal", "wall_cables", "wall_kitchen",
-	"wall_neon", "wall_notice", "wall_pipes", "wall_portraits", "wall_stand", "wall_pipes_run", "wall_shelf_high", "wall_pipes_top",
+	"wall_neon", "wall_notice", "wall_pipes", "wall_portraits", "wall_stand", "wall_pipes_run", "wall_shelf_high", "wall_pipes_top", "bureau_screens", "bureau_dock",
 ]
 ## The category of each model a room puts by itself (an obstacle "props:", a
 ## decor "model", a hazard's). A model not here is NONE.
@@ -141,10 +188,10 @@ static func of_model(name: String) -> float:
 ## An obstacle of `kind` ("kit:<name>", "props:<model>[,...]"; others 1).
 static func of_obstacle(kind: StringName) -> float:
 	var text := String(kind)
-	if text.begins_with(PlaceRooms.KIT_PREFIX):
-		return of_kit(text.trim_prefix(PlaceRooms.KIT_PREFIX))
-	if text.begins_with(ObstacleLook.THINGS_PREFIX):
-		var names := text.trim_prefix(ObstacleLook.THINGS_PREFIX).split(",")
+	if text.begins_with(KIT_PREFIX):
+		return of_kit(text.trim_prefix(KIT_PREFIX))
+	if text.begins_with(THINGS_PREFIX):
+		var names := text.trim_prefix(THINGS_PREFIX).split(",")
 		return of_model(names[0]) if not names.is_empty() else 1.0
 	return 1.0
 

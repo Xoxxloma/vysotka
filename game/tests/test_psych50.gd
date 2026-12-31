@@ -1,28 +1,29 @@
-## Rules §8яу.17-21 (task 50, slice 2): the fourth style (`psych`, the player's «Любитель
-## хрома»; «Ловкач» is «Проныра» - the author's names). Its marks; its cards by their
-## rows at the psychosis over the floor 0 and 30 (upgrade/power 1.5), «Резонанс» ×1.3,
-## «Нейроблок» never past −60 %; «Замыкание» not more often than its seconds;
-## «Перепрошивка»; «Белый шум» 15 on screen, +10 a shot; «Инжектор», «Обратная связь»;
-## the engineer's three; «Шунт» fires in a breakdown at half the charge.
+## §8яу.17-21: the fourth style (`psych`, «Любитель хрома»; «Ловкач» is «Проныра»): its marks; its cards by their rows
+## at psychosis over the floor 0 and 30, «Резонанс» x1.3, «Нейроблок» never past -60 %, «Замыкание» by its seconds,
+## «Перепрошивка», «Белый шум», «Инжектор», «Обратная связь», the engineer's three, «Шунт» in a breakdown.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const PHANTOM_SCENE := preload("res://enemies/phantom_creep.tscn")
 const SOURCE := &"test_psych50"
+const PsychEffects := preload("res://run/psych_effects.gd")
 
 var _player: Player
 var _controller: DrumController
 var _effects: ModuleEffects
-var _psych: Node
+var _psych: PsychEffects
+
+
+## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
+func pinned() -> Dictionary:
+	return {&"psychosis/ladder": 0.0}
 
 
 func cleanup() -> void:
 	Upgrades.clear()
 	MetaPerks.clear()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
 	super()
 
 
@@ -32,11 +33,9 @@ func _knob(key: StringName, value: float) -> void:
 
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", float(DrumPresets.LOOP))
-	DrumController.numbers_of = -99
-	for row: Array in [[&"run/rewards", 1.0], [&"run/structure", 1.0], [&"psychosis/start_accumulated", 0.0], [&"psychosis/gain_scale", 1.0],
-			[&"drum/cooldown", 0.01], [&"psychosis/floor_mode", 1.0], [&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0],
-			[&"upgrade/power", 1.5], [&"psychosis/bonus_max", 0.0]]:
+	for row: Array in [[&"psychosis/start_accumulated", 0.0], [&"psychosis/gain_scale", 1.0],
+			[&"drum/cooldown", 0.01], [&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0],
+			[&"upgrade/power", 1.5]]:
 		_knob(row[0], row[1])
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -45,7 +44,7 @@ func _stage() -> void:
 	var rig := Stage.add_drum(holder, _player)
 	_controller = rig.drum
 	_effects = rig.effects
-	_psych = holder.get_node(^"PsychEffects")
+	_psych = holder.get_node(^"PsychEffects") as PsychEffects
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	_controller.setup(rng)
@@ -64,8 +63,8 @@ func _creep(at: Vector3) -> Enemy:
 
 func test_the_fourth_style_and_its_marks() -> bool:
 	check(Styles.ORDER.has(Styles.PSYCH), "§8яу.17 the fourth style")
-	check_eq(Styles.NAMES[Styles.PSYCH], "Любитель хрома", "the author's name (task 50, «Имена стилей»)")
-	check_eq(Styles.NAMES[Styles.AGILE], "Проныра", "«Ловкач» is «Проныра» for the player")
+	check_eq(Styles.name_of(Styles.PSYCH), "Любитель хрома", "the author's name (task 50, «Имена стилей»)")
+	check_eq(Styles.name_of(Styles.AGILE), "Проныра", "«Ловкач» is «Проныра» for the player")
 	for id: StringName in [&"nobrakes", &"n7", &"overload", &"sweep", &"comedown", &"haze", &"numb", &"on_demand",
 			&"heartburst", &"white_noise", &"neverov_break", &"vent", &"whisper", &"konspekt"]:
 		check_eq(Styles.style_of(id), Styles.PSYCH, "§8яу.17 `%s` the fourth style's" % id)
@@ -85,30 +84,34 @@ func test_the_cards_at_0_and_30_over_the_floor() -> bool:
 	_stage()
 	Upgrades.apply({&"nobrakes": 1, &"n7": 1, &"sweep": 1, &"numb": 1})
 	await physics_frames(2)
-	check_eq(_psych.call(&"numbers"), PackedFloat64Array([0.0, 1.0, 1.0, 1.0, 0.0, 0.0]), "§8яу.18 at the floor: nothing")
+	check_eq(_psych.numbers(), PackedFloat64Array([0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0]), "§8яу.18 at the floor: nothing")
 	_controller.add_psychosis(30.0)
 	check_near(_controller.psychosis_over_floor(), 30.0, "control: 30 over the floor")
 	await physics_frames(2)
-	var at_30: PackedFloat64Array = _psych.call(&"numbers")
+	var at_30: PackedFloat64Array = _psych.numbers()
 	check_near(at_30[0], 30.0 / 4.0 * 0.03, "«Без тормозов»: the fists +3 % for 4 units", 0.001)
-	check_near(at_30[1], 1.3, "«Препарат Н-7»: +1 % a unit", 0.001)
+	check_near(at_30[1], 1.0, "81.3 «Препарат Н-7»: no tempo of its own any more", 0.001)
+	check_near(at_30[6], 0.6, "81.3 «Препарат Н-7»: a blow on a dazed one +2 % a unit - +60 % at 30, its cap", 0.001)
+	check_near(Tuning.f(&"crit/held_bonus", 0.0), 0.6, "81.3 laid on Crit's knob", 0.001)
 	check_near(at_30[2], 1.3, "«Амплитуда»: reach and arc +1 % a unit", 0.001)
+	check_near(Tuning.f(PlayerDamage.KNOCKBACK_KEY, 1.0), 1.3, "81.3 «Амплитуда»: the push by the same factor", 0.001)
 	check_near(at_30[3], 1.0 - 30.0 / 4.0 * 0.03, "«Нейроблок»: −3 % for 4 units", 0.001)
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.0 + 0.225, "§8яу.18 laid on the fists' knob", 0.001)
 	check_near(Tuning.f(&"fists/range", 2.2), 2.2 * 1.3, "and the reach", 0.01)
 	Upgrades.apply({&"nobrakes": 1, &"numb": 1, &"resonance": 1})
 	await physics_frames(2)
-	check_near((_psych.call(&"numbers") as PackedFloat64Array)[0], 30.0 * 1.3 / 4.0 * 0.03, "§8яу.18 «Резонанс»: ×1.3", 0.001)
+	check_near(_psych.numbers()[0], 30.0 * 1.3 / 4.0 * 0.03, "§8яу.18 «Резонанс»: ×1.3", 0.001)
 	_controller.add_psychosis(55.0)
 	await physics_frames(2)
-	check_near((_psych.call(&"numbers") as PackedFloat64Array)[3], 0.4, "«Нейроблок» never past −60 %", 0.001)
+	check_near(_psych.numbers()[3], 0.4, "«Нейроблок» never past −60 %", 0.001)
 	return true
 
 
 func test_the_short_circuit_once_in_its_seconds() -> bool:
 	_stage()
-	_knob(&"on_demand/every", 0.5)
 	Upgrades.apply({&"on_demand": 1})
+	# The card lays its seconds at its level (SET) - the test's after it.
+	_knob(&"on_demand/every", 0.5)
 	var creep := _creep(Vector3(0.0, 0.0, -4.0))
 	await physics_frames(2)
 	var loop := PsychosisLoop.of(tree)
@@ -134,14 +137,14 @@ func test_the_reflash_overclocks_under_the_hammer() -> bool:
 	check(drum.is_overclocked_chamber(1), "overclocked")
 	check_eq(Upgrades.PSYCH_CARDS.overload(drum), 2, "already overclocked: the nearest plain on the hammer's way")
 	drum.hammer = 3
-	check_eq(Upgrades.PSYCH_CARDS.overload(drum), 0, "an empty one: on round the drum (the wave in 1st)")
-	# §8яу.4а (task 64.5): a passive one under the hammer is passed over - the next firing plain one.
-	_controller.install(3, &"kinetic")
+	check_eq(Upgrades.PSYCH_CARDS.overload(drum), Drum.OWN, "an empty one: on round the drum (to the wave)")
+	# §8яу.4а: a passive one under the hammer is passed over - the next firing plain one.
+	_controller.install(3, &"nozzle")
 	_controller.install(4, &"lunge")
 	drum.hammer = 3
 	check_eq(Upgrades.PSYCH_CARDS.overload_target(drum), 4, "§8яу.4а a passive one under the hammer: the next firing one")
 	check_eq(Upgrades.PSYCH_CARDS.overload(drum), 4, "§8яу.4а «Перепрошивка» overclocks it")
-	check(not drum.is_overclocked(&"kinetic"), "§8яу.4а the passive one plain")
+	check(not drum.is_overclocked(&"nozzle"), "§8яу.4а the passive one plain")
 	_controller.install(5, &"thorns")
 	drum.hammer = 3
 	check_eq(Upgrades.PSYCH_CARDS.overload_target(drum), -1, "§8яу.4а no firing plain one left: none (the card says «перепрошивать нечего»)")
@@ -159,7 +162,7 @@ func test_white_noise_strikes_the_screen_and_costs_10() -> bool:
 	_controller.set(&"_cooldown_left", 0.0)
 	var before := _controller.psychosis_accumulated()
 	check(_controller.drum.is_overclocked_chamber(1), "§8яу.19 overclocked always")
-	var shot := _controller.strike_shot()
+	var shot := _controller.loop_shot()
 	check_eq(shot.get("module"), &"white_noise", "control: «Белый шум» fired")
 	check_near(_controller.psychosis_accumulated() - before, 10.0, "its +10")
 	for creep: Enemy in [near, far]:

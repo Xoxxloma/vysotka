@@ -1,11 +1,6 @@
-## Task 28, §5: the welder on its own model (WelderLook): the model at 1.85 m, its
-## body a capsule of radius 0.35 (§3); its clips borrowed onto its skeleton - the
-## creep's run_fast for its run (dev1's frames: 4.8 m/s at its height, x0.93 at
-## 4.5 m/s, in §8яд.6's window), rifle_aiming_idle held for its line and its
-## beam; its torch: TorchTip found, a flame and a light there, a cold white-blue
-## (hue ~0.6, saturation <= 0.34: §8як.14's welding arc, far from the hero's
-## teal), brighter while it welds; its beam drawn from the nozzle; no primitives
-## on its model. Rules §8як.14: its tanks painted light steel with red caps.
+## The welder's model (WelderLook, §8як.14): 1.85 m, a 0.35 capsule body; borrowed clips (the creep's run_fast in
+## §8яд.6's window, rifle_aiming_idle for line and beam); its torch a cold white-blue flame and light (§8як.14's arc,
+## far from the hero's teal), brighter while welding; beam from the nozzle; no primitives; tanks light steel, red caps.
 extends TestCase
 
 const SOURCE := &"test_welder_look28"
@@ -63,7 +58,7 @@ func test_its_model_size_clips_and_torch() -> bool:
 		return true
 	check(is_equal_approx(look.height, 1.85), "§3 its height 1.85 m")
 	for clip_name: String in [WelderLook.RUN_CLIP, WelderLook.AIM_CLIP, WelderLook.IDLE_CLIP, WelderLook.HURT_CLIP, WelderLook.DEATH_CLIP]:
-		check(look.animation_player.has_animation(look._named(clip_name)), "its clip %s on its skeleton" % clip_name)
+		check(look.animation_player.has_animation(look.library_clip(clip_name)), "its clip %s on its skeleton" % clip_name)
 	var rate := welder.tune(&"welder/speed") / look.natural_run_speed
 	check(rate >= 0.8 and rate <= 1.4, "§8яд.6 its run at x%.2f of run_fast's pace" % rate)
 	check(welder.visual.get_node_or_null(^"Torch") == null and welder.visual.get_node_or_null(^"Tank") == null, "no primitives on its model")
@@ -72,7 +67,7 @@ func test_its_model_size_clips_and_torch() -> bool:
 	if look.torch_light != null:
 		var colour := look.torch_light.light_color
 		check(colour.h > 0.55 and colour.h < 0.65 and colour.s <= 0.34, "§8як.14 a cold white-blue: h %.2f s %.2f" % [colour.h, colour.s])
-		check(look.torch_light.light_cull_mask == RoomLook.PLAIN_LAMP_CULL, "R-76: it lights the floor, not the figures")
+		check(look.torch_light.light_cull_mask == RoomKit.PLAIN_LAMP_CULL, "R-76: it lights the floor, not the figures")
 	return true
 
 
@@ -90,7 +85,7 @@ func test_it_aims_with_its_torch_and_beams_from_it() -> bool:
 		waited += 1
 	check(welder.is_warning(), "control: it draws its line")
 	await frames(2)
-	check_eq(look.current_action(), look._named(WelderLook.AIM_CLIP), "the line: its torch held out")
+	check_eq(look.current_action(), look.library_clip(WelderLook.AIM_CLIP), "the line: its torch held out")
 	waited = 0
 	while not welder.is_beaming() and waited < 120:
 		await physics_frames(1)

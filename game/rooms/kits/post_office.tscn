@@ -1,0 +1,36 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="PostOffice" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3.64, 2.34)
+break_class = &"bearing"
+at_wall = true
+
+[node name="CapsuleRack1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.88, 0, -0.62)
+prop = "capsule_rack"
+size = Vector3(1.79, 2.2, 1.05)
+glow_map = 2
+
+[node name="ServerCabinet2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.5, 0, -0.84)
+prop = "server_cabinet"
+size = Vector3(0.8, 2, 0.6)
+
+[node name="AutoTypist3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.95, 0, 0.25)
+prop = "auto_typist"
+size = Vector3(1.4, 1.1, 1)
+
+[node name="CardboardStack4" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.9, 0, 0.55)
+rotation_degrees = Vector3(0, -12, 0)
+prop = "cardboard_stack"
+size = Vector3(0.55, 0.5, 0.46)

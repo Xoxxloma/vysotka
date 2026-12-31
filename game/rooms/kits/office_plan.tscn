@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="OfficePlan" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1, 1)
+break_class = &"cover"
+
+[node name="Holo" type="Node3D" parent="."]
+script = ExtResource("2_item")
+prop = "holo_projector"
+size = Vector3(0.9, 1, 0.9)
+cold = true
+holo = "holo_form.png"
+holo_at = Vector3(0, 1.7, 0)
+holo_height = 1.1

@@ -1,28 +1,25 @@
-## Rules §8яп.5, task 35.6 (the author: «гранаты, которые бросают крипы, — это
-## просто красные круги без анимаций; нужно сделать красиво, как со взрывом
-## смертника»): the shooter's fire bottle seen and heard - in flight its rag's
-## fire and a smoke trail; as it breaks its sound (Events.bottle_broke, once, where
-## it landed), its fuel splashed out and a scorch; over its puddle fire and smoke in
-## the danger's red-orange (never «Керогаз»'s white-yellow - the hero's, the control).
-## Task 51.6 (the author: «огонь от бомбы дальнобойника крайне кривой и
-## нереалистичный»): the puddle's fire is FireLook's (test_fire_look51 holds its
-## shape and its life); no fireball rising over a broken bottle.
+## Rules §8яп.5: the shooter's fire bottle seen and heard - rag fire and smoke trail in flight, the break's sound (bottle_break by Events.sfx,
+## once), a splash and a scorch; over its puddle FireLook's fire in the danger's red-orange (never «Керогаз»'s white-yellow);
+## no fireball over a broken bottle.
 extends TestCase
 
 const SOURCE := &"test_bottle_look35"
+const FireLook := preload("res://enemies/fire_look.gd")
 
 var _broke: Array[Vector3] = []
 
 
 func cleanup() -> void:
-	if Events.bottle_broke.is_connected(_on_broke):
-		Events.bottle_broke.disconnect(_on_broke)
+	if Events.sfx.is_connected(_on_sfx):
+		Events.sfx.disconnect(_on_sfx)
 	Tuning.remove_modifiers(SOURCE)
 	super()
 
 
-func _on_broke(at: Vector3) -> void:
-	_broke.append(at)
+## The bottle's break heard (its sound asked where it broke).
+func _on_sfx(id: StringName, at: Vector3) -> void:
+	if id == &"bottle_break":
+		_broke.append(at)
 
 
 func _circle(at: Vector3, radius: float) -> PackedVector3Array:
@@ -49,12 +46,8 @@ func _kind(material: Material) -> String:
 	return var_to_str([base.get_class(), base.transparency, base.shading_mode, base.blend_mode, base.cull_mode, base.depth_draw_mode, base.billboard_mode, base.billboard_keep_scale, base.vertex_color_use_as_albedo, base.albedo_texture != null, base.proximity_fade_enabled, base.disable_receive_shadows, base.emission_enabled, base.no_depth_test, base.texture_filter])
 
 
-## Task 35.6 in a window (engineering §7; the bench of 10 Dec: each throw 18 ms of
-## CPU, a landing 22-62 ms): a StandardMaterial3D's shader goes with the last
-## material of its kind, and a bottle's trail and puddle went with it. The
-## shooter's warm-up build (the room's, under the floor) makes its look once and
-## keeps one material of each kind for the whole game: a bottle's trail, landing
-## and puddle made after it draw only kinds kept; the kept outlive the warm-up.
+## Engineering §11.1: a StandardMaterial3D's shader goes with the last material of its kind, so the shooter's warm-up build
+## makes its look once and keeps one material of each kind for the game: a bottle's trail, landing and puddle draw only kinds kept.
 func test_its_materials_kept_from_the_warmup() -> bool:
 	var look := FireBottle.BOTTLE_LOOK
 	look.kept().clear()
@@ -64,7 +57,7 @@ func test_its_materials_kept_from_the_warmup() -> bool:
 	await physics_frames(2)
 	# As EnemyWarmup builds it: marked, stopped, put under the floor after its _ready.
 	var shooter := (load("res://enemies/shooter.tscn") as PackedScene).instantiate() as Node3D
-	shooter.set_meta(EnemyWarmup.WARMUP_META, true)
+	(shooter as Actor).warmup = true
 	shooter.process_mode = Node.PROCESS_MODE_DISABLED
 	arena.add_child(shooter)
 	shooter.global_position = Vector3(0.0, -EnemyWarmup.DEPTH, 0.0)
@@ -88,7 +81,7 @@ func test_its_materials_kept_from_the_warmup() -> bool:
 	check_eq(look.kept().size(), kept.size(), "the kept outlive the warm-up")
 	# Once a game: a second warm-up keeps no more.
 	var again := (load("res://enemies/shooter.tscn") as PackedScene).instantiate() as Node3D
-	again.set_meta(EnemyWarmup.WARMUP_META, true)
+	(again as Actor).warmup = true
 	again.process_mode = Node.PROCESS_MODE_DISABLED
 	arena.add_child(again)
 	again.global_position = Vector3(0.0, -EnemyWarmup.DEPTH, 0.0)
@@ -122,7 +115,7 @@ func test_in_flight_as_it_breaks_and_over_its_puddle() -> bool:
 	arena.layout = RoomTemplates.make(&"pillars")
 	add_node(arena)
 	await physics_frames(2)
-	Events.bottle_broke.connect(_on_broke)
+	Events.sfx.connect(_on_sfx)
 	var to := Vector3(2.0, 0.0, 1.0)
 	var radius := 1.5
 	var bottle := FireBottle.new().setup(null, Vector3(-4.0, 1.2, 0.0), to, _circle(to, radius), radius, 1.0, Rect2(-20.0, -20.0, 40.0, 40.0), FirePuddle.room_of(arena.get_node(^"Geometry")))
@@ -145,14 +138,13 @@ func test_in_flight_as_it_breaks_and_over_its_puddle() -> bool:
 	var puddle := arena.find_child("FirePuddle", true, false) as FirePuddle
 	check(puddle != null, "control: its puddle")
 	if puddle != null:
-		var fire := puddle.look()
+		var fire := puddle.look() as FireLook
 		check(fire != null, "§8яп.5 fire over its puddle (FireLook)")
 		if fire != null:
-			check(not (fire.call(&"tongue_feet") as PackedVector3Array).is_empty(), "its tongues standing over it")
+			check(not (fire.tongue_feet() as PackedVector3Array).is_empty(), "its tongues standing over it")
 			var smoke := fire.get_node_or_null(^"Smoke") as CPUParticles3D
 			check(smoke != null and smoke.emitting, "and its smoke")
-			# §7а (the lead on its frames): a lying zone in its material - burning
-			# fuel; no red fill.
+			# §7а: a lying zone in its material - burning fuel; no red fill.
 			var fill := fire.get_node_or_null(^"Fuel") as MeshInstance3D
 			var fuel := fill.material_override as ShaderMaterial if fill != null else null
 			check(fuel != null and fuel.shader == FirePuddle.FIRE_LOOK.FUEL, "§7а its fill burning fuel (its own shader), no red fill")
@@ -164,7 +156,7 @@ func test_in_flight_as_it_breaks_and_over_its_puddle() -> bool:
 				check(_danger(core) and core.v >= 0.95, "its heart a hot yellow-orange: %s" % core)
 			var light := fire.get_node_or_null(^"FuelLight") as OmniLight3D
 			check(light != null and light.light_energy > 1.0 and _danger(light.light_color), "the fuel's warm light on the floor")
-	# The control: «Керогаз»'s flames (the hero's) white-yellow as they were.
+	# The control: «Керогаз»'s flames (the hero's) white-yellow.
 	var hero_fire := ChamberFx.flames(arena, Vector3.ZERO, 1.5, 1.0).get_node(^"Flames") as CPUParticles3D
 	check(not _danger(hero_fire.color_ramp.get_color(0)), "control: «Керогаз»'s fire not the danger's: %s" % hero_fire.color_ramp.get_color(0))
 	return true

@@ -6,14 +6,14 @@ uid="uid://cfde385eriamx"
 
 [deps]
 
-files=["res://text/strings.ru.translation"]
+files=["res://text/strings.ru.translation", "res://text/strings.en.translation", "res://text/strings.zh_CN.translation", "res://text/strings.es_ES.translation", "res://text/strings.es.translation"]
 
 source_file="res://text/strings.csv"
-dest_files=["res://text/strings.ru.translation"]
+dest_files=["res://text/strings.ru.translation", "res://text/strings.en.translation", "res://text/strings.zh_CN.translation", "res://text/strings.es_ES.translation", "res://text/strings.es.translation"]
 
 [params]
 
-compress=1
+compress=0
 delimiter=0
 unescape_keys=false
 unescape_translations=true

@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BureauDisposer" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.1, 1.35)
+break_class = &"cover"
+at_wall = true
+spill = "t3_forms"
+spill_size = 1.4
+
+[node name="Disposer" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0)
+prop = "paper_disposer"
+size = Vector3(1.05, 1.2, 1.3)

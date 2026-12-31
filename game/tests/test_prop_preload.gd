@@ -1,7 +1,5 @@
-## Rules §8н.6 (task 19, the rooms' transitions): what a room's build reads from
-## the disk - the props' models and pictures, the posters, the floors, the
-## hologram's figure - asked of the loader's threads at a run's start and held
-## (PropPreload); none headless.
+## §8н.6 (the rooms' transitions): what a room's build reads from the disk - props' models and pictures, posters,
+## floors, the hologram's figure - asked of the loader's threads at a run's start and held (PropPreload).
 extends TestCase
 
 
@@ -18,6 +16,21 @@ func test_the_paths_are_what_a_room_reads() -> bool:
 	check(floors > 0, "the floors' pictures")
 	for path in paths:
 		check(ResourceLoader.exists(path), "%s loads" % path)
+	return true
+
+
+## A choice of cards reads nothing from the disk as it opens: every picture a card may show is among the paths.
+func test_the_cards_pictures_are_loaded_before_a_choice() -> bool:
+	var paths := PropPreload.paths()
+	var pictures: Array[String] = []
+	for id: StringName in Upgrades.pool():
+		pictures.append(CardKind.poster_path(id))
+	for id: StringName in ModuleDb.augment_actives() + ModuleDb.passive_ids():
+		pictures.append(CardKind.icon_path(id))
+	pictures.assign(pictures.filter(func(path: String) -> bool: return ResourceLoader.exists(path)))
+	check(not pictures.is_empty(), "control: the cards have pictures")
+	var late := pictures.filter(func(path: String) -> bool: return not paths.has(path))
+	check(late.is_empty(), "read from the disk as the choice opens: %s" % [late])
 	return true
 
 
@@ -80,15 +93,118 @@ func test_the_holograms_share_their_slogans_meshes() -> bool:
 	return true
 
 
+## A hologram's room pays for its letters as it is built: none of its ad's slogans is made at its first show in a fight.
+func test_a_hologram_brings_all_its_slogans() -> bool:
+	var ad := Hologram.new()
+	ad.seed = 11
+	add_node(ad)
+	var words := HoloAds.slogan_keys(ad.ad_id).map(func(key: StringName) -> String: return Strings.world(key))
+	check(words.size() > 1, "control: it has more than the one it shows")
+	var kept: Array[TextMesh] = []
+	var made := Performance.get_monitor(Performance.OBJECT_COUNT)
+	for text: String in words:
+		kept.append(Hologram.slogan_mesh(text))
+	check_eq(Performance.get_monitor(Performance.OBJECT_COUNT), made, "none of its slogans is a new mesh")
+	var control := Hologram.slogan_mesh("НЕТ ТАКОГО")
+	check(Performance.get_monitor(Performance.OBJECT_COUNT) > made and control != null, "control: another's is")
+	return true
+
+
 ## §8ю.4: every character's models and clips asked too - the Trio's (her room's
 ## build), and any new one by its folder.
 func test_the_characters_models_and_the_trio_are_asked() -> bool:
 	var paths := PropPreload.paths()
 	for path in ["res://art/characters/boss_triple/fixed.glb", "res://art/characters/boss_triple/fixed_extra.glb",
 			"res://art/characters/boss_triple/anims/mixamo/walk_cook.fbx", "res://art/characters/brute/fixed.glb",
-			RunDirector.BOSS_SCENE_PATH]:
+			Roles.BOSS_SCENE]:
 		check(paths.has(path), "§8ю.4 asked: %s" % path)
 	check_eq(paths.count(PropPreload.HOLOGRAM), 1, "the hologram's figure once")
 	for path in paths:
 		check(ResourceLoader.exists(path), "%s loads" % path)
 	return true
+
+
+## The tiers' art apart (run/tier_art.gd): what a tier alone asks for is no other's, and nothing of the whole is
+## forgotten - each path is some level's.
+func test_each_level_asks_for_its_own_art() -> bool:
+	const LATHE := "res://art/props/cnc_lathe/model.glb"
+	const CREEP := "res://art/characters/creep_blades/fixed.glb"
+	const BARREL := "res://art/props/barrel/model.glb"
+	var of_all: Dictionary[String, bool] = {}
+	for level in range(1, Tiers.levels() + 1):
+		var paths := PropPreload.paths_for(level)
+		check_eq(paths.has(LATHE), level == 2, "the workshops' lathe on level %d" % level)
+		check(paths.has(BARREL), "a barrel, every level's, on level %d" % level)
+		check(paths.has(MusicVariants.path_of(Tiers.def(level).music)), "the music of level %d's fights" % level)
+		for path in paths:
+			of_all[path] = true
+	check(PropPreload.paths_for(1).has(CREEP) and not PropPreload.paths_for(4).has(CREEP), "the creep below, not in the palace")
+	var forgotten := Array(PropPreload.paths()).filter(func(path: String) -> bool: return not of_all.has(path))
+	check(forgotten.is_empty(), "art no level asks for: %s" % [forgotten])
+	return true
+
+
+## Every place of a tier is built of art its level has loaded: a row of tier_art.gd that takes a thing from a tier
+## whose rooms show it makes the door read it from the disk.
+func test_a_tiers_places_are_built_of_its_own_art() -> bool:
+	var arena := Arena.new()
+	add_node(arena)
+	for level in range(1, Tiers.count() + 1):
+		var paths := PropPreload.paths_for(level)
+		var def := Tiers.def(level)
+		var places: Array[StringName] = [def.boss.arena, StringName(def.prefix + String(PlaceKit.TIER_REST))]
+		for path: StringName in def.pools:
+			places.append_array(def.pools[path])
+		var late: Dictionary[String, StringName] = {}
+		var shown := 0
+		for place in places:
+			var layout := RoomTemplates.make(place, false, null, 4242 + level)
+			layout.dress_seed = 77 + level
+			arena.build(layout)
+			# A meat proxy finds its stance over a few frames in the tree.
+			await frames(6)
+			for node in arena.find_children("*", "", true, false):
+				var file := node.scene_file_path
+				if not file.begins_with("res://art/") or node.is_queued_for_deletion():
+					continue
+				shown += 1
+				if not paths.has(file):
+					late[file] = place
+		check(shown > 0, "control: tier %d's places show models" % level)
+		check(late.is_empty(), "tier %d reads from the disk at the door: %s" % [level, late])
+	return true
+
+
+## The next tier's art taken: its own held, the last one's let go, by the models' shelves and copies too.
+func test_art_taken_lets_the_rest_go() -> bool:
+	const LATHE := "res://art/props/cnc_lathe/model.glb"
+	const DESK := "res://art/props/clerk_desk/model.glb"
+	const BARREL := "res://art/props/barrel/model.glb"
+	PropPreload.take([LATHE, BARREL])
+	await _loads_done()
+	var item := KitItem.new()
+	item.prop = "cnc_lathe"
+	item.size = Vector3(2.4, 1.5, 0.9)
+	add_node(item)
+	item.dress(RandomNumberGenerator.new(), false)
+	check(PropModels.scene_of("cnc_lathe") != null and ResourceLoader.has_cached(LATHE), "control: the lathe held and drawn")
+	item.free()
+	PropPreload.take([DESK, BARREL])
+	await _loads_done()
+	check(not ResourceLoader.has_cached(LATHE), "the lathe gone from the memory")
+	check(ResourceLoader.has_cached(DESK) and ResourceLoader.has_cached(BARREL), "the desk and the barrel held")
+	# Back and forth, the loads not done: what is taken last is held, nothing left behind.
+	PropPreload.take([LATHE])
+	PropPreload.take([DESK])
+	PropPreload.take([LATHE, BARREL])
+	await _loads_done()
+	check(ResourceLoader.has_cached(LATHE) and PropModels.scene_of("cnc_lathe") != null, "the lathe again, on the shelf too")
+	check(not ResourceLoader.has_cached(DESK), "the desk gone")
+	return true
+
+
+func _loads_done() -> void:
+	var until := Time.get_ticks_msec() + 60000
+	while not PropPreload.is_done() and Time.get_ticks_msec() < until:
+		await frames(1)
+	check(PropPreload.is_done(), "control: the loads done: %d of %d" % [PropPreload.held(), PropPreload.asked()])

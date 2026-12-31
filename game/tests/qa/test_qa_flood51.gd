@@ -1,17 +1,6 @@
-## Acceptance, task 51 points 4 and 5 (docs/tasks/51_playtest_task50.md; rules §8ям.9's line of task
-## 51, §13's line of task 51), the author on build task-50: «в уровне где пол в воде рывки вроде бы
-## восстанавливались просто так»; «в комнатах соседей почему то звук бега как по воде, так же по
-## движущимся лентам на заводе». The rules:
-## - the water acts while the room stands, past its fight too: the run x0.8, the dashes back at
-##   `decree/flood_water_recharge` 0.25 of their pace; on an island no charge at once
-##   (`decree/flood_island_refill` 0) - that one is test_qa_decree_flood31's;
-## - the water's loop (`flood_loop`) is the water's own: it goes with the flooded room - in the rooms
-##   after it nothing laps, and the hero's steps there are no water's steps;
-## - a belt sounds as the workshop's floor: a hero the belt carries makes no step of it (standing on it
-##   he «walked» at its 4 m/s), walking he steps as on the floor - never a water's step.
-## In the real game (main.tscn, tier 2), the rooms left by their doors with the keys.
-## Read by the code's names: director.decree() (islands, in_water), the hero's get_dash_charges();
-## AudioDirector.files (SfxPlayer: looping(id), play_count(id)); Conveyor (group, rect, direction()).
+## Acceptance, rules §8ям.9, §13: the water acts while the room stands, past its fight (the run x0.8, the dashes back
+## at decree/flood_water_recharge); its loop goes with the flooded room - no lapping or water steps after it; a belt
+## sounds as the workshop's floor and its carry is no step. In main.tscn, tier 2, the rooms left by the keys.
 extends "res://tests/qa/qa_base.gd"
 
 const SLOW := 0.8
@@ -19,7 +8,7 @@ const WATER_RECHARGE := 0.25
 const STEPS: Array[StringName] = [&"step_concrete", &"step_wood", &"step_metal", &"step_grate", &"step_water"]
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"t2/enemy_dmg": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"psychosis/bonus_max": 0.0, &"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0,
+	&"run/tiers": 2.0, &"run/start_tier": 2.0,
 }
 ## No hazard of the room in the way of the flood's test (a belt or a press is one: the belt's test keeps them).
 const NO_HAZARDS := {&"env/count_max": 0.0}
@@ -70,6 +59,7 @@ func _loop_players() -> int:
 
 
 func _a_door() -> StringName:
+	RunSteps.answer_finds(director)
 	for kind: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_VENT, Door.KIND_REST]:
 		if door_of(kind) != null:
 			return kind
@@ -78,7 +68,8 @@ func _a_door() -> StringName:
 
 ## Up the stairs (E at the way up) to tier 2's room 1.
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	RunSteps.answer_finds(director)
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -94,7 +85,7 @@ func _up_the_stairs() -> bool:
 	var until := clock.now + 3.0
 	while int(director.run.room) == 0 and clock.now < until:
 		await physics_frames(1)
-	await physics_frames(3)
+	await room_built()
 	return int(director.run.room) == 1
 
 
@@ -114,7 +105,7 @@ func _run_speed(at: Vector3, way: Vector3) -> float:
 
 
 ## A point of open water with `clear` m of it to the right, off the islands; INF with none.
-func _water_point(flood: Object, islands: Array, clear: float) -> Vector3:
+func _water_point(flood: Decree, islands: Array, clear: float) -> Vector3:
 	var size: Vector2 = arena.layout.size
 	var x := -size.x / 2.0 + 1.0
 	while x <= size.x / 2.0 - 1.0 - clear:
@@ -124,7 +115,7 @@ func _water_point(flood: Object, islands: Array, clear: float) -> Vector3:
 			var step := 0.0
 			while ok and step <= clear:
 				var at := arena.to_global(Vector3(x + step, 0.0, z))
-				ok = bool(flood.call(&"in_water", at)) and not player.body_blocked_at(at) and not arena.over_pit(at, 0.6)
+				ok = flood.in_water(at) and not player.body_blocked_at(at) and not arena.over_pit(at, 0.6)
 				for rect: Rect2 in islands:
 					ok = ok and not rect.grow(0.6).has_point(Vector2(x + step, z))
 				step += 0.5
@@ -158,7 +149,7 @@ func _a_room_on_is_dry() -> bool:
 		return false
 	await physics_frames(8)
 	var here := room_label()
-	check(StringName(director.call(&"decree_id")) != &"flood", "control: room %s has no flood" % here)
+	check(director.decree_id() != &"flood", "control: room %s has no flood" % here)
 	check_eq(_files().looping(&"flood_loop"), 0, "task 51.5 the room after the flood's (%s): the water's loop is silent" % here)
 	check_eq(_loop_players(), 0, "task 51.5 room %s: no player of the water's loop left in the scene" % here)
 	if director.state == RunDirector.State.FIGHT:
@@ -178,14 +169,14 @@ func _a_room_on_is_dry() -> bool:
 ## out by its door: in the two rooms after it no water's loop and no water's step.
 func test_the_water_acts_past_the_fight_and_its_loop_goes_with_the_room() -> bool:
 	_fresh_meta()
-	await start_main(51401, KNOBS.merged(NO_HAZARDS, true).merged({&"decree/force": float(Decree.ORDER.find(&"flood") + 1)}, true))
+	await start_main(51401, KNOBS.merged(NO_HAZARDS, true).merged({&"decree/force": float(Decree.in_order().find(&"flood") + 1)}, true))
 	no_hit_stop()
 	keyboard_device()
 	await physics_frames(5)
 	if int(director.run.room) == 0:
 		await _up_the_stairs()
-	check_eq(StringName(director.call(&"decree_id")), &"flood", "control: the flood in tier 2's room %d" % int(director.run.room))
-	var flood: Object = director.call(&"decree")
+	check_eq(director.decree_id(), &"flood", "control: the flood in tier 2's room %d" % int(director.run.room))
+	var flood := director.decree()
 	var until := clock.now + 6.0
 	while flood != null and (flood.get(&"islands") as Array).is_empty() and clock.now < until:
 		await physics_frames(1)
@@ -195,7 +186,6 @@ func test_the_water_acts_past_the_fight_and_its_loop_goes_with_the_room() -> boo
 		return true
 	var islands: Array = flood.get(&"islands")
 	check_eq(_files().looping(&"flood_loop"), 1, "§13 the water laps while the flooded room stands (its loop)")
-	check_near(Tuning.default_of(&"decree/flood_island_refill"), 0.0, "task 51.4 `decree/flood_island_refill` 0 by default")
 	var wet_at := _water_point(flood, islands, 6.0)
 	check(wet_at.is_finite(), "control: open water 6 m clear of the islands")
 	if not wet_at.is_finite():
@@ -230,7 +220,7 @@ func test_the_water_acts_past_the_fight_and_its_loop_goes_with_the_room() -> boo
 	release(&"move_right")
 	var after := player.get_dash_charges()
 	check(after < full, "control: the dash took a charge: %d -> %d" % [full, after])
-	check(bool(flood.call(&"in_water", player.global_position)), "control: he is in the water after the dash")
+	check(flood.in_water(player.global_position), "control: he is in the water after the dash")
 	var back := game_knob(&"player/dash_duration") + game_knob(&"player/dash_cooldown") / WATER_RECHARGE
 	await game_seconds(maxf(dashed + back - 0.3 - clock.now, 0.0))
 	check_eq(player.get_dash_charges(), after, "task 51.4 past the fight in the water no charge back before %.1f s (a quarter of the pace)" % back)
@@ -283,11 +273,11 @@ func test_a_belt_s_carry_is_no_step_and_sounds_as_the_floor() -> bool:
 	var belts := _belts()
 	if belts.is_empty():
 		return true
-	var belt := belts[0]
+	var belt := belts[0] as Conveyor
 	var rect: Rect2 = belt.get(&"rect")
 	var middle := arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y))
-	var way: Vector3 = belt.call(&"direction")
-	var length := float(belt.call(&"length"))
+	var way: Vector3 = belt.direction()
+	var length := belt.length()
 	# Standing on it: carried along, no stride of his own.
 	place_player(middle - way * length * 0.35)
 	await physics_frames(3)
@@ -313,7 +303,7 @@ func test_a_belt_s_carry_is_no_step_and_sounds_as_the_floor() -> bool:
 	var beside := Vector3.INF
 	for side: float in [3.0, -3.0, 4.0, -4.0]:
 		var at := middle + way.cross(Vector3.UP) * side
-		if not player.body_blocked_at(at) and not arena.over_pit(at, 0.6) and not bool(belt.call(&"carries_at", at)):
+		if not player.body_blocked_at(at) and not arena.over_pit(at, 0.6) and not belt.carries_at(at):
 			beside = at
 			break
 	if beside.is_finite():

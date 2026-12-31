@@ -1,11 +1,6 @@
-## Rules §8яз, task 42 (the author's run 253900, tier 1, room 9 - corridor_t:
-## «враги столкнулись в левом верхнем углу и не бегут на меня»; his run's log:
-## the wave's four healers, the last of it, stood by their far way in 8-10 s, the
-## wave unending till he walked there; the lead's ruling): healers left alone -
-## nobody but supports alive - come up to the hero, as an enraged one does, and
-## stop Support.CLOSE_UP off him; his fists end them, and the wave with them.
-## The real room and its ways: a wave of two creeps and three healers comes in
-## by the ways (from the world, far from him), the creeps die as they step in.
+## Rules §8яз: healers left alone (nobody but supports alive) come up to the hero, as an enraged one
+## does, and stop Support.CLOSE_UP off him; his fists end them and the wave. In the real room: two
+## creeps and three healers come in by the ways, the creeps die as they step in.
 extends "res://tests/qa/qa_base.gd"
 
 const SUPPORT_SCENE := preload("res://enemies/support.tscn")
@@ -54,10 +49,10 @@ func test_lone_healers_come_up_and_die_to_his_fists() -> bool:
 	check(waves.get_enemies().all(func(e: Node3D) -> bool: return e is Support), "control: nobody but the healers alive")
 	var far := 0.0
 	for healer in healers:
-		far = maxf(far, Enemy.flat_distance(healer.global_position, player.global_position))
+		far = maxf(far, Flat.distance(healer.global_position, player.global_position))
 	check(far > 5.0, "control: they came in far from him: %.1f m" % far)
 	check(healers.all(func(h: Support) -> bool: return not h.has_company()), "control: no company")
-	# §8яз (task 42): up to him within COME_SEC, CLOSE_UP off, facing him.
+	# §8яз: up to him within COME_SEC, CLOSE_UP off, facing him.
 	var came := 0.0
 	while came < COME_SEC and not healers.all(func(h: Support) -> bool: return h.distance_to_target() <= Support.CLOSE_UP + 0.4):
 		var was := clock.now

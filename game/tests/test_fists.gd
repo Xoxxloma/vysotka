@@ -10,45 +10,18 @@ const SETTLE_FRAMES := 3
 const SOURCE := &"test_fists"
 ## What a dummy starts with (dummy/hp).
 const DUMMY_HP := 60.0
+## The owner: a hero who aims, can dash, die and lose control, like the player.
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+## The owner's health: a hit of 99 kills him.
+const OWNER_HP := 10.0
 
+var _aim: HeroStub
 
-class AimStub:
-	extends Node3D
-
-	var direction: Vector3 = Vector3.FORWARD
-
-	func get_aim_direction() -> Vector3:
-		return direction
-
-
-## Owner that can dash, die and lose control, like the player.
-class OwnerStub:
-	extends AimStub
-
-	var dashing: bool = false
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		add_child(health)
-
-	func is_dashing() -> bool:
-		return dashing
-
-
-var _aim: AimStub
-
-
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
-func pinned() -> Dictionary:
-	return OLD_PRESETS
 
 ## Fists under a stub owner standing at the origin and aiming at -Z.
-func _make_fists(owner_stub: AimStub = null) -> Fists:
+func _make_fists(owner_stub: HeroStub = null) -> Fists:
 	Tuning.remove_modifiers(SOURCE)
-	_aim = owner_stub if owner_stub != null else AimStub.new()
+	_aim = owner_stub if owner_stub != null else HeroStub.new(OWNER_HP)
 	var fists := Fists.new()
 	fists.name = "Fists"
 	_aim.add_child(fists)
@@ -81,8 +54,8 @@ func _make_wall(at: Vector3, size: Vector3) -> StaticBody3D:
 func test_fists_take_aim_from_parent() -> bool:
 	var fists := _make_fists()
 	await physics_frames(SETTLE_FRAMES)
-	check(fists.aimer == _aim, "nearest parent with get_aim_direction() becomes the aimer")
-	_aim.direction = Vector3(3.0, 5.0, 0.0)
+	check(fists.aimer == _aim, "the nearest Hero among the parents becomes the aimer")
+	_aim.aim_direction = Vector3(3.0, 5.0, 0.0)
 	check(fists.aim_direction().is_equal_approx(Vector3.RIGHT), "aim is flattened and normalized")
 	check_near(fists.attack_origin().y, 1.0, "attacks start 1 m above the floor")
 	return true
@@ -111,14 +84,10 @@ func test_numbers_come_from_the_rules() -> bool:
 	for key: StringName in Fists.TUNING:
 		check(Tuning.has_key(key), "fists key `%s` is registered before the first punch" % key)
 	# Rules, section 2 and the Numbers table.
-	var expected: Dictionary[StringName, float] = {
-		&"fists/damage": 10.0, &"fists/range": 2.2, &"fists/arc_deg": 110.0,
-		&"fists/interval": 0.28, &"fists/knockback": 3.0, &"fists/damage_scale": 1.0,
-		&"fists/finisher_damage": 15.0, &"fists/finisher_knockback": 12.0,
-		&"fists/combo_window": 0.6, &"fists/finisher_recovery": 0.45,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"fists/damage", &"fists/range", &"fists/arc_deg", &"fists/interval", &"fists/knockback", &"fists/damage_scale", &"fists/finisher_damage", &"fists/finisher_knockback", &"player/dash_strike_knockback", &"fists/combo_window", &"fists/finisher_recovery"]
 	for key: StringName in expected:
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
+		check(Tuning.has_key(key), "`%s` registered" % key)
 	return true
 
 
@@ -295,7 +264,7 @@ func test_punch_is_reported_for_sound() -> bool:
 
 
 func test_punch_pressed_during_dash_comes_out_after_it() -> bool:
-	var stub := OwnerStub.new()
+	var stub := HeroStub.new(OWNER_HP)
 	var fists := _make_fists(stub)
 	var dummy := _make_dummy(Vector3(0.0, 0.0, -1.5))
 	await physics_frames(SETTLE_FRAMES)
@@ -333,7 +302,7 @@ func test_disabling_cancels_punch_in_windup() -> bool:
 
 
 func test_punch_of_dead_owner_deals_no_damage() -> bool:
-	var stub := OwnerStub.new()
+	var stub := HeroStub.new(OWNER_HP)
 	var fists := _make_fists(stub)
 	var dummy := _make_dummy(Vector3(0.0, 0.0, -1.5))
 	await physics_frames(SETTLE_FRAMES)
@@ -346,7 +315,7 @@ func test_punch_of_dead_owner_deals_no_damage() -> bool:
 
 
 func test_owner_without_control_does_not_punch() -> bool:
-	var stub := OwnerStub.new()
+	var stub := HeroStub.new(OWNER_HP)
 	var fists := _make_fists(stub)
 	await physics_frames(SETTLE_FRAMES)
 	var swings := [0]
@@ -427,22 +396,22 @@ func test_series_of_three_is_10_10_15() -> bool:
 		check_near(hits[2].amount, 15.0, "third punch: 15")
 		check_near(hits[0].knockback, 3.0, "first punch pushes at 3 m/s")
 		check_near(hits[1].knockback, 3.0, "second punch pushes at 3 m/s")
-		check_near(hits[2].knockback, 12.0, "third punch knocks back at 12 m/s")
+		check_near(hits[2].knockback, 3.0, "third punch pushes at 3 m/s too")
 		check_eq(hits[2].tag, Fists.FINISHER_TAG, "the third hit is marked as the finisher")
 		check_eq(hits[0].tag, &"", "the first is not")
 	check_near(dummy.health.hp, DUMMY_HP - 35.0, "35 damage in all")
 	return true
 
 
-func test_finisher_knocks_back_about_two_and_a_half_metres() -> bool:
+func test_the_series_leaves_the_enemy_within_reach() -> bool:
 	var fists := _make_fists()
 	var dummy := _make_dummy(Vector3(0.0, 0.0, -1.0))
 	await physics_frames(SETTLE_FRAMES)
 	await _series(fists, 0.3)
 	await seconds(0.8)
-	# Rules: 12 m/s, about 2.4 m; the two light pushes add about 0.15 m each.
+	# Rules §2.2: three pushes of 3 m/s, about 0.15 m each.
 	var travelled := -dummy.global_position.z - 1.0
-	check(travelled > 2.2 and travelled < 3.2, "the finisher threw the target back by about 2.4 m, got %.2f" % travelled)
+	check(travelled > 0.2 and travelled < 0.8, "the series pushed the target back by about 0.5 m, got %.2f" % travelled)
 	return true
 
 
@@ -484,13 +453,10 @@ const DASH_SOURCE := &"test_fists_dash"
 func test_dash_strike_numbers_come_from_the_rules() -> bool:
 	_make_fists()
 	await physics_frames(1)
-	var expected: Dictionary[StringName, float] = {
-		&"player/dash_strike": 1.0, &"player/dash_strike_window": 0.15,
-		&"player/dash_strike_lunge": 1.5, &"player/dash_strike_damage": 15.0,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"player/dash_strike", &"player/dash_strike_window", &"player/dash_strike_lunge", &"player/dash_strike_damage"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
 	return true
 
 
@@ -544,7 +510,7 @@ func test_a_press_in_the_dash_lunges_and_strikes_along_it() -> bool:
 	check_eq(hits.size(), 1, "the blow lands on the dummy 1 m ahead of the lunge")
 	if hits.size() == 1:
 		check_near(hits[0].amount, 15.0, "for player/dash_strike_damage")
-		check_near(hits[0].knockback, 12.0, "knocking back like the finisher")
+		check_near(hits[0].knockback, 12.0, "for player/dash_strike_knockback")
 		check_eq(hits[0].tag, Fists.DASH_STRIKE_TAG, "marked as the strike out of a dash")
 		check_eq(hits[0].kind, HitInfo.KIND_MELEE, "a blow of the fists")
 	check_eq(_struck, [1] as Array[int], "Events.player_dash_struck(1): the log counts it apart")
@@ -663,9 +629,9 @@ func test_an_enemy_stops_the_lunge() -> bool:
 	return true
 
 
-# --- the pause of the series (rules 2.4a, task 2 step 3) -------------------------------
+# --- the pause of the series (rules 2.4a) ---------------------------------------------
 
-func test_after_the_finisher_no_dash_and_no_grab_for_a_while() -> bool:
+func test_after_the_finisher_no_dash_for_a_while() -> bool:
 	var scene := _dash_scene(Vector3(0.0, 0.0, -6.0))
 	var player: Player = scene[0]
 	var fists: Fists = scene[1]
@@ -674,8 +640,6 @@ func test_after_the_finisher_no_dash_and_no_grab_for_a_while() -> bool:
 	creep.position = Vector3(0.0, 0.0, -1.2)
 	add_node(creep)
 	await physics_frames(SETTLE_FRAMES)
-	check_near(Tuning.default_of(&"fists/finisher_lock"), 0.45, "fists/finisher_lock is 0.45 by the rules")
-	var grab := player.get_node(^"WeaponMount/Grab") as Grab
 	for step in 2:
 		check(await _until(func() -> bool: return fists.try_swing(), 60), "punch %d" % (step + 1))
 		check_near(fists.finisher_lock_left(), 0.0, "an ordinary punch starts no pause")
@@ -684,12 +648,8 @@ func test_after_the_finisher_no_dash_and_no_grab_for_a_while() -> bool:
 	await physics_frames(2)
 	await _dash(player)
 	check(not player.is_dashing(), "no dash in the pause")
-	check(not grab.try_grab(), "no grab in the pause")
-	check(not grab.is_holding(), "nobody in the hands")
 	await seconds(0.4)
 	check_near(fists.finisher_lock_left(), 0.0, "over 0.45 s after the finisher")
-	check(grab.try_grab(), "then the grab works")
-	grab.drop(Grab.REASON_BROKEN)
 	await seconds(0.5)
 	await _dash(player)
 	check(player.is_dashing() or player.time_since_dash_end() < 0.2, "and the dash")
@@ -707,9 +667,6 @@ func test_the_strike_out_of_a_dash_starts_no_pause() -> bool:
 	check(await _until(func() -> bool: return fists.is_dash_striking(), 30), "the strike out of the dash")
 	check_near(fists.finisher_lock_left(), 0.0, "no pause of the series")
 	check(await _until(func() -> bool: return not fists.is_dash_striking(), 30), "the strike lands")
-	var grab := player.get_node(^"WeaponMount/Grab") as Grab
-	check_near(grab.cooldown_left(), 0.0, "control: the grab is ready")
-	check(not grab.is_holding(), "control: hands free")
 	return true
 
 

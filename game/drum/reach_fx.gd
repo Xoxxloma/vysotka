@@ -1,22 +1,10 @@
-## Rules §8яу.32 (task 50; the critic's 50b, the author: «сразу делай»): the look the
-## two long-range chambers share - «Гиперболоид» (rail_look.gd; «Рельса» in
-## the rules) and «Гарпун» (harpoon_look.gd). Their colour is amber, the technics' (art bible §2.7; the
-## amber family of §8яб.8): the author took it on the critic's sketch («тонкий
-## янтарный луч с ярким ядром», «янтарный трос с крюком» - «сразу делай»), so
-## §8яд.5в's monochrome stays the other chambers'. The amber sits under the three's
-## gold (hue 0.07-0.09 against their 0.10-0.145), the beam's core is a white heat
-## with no hue to speak of; no red, teal or violet anywhere.
-##
-## Engineering §7 (a material made in a fight compiles its shader): one material of
-## each kind for the game, made by kept() and compiled there; a shot draws copies of
-## them (glow(): a copy shares its kind's shader), and warm() draws every kind once
-## under the floor as a room is built. The pictures (a soft band, a soft dot) are
-## made once a process too.
-## No class_name: preload("res://drum/reach_fx.gd").
+## The look the two long-range chambers share (rules §8яу.32; rail_look.gd, harpoon_look.gd): the technics' amber
+## (art bible §2.7, §8яб.8; §8яд.5в's monochrome is the other chambers'), under the three's gold; no red or teal.
+## One material of each kind compiled once a game (engineering §11). No class_name: preload("res://drum/reach_fx.gd").
 extends RefCounted
 
 ## The glow round the beam and the cable: amber, the world's screens' (hue 0.086;
-## the first frames' 0.074 read as an orange next to the enemies' red telegraphs).
+## a lower hue reads as an orange next to the enemies' red telegraphs).
 const AMBER := Color(1.0, 0.64, 0.26)
 ## The cable's body, the beam's inner glow, the sparks' middle: a pale amber (hue
 ## 0.097, too pale for the three's gold).
@@ -26,7 +14,7 @@ const WHITE_HOT := Color(1.0, 0.97, 0.9)
 ## A spark going out: a warm grey, then nothing.
 const SPARK_OUT := Color(0.42, 0.4, 0.38, 0.0)
 ## The hook's steel: a dark lit metal with a faint cold sheen of its own - darker
-## than the floor under the camera (ChamberFx's light steel was lost on it).
+## than the floor under the camera (a light steel is lost on it).
 const STEEL := Color(0.3, 0.31, 0.33)
 const STEEL_SHEEN := Color(0.22, 0.23, 0.26)
 const FLOOR_Y := ChamberFx.FLOOR_Y

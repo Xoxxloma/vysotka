@@ -1,17 +1,10 @@
-## Rules §8у.7-8 with the critic's §8у.13 (task 21, idea 5), slice E1: the
-## Brigade's entrance (its board's line, the foreman's line in the dialogue
-## window under «Бригадир», no portrait; the first meeting its first line about
-## 6 s, then one of the others at random never twice running, 2.5 s; it stands,
-## the hero held; E held - the fight at once), the captions over the foreman (a
-## formation's, a break's, «досрочно»), its fall (the chain bursts link by link,
-## they go down, «ПЛАН СОРВАН», the foreman's last line, `fell`).
+## Rules §8у.7-8, §8у.13: the Brigade's entrance (the foreman's line under «Бригадир», no portrait; the first line, then others at random;
+## the hero held, E held - the fight at once), the captions over the foreman, its fall (the chain bursts, «ПЛАН СОРВАН», the last line, `fell`).
 extends TestCase
 
 
-class HeroStub:
-	extends Node3D
-
-	var control_enabled: bool = true
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const BOSS_BLOWS := preload("res://tests/stubs/boss_blows.gd")
 
 
 var _hero: HeroStub
@@ -77,7 +70,7 @@ func test_the_next_meetings_a_line_of_the_others_2_5_s_never_twice() -> bool:
 		check(said.is_empty() or said.back() != intro.key, "never the same twice running")
 		said.append(intro.key)
 		check_near(intro.seconds(), 2.5, "§8у.7 one line, short")
-		intro.call(&"_end", true)
+		# Its brigade gone, the intro ends itself on its next frame.
 		brigade.queue_free()
 		await physics_frames(1)
 	return true
@@ -100,11 +93,11 @@ func test_the_captions_over_the_foreman() -> bool:
 	var said: Array[String] = []
 	brigade.line_said.connect(func(text: String) -> void: said.append(text))
 	await physics_frames(2)
-	brigade.call(&"_begin", Brigade.Form.RING)
+	brigade.begin_form(Brigade.Form.RING)
 	var ring := LedBoard.numbered("BOSS2_FORM_RING_%d").map(func(key: StringName) -> String: return Strings.of(key))
 	check(not said.is_empty() and ring.has(said.back()), "§8у.13 a formation's line: %s" % [said])
 	check(brigade.line_text() == said.back(), "shown over the foreman")
-	brigade.call(&"_begin_break", 1.0)
+	brigade.begin_break(1.0)
 	var breaks := LedBoard.numbered("BOSS2_BREAK_%d").map(func(key: StringName) -> String: return Strings.of(key))
 	check(breaks.has(said.back()), "§8у.13 a break's line")
 	brigade.add_plan(100.0)
@@ -125,17 +118,20 @@ func test_the_fall_the_chain_bursts_they_go_down_plan_failed() -> bool:
 	var fell: Array[bool] = []
 	brigade.fell.connect(func() -> void: fell.append(true))
 	await physics_frames(2)
-	brigade.call(&"_begin", Brigade.Form.LINE)
-	brigade.workers[0].health.apply_hit(HitInfo.make(5000.0, HitInfo.KIND_MELEE))
+	brigade.begin_form(Brigade.Form.LINE)
+	BOSS_BLOWS.fell(brigade.workers[0].health)
 	check(brigade.is_falling(), "§8у.8 its fall")
-	check_eq(brigade.line_text(), Strings.of(Brigade.FALL_LINE), "the foreman's last line")
+	var last := brigade.line_text()
+	check(LedBoard.numbered(Brigade.FALL_LINES).map(func(key: StringName) -> String: return Strings.of(key)).has(last), "one of the foreman's last lines: «%s»" % last)
 	check_eq(board.shown, Strings.of(Brigade.FALL_TEXT), "§8у.8 the board: «ПЛАН СОРВАН»")
 	for worker in brigade.workers:
 		check(not worker.is_physics_processing() and not worker.health.is_dead(), "§8у.8 down, not dead")
 	await seconds(0.5)
 	var gone := brigade.chains.filter(func(chain: BrigadeChain) -> bool: return not chain.visible).size()
 	check(gone > 0 and gone < brigade.chains.size(), "§8у.8 the chain bursts link by link: %d gone" % gone)
-	await seconds(2.3)
+	await seconds(1.5)
+	check_eq(brigade.line_text(), last, "his last line stands till the fall is through")
+	await seconds(0.8)
 	check_eq(fell.size(), 1, "played through")
 	check(brigade.chains.all(func(chain: BrigadeChain) -> bool: return not chain.visible), "all burst")
 	return true

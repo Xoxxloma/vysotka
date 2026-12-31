@@ -1,0 +1,66 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbSingerChair" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.75, 0.7)
+break_class = &"bearing"
+at_wall = true
+
+[node name="Chair" type="Node3D" parent="."]
+transform = Transform3D(0.9703, 0, 0.2419, 0, 1, 0, -0.2419, 0, 0.9703, -0.08, 0, -0.05)
+script = ExtResource("2_item")
+prop = "palace_banquet_chair"
+size = Vector3(0.55, 1.05, 0.6)
+
+[node name="Shawl" type="Node3D" parent="."]
+transform = Transform3D(0.9703, 0, 0.2419, 0, 1, 0, -0.2419, 0, 0.9703, -0.141, 0.5775, -0.2945)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.616, 0.504, 0.1)
+color = Color(0.8, 0.78, 0.74, 1)
+
+[node name="ShawlSeat" type="Node3D" parent="."]
+transform = Transform3D(0.9703, 0, 0.2419, 0, 1, 0, -0.2419, 0, 0.9703, -0.08, 0.525, -0.05)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.385, 0.05, 0.42)
+color = Color(0.8, 0.78, 0.74, 1)
+
+[node name="Shoes" type="Node3D" parent="."]
+transform = Transform3D(0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, 0.9397, 0.02, 0, 0.27)
+script = ExtResource("2_item")
+prop = "shoes"
+size = Vector3(0.24, 0.14, 0.2)
+tint = Color(1.3, 1.25, 1.2, 1)
+
+[node name="MicPole" type="Node3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.3, 0.72, 0.12)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(1.4, 0.03, 0.03)
+color = Color(0.55, 0.57, 0.6, 1)
+roll = true
+
+[node name="MicFoot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, 0.12)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.26, 0.03, 0.26)
+color = Color(0.1, 0.1, 0.11, 1)
+
+[node name="Mic" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9063, -0.4226, 0, 0.4226, 0.9063, 0.3, 1.42, 0.14)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.09, 0.15, 0.09)
+color = Color(0.1, 0.1, 0.11, 1)
+
+[node name="MicRing" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9063, -0.4226, 0, 0.4226, 0.9063, 0.3, 1.46, 0.15)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.1, 0.02, 0.1)
+color = Color(0.55, 0.57, 0.6, 1)

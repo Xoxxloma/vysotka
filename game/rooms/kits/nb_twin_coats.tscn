@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbTwinCoats" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.4, 0.55)
+break_class = &"bearing"
+at_wall = true
+
+[node name="Coats" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 0, 0)
+script = ExtResource("2_item")
+prop = "coat_rack"
+size = Vector3(0.6, 1.75, 0.5)
+
+[node name="Coats2" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 0, 0)
+script = ExtResource("2_item")
+prop = "coat_rack"
+size = Vector3(0.6, 1.75, 0.5)
+tint = Color(1.45, 1.5, 1.55, 1)

@@ -1,13 +1,9 @@
-## Task 5 §3 (rules §2а), the things that break, slice (а): the hero's blows. A
-## small thing breaks at any blow; a cover takes `break/cover_hits` (3) heavy
-## ones - the third of a series, the strike out of a dash - and none of the rest
-## of a series; the hero's dash breaks the small things he runs through. Broken:
-## out of the way (Arena.break_obstacle), its look sunk (or the broken model),
-## 3-6 pieces of debris gone after `break/debris_sec`, never more than
-## `break/debris_max`, a decal of splinters, Events.thing_broken; a bearing
-## obstacle never breaks.
+## Rules §2а: the hero's blows break things - a small thing at any blow, a cover at `break/cover_hits` heavy ones, his dash through small things;
+## broken: out of the way, its look sunk or swapped, debris capped by `break/debris_max` and gone after `break/debris_sec`,
+## a splinter decal, Events.thing_broken; a bearing obstacle never breaks.
 extends TestCase
 
+const WALL_SLAM := preload("res://art/wall_slam_look.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const HERO := Vector3(0.0, 0.0, 6.0)
 ## A table across the room ahead of the hero (-Z), a stool by it, a column.
@@ -170,7 +166,7 @@ func test_a_thing_of_a_kit_breaks_alone_and_with_what_it_stands_on() -> bool:
 		holder = Node3D.new()
 		holder.name = "Obstacle0"
 		var look := Node3D.new()
-		look.name = RoomLook.LOOK_NAME
+		look.name = RoomKit.LOOK_NAME
 		_arena.get_node(^"Geometry").add_child(look)
 		look.add_child(holder)
 	var cup := _item(Vector3(TABLE.get_center().x, 0.85, TABLE.get_center().y))
@@ -197,7 +193,7 @@ func test_a_thing_of_a_kit_breaks_alone_and_with_what_it_stands_on() -> bool:
 func _item(_at: Vector3) -> Node3D:
 	var item := Node3D.new()
 	item.name = "Cup"
-	item.add_to_group(&"breakable")
+	item.add_to_group(Groups.BREAKABLE)
 	item.set_meta(&"break_class", Breakable.SMALL)
 	var mesh := MeshInstance3D.new()
 	var box := BoxMesh.new()
@@ -218,7 +214,7 @@ func test_the_fists_strike_the_things_in_their_arc() -> bool:
 	await physics_frames(5)
 	var fists := player.get_node(^"WeaponMount/Fists") as Fists
 	var table := _thing(0)
-	# The arc of the fists (rules §8м, 4ceb311: Fists._strike takes its arc).
+	# The arc of the fists (§8м: Fists._strike takes its arc).
 	var arc: float = Fists.TUNING[&"fists/arc_deg"]
 	fists.call(&"_strike", Vector3.FORWARD, 10.0, 0.0, &"", arc)
 	check_eq(table.hits_left(), 3, "a punch of a series: the cover stands")
@@ -267,11 +263,11 @@ func test_a_part_wearing_a_prop_is_swapped_for_its_broken_model() -> bool:
 	broken.set_meta(&"prop", "stool_broken")
 	check_eq(Breakable.prop_of(broken), "", "already broken: nothing to swap")
 	broken.free()
-	# (Out of the tree, freed here: QA's --verbose of chunk 2 on 4fa7801 found them leaked.)
+	# Out of the tree, freed here, or they leak.
 	var bare := Node3D.new()
 	check_eq(Breakable.prop_of(bare), "", "saying nothing: nothing to swap")
 	bare.free()
-	if ObstacleLook.scene_of("stool_broken") == null:
+	if PropModels.scene_of("stool_broken") == null:
 		check(true, "no broken stool in this clone: the stand-in is tested above")
 		return true
 	var thing := Breakable.new().setup(Breakable.SMALL, -1, Rect2(-0.3, -0.3, 0.6, 0.6), holder, null)
@@ -284,10 +280,8 @@ func test_a_part_wearing_a_prop_is_swapped_for_its_broken_model() -> bool:
 	return true
 
 
-## The lead after 5051c7d: the dust was square grey plates. It is soft round
-## clouds now - a radial picture fading to nothing at its edge - 4 to 8 of them,
-## light grey and see-through, gone within 1 s; small dark chips fly besides the
-## debris and are no debris (no cap, no count).
+## The dust is soft round clouds - a radial picture fading at its edge - 4 to 8, light grey and see-through, gone within 1 s;
+## small dark chips fly besides the debris and are no debris (no cap, no count).
 func test_the_dust_is_soft_round_clouds_and_dark_chips_fly() -> bool:
 	_begin()
 	await physics_frames(2)
@@ -309,4 +303,28 @@ func test_the_dust_is_soft_round_clouds_and_dark_chips_fly() -> bool:
 	check(Breakables.debris_count(_arena) <= 4, "and are no debris")
 	await seconds(Breakables.CHIP_SEC.y + 0.1)
 	check(_arena.get_tree().get_nodes_in_group(Breakables.CHIPS_GROUP).is_empty(), "gone within 1.4 s")
+	return true
+
+
+## Engineering §11.1: a crowd pushed into itself raises a dozen clouds in one tick, so no puff brings a material or a
+## mesh of its own; each fades by itself all the same.
+func test_a_dozen_clouds_make_no_look_of_their_own() -> bool:
+	_begin()
+	await physics_frames(2)
+	var looks: Dictionary[Material, bool] = {}
+	var meshes: Dictionary[Mesh, bool] = {}
+	for index in 12:
+		var cloud := WALL_SLAM.dust(Vector3(float(index) * 0.5, 0.0, 5.0), _arena)
+		for mesh: MeshInstance3D in cloud.find_children("*", "MeshInstance3D", false, false):
+			looks[mesh.material_override] = true
+			meshes[mesh.mesh] = true
+	check_eq(looks.size(), 2, "the light grey and the dark one, no more")
+	check_eq(meshes.size(), 1, "one quad")
+	var older := DustCloud.puff(Vector3(2.0, 0.0, 2.0), _arena)
+	await seconds(DustCloud.SEC * 0.4)
+	var younger := DustCloud.puff(Vector3(4.0, 0.0, 2.0), _arena)
+	var faded: Array[float] = []
+	for cloud: DustCloud in [older, younger]:
+		faded.append((cloud.find_children("*", "MeshInstance3D", false, false)[0] as MeshInstance3D).transparency)
+	check(faded[0] > faded[1] + 0.2, "the older the fainter, each by itself: %s" % [faded])
 	return true

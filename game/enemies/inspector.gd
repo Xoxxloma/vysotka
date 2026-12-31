@@ -1,32 +1,6 @@
-## Rules §8яв.1 (the author's task 24, D-075) with the critic's §8яв.3а: the
-## inspector of quality control (контролёр ОТК) - tier 2's support, in the
-## healer's place. It heals nobody. Rules §8ял.3 (the author after task 30:
-## «что делает длинный высокий крип, вообще непонятно»; his answer «метка + сам
-## бьёт»): it keeps `inspector/keep_min` 5 - `inspector/keep_max` 6 m from the
-## hero (was 8-10). Every `inspector/period` 4 s, stamp to stamp (was 6; the
-## first `inspector/first` after it comes), it raises its stamp `inspector/warn`
-## 0.5 s (inside the period), then, if it sees him (a clear line,
-## `inspector/reach` 12 m), the stamp flies at him - a seal seen in the air,
-## `inspector/seal_flight` 0.3 s; a cover on its way stops it (it saves him, as
-## ever). The mark lasts `inspector/mark_sec` 5 s; a second stamp renews it,
-## never doubles it. While it lasts every enemy's blow on the hero from within
-## `inspector/near` 8 m of him does ×(1 + `inspector/boost` 0.25) - not a
-## hazard's, the pit's, a phantom's or a boss's - and those enemies pulse red
-## (Inspector.boosted, CharacterVisual): who hits harder is seen. Over his head,
-## above the chamber's mark (§8яд.5б), the red seal «БРАК» with its ring of the
-## seconds left; GameHud's red frame and «БРАК +25 %» (STAMP_DEFECT: a danger) as
-## before; the run's first mark - a hint (FirstHints, HINT_INSPECTOR). A blow of
-## the hero's on the inspector takes the mark off. His teal stays.
-## Its own blow, close: the hero within `inspector/blow_reach` 2.2 m - a red arc
-## of `inspector/blow_arc` 90° on the floor `inspector/blow_warn` 0.6 s, then the
-## stamp swung: `inspector/blow_damage` 15 and a push; `inspector/blow_rest` 2 s
-## to the next. §8ял.1: it never waits behind a cover - without a line to the
-## hero ai/no_sight_sec it presses (Enemy.press_for_sight).
-## Health `inspector/hp` - the healer's 35 (tier 2 scales it). Task 28, §5: its
-## look its own model (InspectorLook: 2.7 m, the stamp in its right hand, the
-## clipboard in its left, the goggles), its body a capsule 2.7 m, radius 0.35;
-## without the model (the capsules asked for, a clone without LFS) the old
-## primitives - a clipboard stamp, loupe goggles - on the capsule.
+## The quality inspector (§8яв.1, §8яв.3а, §8ял.3), tier 2's support in the healer's place: heals nobody. Keeps
+## `inspector/keep_min`..`keep_max` off the hero and flies its stamp at him; the mark «БРАК» makes near enemies'
+## blows ×(1 + `inspector/boost`) and they pulse red. Close up it swings the stamp; it never waits blind (§8ял.1).
 class_name Inspector
 extends Support
 
@@ -51,6 +25,13 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"inspector/blow_knockback": 10.0,
 	&"inspector/blow_rest": 2.0,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows.
+const KNOB_TRAITS_OWN: Dictionary[StringName, StringName] = {
+	&"inspector/hp": Knob.TIER_HP,
+	&"inspector/blow_damage": Knob.TIER_DAMAGE,
+}
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
+const DEALT_OWN: Array[StringName] = [&"inspector/blow_damage"]
 ## The healer's keys its machinery reads, read as its own.
 const KEYS: Dictionary[StringName, StringName] = {
 	&"support/hp": &"inspector/hp", &"support/speed": &"inspector/speed",
@@ -84,17 +65,17 @@ const BOOST_GLOW := Vector2(0.25, 0.95)
 
 
 ## The mark «БРАК» on the hero: a node beside him (in the room, not in his
-## tree: his teal stays his own), following him, his health's pre_hit while it
-## lasts (the one there before asked first). One at a time: a second stamp renews it.
+## tree: his teal stays his own), following him, an interceptor of his health while it
+## lasts (Health.add_hit_interceptor). One at a time: a second stamp renews it.
 ## §8ял.3: seen over his head - the red seal «БРАК» (WORD_NAME) above the
-## chamber's mark, its ring (RING_NAME) the seconds left going round.
+## chamber's mark (§8яд.5б), its ring (RING_NAME) the seconds left going round.
 class Mark:
 	extends Node3D
 
 	const GROUP := &"defect_marks"
 	const WORD_NAME := "Word"
 	const RING_NAME := "TimerRing"
-	## Over his head, above the chamber's mark (ChamberMark.HEIGHT 2.55, its icon).
+	## Over his head, above the chamber's mark (Drum.MARK_HEIGHT 2.55, its icon).
 	const HEIGHT := 3.5
 	const FONT := 40
 	const OUTLINE := 12
@@ -113,9 +94,10 @@ class Mark:
 
 	var hero: Player
 	var left: float = 0.0
+	## True from its stamp until the HUD is told it is gone (inspector_mark_changed).
+	var told_on: bool = false
 	var word: Label3D
 	var ring: MeshInstance3D
-	var _previous: Callable = Callable()
 	var _ring_mesh: ImmediateMesh
 	var _pop: float = 0.0
 
@@ -129,8 +111,7 @@ class Mark:
 	func hook() -> void:
 		if hero == null or hero.health == null:
 			return
-		_previous = hero.health.pre_hit
-		hero.health.pre_hit = _boost
+		hero.health.add_hit_interceptor(_boost)
 		# His room gone (a test's cleanup, the run's end): the mark with him at
 		# once - never left alone out of his tree (it hangs beside him, not in him).
 		if not hero.tree_exiting.is_connected(take_off):
@@ -165,31 +146,40 @@ class Mark:
 	func share_left() -> float:
 		return clampf(left / maxf(Inspector.tuned(&"inspector/mark_sec"), 0.001), 0.0, 1.0)
 
-	## The mark gone: his health's pre_hit back as it was.
+	## The mark gone: its interceptor off his health (whatever else is on it stays).
 	func take_off() -> void:
 		if hero != null and is_instance_valid(hero) and hero.tree_exiting.is_connected(take_off):
 			hero.tree_exiting.disconnect(take_off)
-		if hero != null and is_instance_valid(hero) and hero.health != null and hero.health.pre_hit == _boost:
-			hero.health.pre_hit = _previous
+		if hero != null and is_instance_valid(hero) and hero.health != null:
+			hero.health.remove_hit_interceptor(_boost)
 		left = 0.0
 		if current == self:
 			current = null
+		_tell_off()
 		# Taken off: no frame more of following him (freed at the frame's end).
 		set_process(false)
 		set_physics_process(false)
 		if not is_queued_for_deletion():
 			queue_free()
 
+	## Gone with its room, never taken off: the HUD's red frame with it.
+	func _exit_tree() -> void:
+		_tell_off()
+
+	## The HUD told the mark is gone (once), unless a newer mark is on him already.
+	func _tell_off() -> void:
+		if told_on and (current == self or current == null):
+			Events.inspector_mark_changed.emit(false)
+		told_on = false
+
 	## Its word (at the health bar, GameHud; over his head).
 	func text() -> String:
-		return Strings.of(STAMP_KEY)
+		return Strings.world(STAMP_KEY)
 
+	## Its interceptor: an enemy's blow from near him harder (never one another rule made
+	## true damage - its amount that rule's last word).
 	func _boost(hit: HitInfo) -> bool:
-		if _previous.is_valid():
-			var passed: Variant = _previous.call(hit)
-			if passed is bool and not passed:
-				return false
-		if Inspector.boosts(hit, hero):
+		if not hit.true_damage and Inspector.boosts(hit, hero):
 			hit.amount *= 1.0 + Inspector.tuned(&"inspector/boost")
 		return true
 
@@ -271,7 +261,10 @@ static var stamps_landed: int = 0
 
 
 func _init() -> void:
+	super()
 	role = ROLE
+	# Its traits (Traits): its body rings as metal.
+	traits.append(Traits.METAL)
 
 
 func _ready() -> void:
@@ -285,6 +278,10 @@ func _ready() -> void:
 
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING_OWN[key])
+
+
+func deals(key: StringName) -> bool:
+	return DEALT_OWN.has(key) or super.deals(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:
@@ -302,8 +299,7 @@ func _max_hp() -> float:
 	return tune(&"inspector/hp")
 
 
-## Rules §8як.18: the aura is the tier-1 healer's; its own mechanic the stamp
-## (and a hit stuns it, as the healer's beam once did).
+## §8як.18: the aura is the tier-1 healer's; its own mechanic is the stamp (a hit stuns it).
 func has_aura() -> bool:
 	return false
 
@@ -325,6 +321,15 @@ func seal_position() -> Vector3:
 ## §8ял.3: true while its blow's arc is on the floor; seconds of it left.
 func is_winding_up() -> bool:
 	return _blow_warn >= 0.0
+
+
+## §8ям.6 (Actor.in_swing): its blow's arc, its stamp, its seal in flight - «Капремонт»'s cracked section does not move it off.
+func in_swing() -> bool:
+	return is_winding_up() or is_stamping() or is_seal_flying()
+
+
+func is_winding() -> bool:
+	return is_winding_up()
 
 
 ## Its blow's sector now (world XZ points), as the telegraph draws it.
@@ -354,16 +359,16 @@ static func boost_share() -> float:
 
 
 ## True when `hit` on `hero` is a blow the mark makes harder: an enemy's (no
-## phantom, no boss, the Brigade's men too), from within inspector/near of him.
+## phantom, no boss's body - Traits.MARK_PROOF), from within inspector/near of him.
 static func boosts(hit: HitInfo, hero: Node3D) -> bool:
 	var enemy := hit.source as Enemy
 	if enemy == null or not is_instance_valid(enemy) or hero == null:
 		return false
-	return _boostable(enemy) and Enemy.flat_distance(enemy.global_position, hero.global_position) <= tuned(&"inspector/near")
+	return _boostable(enemy) and Flat.distance(enemy.global_position, hero.global_position) <= tuned(&"inspector/near")
 
 
 static func _boostable(enemy: Enemy) -> bool:
-	return not (Phantom.is_phantom(enemy) or enemy is Boss or enemy is BrigadeWorker or enemy is HouseCore)
+	return not Phantom.is_phantom(enemy) and not enemy.has_trait(Traits.MARK_PROOF)
 
 
 ## §8ял.3: true while a mark is on the hero and `enemy`'s blow on him would be
@@ -376,7 +381,16 @@ static func boosted(enemy: Enemy) -> bool:
 		return false
 	if (enemy is Support and (enemy as Support).has_aura()) or not _boostable(enemy) or enemy.health == null or enemy.health.is_dead():
 		return false
-	return Enemy.flat_distance(enemy.global_position, mark.hero.global_position) <= tuned(&"inspector/near")
+	return Flat.distance(enemy.global_position, mark.hero.global_position) <= tuned(&"inspector/near")
+
+
+## §8ял.3: the boosted pulse red over their look (CharacterVisual's rims): registered as this loads.
+static func _static_init() -> void:
+	CharacterVisual.add_rim(CharacterVisual.RIM_MARK, _boost_rim)
+
+
+static func _boost_rim(body: CharacterBody3D) -> Material:
+	return boost_glow() if body is Enemy and boosted(body as Enemy) else null
 
 
 ## The pulse of the boosted (one for all: they pulse together) - AuraLook's rim
@@ -405,6 +419,8 @@ static func stamp(hero: Player) -> Mark:
 		mark.hook()
 	mark.left = tuned(&"inspector/mark_sec")
 	mark.stamped()
+	mark.told_on = true
+	Events.inspector_mark_changed.emit(true)
 	stamps_landed += 1
 	return mark
 
@@ -437,18 +453,17 @@ func _tick(delta: float) -> void:
 	var sees := _sees_from(global_position)
 	if press_for_sight(sees, true, delta) and not sees:
 		var spot := sight_spot(tune(&"inspector/keep_min"), tune(&"inspector/keep_max"), _sees_from, delta)
-		walk_to(spot if spot != Vector3.INF else flat(target.global_position), speed, delta)
+		walk_to(spot if spot != Vector3.INF else Flat.of(target.global_position), speed, delta)
 		_face_the_way()
 		return
-	# §8яз (the night bot's seed 50): the healer's rule its _tick had lost - the
-	# last enemy of the room keeps no distance; it stands and stamps on. §8ял.1:
-	# pressing and seen again, it stays out there till its stamp.
+	# §8яз: the last enemy of the room keeps no distance; it stands and stamps on. §8ял.1: pressing and
+	# seen again, it stays out there till its stamp.
 	if is_last_in_room() or is_pressing():
 		stop()
 		face(direction_to_target())
 		return
 	var spot := cover_point()
-	if flat_distance(spot, global_position) > ARRIVED:
+	if Flat.distance(spot, global_position) > ARRIVED:
 		walk_to(spot, speed, delta)
 		_face_the_way()
 	else:
@@ -459,7 +474,7 @@ func _tick(delta: float) -> void:
 ## True when its stamp, from `spot`, sees the hero: within inspector/reach, no
 ## world body between.
 func _sees_from(spot: Vector3) -> bool:
-	if not has_live_target() or flat_distance(spot, target.global_position) > tune(&"inspector/reach"):
+	if not has_live_target() or Flat.distance(spot, target.global_position) > tune(&"inspector/reach"):
 		return false
 	return _world_hit(spot, target.global_position).is_empty()
 
@@ -490,7 +505,7 @@ func _stamp_tick(delta: float) -> void:
 
 ## §8ял.3: the seal leaves its raised hand for the hero.
 func _launch_seal() -> void:
-	Events.sfx.emit(&"inspector_seal_fly", global_position)  # Task 47.7, No. 67.
+	Events.sfx.emit(&"inspector_seal_fly", global_position)
 	if _seal == null:
 		_seal = MeshInstance3D.new()
 		_seal.name = "Seal"
@@ -508,7 +523,7 @@ func _launch_seal() -> void:
 		_seal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_seal.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(_seal)
-	_seal_from = flat(global_position) + direction_to_target() * SEAL_HAND_OUT + SEAL_HAND * _grown_height()
+	_seal_from = Flat.of(global_position) + direction_to_target() * SEAL_HAND_OUT + SEAL_HAND * _grown_height()
 	_seal_t = 0.0
 	_seal.global_position = _seal_from
 	_seal.visible = true
@@ -522,7 +537,7 @@ func _fly_seal(delta: float) -> void:
 		return
 	var before := _seal.global_position
 	_seal_t = minf(_seal_t + delta / maxf(tune(&"inspector/seal_flight"), 0.01), 1.0)
-	var to := flat(target.global_position) + Vector3(0.0, SEAL_CHEST, 0.0)
+	var to := Flat.of(target.global_position) + Vector3(0.0, SEAL_CHEST, 0.0)
 	var at := _seal_from.lerp(to, _seal_t) + Vector3(0.0, SEAL_ARC * 4.0 * _seal_t * (1.0 - _seal_t), 0.0)
 	_seal.global_position = at
 	_seal.rotation = Vector3(0.0, 0.0, 0.0)
@@ -540,7 +555,7 @@ func _fly_seal(delta: float) -> void:
 
 func _end_seal() -> void:
 	if _seal_t >= 0.0 and _seal != null:
-		Events.sfx.emit(&"inspector_seal", _seal.global_position)  # Task 47.7, No. 68.
+		Events.sfx.emit(&"inspector_seal", _seal.global_position)
 	_seal_t = -1.0
 	if _seal != null:
 		_seal.visible = false
@@ -569,7 +584,7 @@ func _begin_blow() -> void:
 
 ## The stamp swung: inspector/blow_damage and a push to the hero in its sector.
 func _swing() -> void:
-	Events.sfx.emit(&"inspector_blow", global_position)  # Task 47.7, No. 69.
+	Events.sfx.emit(&"inspector_blow", global_position)
 	_blow_warn = -1.0
 	_raise(false)
 	telegraph.clear()
@@ -609,7 +624,7 @@ func _drop_attacks() -> void:
 
 func _raise(up: bool) -> void:
 	if up:
-		Events.sfx.emit(&"inspector_raise", global_position)  # Task 47.7, No. 66.
+		Events.sfx.emit(&"inspector_raise", global_position)
 	if _board != null:
 		_board.position = _board_at + (Vector3(0.0, RAISED, 0.0) if up else Vector3.ZERO)
 

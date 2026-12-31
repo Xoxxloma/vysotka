@@ -1,10 +1,6 @@
-## Task 30.5 (the author: «очень долгая анимация смерти у крипов на втором
-## уровне»): tier 2's enemies played their borrowed deaths whole - death_knee
-## (the shock worker, the loader, the inspector, the fixer) 4.4 s, its first 1.3 s
-## standing, the corpse gone after 5.8 s; the welder's death_flyback 3.0 s, gone
-## after 4.4 - where the tier 1 creep is down in 0.3 s and gone after 2.45. Now
-## each plays its clip's window from the fall to lying (CharacterVisual.fit_death)
-## in t2/death_sec 1.05 s, the creep's; 0 brings their whole clips back.
+## Tier 2's enemies play their borrowed deaths' window from the fall to lying (CharacterVisual.fit_death) in
+## t2/death_sec, the tier 1 creep's time, instead of whole long clips with a standing start and a late corpse;
+## 0 brings their whole clips back.
 extends TestCase
 
 const ROLES: Array[StringName] = [&"shock", &"loader", &"welder", &"inspector", &"fixer"]

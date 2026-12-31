@@ -1,0 +1,30 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BackstageProjector" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.95, 1.69)
+break_class = &"cover"
+
+[node name="PalaceHoloProjector1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.55, 0, -0.35)
+rotation_degrees = Vector3(0, 10, 0)
+prop = "palace_holo_projector"
+size = Vector3(0.62, 2, 0.49)
+
+[node name="PalaceHoloProjector2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.45, 0, -0.4)
+rotation_degrees = Vector3(0, -14, 0)
+prop = "palace_holo_projector"
+size = Vector3(0.62, 2, 0.49)
+
+[node name="PalaceFlightCase3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.1, 0, 0.4)
+rotation_degrees = Vector3(0, 2, 0)
+prop = "palace_flight_case"
+size = Vector3(1, 0.58, 0.65)

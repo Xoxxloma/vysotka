@@ -1,5 +1,7 @@
 extends TestCase
 
+const Contracts := preload("res://tests/stubs/contracts.gd")
+
 
 func _audio() -> AudioDirector:
 	Tuning.remove_modifiers(&"test")
@@ -43,7 +45,7 @@ func test_every_sound_is_synthesized() -> bool:
 
 func test_events_play_their_sounds() -> bool:
 	var audio := _audio()
-	var enemy := Node3D.new()
+	var enemy := Actor.new()
 	add_node(enemy)
 	Events.player_swung.emit()
 	Events.player_dashed.emit()
@@ -125,7 +127,7 @@ func test_voices_free_up_when_their_sound_ends() -> bool:
 
 func test_silent_driver_starts_no_voice() -> bool:
 	var audio := _audio()
-	var dummy := AudioServer.get_driver_name() == AudioDirector.SILENT_DRIVER
+	var dummy := AudioServer.get_driver_name() == AudioBuses.SILENT_DRIVER
 	check_eq(audio.is_silent_driver(), dummy, "the driver is read from the AudioServer")
 	for sound in SfxSynth.SOUNDS:
 		audio.play(sound)
@@ -172,37 +174,31 @@ func test_started_sounds_play_on_through_a_pause() -> bool:
 
 func test_brawl_events_play_their_sounds() -> bool:
 	var audio := _audio()
-	var enemy := Node3D.new()
+	var enemy := Actor.new()
 	add_node(enemy)
 	var finisher := _hit(HitInfo.KIND_MELEE)
 	finisher.tag = Fists.FINISHER_TAG
 	Events.enemy_hit.emit(enemy, finisher)
-	Events.grab_started.emit(enemy)
-	Events.enemy_thrown.emit(enemy)
-	Events.throw_hit.emit(enemy, enemy)
-	Events.grab_refused.emit(enemy)
 	Events.enemy_fell.emit(enemy, Vector3.ZERO)
 	Events.elite_spawned.emit(enemy)
 	Events.player_stunned.emit(0.5)
-	Events.brute_charge_windup.emit(enemy)
+	Events.sfx.emit(&"brute_charge_windup", enemy.global_position)
 	for sound: StringName in [
-		&"finisher_hit", &"grab", &"throw", &"throw_hit", &"grab_refused", &"shaft_fall", &"elite", &"stun", &"hiss",
+		&"finisher_hit", &"shaft_fall", &"elite", &"stun", &"hiss",
 	]:
 		check_eq(audio.play_count(sound), 1, "`%s` played once for its event" % sound)
 	check_eq(audio.play_count(&"melee_hit"), 0, "the third punch has its own sound, not the usual one")
-	Events.grab_ended.emit(enemy, &"timeout")
-	check_eq(audio.play_count(&"grab"), 1, "letting go is silent")
 	return true
 
 
-## §8яу.1 (task 50): no glitch of a shot any more - three outcomes, three sounds.
+## §8яу.1: a shot and a misfire, two sounds; no glitch of a shot.
 func test_drum_events_play_three_different_sounds() -> bool:
 	var audio := _audio()
 	var by_outcome: Dictionary[StringName, StringName] = {
-		&"module": &"drum_module", &"misfire": &"drum_misfire", &"skip": &"drum_skip",
+		&"module": &"drum_module", &"misfire": &"drum_misfire",
 	}
 	for outcome: StringName in by_outcome:
-		Events.drum_fired.emit({"outcome": outcome, "module": &"", "chamber": 0})
+		Events.drum_fired.emit(Contracts.shot({"outcome": outcome, "module": &"", "chamber": 0}))
 	var streams: Array[String] = []
 	for outcome: StringName in by_outcome:
 		var sound := by_outcome[outcome]
@@ -212,8 +208,7 @@ func test_drum_events_play_three_different_sounds() -> bool:
 		streams.append(rendered)
 	Events.drum_ready.emit()
 	Events.drum_denied.emit()
-	Events.drum_spun.emit()
-	for sound: StringName in [&"drum_ready", &"drum_denied", &"drum_spin"]:
+	for sound: StringName in [&"drum_ready", &"drum_denied"]:
 		check_eq(audio.play_count(sound), 1, "`%s` played once for its event" % sound)
 	check(SfxSynth.duration_of(SfxSynth.render(&"drum_ready")) <= 0.25, "the ready sound is short")
 	return true

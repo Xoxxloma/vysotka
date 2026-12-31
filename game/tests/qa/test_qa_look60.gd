@@ -1,19 +1,11 @@
-## Acceptance, task 60.5-60.6 (af38d0fd, 472b0cb1; rules §8як.8, §8яу.40, 6fdb9067):
-## - §8як.8 (the author: «броня в менюшке слева наползает на здоровье и выглядит некрасиво плюс знак +
-##   перед числом убрать»): on the plate under the dial the armour a bare number, no «+», in its own
-##   cell with a seam after the health; no text runs into the next for any health up to three figures;
-## - §8яу.40 (the author: «шум при 80 психоза чуть меньше сделать рамку ... лучше добавить иногда
-##   горизонтальных прострелов»): at 80 and over, now and then a streak of static across the screen,
-##   6-16 px of 900, 0.18 s, on average once in 6 s at 80 (×0.6-1.4); below 80 none; with the screen's
-##   glitches off (`psychosis/screen_glitch` 0) none, the frame on the edges still there.
-## The plate read on its labels as drawn (their glyphs, not their boxes); the edges by ui/edge_noise.gd
-## (is_on, is_streaking, streak_band).
+## Acceptance, rules §8як.8: on the plate under the dial the armour a bare number in its own cell, nothing running
+## into its neighbour; §8яу.40: at psychosis 80+ a streak of static across the screen now and then (6-16 px of 900,
+## 0.18 s, once in 6 s on average), none below 80 or with psychosis/screen_glitch 0. Edges: ui/edge_noise.gd.
 extends "res://tests/qa/qa_fight51.gd"
 
 const META18 := preload("res://tests/qa/test_qa_meta18.gd")
 const EDGE_NOISE := preload("res://ui/edge_noise.gd")
 var META_PATH: String = qa_meta_path("look60")
-const PSY := {&"psychosis/floor_mode": 1.0, &"psychosis/base_normal": 0.0, &"psychosis/base_handmade": 0.0}
 ## §8яу.40.
 const LIE_FROM := 80.0
 const STREAK_SEC := 0.18
@@ -99,13 +91,13 @@ func test_the_armour_a_bare_number_clear_of_the_health() -> bool:
 
 # --- §8яу.40: the streaks ------------------------------------------------------------------------
 
-func _edges() -> Node:
+func _edges() -> EDGE_NOISE:
 	var arc := overlay.hud.psychosis_bar
 	if arc == null:
 		return null
 	for node in arc.find_children("*", "", true, false):
 		if node.get_script() == EDGE_NOISE:
-			return node
+			return node as EDGE_NOISE
 	return null
 
 
@@ -119,20 +111,20 @@ func _watch(total: float, seconds: float) -> Array:
 	while clock.now < until:
 		drum.set_psychosis_total(total)
 		await physics_frames(1)
-		var on := edges != null and bool(edges.call(&"is_streaking"))
+		var on := edges != null and edges.is_streaking()
 		if on and current.is_empty():
-			var band: Vector2 = edges.call(&"streak_band")
+			var band: Vector2 = edges.streak_band()
 			current = [clock.now, 0, band.y]
 		if on:
 			current[1] = int(current[1]) + 1
 		elif not current.is_empty():
 			streaks.append([current[0], int(current[1]) * TICK, current[2]])
 			current = []
-	return [streaks, edges != null and bool(edges.call(&"is_on"))]
+	return [streaks, edges != null and edges.is_on()]
 
 
 func _fight(run_seed: int, knobs: Dictionary = {}) -> void:
-	await _setup(run_seed, PSY.merged(knobs, true))
+	await _setup(run_seed, knobs)
 	var way := _open_way(7.0, 15)
 	await _enemy(&"creep", _centre + (way if way != Vector3.ZERO else Vector3.RIGHT) * 7.0)
 	place_player(_centre)

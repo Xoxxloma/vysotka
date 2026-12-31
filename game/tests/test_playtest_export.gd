@@ -1,5 +1,4 @@
-## The playtest record (PlaytestExport, autonomous run 1, item 4): a run log
-## snapshot turned into the short record the author asked for.
+## The playtest record (PlaytestExport): a run log snapshot turned into the short record.
 extends TestCase
 
 
@@ -18,7 +17,7 @@ func _snapshot() -> Dictionary:
 			{"outcome": "module", "module": "lunge", "wasted": true},
 			{"outcome": "misfire", "module": "", "wasted": false},
 		],
-		"misfires": 1, "glitches": 0, "clicks": 2, "steps": 3, "spins": 0,
+		"misfires": 1, "glitches": 0,
 		"hits_taken_by": {"creep_lunge": 3, "brute_charge": 1, "brute_grab": 1},
 		"damage_taken_by": {"creep_lunge": 24.0, "brute_charge": 20.0, "brute_grab": 50.0},
 		"breaks": [
@@ -35,7 +34,7 @@ func _snapshot() -> Dictionary:
 		"shots": [], "hits_taken_by": {"brute_circle": 2}, "damage_taken_by": {"brute_circle": 50.0},
 	}
 	return {
-		"header": {"started_at": "2026-12-01T03:00:00", "player_label": "А", "seed": 7, "drum_preset": 2, "waves_set": 3},
+		"header": {"started_at": "2026-12-01T03:00:00", "player_label": "А", "seed": 7, "waves_set": 3},
 		"rooms": [room_1, room_2],
 		"events": [{"type": "death", "killer": "brute", "attack": "brute_circle", "level": 1, "room": 2}],
 		"result": {"outcome": "death", "level": 1, "room": 2, "run_time_sec": 72.5},
@@ -45,7 +44,6 @@ func _snapshot() -> Dictionary:
 func test_the_run_header_names_the_preset_and_the_death() -> bool:
 	var record := PlaytestExport.summary(_snapshot())
 	var run: Dictionary = record["run"]
-	check_eq(run["drum_preset_name"], "Шаг 2", "the preset by its name in the rules")
 	check_eq(run["waves_set"], 3, "the waves set")
 	check_eq(run["outcome"], "death", "how the run ended")
 	check_eq((run["death"] as Dictionary).get("attack"), "brute_circle", "what killed the hero")
@@ -72,8 +70,6 @@ func test_a_room_counts_what_the_author_asked_for() -> bool:
 	check_eq(drum["shots"], 4, "every shot of the drum")
 	check_eq((drum["by_module"] as Dictionary).get("wave"), 2, "shots by module")
 	check_eq(drum["misfires"], 1, "misfires")
-	check_eq(drum["steps"], 3, "steps forward (Q of steps 2-3)")
-	check_eq(drum["skips"], 2, "dry clicks (Q of 4A)")
 	check_eq(drum["wasted"], 1, "shots into the void")
 	var brute: Dictionary = room["brute"]
 	check_eq(brute["hits_by"]["charge"], 1, "the brute's charge hits")
@@ -97,6 +93,27 @@ func test_totals_add_the_rooms_up() -> bool:
 	check_eq(totals["kills"], 12, "kills over the run")
 	check_eq(totals["brute_hits_by"]["circle"], 2, "brute hits over the run")
 	check_eq(totals["drum_kill_share"], 0.25, "the drum's share over the run")
+	return true
+
+
+## What of the build worked: the bosses' rooms and the others apart; a record made before it reads as before.
+func test_the_build_s_work_in_rooms_and_with_bosses_apart() -> bool:
+	var snapshot := _snapshot()
+	check_eq(PlaytestExport.summary(snapshot)["totals"]["build"], {"rooms": {}, "bosses": {}}, "an old record: none")
+	var third: Dictionary = (snapshot["rooms"][0] as Dictionary).duplicate(true)
+	third["tier_type"] = "boss"
+	(snapshot["rooms"] as Array).append(third)
+	for index: int in 3:
+		snapshot["rooms"][index]["build"] = {
+			"perks": {"kinetic": {"kind": "card", "damage": 10.5 * (index + 1), "hits": index + 1, "procs": 1}},
+			"again": {"harpoon": {"taken": 1, "to_drum": 2, "denied": 0}}, "shots": 3, "missed": index,
+		}
+	var build: Dictionary = PlaytestExport.summary(snapshot)["totals"]["build"]
+	check_eq(build["rooms"], {
+		"perks": {"kinetic": {"kind": "card", "damage": 31.5, "hits": 3, "procs": 2}},
+		"again": {"harpoon": {"taken": 2, "to_drum": 4, "denied": 0}}, "shots": 6, "missed": 1,
+	}, "two rooms summed")
+	check_eq([build["bosses"]["perks"]["kinetic"]["damage"], build["bosses"]["missed"]], [31.5, 2], "the boss's apart")
 	return true
 
 

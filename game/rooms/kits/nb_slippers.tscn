@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbSlippers" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0, 0)
+break_class = &"bearing"
+
+[node name="Slippers" type="Node3D" parent="."]
+transform = Transform3D(-0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, -0.9397, 0, 0, 0)
+script = ExtResource("2_item")
+prop = "shoes"
+size = Vector3(0.3, 0.13, 0.26)

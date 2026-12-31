@@ -1,15 +1,11 @@
-## Acceptance, rules 8n.6 (task 19, the rooms' transitions; game-developer2's 69dafa1,
-## dc5d2e8): «the frames' fixes change no rule». At a run's start the props' models and
-## pictures, the posters, the floors and the hologram's figure are asked of the loader's
-## threads and held (PropPreload), the paper posters' pictures made in the worker threads
-## (PosterLook.bake_pictures) - none of it headless, so the gate never walks it. Here it
-## is forced (PropPreload.start(true)) and a tier walked: each room built of the same props
-## as the same seed's walk without it, everything asked loaded and held.
-## The frames themselves - game-developer2's bench on the author's machine, not here.
+## Acceptance, rules 8n.6: the frames' fixes change no rule. The run's preload (PropPreload, PosterLook
+## .bake_pictures) never runs headless, so here it is forced (PropPreload.start(true)) and a tier walked: each
+## room built of the same props as the same seed's walk without it, everything asked loaded and held. What it
+## holds after is what a windowed run holds (all asked, all held); the runner lets it go as the other caches.
 extends "res://tests/qa/qa_base.gd"
 
 const TIER := {
-	&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
+	&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 	&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"holo/chance": 1.0,
 }
 const RUN_SEED := 19601
@@ -32,6 +28,7 @@ func _props_here() -> PackedStringArray:
 
 func _a_door() -> StringName:
 	var names := (Door as Script).get_script_constant_map()
+	RunSteps.answer_finds(director)
 	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_FLATS", "KIND_VENT"]:
 		if names.has(key) and door_of(names[key]) != null:
 			return names[key]
@@ -63,9 +60,6 @@ func test_the_rooms_built_off_the_preload_are_the_same() -> bool:
 	for room in plain:
 		shown += room.size()
 	check(shown > 0, "control: the rooms hold art scenes: %d" % shown)
-	# The preload's state before (the tests' own), given back after.
-	var asked_before: Dictionary = PropPreload._asked.duplicate()
-	var held_before: Dictionary = PropPreload._held.duplicate()
 	var asked := PropPreload.start(true)
 	check(asked > 80, "control: the preload asked the props, posters, floors, the figure: %d" % asked)
 	var preloaded := await _walk()
@@ -77,8 +71,4 @@ func test_the_rooms_built_off_the_preload_are_the_same() -> bool:
 	while not PropPreload.is_done() and Time.get_ticks_msec() < until:
 		await frames(1)
 	check(PropPreload.is_done(), "§8n.6: everything asked loaded and held: %d of %d" % [PropPreload.held(), PropPreload.asked()])
-	PropPreload._asked.clear()
-	PropPreload._asked.merge(asked_before)
-	PropPreload._held.clear()
-	PropPreload._held.merge(held_before)
 	return true

@@ -1,32 +1,30 @@
 extends TestCase
 ## The drum built into the game: the HUD pieces in RunOverlay / GameHud and the
-## real main scene (docs/features/drum-brawl/design.md, sections 3.2 and 10).
+## real main scene (docs/features/drum-brawl/design.md, sections 3.2 and 10), the
+## game's drum (the loop with the rewards' drum: the wave in chamber 1).
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const DAMAGE_KEY := &"player/damage_scale"
 ## UI sizes the layout must hold at (1600 x 900 base, stretch canvas_items + expand).
 const UI_SIZES: Array[Vector2i] = [Vector2i(1600, 900), Vector2i(2133, 900), Vector2i(1600, 1200)]
 const KNOBS: Dictionary[StringName, float] = {
 	&"drum/cooldown": 10.0,
-	&"drum/mode": 0.0,
-	&"drum/peek": 0.0,
 	&"drum/enabled": 1.0,
-	&"drum/start_modules": 3.0,
-	&"drum/misfire_per_strong": 0.1,
 	&"psychosis/start_accumulated": 0.0,
 }
 
-var _fired: Array[Dictionary] = []
+var _fired: Array[ShotResult] = []
 var _denied: int = 0
 
 
-## Rules §8д.21 (task 13): the bonus of psychosis is 0 by default with the loop;
-## these tests are about the bonus (0.5, the old presets) - pinned.
+## The casing's numbers are of a hero of 100 health, not the default.
+## KNOBS pinned too: put back after each test (drum/cooldown is no default of theirs).
 func pinned() -> Dictionary:
-	# §8яа (task 22): about the old model of psychosis (the base of the modules).
-	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
-	return {&"psychosis/bonus_max": 0.5}.merged(OLD_PSYCHOSIS).merged(OLD_HERO)
+	return OLD_HERO.merged(KNOBS)
 
 
 func _reset_knobs() -> void:
@@ -48,7 +46,7 @@ func _finish() -> void:
 	_reset_knobs()
 
 
-func _on_fired(result: Dictionary) -> void:
+func _on_fired(result: ShotResult) -> void:
 	_fired.append(result)
 
 
@@ -57,18 +55,24 @@ func _on_denied() -> void:
 
 
 func _main(run_seed: int) -> Node:
-	# The drum as it was before the presets (drum/preset -1): these are its tests.
-	Tuning.set_value(&"drum/preset", -1.0)
-	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
-	DrumPresets.apply_numbers(DrumPresets.LEGACY)
-	DrumController.numbers_of = DrumPresets.LEGACY
 	_reset_knobs()
 	var main_script: GDScript = load("res://main.gd")
 	main_script.set(&"pending_seed", run_seed)
-	_old_levels()
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	return scene
+
+
+## The tier's first room of `scene`: its first wave in (the tier's waves come after the
+## room's start, not with it), the drum live - true when it came in `frames_max` frames.
+func _first_wave(scene: Node, frames_max: int = 600) -> bool:
+	await RunSteps.out_of_basement(scene.get(&"director") as RunDirector)
+	var waves: WaveDirector = scene.get(&"waves")
+	for i in frames_max:
+		if waves.alive_count() > 0:
+			return true
+		await physics_frames(1)
+	return false
 
 
 func _press(action: StringName) -> void:
@@ -79,17 +83,9 @@ func _press(action: StringName) -> void:
 
 
 func _started_controller() -> DrumController:
-	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
-	Tuning.set_value(&"drum/preset", -1.0)
-	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
-	DrumPresets.apply_numbers(DrumPresets.LEGACY)
-	DrumController.numbers_of = DrumPresets.LEGACY
 	var controller := DrumController.new()
 	add_node(controller)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1
-	controller.setup(rng)
-	controller.combat_active = true
+	LoopDrum.start(controller, 1)
 	return controller
 
 
@@ -104,7 +100,6 @@ func _off_screen(root: Node, screen: Rect2) -> PackedStringArray:
 
 
 func test_hud_shows_the_drum_only_when_it_is_bound() -> bool:
-	_legacy_set()
 	_reset_knobs()
 	var overlay := RunOverlay.new()
 	add_node(overlay)
@@ -117,16 +112,13 @@ func test_hud_shows_the_drum_only_when_it_is_bound() -> bool:
 	overlay.bind_drum(controller)
 	check(hud.drum_widget.visible, "bound: the drum is shown")
 	check(hud.psychosis_bar.visible, "and the scale")
-	check_eq(hud.drum_widget.chamber_text(0), "УВ", "with the starting modules")
-	check_near(hud.psychosis_bar.shown_total(), 9.0, "and the starting psychosis")
-	hud.set_install_used(true)
-	check(hud.drum_widget.is_install_used(), "the install mark reaches the widget")
+	check_eq(hud.drum_widget.own.module(), &"wave", "§8як.8 the run's chamber, the wave, in its round")
+	check_near(hud.psychosis_bar.shown_total(), controller.psychosis_total(), "and the starting psychosis")
 	_finish()
 	return true
 
 
 func test_hud_layout_with_the_drum_at_every_size() -> bool:
-	_legacy_set()
 	_reset_knobs()
 	var controller := _started_controller()
 	for ui_size in UI_SIZES:
@@ -143,18 +135,19 @@ func test_hud_layout_with_the_drum_at_every_size() -> bool:
 		hud.set_casing(2)
 		hud.set_room(1, 3, 6)
 		hud.set_wave(0, 2)
-		hud.set_install_used(true)
 		hud.set_controls_hint_visible(true)
 		Events.caption_requested.emit("Разрядник", &"module")
 		await frames(3)  # containers sort a frame later
 		for line in _off_screen(hud, screen):
 			failures.append("HUD off-screen at %s: %s" % [ui_size, line])
-		# Rules §8як.8 (task 27, hud_B4): one panel bottom left - the drum in the
+		# Rules §8як.8: one panel bottom left - the drum in the
 		# dial's middle, the psychosis arc over the same square, the plate under it.
 		var drum := hud.drum_widget.get_global_rect()
 		var bar := hud.psychosis_bar.get_global_rect()
-		var dial := (hud.get_node(^"Resources/Dial") as Control).get_global_rect()
-		var plate := (hud.get_node(^"Resources/Plate") as Control).get_global_rect()
+		var dial := (hud.get_node(^"Drum/DialDrum") as Control).get_global_rect()
+		var case := (hud.get_node(^"Case") as Control).get_global_rect()
+		var plate := (hud.get_node(^"Case/Plate") as Control).get_global_rect()
+		var chamber := hud.drum_widget.own.get_global_rect()
 		var resources := (hud.get_node(^"Resources") as Control).get_global_rect()
 		var hint := (hud.get_node(^"ControlsHint") as Control).get_global_rect()
 		var room_line := (hud.get_node(^"RoomLine") as Control).get_global_rect()
@@ -164,13 +157,16 @@ func test_hud_layout_with_the_drum_at_every_size() -> bool:
 		check(plate.position.y >= dial.end.y - 12.0 and plate.position.y < dial.end.y, "§8як.8 the plate over the dial's foot (the mock-up's 11 px) at %s" % ui_size)
 		check(drum.size.x >= 160.0 and drum.size.y >= 160.0, "the drum keeps its size at %s: %s" % [ui_size, drum.size])
 		check(dial.size.x >= 240.0, "the dial big enough at %s: %s" % [ui_size, dial.size])
+		for part: Rect2 in [dial, plate, chamber]:
+			check(case.grow(0.5).encloses(part), "§8як.8 all in one case at %s: %s in %s" % [ui_size, part, case])
+		check(not chamber.intersects(plate) and not chamber.intersects(drum), "§8як.8 the run's chamber apart from the drum and the numbers at %s" % ui_size)
 		for other: Rect2 in [hint, room_line]:
 			check(not resources.intersects(other), "the panel covers nothing at %s: %s" % [ui_size, other])
 			check(not drum.intersects(other), "the drum covers nothing at %s: %s" % [ui_size, other])
 		# The caption is drawn over the HUD.
 		check(hud.shot_caption.is_showing(), "the caption is shown at %s" % ui_size)
 		check(hud.shot_caption.get_index() > hud.get_node(^"Resources").get_index(), "over the health bar at %s" % ui_size)
-		check_near(hud.shot_caption.get_label().get_global_rect().get_center().x, ui_size.x * 0.5,
+		check_near((hud.shot_caption.get_node(^"Line") as Label).get_global_rect().get_center().x, ui_size.x * 0.5,
 			"the caption is centred at %s" % ui_size, 1.0)
 		hud.shot_caption.advance(2.0)
 	_finish()
@@ -178,7 +174,6 @@ func test_hud_layout_with_the_drum_at_every_size() -> bool:
 
 
 func test_hud_never_blocks_the_mouse_with_the_drum() -> bool:
-	_legacy_set()
 	_reset_knobs()
 	var overlay := RunOverlay.new()
 	add_node(overlay)
@@ -192,7 +187,6 @@ func test_hud_never_blocks_the_mouse_with_the_drum() -> bool:
 
 
 func test_casing_marks_follow_the_player() -> bool:
-	_legacy_set()
 	_reset_knobs()
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
@@ -221,44 +215,32 @@ func test_casing_marks_follow_the_player() -> bool:
 
 
 func test_main_scene_has_a_working_drum() -> bool:
-	# The drum as it was before the presets (drum/preset -1): a test of it.
-	Tuning.set_value(&"drum/preset", -1.0)
-	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
-	DrumPresets.apply_numbers(DrumPresets.LEGACY)
-	DrumController.numbers_of = DrumPresets.LEGACY
-	_legacy_set()
 	var scene := _main(4242)
 	await physics_frames(3)
+	check(await _first_wave(scene), "control: the first wave came")
 	var drum: DrumController = scene.get(&"drum")
 	var effects: ModuleEffects = scene.get(&"effects")
 	var overlay: RunOverlay = scene.get(&"overlay")
 	var waves: WaveDirector = scene.get(&"waves")
 	check(drum != null and effects != null, "main has the drum and the effects")
 	check(scene.get(&"glitches") == null, "§8яу.1 and no glitches")
-	var starters: Array[StringName] = [&"wave", &"chain", &"stim"]
-	check_eq(drum.drum.module_ids(), starters, "the run starts with the starting drum")
-	check_near(drum.psychosis_total(), 9.0, "and psychosis 9")
+	check(LoopDrum.is_game_drum(drum), "control: the game's drum")
+	check_eq(drum.drum.module_ids(), [&"wave"] as Array[StringName], "§8б.2 the run starts with the wave in the drum")
 	check(drum.is_ready(), "the drum is ready")
-	check_near(Tuning.f(DAMAGE_KEY, 1.0), 1.045, "the psychosis bonus is on the player's damage")
 	check(overlay.hud.drum_widget.visible, "the drum is on the HUD")
-	check_eq(overlay.hud.drum_widget.chamber_text(0), "УВ", "with the wave in chamber 1")
-	check_eq(overlay.hud.drum_widget.misfire_text(), "осечка 50 %", "and the chances of the next shot (§8яу.1: 3 empty of 6)")
+	check_eq(overlay.hud.drum_widget.own.module(), &"wave", "§8як.8 with the wave in its round")
 	check(overlay.hud.psychosis_bar.visible, "the psychosis scale is on the HUD")
-	check_eq(overlay.hud.psychosis_bar.get_bonus_label().text, "урон и защита +4.5 %", "with the bonus")
-	check_eq(waves.alive_count(), 3, "three enemies in the room")
+	check(waves.alive_count() > 0, "enemies in the room")
 	check(drum.combat_active, "so the drum is live, spawn marks or not")
 	check(not overlay.hud.drum_widget.is_dimmed(), "and the widget is lit")
-	scene.queue_free()
-	await frames(2)
-	check(not Tuning.has_modifiers(DAMAGE_KEY), "leaving the scene takes the psychosis bonus off")
 	_finish()
 	return true
 
 
 func test_f_fires_with_enemies_and_not_without() -> bool:
-	_legacy_set()
 	var scene := _main(4243)
 	await physics_frames(3)
+	check(await _first_wave(scene), "control: the first wave came")
 	var drum: DrumController = scene.get(&"drum")
 	var waves: WaveDirector = scene.get(&"waves")
 	var overlay: RunOverlay = scene.get(&"overlay")
@@ -268,7 +250,7 @@ func test_f_fires_with_enemies_and_not_without() -> bool:
 	check_eq(_fired.size(), 1, "F with live enemies: the drum fires")
 	check(not drum.is_ready(), "and goes on cooldown")
 	check(overlay.hud.shot_caption.is_showing(), "the caption is on screen")
-	check(overlay.hud.drum_widget.ring_fill() < 0.1, "the cooldown ring starts over")
+	check(overlay.hud.drum_widget.own.shot_fill(0) < 0.1, "§8як.8 the shot's cartridge is empty")
 	await _press(&"drum_fire")
 	check_eq(_fired.size(), 1, "F during the cooldown: nothing")
 	check_eq(_denied, 1, "but a denied signal")
@@ -292,9 +274,9 @@ func test_f_fires_with_enemies_and_not_without() -> bool:
 
 
 func test_f_is_not_read_from_a_dead_or_stunned_player() -> bool:
-	_legacy_set()
 	var scene := _main(4244)
 	await physics_frames(3)
+	check(await _first_wave(scene), "control: the first wave came")
 	var drum: DrumController = scene.get(&"drum")
 	var player: Player = scene.get(&"player")
 	_listen()
@@ -324,12 +306,11 @@ func _on_wave_hit(_enemy: Node3D, hit: HitInfo) -> void:
 
 
 func test_a_module_in_the_main_scene_hits_the_enemies() -> bool:
-	_legacy_set()
 	var scene := _main(4246)
-	Tuning.set_value(&"drum/mode", 1.0)
 	var waves: WaveDirector = scene.get(&"waves")
 	var drum: DrumController = scene.get(&"drum")
 	var player: Player = scene.get(&"player")
+	check(await _first_wave(scene), "control: the first wave came")
 	# Past the spawn marks (0.7 s).
 	await physics_frames(50)
 	var enemies := waves.get_enemies()
@@ -344,20 +325,17 @@ func test_a_module_in_the_main_scene_hits_the_enemies() -> bool:
 	var before := victim.health.hp
 	_wave_hits = []
 	Events.enemy_hit.connect(_on_wave_hit)
-	check(drum.fire(), "the revolver fires the wave")
+	check(drum.fire(), "F fires the wave")
 	Events.enemy_hit.disconnect(_on_wave_hit)
 	check(not _wave_hits.is_empty(), "the wave hit the creep")
 	if not _wave_hits.is_empty():
-		check_near(_wave_hits[0], 30.0 * 1.045, "for 30 with the bonus of psychosis 9", 0.01)
-	# The numbers of the author: the starting drum lays a creep down.
-	check_near(before, 30.0, "a creep at full health")
-	check(victim.health.is_dead(), "one wave kills it")
+		check_near(_wave_hits[0], 23.0, "catalog «Импульс Гарина» ур. 1: 23 (§8в.12: no bonus of psychosis in the loop)", 0.01)
+	check_near(before - victim.health.hp, 23.0 if not _wave_hits.is_empty() else 0.0, "the creep took it", 0.01)
 	_finish()
 	return true
 
 
 func test_controls_hint_follows_the_drum() -> bool:
-	_legacy_set()
 	_reset_knobs()
 	var overlay := RunOverlay.new()
 	add_node(overlay)
@@ -371,12 +349,9 @@ func test_controls_hint_follows_the_drum() -> bool:
 	overlay.bind_drum(controller)
 	text = hud.get_controls_text()
 	for key: String in ["ЛКМ", "ПКМ", "пробел", "F —", "E —", "Esc"]:
-		check(text.contains(key), "roulette: the hint names `%s`" % key)
-	check(not text.contains("Q —") and not text.contains("R —"), "roulette: Q and R are not offered")
-	Tuning.set_value(&"drum/mode", 1.0)
-	text = hud.get_controls_text()
-	check(text.contains("Q —") and text.contains("R —"), "the revolver: Q and R are in the hint")
-	check(text.contains("F —") and text.contains("E —"), "with F and E")
+		check(text.contains(key), "the loop: the hint names `%s`" % key)
+	check(not text.contains("R —"), "§8в.6 the loop: no R")
+	check(not text.contains("Q —"), "§8яу.52 the wheel: Q says nothing")
 	check_eq(text.split("\n").size(), 2, "two lines")
 	Tuning.set_value(&"drum/enabled", 0.0)
 	text = hud.get_controls_text()
@@ -387,71 +362,19 @@ func test_controls_hint_follows_the_drum() -> bool:
 	return true
 
 
-func test_install_mark_comes_from_the_director() -> bool:
-	_legacy_set()
-	_reset_knobs()
-	var overlay := RunOverlay.new()
-	add_node(overlay)
-	var director := RunDirector.new()
-	add_node(director)
-	overlay.bind(director)
-	overlay.bind_drum(_started_controller())
-	var widget := overlay.hud.drum_widget
-	check(not widget.is_install_used(), "no mark at the start")
-	director.run = RunState.start(1)
-	director.run.install_used = true
-	Events.module_resolved.emit(&"rage", &"install", 1)
-	check(widget.is_install_used(), "an install on the level puts the mark on the drum")
-	check(widget.get_install_mark().visible, "and it is drawn")
-	# The second level: the install is free again.
-	director.run.install_used = false
-	director.room_started.emit({"level": 2, "room": 1, "rooms": 6, "fight": true, "kind": &"fight", "waves": 2})
-	check(not widget.is_install_used(), "a new level takes the mark off")
-	check_eq(overlay.hud.get_room_text(), "Ярус 2 · комната 1/6", "and the room line follows the director")
-	_finish()
-	return true
-
-
 func test_room_line_of_a_rest_room() -> bool:
-	_legacy_set()
 	_reset_knobs()
 	var overlay := RunOverlay.new()
 	add_node(overlay)
 	var director := RunDirector.new()
 	add_node(director)
-	overlay.bind(director)
-	director.room_started.emit({"level": 1, "room": 3, "rooms": 6, "fight": true, "kind": &"fight", "waves": 2})
+	overlay.bind_director(director)
+	director.room_started.emit(Contracts.room({"level": 1, "room": 3, "rooms": 6, "fight": true, "kind": &"fight", "waves": 2}))
 	Events.wave_started.emit(1, 2)
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 3/6 · волна 2/2", "a fight: level, room and wave")
-	director.room_started.emit({"level": 1, "room": 4, "rooms": 6, "fight": false, "kind": &"rest", "waves": 0})
+	director.room_started.emit(Contracts.room({"level": 1, "room": 4, "rooms": 6, "fight": false, "kind": &"rest", "waves": 0}))
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 4/6 · отдых", "a rest room says so instead of a wave")
-	director.room_started.emit({"level": 1, "room": 5, "rooms": 6, "fight": true, "kind": &"fight", "waves": 2})
+	director.room_started.emit(Contracts.room({"level": 1, "room": 5, "rooms": 6, "fight": true, "kind": &"fight", "waves": 2}))
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 5/6", "the next fight is a fight again")
 	_finish()
 	return true
-
-
-## The wave set is 3 by default since task 4; the tests here were written for
-## set 1 (the default of D-038) and pin it for themselves. A test that sets
-## another set adds its own SET later: the last SET wins.
-const LEGACY_SET := &"legacy_waves_set"
-
-
-func _legacy_set() -> void:
-	Tuning.add_modifier(LEGACY_SET, &"level/waves_set", Tuning.Op.SET, 1.0)
-
-
-func cleanup() -> void:
-	Tuning.remove_modifiers(OLD_LEVELS)
-	Tuning.remove_modifiers(LEGACY_SET)
-	super.cleanup()
-	# After the nodes are queued away: no overlay of this test starts a run for it.
-	Tuning.set_value(&"drum/preset", 1.0)
-
-## These tests are of the two levels of rules §8: `run/structure` 0 (task 6 made
-## the tier the default), for this test only (cleanup takes it off).
-const OLD_LEVELS := &"old_levels"
-
-
-func _old_levels() -> void:
-	Tuning.add_modifier(OLD_LEVELS, &"run/structure", Tuning.Op.SET, 0.0)

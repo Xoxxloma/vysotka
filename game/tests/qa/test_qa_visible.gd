@@ -1,14 +1,12 @@
-## Acceptance after the author's demo (71248f8, stage-a.cfg): living enemies
-## turned invisible on level 1. A living enemy is seen after every state it goes
-## through - knocked down, stunned, hard, thrown, broken free of a grab: its model
-## (or its capsule without one) shown, under the enemy and not sunk under the
-## floor; only the dead leave a corpse.
+## Acceptance: no living enemy turns invisible. A living enemy is seen after every state it goes through - stunned,
+## hard, pushed (§8д.21): its model (or its capsule) shown, under the enemy and not sunk under the floor; only the
+## dead leave a corpse.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-4.0, 0.0, 2.0)
 const STAGE_A := {
-	&"player/max_hp": 200.0, &"drum/enabled": 0.0, &"level/rooms": 3.0, &"level/waves_set": 2.0,
-	&"creep/hp": 500.0, &"creep/damage": 0.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0,
+	&"player/max_hp": 200.0, &"drum/enabled": 0.0,
+	&"creep/hp": 500.0, &"creep/damage": 0.0, &"env/count_max": 0.0,
 }
 
 
@@ -16,6 +14,8 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, STAGE_A.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -85,23 +85,6 @@ func _watch(enemy: Enemy, seconds: float) -> String:
 	return ""
 
 
-func test_a_knocked_down_creep_is_seen_through_and_after() -> bool:
-	await _setup(4101)
-	var thrown := spawn(&"creep", HERO + Vector3(1.3, 0.0, 0.0))
-	var victim := spawn(&"creep", HERO + Vector3(3.5, 0.0, 0.0), true)
-	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	await tap(&"grab")
-	var why := await _watch(victim, 2.5)
-	check(throw_hits.has(victim), "control: the thrown creep knocked the other down")
-	check(why.is_empty(), "§2.10 knocked down and up again, the creep is seen: %s" % why)
-	_check_seen(victim, "being knocked down")
-	_check_seen(thrown, "being thrown (it landed)")
-	await finish()
-	return true
-
-
 func test_a_stunned_and_a_hard_creep_are_seen() -> bool:
 	await _setup(4102)
 	var creep := spawn(&"creep", HERO + Vector3(1.8, 0.0, 0.0), true) as Creep
@@ -131,37 +114,6 @@ func test_a_stunned_and_a_hard_creep_are_seen() -> bool:
 	return true
 
 
-func test_a_thrown_creep_and_one_that_broke_free_are_seen() -> bool:
-	# grab/cooldown 0: grabbed again 1.2 s after it broke free (the recharge of
-	# rules 2.9 is the grab suite's).
-	await _setup(4103, {&"grab/break_push": 6.0, &"grab/cooldown": 0.0})
-	var held := spawn(&"creep", HERO + Vector3(1.3, 0.0, 0.0), true)
-	await physics_frames(2)
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == held, "control: held")
-	var why := await _watch(held, 0.5)
-	check(why.is_empty(), "held, the creep is seen: %s" % why)
-	# It breaks free when the hold runs out (3 s).
-	while grab.is_holding():
-		await physics_frames(1)
-	why = await _watch(held, 1.5)
-	check(why.is_empty(), "broken free, the creep is seen: %s" % why)
-	# Grabbed again and thrown.
-	held.global_position = player.global_position + Vector3(1.3, 0.0, 0.0)
-	aim(Vector3.RIGHT)
-	await game_seconds(1.2)
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == held, "control: held again")
-	await tap(&"grab")
-	why = await _watch(held, 2.0)
-	check(why.is_empty(), "thrown and landed, the creep is seen: %s" % why)
-	await finish()
-	return true
-
-
 ## The stage A run itself: every living enemy of 1·1 seen every tick while the
 ## hero fights with every verb, until the room is clear.
 func test_every_living_enemy_of_a_stage_a_room_is_seen_while_it_lives() -> bool:
@@ -173,7 +125,7 @@ func test_every_living_enemy_of_a_stage_a_room_is_seen_while_it_lives() -> bool:
 	while clock.now < until and director.state == RunDirector.State.FIGHT:
 		tick += 1
 		player.health.heal(1000.0)
-		# Punch, grab and throw, dash: the verbs that put enemies in their states.
+		# Punch, the strike (the grab's button, §8д.21), dash: the verbs that put enemies in their states.
 		match tick % 40:
 			0:
 				Input.action_press(&"punch")
@@ -210,10 +162,9 @@ func test_every_living_enemy_of_a_stage_a_room_is_seen_while_it_lives() -> bool:
 	return true
 
 
-## The second guess at the invisible enemies (4130b93): a creep without a token
-## circling the hero goes behind a wall. The hero in each corner, 7 creeps after
-## him, no token for any (`ai/melee_tokens` 0: all circle): for 6 s every creep
-## stays inside the room (its body within the walls), on the floor, seen.
+## A creep without a token circling the hero must not go behind a wall. The hero in each corner, 7 creeps after
+## him, no token for any (`ai/melee_tokens` 0: all circle): for 6 s every creep stays inside the room (its body
+## within the walls), on the floor, seen.
 func test_with_the_hero_in_a_corner_7_creeps_stay_inside_the_room() -> bool:
 	await _setup(4105, {&"player/max_hp": 100000.0, &"ai/melee_tokens": 0.0})
 	# The room's floor inside its walls (the arena stands at the origin).
@@ -265,17 +216,15 @@ func test_with_the_hero_in_a_corner_7_creeps_stay_inside_the_room() -> bool:
 	return true
 
 
-## A living enemy stays on the floor. Two creeps put at one point (as a way in
-## puts every enemy it lets in at its own point, Enemy.enter_from) are pushed
-## apart straight up and, with nothing to bring them down, fly on - alive, out
-## of sight: the author's invisible enemies, if anything ever puts two together.
+## A living enemy stays on the floor. Two creeps put at one point (as a way in puts every enemy it lets in at its
+## own point, Enemy.enter_from) would be pushed apart straight up and fly on - alive, out of sight.
 func test_two_enemies_at_one_point_stay_on_the_floor() -> bool:
 	await _setup(4106)
 	var a := spawn(&"creep", Vector3(2.0, 0.0, 2.0))
 	var b := spawn(&"creep", Vector3(2.0, 0.0, 2.0))
 	await game_seconds(1.0)
 	var highest := maxf(a.global_position.y, b.global_position.y)
-	# Q-12, closed in 53836a9: the two are parted across the floor and kept on it.
+	# Q-12: the two are parted across the floor and kept on it.
 	check(highest < 0.01, "Q-12: two creeps at one point stay on the floor: %.3f m" % highest)
 	var room: Rect2 = arena.get_bounds()
 	for creep in [a, b]:

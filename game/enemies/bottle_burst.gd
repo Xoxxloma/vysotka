@@ -1,9 +1,5 @@
-## The bottle breaks (task 4): shards of dark glass fly out and fall, and a glare
-## of fire where it hit; a moment, then nothing. The fire that stays is
-## the FirePuddle. Nothing of the gameplay: no body, no hits. Task 51.6: the glare
-## a soft warm sprite turned to the camera, out in GLARE_SEC - it was a flat
-## translucent ball swelling and rising for half a second, a second ball inside
-## the look's fireball.
+## The bottle breaks: dark glass shards fly and fall, and a soft warm glare turned to the camera fades in
+## GLARE_SEC. The fire that stays is the FirePuddle. No gameplay: no body, no hits.
 class_name BottleBurst
 extends Node3D
 

@@ -7,12 +7,15 @@
 ##   an upgrade's poster (its art over the band, CardChoiceScreen's posters), a
 ##   card with none its frame with its name's first letter; «×N» on one taken
 ##   again; its name under it.
-## - The drum: its chambers in order, each its module's icon as on the HUD's dial
-##   (ChamberIcon: an active one the hero's teal); a «перепрошитый» one the
-##   overclock's toothed edge of static (§8яу.6), its large view the card's.
-## - Task 50 (§8яу.29): each upgrade's rarity - the OTK stamps on its small card,
-##   the stamps and the word under its name in the large view (Upgrades.card's
-##   "rarity": the taken one's best; none for a card without, §8яу.26).
+## - The run's own chamber in a group of its own, then the drum: the places for its passives in order (rules §8яяг),
+##   each its module's icon as on the HUD's dial (ChamberIcon: an active one the hero's teal); a «перепрошитый» one
+##   the overclock's toothed edge of static (§8яу.6), its large view the card's.
+## - Task 67 (the cards' levels, in place of the copies' «×N» and the rarity's
+##   stamps): each card's level - its marks ●●○ on a dark plate at its small card's
+##   foot (LevelPips; a level over this run's ceiling a barred square), the marks and
+##   «ур. N» under its name in the large view (CardLevel: Upgrades.card's "level", the
+##   old cards' copies and rarity till the core lands); a chamber's module its own
+##   marks between its icon and its name (CardLevel.chamber_level).
 ## - Task 55 (§8яф.2, 6): the bosses' trophies beside the drum, a group of their
 ##   own - the four slots (TrophySlots: its trophy's icon, an empty socket, a closed
 ##   plate), never among the chambers; a held one's large view its card's gear.
@@ -23,6 +26,7 @@
 ##   the ones ahead dim. Only with the ladder on and psychosis on the HUD; with it
 ##   the cards' grid shows STEPS_GRID_ROWS row (the rest by its scroll, as the
 ##   focus goes): the screen keeps to 1600 x 900.
+## - Each thing's words, «Берёт» and «Даёт», under its large view, on a plate when the build has the pair (run/run_build.gd).
 ## The card or chamber in focus is shown large on the right as the choice of cards
 ## shows it - its poster with its name and slogan, or its frame - with its line of
 ## effect. Cream and ochre, no white (the author: «без белого шрифта»). Esc or B
@@ -35,13 +39,15 @@ signal closed
 
 const TITLE_KEY := &"BUILD_TITLE"
 const UPGRADES_KEY := &"BUILD_UPGRADES"
+const OWN_KEY := &"BUILD_OWN"
 const DRUM_KEY := &"BUILD_DRUM"
 const NONE_KEY := &"BUILD_NONE"
 const RUNG_KEY := &"BUILD_RUNG"
 const KEYS_KEY := &"BUILD_KEYS"
-const BACK_KEY := &"SET_BACK"
 const TASKS_KEY := &"PAUSE_TASKS_TITLE"
 const EMPTY_KEY := &"BUILD_CHAMBER_EMPTY"
+## §8ш.9: under a silent chamber's card, till when it is silent.
+const MUTED_KEY := &"BUILD_CHAMBER_MUTED"
 ## Task 55: the trophies' slots - their heading («Трофеи», TrophySlots.heading),
 ## an empty and a closed one's word under its socket («пусто», «закрыто»), their
 ## large view's title («Отсек яруса %d») and line; a trophy's note. The
@@ -53,52 +59,62 @@ const SLOT_EMPTY_LINE_KEY := &"BUILD_SLOT_EMPTY_LINE"
 const SLOT_LOCKED_LINE_KEY := &"BUILD_SLOT_LOCKED_LINE"
 const TROPHY_NOTE_KEY := &"CARD_TROPHY_PASSIVE"
 const TROPHY := preload("res://ui/trophy_slots.gd")
+## An upgrade's poster and the fitting of a card's lines (shared with the choice of cards).
+const CARD_POSTER := preload("res://ui/card_poster.gd")
 ## A slot: its socket, its cell's width, its name's smallest letters; the gap
 ## between the drum and the slots.
 const SLOT_ICON := 48.0
-const SLOT_WIDTH := 84.0
+const SLOT_WIDTH := 80.0
 const SLOT_FONT_MIN := 11
-const SLOTS_GAP := 16
+const SLOTS_GAP := 12
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
-const STAMPS := preload("res://ui/rarity_stamps.gd")
-## A small card's stamps: their size against the choice's, their plate's inset.
-const SMALL_STAMPS := 0.6
-const STAMPS_INSET := 4.0
+const MUTE := preload("res://ui/mute_look.gd")
+## An upgrade taken as a small card (its art, its level's marks, its name); its bare button and its frame.
+const SMALL_CARD := preload("res://ui/small_card.gd")
+const LEVEL := preload("res://ui/card_level.gd")
+const WORDS := preload("res://ui/card_words.gd")
+const BUILD := preload("res://run/run_build.gd")
+## An augment's card line by its level and in the wheel's mode.
+const LINES := preload("res://drum/module_lines.gd")
 ## Task 58: the ladder's table (its words the ladder's: drum/psychosis_ladder.gd).
 const LADDER := preload("res://drum/psychosis_ladder.gd")
 const STEP_COLUMNS := 2
 const STEP_FONT := UiStyle.FONT_SMALL - 3
 const STEPS_GRID_ROWS := 1
-const TIMES := "×%d"
 const MARGIN := Vector2(40.0, 30.0)
 const PAD := 24
-## A small card: its art's box (a poster's top over its band: 2:3 less the band),
-## its frame's size, its name's lines.
-const ART_SIZE := Vector2(110.0, 138.0)
-const FRAME_SIZE := 96.0
-const NAME_LINES := 2
-## Task 53: no word of a small card's name wider than its box less this - a wider
-## one's letters smaller («Техника безопасности»: 112 px of 110 at the name's size
-## was broken in the middle and its end cut by NAME_LINES); the names that fitted
-## keep their size.
-const NAME_SLACK := 1.0
+## A small card's art, px across.
+const ART_WIDTH := 110.0
 const CARD_GAP := 12
 const GRID_ROWS := 2
 const CARD_COLUMNS := 8
-## A drum's chamber: its icon, its cell's width.
+## A drum's chamber: its icon, its cell's width, the gap between two.
 const CHAMBER_ICON := 56.0
-const CHAMBER_WIDTH := 100.0
-## A chamber's and a slot's cell: its icon, the gap and a name of two lines clear of the
+const CHAMBER_WIDTH := 94.0
+const CELLS_GAP := 2
+## Between a group's heading and what stands on its line.
+const HEADING_GAP := 14
+## A chamber's and a slot's cell: its icon, the row of its level's marks, a name of two lines clear of the
 ## focus's rim (the final pass of task 55: «привод» stood on the rim at 52).
-const CELL_HEIGHT := CHAMBER_ICON + 60.0
+const PIPS_ROW := 17.0
+const CELL_HEIGHT := CHAMBER_ICON + PIPS_ROW + 54.0
 ## The card in focus: its column's width, a frame's size, its line's most lines.
 const DETAIL_WIDTH := 330.0
 const DETAIL_FRAME := 190.0
 const DETAIL_LINES := 6
+## The pause's inks and plates.
+const KIT := preload("res://ui/pause_kit.gd")
+## A teacher's task's words (the shelter's kit writes them as his screen does).
+const SHOP_KIT := preload("res://ui/perk_shop_kit.gd")
+## The live run whose cards the screen shows.
+const RunLive := preload("res://run/run_live.gd")
+## §8л.12: a teacher's task under way, a line of the list.
+const TASK_LINE := "• %s"
 
 ## What is shown, in order: each {"what": "upgrade" | "chamber" | "slot", "id",
-## "times" (upgrades), "kind" (ChamberIcon's, chambers), "card" (CardChoiceScreen's
-## dictionary: an upgrade's "rarity", a chamber's "overclocked"), "poster" (a
+## "times" (upgrades), "kind" (ChamberIcon's, chambers), "number" (chambers: the place's, 0 the run's own), "card" (CardChoiceScreen's
+## dictionary: an upgrade's "rarity", a chamber's "overclocked"), "flashed" (chambers: how many times
+## it was taken flashed), "poster" (a
 ## texture or null), "info" and "slot" (slots: DrumController.trophy_slot's
 ## dictionary, its number from 0)}.
 var _items: Array[Dictionary] = []
@@ -110,8 +126,12 @@ var _styles: HBoxContainer
 var _grid: GridContainer
 var _scroll: ScrollContainer
 var _none: Label
-var _drum_title: Label
+var _own_box: VBoxContainer
+var _own: HBoxContainer
+var _drum_box: VBoxContainer
 var _drum: HBoxContainer
+## What a shot of the drum costs in psychosis, by its heading.
+var _shot_price: Label
 var _slots_box: VBoxContainer
 var _slots: HBoxContainer
 var _tasks: Label
@@ -140,46 +160,50 @@ func _unhandled_input(event: InputEvent) -> void:
 		close()
 
 
-## Fills the screen from the run's `director` (its run and taken_upgrades; null
-## or a stand-in: nothing taken) and its `drum` (null: no drum shown).
-func refresh(director: Node, drum: DrumController) -> void:
+## Fills the screen from the `live` run (its run and taken_upgrades; null: nothing
+## taken) and its `drum` (null: no drum shown).
+func refresh(live: RunLive, drum: DrumController) -> void:
 	_items.clear()
 	_augments.clear()
 	_trophies.clear()
 	_shown = -1
-	var run: RunState = director.get(&"run") as RunState if director != null and &"run" in director else null
+	var run: RunState = null
 	var taken: Dictionary = {}
-	if director != null and director.has_method(&"taken_upgrades"):
-		taken = director.call(&"taken_upgrades")
-	elif run != null:
-		taken = run.upgrades
+	if live != null:
+		run = live.run
+		taken = live.taken_upgrades()
 	for id in _upgrade_order(taken):
-		var card := Upgrades.card(id)
+		var card := Upgrades.held_card(id, int(taken[id]))  # Task 67 (game-developer): the taken map's level.
 		_items.append({"what": &"upgrade", "id": id, "times": int(taken[id]), "card": card, "poster": CardChoiceScreen.poster_of(id)})
 	var shows_drum := drum != null and drum.is_enabled()
 	if shows_drum:
-		for chamber in drum.drum.chamber_count():
-			var kind := chamber_kind(drum.drum, chamber)
-			var id := drum.drum.module_at(chamber)
-			var card := _module_card(id, kind)
-			card["overclocked"] = drum.drum.is_overclocked_chamber(chamber)
-			_items.append({"what": &"chamber", "id": id, "kind": kind, "card": card, "poster": null})
-			var def := ModuleDb.get_def(id)
-			if drum.rewards() and def != null:
-				_augments.append("«%s»%s" % [def.title, Strings.of(&"RUN_TAKEN_PASSIVE") if def.passive else ""])
+		if drum.drum.own_chamber() != ModuleDb.NONE:
+			_items.append(_chamber_item(drum.drum, Drum.OWN, 0))
+		var places := drum.drum.slots()
+		for index in places.size():
+			_items.append(_chamber_item(drum.drum, places[index].place, index + 1))
+		if drum.rewards():
+			for id in drum.drum.module_ids():
+				_augments.append(Strings.quoted(ModuleDb.get_def(id).title))
 	var shows_slots := shows_drum and drum.rewards()
 	if shows_slots:
 		for index in drum.trophy_slots().size():
 			_items.append(_slot_item(drum.trophy_slot(index), index))
 			var trophy := ModuleDb.get_def(_items[-1]["id"])
 			if trophy != null:
-				_trophies.append("«%s»" % trophy.title)
+				_trophies.append(Strings.quoted(trophy.title))
+	for item in _items:
+		var card: Dictionary = item["card"]
+		BUILD.mark(card, run, drum.drum if shows_drum else null)
 	_fill_styles(run)
 	_fill_cards()
-	_drum_title.visible = shows_drum
-	_drum.visible = shows_drum
+	_own_box.visible = _own.get_child_count() > 0
+	_drum_box.visible = shows_drum
+	var price := drum.flash_price() if shows_drum else 0.0
+	_shot_price.text = OVERCLOCK.flash_note(price)
+	_shot_price.visible = price > 0.0
 	_slots_box.visible = shows_slots
-	_tasks.text = PauseOverlay.tasks_text(TeacherTasks.active())
+	_tasks.text = tasks_text(TeacherTasks.active())
 	_tasks.visible = not _tasks.text.is_empty()
 	_fill_steps(drum)
 	_show_detail(-1)
@@ -212,7 +236,7 @@ func taken_text() -> String:
 	for item in _items:
 		if item["what"] == &"upgrade":
 			var times := int(item["times"])
-			names.append("«%s»%s" % [item["card"]["title"], " " + TIMES % times if times > 1 else ""])
+			names.append(Strings.fill(&"LIST_TIMES", {"card": item["card"]["title"], "times": times}))
 	var lines := PackedStringArray()
 	if not names.is_empty():
 		lines.append(Strings.of(&"RUN_TAKEN_UPGRADES") % " · ".join(names))
@@ -247,7 +271,7 @@ func card_poster(id: StringName) -> Texture2D:
 	return (art.texture as AtlasTexture).atlas if art != null and art.texture is AtlasTexture else null
 
 
-## The drum's chambers shown: [kind, module id] each, in order.
+## The chambers shown: [kind, module id] each, the run's own first, then the drum's places in order.
 func chambers() -> Array[Array]:
 	var out: Array[Array] = []
 	for item in _items:
@@ -280,6 +304,16 @@ func get_text() -> String:
 	return "\n".join(parts)
 
 
+## §8л.12: the teacher's tasks under way as the screen lists them, under their title; "" with none.
+static func tasks_text(active: Array) -> String:
+	if active.is_empty():
+		return ""
+	var lines := PackedStringArray([Strings.of(TASKS_KEY)])
+	for task: Dictionary in active:
+		lines.append(TASK_LINE % SHOP_KIT.task_line(task))
+	return "\n".join(lines)
+
+
 ## What a chamber of `drum` is drawn as (DrumWidget.dial_kind's way).
 static func chamber_kind(drum: Drum, chamber: int) -> StringName:
 	if drum.module_at(chamber) == ModuleDb.NONE:
@@ -291,21 +325,36 @@ static func chamber_kind(drum: Drum, chamber: int) -> StringName:
 ## (Upgrades.list_text's).
 static func _upgrade_order(taken: Dictionary) -> Array[StringName]:
 	var out: Array[StringName] = []
-	for id: StringName in Upgrades.ALL + StyleCards.all_ids() + TeacherTasks.PERKS.keys():
+	for id: StringName in StyleCards.all_ids() + TeacherTasks.PERKS:
 		if int(taken.get(id, 0)) > 0 and not out.has(id):
 			out.append(id)
 	return out
 
 
+## `chamber` of `drum` as an item, its `number` among the places (0: the run's own).
+static func _chamber_item(drum: Drum, chamber: int, number: int) -> Dictionary:
+	var kind := chamber_kind(drum, chamber)
+	var id := drum.module_at(chamber)
+	var level := LEVEL.chamber_level(drum, chamber)
+	var card := _module_card(id, kind, level, drum)
+	card["overclocked"] = drum.is_overclocked_chamber(chamber)
+	if MUTE.is_mute(drum, chamber):
+		card["muted"] = true
+	if level > 0:
+		card["level"] = level
+	return {"what": &"chamber", "id": id, "kind": kind, "number": number, "card": card, "poster": null,
+		"flashed": drum.flashed_of(id)}
+
+
 ## A chamber's card for the large view: its module's (as the augments' choice
 ## shows it) or the chamber's own words. No chamber holds a trophy (§8яф.2: its
-## card is its slot's, _slot_item).
-static func _module_card(id: StringName, kind: StringName) -> Dictionary:
+## card is its slot's, _slot_item). Task 67: its line at the module's `level` (0 none) in `drum`.
+static func _module_card(id: StringName, kind: StringName, level: int = 0, drum: Drum = null) -> Dictionary:
 	var def := ModuleDb.get_def(id)
 	if def == null:
-		return {"id": id, "kind": CardFrame.UPGRADE, "title": Strings.of(EMPTY_KEY), "line": "", "note": ""}
-	var frame_kind := CardFrame.PASSIVE if def.passive else CardFrame.ACTIVE
-	return {"id": id, "kind": frame_kind, "title": def.title, "line": ModuleDb.augment_line(id)}
+		return {"id": id, "kind": CardKind.UPGRADE, "title": Strings.of(EMPTY_KEY), "line": "", "note": ""}
+	var frame_kind := CardKind.PASSIVE if def.passive else CardKind.ACTIVE
+	return {"id": id, "kind": frame_kind, "title": def.title, "line": LINES.augment_line(id, level, drum)}
 
 
 func _fill_styles(run: RunState) -> void:
@@ -319,15 +368,15 @@ func _fill_styles(run: RunState) -> void:
 	var lead := Styles.leading(run)
 	for style in Styles.ORDER:
 		var taken := int(counts.get(style, 0))
-		var text := "%s %d" % [Styles.NAMES[style], taken] if taken >= Styles.STEP else "%s %d/%d" % [Styles.NAMES[style], taken, Styles.STEP]
-		var rung := StyleCards.rung_of(style) if Styles.step() >= 2 else &""
+		var text := "%s %d" % [Styles.name_of(style), taken] if taken >= Styles.STEP else "%s %d/%d" % [Styles.name_of(style), taken, Styles.STEP]
+		var rung := StyleCards.rung_of(style) if CardMarks.step() >= 2 else &""
 		if rung != &"" and int(run.upgrades.get(rung, 0)) > 0:
 			text += "  ·  " + Strings.of(RUNG_KEY) % Upgrades.title_of(rung)
 		var lit := style == lead
 		var plate := PanelContainer.new()
 		plate.name = "Style_%s" % style
-		plate.add_theme_stylebox_override(&"panel", UiStyle.chip_box(PauseOverlay.INK_HEAD if lit else PauseOverlay.PAPER_DIM))
-		plate.add_child(PauseOverlay.ink_label(text, UiStyle.FONT_BODY, PauseOverlay.PAPER if lit else PauseOverlay.PAPER_DIM))
+		plate.add_theme_stylebox_override(&"panel", UiStyle.chip_box(KIT.INK_HEAD if lit else KIT.PAPER_DIM))
+		plate.add_child(KIT.ink_label(text, UiStyle.FONT_BODY, KIT.PAPER if lit else KIT.PAPER_DIM))
 		_styles.add_child(plate)
 
 
@@ -339,10 +388,10 @@ static func _slot_item(info: Dictionary, index: int) -> Dictionary:
 	var id := StringName(shown.get("id", &""))
 	var def := ModuleDb.get_def(id)
 	var title := RunStatsView.word_of(SLOT_TITLE_KEY)
-	var card := {"id": id, "kind": CardFrame.ELITE, "title": title % (index + 1) if title.contains("%d") else title, "line": "", "note": ""}
+	var card := {"id": id, "kind": CardKind.ELITE, "title": title % (index + 1) if title.contains("%d") else title, "line": "", "note": ""}
 	if def != null:
 		card["title"] = def.title
-		card["line"] = ModuleDb.augment_line(id)
+		card["line"] = LINES.augment_line(id)
 		card["note"] = Strings.of(TROPHY_NOTE_KEY)
 	else:
 		card["line"] = RunStatsView.word_of(SLOT_LOCKED_LINE_KEY if bool(shown.get("locked", true)) else SLOT_EMPTY_LINE_KEY)
@@ -350,7 +399,7 @@ static func _slot_item(info: Dictionary, index: int) -> Dictionary:
 
 
 func _fill_cards() -> void:
-	for container: Container in [_grid, _drum, _slots]:
+	for container: Container in [_grid, _own, _drum, _slots]:
 		for child in container.get_children():
 			container.remove_child(child)
 			child.queue_free()
@@ -361,13 +410,13 @@ func _fill_cards() -> void:
 		var holder: Container = _grid
 		match item["what"]:
 			&"upgrade":
-				button = _small_card(item)
+				button = SMALL_CARD.build("Card_%s" % item["id"], item["card"], int(item["times"]), ART_WIDTH)
 			&"slot":
 				button = _slot_cell(item)
 				holder = _slots
 			_:
 				button = _chamber_cell(item)
-				holder = _drum
+				holder = _own if item["number"] == 0 else _drum
 		button.focus_entered.connect(_show_detail.bind(index))
 		UiFocus.hover(button)
 		holder.add_child(button)
@@ -376,83 +425,13 @@ func _fill_cards() -> void:
 	_scroll.visible = not _none.visible
 
 
-## A small card: its art (a poster's top, or a frame with its name's first
-## letter), «×N», its name under it.
-func _small_card(item: Dictionary) -> Button:
-	var button := _card_button("Card_%s" % item["id"], Vector2(ART_SIZE.x, ART_SIZE.y + 50.0))
-	var column := button.get_child(0) as VBoxContainer
-	var art_box := Control.new()
-	art_box.custom_minimum_size = ART_SIZE
-	art_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(art_box)
-	var poster: Texture2D = item["poster"]
-	if poster != null:
-		var top := AtlasTexture.new()
-		top.atlas = poster
-		top.region = Rect2(0.0, 0.0, poster.get_width(), poster.get_height() * (1.0 - CardChoiceScreen.POSTER_BAND))
-		var art := TextureRect.new()
-		art.name = "Art"
-		art.texture = top
-		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		art_box.add_child(art)
-	else:
-		var title := String(item["card"]["title"])
-		art_box.add_child(_frame(item["card"]["kind"], FRAME_SIZE, ART_SIZE, title.left(1).to_upper()))
-	var times := int(item["times"])
-	if times > 1:
-		var chip := UiStyle.chip(TIMES % times, PauseOverlay.INK_HEAD)
-		chip.name = "Times"
-		chip.add_theme_color_override(&"font_color", PauseOverlay.PAPER)
-		# On a poster's light: its plate dark, solid.
-		var plate := UiStyle.chip_box(PauseOverlay.INK_HEAD)
-		plate.bg_color = Color(UiStyle.COLOR_PANEL, 0.92)
-		chip.add_theme_stylebox_override(&"normal", plate)
-		chip.position = Vector2(ART_SIZE.x - 46.0, 4.0)
-		art_box.add_child(chip)
-	_small_stamps(art_box, CardChoiceScreen.rarity_of(item["card"]))
-	var name_label := PauseOverlay.ink_label(String(item["card"]["title"]), UiStyle.FONT_SMALL - 2, PauseOverlay.PAPER)
-	name_label.name = "Name"
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_label.max_lines_visible = NAME_LINES
-	name_label.custom_minimum_size.x = ART_SIZE.x
-	CardChoiceScreen.fit_words(name_label, ART_SIZE.x - NAME_SLACK)
-	column.add_child(name_label)
-	return button
-
-
-## §8яу.29: the stamps of `tier` on a small card's art, at its foot on a dark
-## plate (the poster's light under them); none for NONE.
-func _small_stamps(art_box: Control, tier: int) -> void:
-	if tier == STAMPS.NONE:
-		return
-	var plate := PanelContainer.new()
-	plate.name = "Rarity"
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := UiStyle.chip_box(PauseOverlay.PAPER_DIM)
-	box.bg_color = Color(UiStyle.COLOR_PANEL, 0.88)
-	box.set_content_margin_all(1.0)
-	plate.add_theme_stylebox_override(&"panel", box)
-	var stamps := STAMPS.new() as Control
-	stamps.name = "Stamps"
-	stamps.set(&"stamp_scale", SMALL_STAMPS)
-	stamps.set(&"tier", tier)
-	plate.add_child(stamps)
-	art_box.add_child(plate)
-	plate.reset_size()
-	plate.position = Vector2(STAMPS_INSET, ART_SIZE.y - plate.get_combined_minimum_size().y - STAMPS_INSET)
-
-
-## A chamber of the drum: its icon as the dial draws it, its module's name.
+## A chamber: its icon as the dial draws it, its module's name.
 func _chamber_cell(item: Dictionary) -> Button:
-	var button := _card_button("Chamber_%d" % _drum.get_child_count(), Vector2(CHAMBER_WIDTH, CELL_HEIGHT))
+	var button := SMALL_CARD.bare("Chamber_%d" % item["number"], Vector2(CHAMBER_WIDTH, CELL_HEIGHT))
 	var column := button.get_child(0) as VBoxContainer
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.custom_minimum_size = Vector2(CHAMBER_WIDTH, CHAMBER_ICON + 6.0)
+	holder.custom_minimum_size = Vector2(CHAMBER_WIDTH, CHAMBER_ICON)
 	column.add_child(holder)
 	var icon := ChamberIcon.new()
 	icon.name = "Icon"
@@ -469,15 +448,27 @@ func _chamber_cell(item: Dictionary) -> Button:
 		edge.name = "Overclock"
 		edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		icon.add_child(edge)
+	if item["flashed"] > 0:
+		# Its whole cell in static, as its card in the choice: the letters of its icon and its level stay clear.
+		OVERCLOCK.style_card(button)
+	if (item["card"] as Dictionary).has("muted"):
+		MUTE.cover(icon)
+	# Its module's level - the marks under the icon, clear of a passive one's letters.
+	var level_info := LEVEL.info(item["card"])
+	if not level_info.is_empty():
+		var pips := SMALL_CARD.pips(level_info)
+		pips.custom_minimum_size.y = PIPS_ROW
+		column.add_child(pips)
 	var def := ModuleDb.get_def(item["id"])
-	var words := PauseOverlay.ink_label(def.title if def != null else "", UiStyle.FONT_SMALL - 3, PauseOverlay.PAPER)
+	var words := KIT.ink_label(def.title if def != null else "", UiStyle.FONT_SMALL - 3, KIT.PAPER)
 	words.name = "Name"
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.max_lines_visible = NAME_LINES
+	words.max_lines_visible = SMALL_CARD.NAME_LINES
+	words.add_theme_constant_override(&"line_spacing", SMALL_CARD.NAME_LINE_GAP)
 	words.custom_minimum_size.x = CHAMBER_WIDTH - 8.0
 	# No word broken (task 50: «Гиперболоид» was «Гиперболои / д»): its letters smaller.
-	CardChoiceScreen.fit_words(words, CHAMBER_WIDTH - 12.0)
+	UiStyle.fit_words(words, CHAMBER_WIDTH - 12.0, CardChoiceScreen.NAME_FONT_MIN)
 	column.add_child(words)
 	return button
 
@@ -485,11 +476,11 @@ func _chamber_cell(item: Dictionary) -> Button:
 ## Task 55: a trophy's slot - its socket as the HUD's drum draws it, its trophy's
 ## name under it (an empty or a closed one's word, dim).
 func _slot_cell(item: Dictionary) -> Button:
-	var button := _card_button("Slot_%d" % int(item["slot"]), Vector2(SLOT_WIDTH, CELL_HEIGHT))
+	var button := SMALL_CARD.bare("Slot_%d" % int(item["slot"]), Vector2(SLOT_WIDTH, CELL_HEIGHT))
 	var column := button.get_child(0) as VBoxContainer
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.custom_minimum_size = Vector2(SLOT_WIDTH, CHAMBER_ICON + 6.0)
+	holder.custom_minimum_size = Vector2(SLOT_WIDTH, CHAMBER_ICON)
 	column.add_child(holder)
 	var view := TROPHY.View.new()
 	view.name = "Socket"
@@ -498,26 +489,15 @@ func _slot_cell(item: Dictionary) -> Button:
 	holder.add_child(view)
 	var def := ModuleDb.get_def(item["id"])
 	var text := def.title if def != null else RunStatsView.word_of(SLOT_LOCKED_KEY if TROPHY.state_of(item["info"]) == TROPHY.LOCKED else SLOT_EMPTY_KEY)
-	var words := PauseOverlay.ink_label(text, UiStyle.FONT_SMALL - 3, PauseOverlay.PAPER if def != null else PauseOverlay.PAPER_DIM)
+	var words := KIT.ink_label(text, UiStyle.FONT_SMALL - 3, KIT.PAPER if def != null else KIT.PAPER_DIM)
 	words.name = "Name"
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.max_lines_visible = NAME_LINES
+	words.max_lines_visible = SMALL_CARD.NAME_LINES
 	words.custom_minimum_size.x = SLOT_WIDTH - 4.0
-	fit_slot_name(words, SLOT_WIDTH - 8.0)
+	UiStyle.fit_words(words, SLOT_WIDTH - 8.0, SLOT_FONT_MIN, true)
 	column.add_child(words)
 	return button
-
-
-## No word of a slot's name wider than `width`: its letters smaller, down to
-## SLOT_FONT_MIN («Термоконтур» in a slot's narrow cell).
-static func fit_slot_name(label: Label, width: float) -> void:
-	var font := label.get_theme_font(&"font")
-	var size := label.get_theme_font_size(&"font_size")
-	for word in label.text.replace("-", "- ").split(" ", false):
-		while size > SLOT_FONT_MIN and font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
-			size -= 1
-	label.add_theme_font_size_override(&"font_size", size)
 
 
 ## Task 55: a slot large - a held one its trophy's card (the gear, its icon in it,
@@ -525,18 +505,12 @@ static func fit_slot_name(label: Label, width: float) -> void:
 ## what it waits for.
 func _show_slot(item: Dictionary) -> void:
 	var card: Dictionary = item["card"]
-	var holder := CenterContainer.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_detail.add_child(holder)
+	var title: String = card["title"]
+	var holder := _detail_holder()
 	var art := TROPHY.texture_of(item["id"], "")
 	var held := ModuleDb.get_def(item["id"]) != null
 	if held:
-		var box := Control.new()
-		box.custom_minimum_size = Vector2.ONE * DETAIL_FRAME
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(box)
-		var frame := _frame(CardFrame.ELITE, DETAIL_FRAME, box.custom_minimum_size, "")
-		box.add_child(frame)
+		var frame := _detail_frame(holder, CardKind.ELITE)
 		if art != null:
 			frame.add_child(CardChoiceScreen.trophy_icon(art, DETAIL_FRAME))
 	else:
@@ -544,52 +518,44 @@ func _show_slot(item: Dictionary) -> void:
 		view.info = item["info"]
 		view.custom_minimum_size = Vector2.ONE * DETAIL_FRAME * 0.6
 		holder.add_child(view)
-	_detail.add_child(_words(CardChoiceScreen.TITLE_FORMAT % card["title"] if held else String(card["title"]), UiStyle.FONT_HEADING - 4, PauseOverlay.INK_HEAD))
-	var line := _words(CardChoiceScreen.typeset(str(card.get("line", ""))), UiStyle.FONT_SMALL, PauseOverlay.PAPER)
-	line.name = "Line"
-	CardChoiceScreen._fit_lines(line, DETAIL_WIDTH, DETAIL_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - 4)
-	_detail.add_child(line)
-	_detail.add_child(_words(str(card.get("note", "")), UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM))
+	_detail.add_child(_words(Strings.quoted(title) if held else title, UiStyle.FONT_HEADING - 4, KIT.INK_HEAD))
+	_detail_line(card)
+	_detail.add_child(_words(str(card.get("note", "")), UiStyle.FONT_SMALL, KIT.PAPER_DIM))
+	_detail_words(card)
 
 
-func _card_button(node_name: String, size_px: Vector2) -> Button:
-	var button := Button.new()
-	button.name = node_name
-	button.custom_minimum_size = size_px + Vector2(8.0, 8.0)
-	button.focus_mode = Control.FOCUS_ALL
-	var plain := UiStyle.panel_box(Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0, 0.0), 0)
-	var lit := UiStyle.panel_box(PauseOverlay.INK_HEAD, Color(PauseOverlay.INK_HEAD, 0.12), 2)
-	for state: StringName in [&"normal", &"hover", &"disabled"]:
-		button.add_theme_stylebox_override(state, plain)
-	for state: StringName in [&"focus", &"pressed", &"hover_pressed"]:
-		button.add_theme_stylebox_override(state, lit)
-	var column := VBoxContainer.new()
-	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	column.offset_left = 4.0
-	column.offset_top = 4.0
-	column.offset_right = -4.0
-	column.offset_bottom = -4.0
-	column.add_theme_constant_override(&"separation", 4)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(column)
-	return button
+## The centre of the large view's art, added to it.
+func _detail_holder() -> CenterContainer:
+	var holder := CenterContainer.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_detail.add_child(holder)
+	return holder
 
 
-## A card's frame (CardFrame) of `kind`, `side` px, centred in `box`, `letters` in it.
-func _frame(kind: StringName, side: float, box: Vector2, letters: String) -> CardFrame:
-	var frame := CardFrame.new()
-	frame.name = "Frame"
-	frame.kind = kind
-	frame.size = Vector2.ONE * side
-	frame.position = (box - frame.size) * 0.5
-	if not letters.is_empty():
-		var mark := PauseOverlay.ink_label(letters, roundi(side * 0.42), PauseOverlay.PAPER, true)
-		mark.name = "Mark"
-		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		mark.size = frame.size
-		frame.add_child(mark)
+## A large frame of `kind` in its own box, centred in `holder`.
+func _detail_frame(holder: CenterContainer, kind: StringName) -> CardFrame:
+	var box := Control.new()
+	box.custom_minimum_size = Vector2.ONE * DETAIL_FRAME
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(box)
+	var frame := SMALL_CARD.frame(kind, DETAIL_FRAME, box.custom_minimum_size, "")
+	box.add_child(frame)
 	return frame
+
+
+## The card's line in the large view.
+func _detail_line(card: Dictionary) -> void:
+	var line := _words(CardChoiceScreen.typeset(str(card.get("line", ""))), UiStyle.FONT_SMALL, KIT.PAPER)
+	line.name = "Line"
+	CARD_POSTER.fit_lines(line, DETAIL_WIDTH, DETAIL_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - 4)
+	_detail.add_child(line)
+
+
+## The card's words at the foot of the large view.
+func _detail_words(card: Dictionary) -> void:
+	if card.has("words"):
+		var said: Dictionary = card["words"]
+		_detail.add_child(WORDS.row(said, KIT.PAPER))
 
 
 ## The item `index` large on the right (-1: none).
@@ -605,79 +571,93 @@ func _show_detail(index: int) -> void:
 		_show_slot(item)
 		return
 	var card: Dictionary = item["card"]
-	var holder := CenterContainer.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_detail.add_child(holder)
+	var title: String = card["title"]
+	var holder := _detail_holder()
 	var poster: Texture2D = item["poster"]
 	if poster != null:
-		holder.add_child(CardChoiceScreen._poster(poster, CardChoiceScreen.TITLE_FORMAT % card["title"], CardChoiceScreen.slogan_of(item["id"])))
-		_detail_rarity(card)
+		holder.add_child(CARD_POSTER.poster(poster, Strings.quoted(title), CardChoiceScreen.slogan_of(item["id"])))
 	else:
-		var box := Control.new()
-		box.custom_minimum_size = Vector2.ONE * DETAIL_FRAME
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(box)
-		var frame := _frame(card["kind"], DETAIL_FRAME, box.custom_minimum_size, "")
-		frame.overclocked = bool(card.get("overclocked", false))
-		box.add_child(frame)
+		var frame := _detail_frame(holder, card["kind"])
+		frame.overclocked = bool(card.get("overclocked", false)) or item.get("flashed", 0) > 0
 		if item["what"] == &"upgrade":
-			# As the choice of cards: an upgrade with no poster its name in its frame.
-			var inside := PauseOverlay.ink_label(CardChoiceScreen.TITLE_FORMAT % card["title"], UiStyle.FONT_BODY, PauseOverlay.PAPER)
-			inside.name = "Title"
-			inside.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			inside.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			inside.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			CardChoiceScreen.fit_words(inside, CardChoiceScreen.NAME_WIDTH)
-			inside.size = Vector2(CardChoiceScreen.NAME_WIDTH, DETAIL_FRAME * 0.6)
-			inside.position = (frame.size - inside.size) * 0.5
-			frame.add_child(inside)
-			_detail_rarity(card)
+			_detail_title(frame, card)
 		else:
-			# A chamber: its icon in the frame; a module's name under it in «», an
-			# empty one's words plain.
-			var kind: StringName = item["kind"]
-			var icon_id := ChamberIcon.icon_of(kind, item["id"])
-			if icon_id != &"":
-				var icon := ChamberIcon.new()
-				icon.kind = kind
-				icon.id = icon_id
-				icon.glow = 0.5
-				icon.size = Vector2.ONE * DETAIL_FRAME * CardChoiceScreen.ICON_SHARE
-				icon.position = (frame.size - icon.size) * 0.5
-				frame.add_child(icon)
-			var named := ModuleDb.get_def(item["id"]) != null
-			_detail.add_child(_words(CardChoiceScreen.TITLE_FORMAT % card["title"] if named else String(card["title"]), UiStyle.FONT_HEADING - 4, PauseOverlay.INK_HEAD))
-	var line := _words(CardChoiceScreen.typeset(str(card.get("line", ""))), UiStyle.FONT_SMALL, PauseOverlay.PAPER)
-	line.name = "Line"
-	CardChoiceScreen._fit_lines(line, DETAIL_WIDTH, DETAIL_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - 4)
-	_detail.add_child(line)
+			_detail_chamber(frame, item)
+	_detail_level(item)
+	_detail_line(card)
+	_detail_notes(item)
+	_detail_words(card)
+
+
+## As the choice of cards: an upgrade with no poster its name in its frame.
+func _detail_title(frame: CardFrame, card: Dictionary) -> void:
+	var title: String = card["title"]
+	var inside := KIT.ink_label(Strings.quoted(title), UiStyle.FONT_BODY, KIT.PAPER)
+	inside.name = "Title"
+	inside.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	inside.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	inside.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UiStyle.fit_words(inside, CardChoiceScreen.NAME_WIDTH, CardChoiceScreen.NAME_FONT_MIN)
+	inside.size = Vector2(CardChoiceScreen.NAME_WIDTH, DETAIL_FRAME * 0.6)
+	inside.position = (frame.size - inside.size) * 0.5
+	frame.add_child(inside)
+
+
+## A chamber: its icon in the frame; a module's name under it in «», an empty one's words plain.
+func _detail_chamber(frame: CardFrame, item: Dictionary) -> void:
+	var card: Dictionary = item["card"]
+	var title: String = card["title"]
+	var kind: StringName = item["kind"]
+	var icon_id := ChamberIcon.icon_of(kind, item["id"])
+	if icon_id != &"":
+		var icon := ChamberIcon.new()
+		icon.kind = kind
+		icon.id = icon_id
+		icon.glow = 0.5
+		icon.size = Vector2.ONE * DETAIL_FRAME * CardChoiceScreen.ICON_SHARE
+		icon.position = (frame.size - icon.size) * 0.5
+		frame.add_child(icon)
+		if card.has("muted"):
+			MUTE.cover(icon)
+	var named := ModuleDb.get_def(item["id"]) != null
+	_detail.add_child(_words(Strings.quoted(title) if named else title, UiStyle.FONT_HEADING - 4, KIT.INK_HEAD))
+
+
+## Under the line: «перепрошит», the note (a chamber's, a teacher's perk's) and the style.
+func _detail_notes(item: Dictionary) -> void:
+	var card: Dictionary = item["card"]
 	var note := CardChoiceScreen.note_of(card) if item["what"] == &"chamber" or card.get("teacher", false) else ""
 	if bool(card.get("overclocked", false)):
 		# §8яу.6: «перепрошит: …» under it, as on the card it came on.
-		var tag := _words(CardChoiceScreen.typeset(OVERCLOCK.note()), UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
+		var tag := _words(CardChoiceScreen.typeset(OVERCLOCK.note(DrumController.overclock_price())), UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
 		tag.name = "Overclock"
 		_detail.add_child(tag)
+	var flashed: int = item.get("flashed", 0)
+	if flashed > 0:
+		var flash_tag := _words(CardChoiceScreen.typeset(OVERCLOCK.flash_note(OVERCLOCK.flash_price(flashed))), UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
+		flash_tag.name = "Flashed"
+		_detail.add_child(flash_tag)
+	if card.has("muted"):
+		_detail.add_child(_words(Strings.of(MUTED_KEY), UiStyle.FONT_SMALL, KIT.PAPER))
 	var style := Styles.style_of(item["id"])
 	var under := PackedStringArray()
 	if not note.is_empty():
 		under.append(note)
 	if Styles.on() and style != &"":
-		under.append(Styles.NAMES[style])
-	if int(item.get("times", 0)) > 1:
-		under.append(TIMES % int(item["times"]))
+		under.append(Styles.name_of(style))
 	if not under.is_empty():
-		_detail.add_child(_words("  ·  ".join(under), UiStyle.FONT_SMALL, Palette.ALLY if card.get("teacher", false) else PauseOverlay.PAPER_DIM))
+		_detail.add_child(_words("  ·  ".join(under), UiStyle.FONT_SMALL, Palette.ALLY if card.get("teacher", false) else KIT.PAPER_DIM))
 
 
-## §8яу.29: under an upgrade's name in the large view, its stamps and its word.
-func _detail_rarity(card: Dictionary) -> void:
-	var tier := CardChoiceScreen.rarity_of(card)
-	if tier != STAMPS.NONE:
-		_detail.add_child(CardChoiceScreen.rarity_row(tier))
+## Task 67: under a card's name in the large view, its level's marks and «ур. N».
+func _detail_level(item: Dictionary) -> void:
+	var level_info := LEVEL.info(item["card"], int(item.get("times", 0)))
+	if not level_info.is_empty():
+		_detail.add_child(CardChoiceScreen.level_block(level_info, KIT.PAPER, KIT.PAPER_DIM))
 
 
 func _words(text: String, font_size: int, color: Color) -> Label:
-	var label := PauseOverlay.ink_label(text, font_size, color)
+	var label := KIT.ink_label(text, font_size, color)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size.x = DETAIL_WIDTH
@@ -686,7 +666,7 @@ func _words(text: String, font_size: int, color: Color) -> Label:
 
 
 func _heading(key: StringName) -> Label:
-	return PauseOverlay.ink_label(Strings.of(key), UiStyle.FONT_BODY + 2, PauseOverlay.INK_HEAD)
+	return KIT.ink_label(Strings.of(key), UiStyle.FONT_BODY + 2, KIT.INK_HEAD)
 
 
 func _build_ui() -> void:
@@ -697,39 +677,53 @@ func _build_ui() -> void:
 	panel.offset_top = MARGIN.y
 	panel.offset_right = -MARGIN.x
 	panel.offset_bottom = -MARGIN.y
-	panel.add_theme_stylebox_override(&"panel", PauseOverlay.panel_box())
+	panel.add_theme_stylebox_override(&"panel", KIT.panel_box())
 	add_child(panel)
 	var margin := UiStyle.margin(PAD)
 	panel.add_child(margin)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 14)
 	margin.add_child(column)
+	_build_head(column)
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override(&"separation", 30)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(body)
+	_build_cards_side(body)
+	_build_detail_side(body)
+	var bottom := KIT.back_row(column, close)
+	_back = bottom.get_node(^"Back") as Button
+	_keys = bottom.get_node(^"Keys") as Label
+
+
+## The title and the run's styles beside it.
+func _build_head(column: VBoxContainer) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override(&"separation", 28)
 	column.add_child(head)
-	head.add_child(PauseOverlay.ink_label(Strings.of(TITLE_KEY), UiStyle.FONT_HEADING + 8, PauseOverlay.INK_HEAD, true))
+	head.add_child(KIT.ink_label(Strings.of(TITLE_KEY), UiStyle.FONT_HEADING + 8, KIT.INK_HEAD, true))
 	_styles = HBoxContainer.new()
 	_styles.name = "Styles"
 	_styles.add_theme_constant_override(&"separation", 12)
 	_styles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(_styles)
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override(&"separation", 30)
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(body)
+
+
+## The left side: the upgrades taken, the drum and the steps.
+func _build_cards_side(body: HBoxContainer) -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override(&"separation", 10)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(left)
 	left.add_child(_heading(UPGRADES_KEY))
-	_none = PauseOverlay.ink_label(Strings.of(NONE_KEY), UiStyle.FONT_BODY, PauseOverlay.PAPER_DIM)
+	_none = KIT.ink_label(Strings.of(NONE_KEY), UiStyle.FONT_BODY, KIT.PAPER_DIM)
 	_none.name = "None"
 	left.add_child(_none)
 	_scroll = ScrollContainer.new()
 	_scroll.name = "Cards"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.follow_focus = true
-	_scroll.custom_minimum_size.y = GRID_ROWS * (ART_SIZE.y + 58.0) + CARD_GAP
+	_scroll.custom_minimum_size.y = GRID_ROWS * SMALL_CARD.size_of(ART_WIDTH).y + CARD_GAP
 	left.add_child(_scroll)
 	_grid = GridContainer.new()
 	_grid.name = "Grid"
@@ -739,6 +733,10 @@ func _build_ui() -> void:
 	_scroll.add_child(_grid)
 	left.add_child(_drum_band())
 	left.add_child(_steps_band())
+
+
+## The right side: the item shown large and the teacher's tasks.
+func _build_detail_side(body: HBoxContainer) -> void:
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override(&"separation", 18)
 	right.custom_minimum_size.x = DETAIL_WIDTH
@@ -747,38 +745,50 @@ func _build_ui() -> void:
 	_detail.name = "Detail"
 	_detail.add_theme_constant_override(&"separation", 10)
 	right.add_child(_detail)
-	_tasks = PauseOverlay.ink_label("", UiStyle.FONT_SMALL, Palette.ALLY)
+	_tasks = KIT.ink_label("", UiStyle.FONT_SMALL, Palette.ALLY)
 	_tasks.name = "Tasks"
 	_tasks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tasks.custom_minimum_size.x = DETAIL_WIDTH
 	right.add_child(_tasks)
-	column.add_child(_bottom_row())
 
 
-## The drum's chambers and, beside them, a group of their own, the trophies' slots (task 55).
+## The run's own chamber, the drum's places and the trophies' slots (task 55), a group each.
 func _drum_band() -> HBoxContainer:
 	var band := HBoxContainer.new()
 	band.name = "DrumBand"
 	band.add_theme_constant_override(&"separation", SLOTS_GAP)
-	var drum_box := VBoxContainer.new()
-	drum_box.add_theme_constant_override(&"separation", 10)
-	band.add_child(drum_box)
-	_drum_title = _heading(DRUM_KEY)
-	drum_box.add_child(_drum_title)
-	_drum = HBoxContainer.new()
-	_drum.name = "Drum"
-	_drum.add_theme_constant_override(&"separation", 10)
-	drum_box.add_child(_drum)
-	_slots_box = VBoxContainer.new()
+	_own = _group("Own")
+	_own_box = _boxed(band, Strings.of(OWN_KEY), _own)
+	_drum = _group("Drum")
+	_drum_box = _boxed(band, Strings.of(DRUM_KEY), _drum)
+	_shot_price = KIT.ink_label("", UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
+	_shot_price.name = "ShotPrice"
+	_drum_box.get_child(0).add_child(_shot_price)
+	_slots = _group("Slots")
+	_slots_box = _boxed(band, TROPHY.heading(), _slots)
 	_slots_box.name = "Trophies"
-	_slots_box.add_theme_constant_override(&"separation", 10)
-	band.add_child(_slots_box)
-	_slots_box.add_child(PauseOverlay.ink_label(TROPHY.heading(), UiStyle.FONT_BODY + 2, PauseOverlay.INK_HEAD))
-	_slots = HBoxContainer.new()
-	_slots.name = "Slots"
-	_slots.add_theme_constant_override(&"separation", 6)
-	_slots_box.add_child(_slots)
 	return band
+
+
+## A row of cells.
+static func _group(node_name: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = node_name
+	row.add_theme_constant_override(&"separation", CELLS_GAP)
+	return row
+
+
+## `row` under a line with its `heading`, put into `band`.
+static func _boxed(band: HBoxContainer, heading: String, row: HBoxContainer) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 10)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override(&"separation", HEADING_GAP)
+	line.add_child(KIT.ink_label(heading, UiStyle.FONT_BODY + 2, KIT.INK_HEAD))
+	box.add_child(line)
+	box.add_child(row)
+	band.add_child(box)
+	return box
 
 
 ## Task 58: the ladder's steps - their title, a grid of the four, the note.
@@ -787,14 +797,14 @@ func _steps_band() -> VBoxContainer:
 	_steps_box.name = "Steps"
 	_steps_box.add_theme_constant_override(&"separation", 6)
 	_steps_box.visible = false
-	_steps_title = PauseOverlay.ink_label("", UiStyle.FONT_BODY + 2, PauseOverlay.INK_HEAD)
+	_steps_title = KIT.ink_label("", UiStyle.FONT_BODY + 2, KIT.INK_HEAD)
 	_steps_box.add_child(_steps_title)
 	_steps = GridContainer.new()
 	_steps.columns = STEP_COLUMNS
 	_steps.add_theme_constant_override(&"h_separation", 24)
 	_steps.add_theme_constant_override(&"v_separation", 6)
 	_steps_box.add_child(_steps)
-	_steps_note = PauseOverlay.ink_label("", STEP_FONT, PauseOverlay.PAPER_DIM)
+	_steps_note = KIT.ink_label("", STEP_FONT, KIT.PAPER_DIM)
 	_steps_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_steps_box.add_child(_steps_note)
 	return _steps_box
@@ -820,7 +830,7 @@ func _fill_steps(drum: DrumController) -> void:
 	var ladder := PsychosisBar.ladder_of(get_tree()) if is_inside_tree() else null
 	var shown := drum != null and drum.is_enabled() and drum.psychosis_shown() and PsychosisBar.ladder_on(ladder)
 	_steps_box.visible = shown
-	_scroll.custom_minimum_size.y = (STEPS_GRID_ROWS if shown else GRID_ROWS) * (ART_SIZE.y + 58.0) + CARD_GAP
+	_scroll.custom_minimum_size.y = (STEPS_GRID_ROWS if shown else GRID_ROWS) * SMALL_CARD.size_of(ART_WIDTH).y + CARD_GAP
 	if not shown:
 		return
 	var lines: Array[String] = LADDER.table_lines()
@@ -828,7 +838,7 @@ func _fill_steps(drum: DrumController) -> void:
 	_steps_title.text = lines[0]
 	_steps_note.text = lines[-1] if lines.size() > 2 else ""
 	for i in range(1, lines.size() - 1):
-		var row := PauseOverlay.ink_label(lines[i], STEP_FONT, PauseOverlay.PAPER if i <= acting else PauseOverlay.PAPER_DIM)
+		var row := KIT.ink_label(lines[i], STEP_FONT, KIT.PAPER if i <= acting else KIT.PAPER_DIM)
 		row.name = "Step%d" % i
 		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -836,21 +846,3 @@ func _fill_steps(drum: DrumController) -> void:
 		row.custom_minimum_size.x = 200.0
 		_steps.add_child(row)
 
-
-## «Назад» for the mouse and the keys' line.
-func _bottom_row() -> HBoxContainer:
-	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override(&"separation", 24)
-	_back = Button.new()
-	_back.name = "Back"
-	_back.text = Strings.of(BACK_KEY)
-	_back.custom_minimum_size = Vector2(200.0, 46.0)
-	PauseOverlay.style_button(_back, UiStyle.FONT_BODY + 2)
-	_back.pressed.connect(close)
-	UiFocus.hover(_back)
-	bottom.add_child(_back)
-	_keys = PauseOverlay.ink_label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
-	_keys.name = "Keys"
-	_keys.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bottom.add_child(_keys)
-	return bottom

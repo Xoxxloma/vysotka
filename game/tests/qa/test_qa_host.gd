@@ -1,19 +1,11 @@
-## Acceptance, second pass, rules 9: the host's tools (F1-F4, the session
-## buttons and line) and the pause menu, driven by real key and mouse events.
+## Acceptance, second pass, rules 9: the host's tools (F1: the panel, the label, the restarts,
+## leaving) and the pause menu, driven by real key and mouse events. The sessions F2-F4 and their
+## buttons went with the drum's presets (§8д.21: the loop is the only drum).
 extends "res://tests/qa/qa_base.gd"
 
-## Section 9: the four sessions as {drum/enabled, drum/mode, drum/peek}.
-const SESSIONS: Dictionary[String, Array] = {
-	"Без барабана": [0.0, -1.0, -1.0],
-	"Рулетка": [1.0, 0.0, -1.0],
-	"Наган": [1.0, 1.0, 0.0],
-	"Наган + подсматривание": [1.0, 1.0, 1.0],
-}
-const LINE := "^%s · %s · \\d+:\\d\\d$"
-
-## The pause menu (PauseOverlay), read by name: rules 8н.3 (task 19) take its session
-## line, its restarts and the game's quit to the panel F1 - its methods of §9 go.
-var pause: Node
+## The pause menu: rules 8н.3 take its session line, its restarts and the game's quit to the panel F1 - its
+## methods of §9 go.
+var pause: PauseOverlay
 var panel: DebugHud
 var _quits: int = 0
 
@@ -23,14 +15,13 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	_bind()
 
 
-## Rules 8н.3 (task 19): the pause Resume · Settings · ToMenu, the host's tools in F1
-## (game-developer2's pause.to_menu()).
+## Rules 8н.3: the pause Resume · Settings · ToMenu, the host's tools in F1 (pause.to_menu()).
 func _new_pause() -> bool:
-	return pause != null and pause.has_method(&"to_menu")
+	return pause != null
 
 
 func _bind() -> void:
-	pause = main.get_node(^"PauseOverlay")
+	pause = main.get_node(^"PauseOverlay") as PauseOverlay
 	panel = main.get(&"hud") as DebugHud
 	# Who leaves the game: the pause (§9) or the panel F1 (§8н.3).
 	var quitter: Object = panel if _new_pause() else pause
@@ -42,82 +33,18 @@ func _bind() -> void:
 
 
 func _paused() -> bool:
-	return bool(pause.call(&"is_paused"))
+	return pause.is_paused()
 
 
 func _asking() -> bool:
-	return bool(pause.call(&"is_asking")) if _new_pause() else bool(pause.call(&"is_asking_to_quit"))
+	return pause.is_asking()
 
 
 func _on_quit() -> void:
 	_quits += 1
 
 
-func _knobs() -> Array[float]:
-	return [Tuning.base(&"drum/enabled", 1.0), Tuning.base(&"drum/mode", 0.0), Tuning.base(&"drum/peek", 0.0)]
-
-
-## The session the knobs make, checked against the rules' table.
-func _check_session(name: String, label: String) -> void:
-	var wanted: Array = SESSIONS[name]
-	var now := _knobs()
-	for i in 3:
-		if wanted[i] >= 0.0:
-			check_near(now[i], wanted[i], "§9 %s: %s" % [label, ["drum/enabled", "drum/mode", "drum/peek"][i]])
-
-
-## After a switch: a new run with a new seed was asked for; the next scene says
-## «СЕССИЯ: …» for 2 s.
-func _check_switch(caption: String, label: String) -> void:
-	check_eq(restarts, [0] as Array[int], "§9 %s starts a new run with a new seed" % label)
-	await reload(7000 + restarts.size())
-	_bind()
-	var shown := overlay.hud.shot_caption
-	check_eq(shown.shown_text(), caption, "§9 %s: the new run opens with «%s»" % [label, caption])
-	check_near(shown.time_left(), 2.0, "§9 %s: for 2 s" % label, 0.1)
-
-
-func test_f2_f3_f4_switch_the_session_and_start_a_new_run() -> bool:
-	await _setup(2201)
-	_check_session("Рулетка", "control: the defaults")
-	await press_key(KEY_F3)
-	_check_session("Наган", "F3 from the roulette")
-	await _check_switch("СЕССИЯ: НАГАН", "F3")
-	check_eq(drum.mode(), Drum.MODE_REVOLVER, "§9 F3: the new run plays the revolver")
-	await press_key(KEY_F4)
-	_check_session("Наган + подсматривание", "F4")
-	await _check_switch("СЕССИЯ: НАГАН + ПОДСМАТРИВАНИЕ", "F4")
-	check(drum.peek(), "§9 F4: peeking is on in the new run")
-	await press_key(KEY_F2)
-	_check_session("Без барабана", "F2")
-	await _check_switch("СЕССИЯ: БЕЗ БАРАБАНА", "F2")
-	check(not drum.is_enabled(), "§9 F2: the new run has no drum")
-	await press_key(KEY_F2)
-	check_near(_knobs()[0], 1.0, "§9 F2 again: the drum is back")
-	check_eq(restarts, [0] as Array[int], "§9 and a new run again")
-	await finish()
-	return true
-
-
-func test_the_session_buttons_of_the_panel() -> bool:
-	await _setup(2202)
-	await press_key(KEY_F1)
-	check(panel.is_panel_visible(), "§9 F1 opens the panel")
-	for name: String in SESSIONS:
-		var preset: StringName = DebugHud.SESSION_BUTTONS.find_key(name)
-		var button := panel.get_session_button(preset)
-		check(button != null and button.text == name, "§12.6 the panel has the button «%s»" % name)
-		if button == null:
-			continue
-		await click(button)
-		_check_session(name, "the button «%s»" % name)
-		await _check_switch("СЕССИЯ: %s" % name.to_upper(), "the button «%s»" % name)
-		check(panel.is_panel_visible(), "§9 the panel stays open across the new run")
-	await finish()
-	return true
-
-
-func test_fps_and_the_f1_hint_show_only_with_the_panel_and_the_session_line_with_it() -> bool:
+func test_fps_and_the_f1_hint_show_only_with_the_panel_and_its_label_field() -> bool:
 	await _setup(2203)
 	await physics_frames(2)
 	for text in visible_texts(main):
@@ -146,26 +73,13 @@ func test_fps_and_the_f1_hint_show_only_with_the_panel_and_the_session_line_with
 	await press_key(KEY_ENTER)
 	check_eq(RunLog.player_label, "QA1", "§12.2 the label typed in the panel is the player's label")
 	await frames(2)
-	var line := panel.session_line_text()
-	check(RegEx.create_from_string(LINE % ["QA1", "Рулетка"]).search(line) != null, "§9 the session line on top of the panel: label · session · time: «%s»" % line)
 	await press_key(KEY_F1)
-	await press_key(KEY_ESCAPE)
-	check(_paused(), "control: the pause menu is open")
-	await frames(2)
-	if _new_pause():
-		# §8н.3: the session line is the host's - in the panel F1 only.
-		var found: Array = Array(visible_texts(pause)).filter(func(text: String) -> bool: return RegEx.create_from_string(LINE % ["QA1", "Рулетка"]).search(text) != null)
-		check(found.is_empty(), "§8н.3 no session line in the pause menu (it is in F1): %s" % [found])
-	else:
-		var bottom := String(pause.call(&"get_session_text"))
-		check(RegEx.create_from_string(LINE % ["QA1", "Рулетка"]).search(bottom) != null, "§9 the same line at the bottom of the pause menu: «%s»" % bottom)
-	await press_key(KEY_ESCAPE)
 	await finish()
 	return true
 
 
 func test_leaving_the_game_asks_first_and_q_closes_nothing() -> bool:
-	await _setup(2204, {&"drum/mode": 1.0})
+	await _setup(2204)
 	if _new_pause():
 		await _leaving_from_the_panel()
 		await finish()
@@ -191,16 +105,15 @@ func test_leaving_the_game_asks_first_and_q_closes_nothing() -> bool:
 	return true
 
 
-## Rules 8н.3 (task 19): the pause Продолжить · Настройки · Выйти в меню; Q and Backspace
-## in it neither ask nor leave; leaving the game is the panel F1's «Выйти из игры»
-## (QuitGame: the host's tool, it leaves at once - game-developer2; the player leaves
-## from the main menu).
+## Rules 8н.3: the pause Продолжить · Настройки · Выйти в меню; Q and Backspace in it neither ask nor leave;
+## leaving the game is the panel F1's «Выйти из игры» (QuitGame: the host's tool, it leaves at once; the
+## player leaves from the main menu).
 func _leaving_from_the_panel() -> void:
 	await press_key(KEY_ESCAPE)
 	check(_paused() and tree.paused, "§9 Esc pauses")
-	var names: Array = (pause.call(&"buttons") as Array).map(func(button: Node) -> String: return String(button.name))
-	# Task 47.3 (eb61d786): «Прокачка» and «Управление» between them.
-	check_eq(names, ["Resume", "Build", "Controls", "Settings", "ToMenu"], "§8н.3 (47.3) the pause: Продолжить · Прокачка · Управление · Настройки · Выйти в меню")
+	var names: Array = pause.buttons().map(func(button: Node) -> String: return String(button.name))
+	# §8н.3: «Прокачка» and «Управление» between them; §8яч.6: «Как это работает» after «Управление».
+	check_eq(names, ["Resume", "Build", "Controls", "Help", "Settings", "ToMenu"], "§8н.3 (47.3), §8яч.6 the pause: Продолжить · Прокачка · Управление · Как это работает · Настройки · Выйти в меню")
 	await press_key(KEY_Q)
 	await press_key(KEY_BACKSPACE)
 	check(_paused() and not _asking(), "§8н.3 Q and Backspace in the pause neither ask nor leave")
@@ -249,18 +162,3 @@ func test_restart_from_the_pause_r_same_seed_enter_new() -> bool:
 	await finish()
 	return true
 
-
-func test_q_and_r_are_named_only_in_the_revolver() -> bool:
-	for row: Array in [[1.0, 0.0, false, true], [1.0, 1.0, true, true], [0.0, 1.0, false, false]]:
-		await _setup(2206, {&"drum/enabled": row[0], &"drum/mode": row[1]})
-		var label := "drum %s, mode %s" % [row[0], row[1]]
-		var hint := overlay.hud.get_controls_text()
-		check_eq(hint.contains("Q —") and hint.contains("R —"), row[2], "not in the rules (§9 names keys, not hints): %s: the HUD hint names Q and R only in the revolver" % label)
-		check_eq(hint.contains("F —"), row[3], "not in the rules: %s: the HUD hint names F only with a drum" % label)
-		await press_key(KEY_ESCAPE)
-		var menu := String(pause.call(&"get_controls_text"))
-		check_eq(menu.contains("Q —") and menu.contains("R —"), row[2], "not in the rules: %s: the pause menu names Q and R only in the revolver" % label)
-		check_eq(menu.contains("F —") and menu.contains("E —"), row[3], "not in the rules: %s: the pause menu names F and E only with a drum" % label)
-		await press_key(KEY_ESCAPE)
-		await finish()
-	return true

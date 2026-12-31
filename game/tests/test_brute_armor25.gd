@@ -1,10 +1,5 @@
-## Rules §8яд.5 (the author's task 25, section 5) with §8яд.5б (the critic): the
-## brute's armour (only in the drum's loop) breaks by the fists too - 10 blows
-## counted, a swing once even when it struck several, a strong strike for 3; the
-## damage on it x0.25 as before, the 10th blow too; the plates crack and spark
-## at 5 and at 8; a shot of the drum still breaks it at once. Its count is the
-## 10 cells of its bar. The loader's armour is in front only: only a blow from
-## its front counts and is cut.
+## Rules §8яд.5, §8яд.5б: the brute's armour (drum loop only) breaks by the fists - 10 blows, a swing once, a strong strike for 3, damage x0.25;
+## the plates crack and spark at 5 and 8; a drum's shot breaks it at once; its count is its bar's cells; the loader's armour in front only.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -18,12 +13,9 @@ var _broken: Array = []
 
 func _begin() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.add_modifier(SOURCE, Guards.PRESET_KEY, Tuning.Op.SET, float(Guards.LOOP_PRESET))
-	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 0.0)
 	_broken = []
 	if not Events.guard_broken.is_connected(_on_broken):
 		Events.guard_broken.connect(_on_broken)
-	Guards.new_run()
 
 
 func cleanup() -> void:
@@ -54,13 +46,14 @@ func _blow(enemy: Enemy, amount: float, tag: StringName = &"", from: Node = null
 
 func test_the_numbers_come_from_the_rules() -> bool:
 	Guards.register()
-	var expected: Dictionary[StringName, float] = {
-		&"brute/armor_hits": 10.0, &"brute/armor_strike_hits": 3.0,
-		&"brute/armor_crack_1": 5.0, &"brute/armor_crack_2": 8.0,
-		&"loader/armor_arc_deg": 180.0, &"brute/armor_fist_scale": 0.25,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"brute/armor_hits", &"brute/armor_fist_scale"]
 	for key: StringName in expected:
-		check_near(Tuning.default_of(key), expected[key], "§8яд.5 default of `%s`" % key)
+		check(Tuning.has_key(key), "`%s` registered" % key)
+	# Not in design.md: their numbers stay here till the rules have them.
+	var unruled: Dictionary[StringName, float] = {&"brute/armor_strike_hits": 3.0, &"brute/armor_crack_1": 5.0, &"brute/armor_crack_2": 8.0, &"loader/armor_arc_deg": 180.0}
+	for key: StringName in unruled:
+		check_near(Tuning.default_of(key), unruled[key], "default of `%s` (not in the rules)" % key)
 	return true
 
 
@@ -101,7 +94,7 @@ func test_a_strong_strike_counts_three_the_rest_nothing() -> bool:
 	check_eq(armor.cells_left(), 7, "three cells out")
 	_blow(brute, 10.0, &"", null, HitInfo.KIND_THROW)
 	_blow(brute, 10.0, Enemy.WALL_TAG)
-	_blow(brute, 10.0, &"kinetic", null, HitInfo.KIND_DRUM)
+	_blow(brute, 10.0, &"nozzle", null, HitInfo.KIND_DRUM)
 	check_eq(armor.hits(), 3, "a throw, the wall's blow, a passive's wave: no count")
 	_blow(brute, 12.0, Strike.TAG)
 	_blow(brute, 12.0, Strike.TAG)

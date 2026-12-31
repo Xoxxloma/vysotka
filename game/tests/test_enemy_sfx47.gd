@@ -1,21 +1,17 @@
-## Task 47.7 (QA's list docs/tasks/47_sounds.md; rules §13.4, §13.8 by the lead): the
-## enemies' sounds ready for their files - an id with no file is silent (no ERROR),
-## a stand-in where the list names one; the shock worker dies with the creep's
-## death; an elite's shield breaks aloud; a loop ends with its enemy; the voices by
-## group (the spawns' marks never take a boss's); a fist, the strong strike too, on
-## armour that holds rings the steel alone. Headless the players keep their books.
+## The enemies' sounds (rules §13.4, §13.8): an id with no file is silent (no ERROR), a stand-in where
+## named; an elite's shield breaks aloud; a loop ends with its enemy; voices by group; a fist on holding
+## armour rings the steel alone. Headless the players keep their books.
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SHOCK_SCENE := preload("res://enemies/shock.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 
 func cleanup() -> void:
 	super.cleanup()
-	Tuning.set_value(&"drum/preset", 1.0)
-	DrumController.numbers_of = -99
 
 
 func _director() -> AudioDirector:
@@ -32,10 +28,10 @@ func _enemy(scene: PackedScene, at: Vector3) -> Enemy:
 	return enemy
 
 
-## An enemy's id with no file yet and no stand-in (&"" when every one has its files).
+## An enemy's id with no file yet (&"" when every one has its files).
 func _missing(files: SfxPlayer) -> StringName:
 	for id: StringName in SfxPlayer.ENEMY.SOUNDS:
-		if files.streams_of(id).is_empty() and not SfxPlayer.ENEMY.STAND_INS.has(id):
+		if files.streams_of(id).is_empty():
 			return id
 	return &""
 
@@ -60,7 +56,7 @@ func test_the_shock_worker_dies_with_the_creep_s_death() -> bool:
 	var audio := _director()
 	var shock := _enemy(SHOCK_SCENE, Vector3(3.0, 0.0, 0.0))
 	await frames(1)
-	check_eq(shock.role, Tiers.SHOCK, "control: a shock worker")
+	check_eq(shock.role, Roles.SHOCK, "control: a shock worker")
 	var deaths := audio.files.play_count(&"creep_death")
 	Events.enemy_died.emit(shock, HitInfo.make(10.0, HitInfo.KIND_MELEE))
 	check_eq(audio.files.play_count(&"creep_death"), deaths + 1, "47.7 No. 20: the creep's death")
@@ -141,8 +137,6 @@ func test_the_marks_never_take_a_boss_s_voice() -> bool:
 func test_any_fist_on_intact_armour_rings_the_steel_alone() -> bool:
 	# The loop's drum: its brutes wear armour (as test_sound's).
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.set_value(&"drum/preset", 7.0)
-	DrumController.numbers_of = -99
 	var audio := _director()
 	var player := PLAYER_SCENE.instantiate() as Node3D
 	add_node(player)
@@ -161,26 +155,18 @@ func test_any_fist_on_intact_armour_rings_the_steel_alone() -> bool:
 	# The strong strike, uncharged, on the armour alone.
 	var before: Array = counts.call()
 	Events.enemy_hit.emit(brute, HitInfo.make(20.0, HitInfo.KIND_MELEE, player, Vector3.FORWARD, 16.0, Strike.TAG))
-	strike.struck.emit(1, 0, false, false)
+	strike.struck.emit(1, 0)
 	await frames(1)
 	var after: Array = counts.call()
-	check_eq([after[0] - before[0], after[1] - before[1], after[2] - before[2]], [1, 0, 0], "47.7 §13.8 uncharged on intact armour: the steel alone")
-	# Charged, on the armour alone.
-	await frames(2)
-	before = counts.call()
-	Events.enemy_hit.emit(brute, HitInfo.make(20.0, HitInfo.KIND_MELEE, player, Vector3.FORWARD, 16.0, Strike.TAG))
-	strike.struck.emit(1, 0, true, false)
-	await frames(1)
-	after = counts.call()
-	check_eq([after[0] - before[0], after[1] - before[1]], [1, 0], "charged on intact armour: the steel alone")
-	# Charged, on the creep: its fist's hit once.
+	check_eq([after[0] - before[0], after[1] - before[1], after[2] - before[2]], [1, 0, 0], "47.7 §13.8 the strong strike on intact armour: the steel alone")
+	# On the creep: the strong strike's own sound once, never the fist's (§8ящ: no charged strike).
 	await frames(2)
 	before = counts.call()
 	Events.enemy_hit.emit(creep, HitInfo.make(20.0, HitInfo.KIND_MELEE, player, Vector3.FORWARD, 16.0, Strike.TAG))
-	strike.struck.emit(1, 0, true, false)
+	strike.struck.emit(1, 0)
 	await frames(1)
 	after = counts.call()
-	check_eq([after[0] - before[0], after[1] - before[1]], [0, 1], "no armour: the fist's hit, once")
+	check_eq([after[0] - before[0], after[1] - before[1], after[2] - before[2]], [0, 0, 1], "no armour: the strike's own sound, once")
 	# A plain fist on the armour, and a machine's body knocks under a fist.
 	await frames(2)
 	before = counts.call()
@@ -191,8 +177,7 @@ func test_any_fist_on_intact_armour_rings_the_steel_alone() -> bool:
 	return true
 
 
-## §13.1 (the lead, for QA): the rising sounds named in one list - each a known id,
-## every mark among them.
+## §13.1: the rising sounds named in one list - each a known id, every mark among them.
 func test_the_rising_sounds_listed() -> bool:
 	for id: StringName in SfxPlayer.ENEMY.RISING:
 		check(not SfxPlayer.entry(id).is_empty(), "`%s`: a sound of the tables" % id)

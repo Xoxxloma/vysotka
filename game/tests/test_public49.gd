@@ -1,16 +1,12 @@
-## Task 49.P5 (the author: «можешь собрать билд для иос и винды так, чтобы я мог
-## отправить людям?»; «именно мак, да; для винды — обычная игровая сборка»): the
-## build for people (Tuning.public_build, the export's feature `public`) - no F1
-## panel and no host's keys (F1-F4, F6, Backspace); the author's balance from
-## res://public/tuning.cfg inside the game, no file of its own read or written; the
-## game's files in the user folder (a Mac app's own folder is no place to write).
-## Outside it all as before. tools\build.ps1 -Public / -Mac checks the export itself.
+## The build for people (Tuning.public_build, the export's feature `public`): no F1 panel and no host's keys
+## (F1-F4, F6, Backspace); the balance from res://public/tuning.cfg inside the game, no file of its own read or
+## written; the game's files in the user folder (a Mac app's folder is no place to write). Outside it as before.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
-## What the build for people strips (Settings.SLICE_STRIPPED): F1, F2-F4, F6, Backspace.
+## What the build for people strips (Settings.SLICE_STRIPPED): F1, F6, Backspace.
 const HOST_ACTIONS: Array[StringName] = [
-	&"debug_toggle", &"session_drum", &"session_mode", &"session_peek", &"range_toggle", &"quit_game",
+	&"debug_toggle", &"range_toggle", &"quit_game",
 ]
 const PLAYER_ACTIONS: Array[StringName] = [
 	&"move_up", &"punch", &"grab", &"dash", &"drum_click", &"ampoule", &"interact", &"pause", &"toggle_fullscreen",
@@ -19,9 +15,15 @@ const STEP_KEY := &"upgrade/styles_step"
 const WOULD_WRITE := "user://test_public49_tuning.cfg"
 
 var _scene: Node
-## key -> its base before the author's file; null: nobody had read it.
+## key -> its base before the public tuning file; null: nobody had read it.
 var _bases_was: Dictionary = {}
 var _config_was: String = ""
+
+
+## The public build: the tests' base under the build's balance file another than its step 2 (`upgrade/styles_step` 1),
+## so the file's step is seen taken.
+func pinned() -> Dictionary:
+	return {&"upgrade/styles_step": 1.0}
 
 
 func cleanup() -> void:
@@ -52,19 +54,19 @@ func _free_scene() -> void:
 
 
 ## Every knob of the game's classes (the F1 panel's tables) with its default,
-## none of them registered: a key of the author's file that is no knob would
+## none of them registered: a key of the public tuning file that is no knob would
 ## change nothing in the build.
 static func _game_knobs() -> Dictionary:
 	var knobs := {}
 	for entry: Dictionary in ProjectSettings.get_global_class_list():
 		var path := String(entry.get("path", ""))
-		if path.is_empty() or path.get_base_dir() == "res://" or DebugHud.KNOB_SKIP.any(func(skip: String) -> bool: return path.begins_with(skip)):
+		if path.is_empty() or path.get_base_dir() == "res://" or Knob.SKIP.any(func(skip: String) -> bool: return path.begins_with(skip)):
 			continue
 		var script := load(path) as Script
 		if script == null:
 			continue
 		var constants := script.get_script_constant_map()
-		for table_name in DebugHud.KNOB_TABLES:
+		for table_name in Knob.TABLES:
 			var table: Variant = constants.get(table_name)
 			if not table is Dictionary:
 				continue
@@ -85,7 +87,7 @@ func test_the_authors_balance_inside_and_no_file_of_its_own() -> bool:
 		var key := StringName(entry)
 		check(knobs.has(key), "%s: a knob of the game" % key)
 		_bases_was[key] = Tuning.base(key, knobs[key]) if Tuning.has_key(key) else null
-	check_eq(Styles.step(), 1, "control: the tests' step 1")
+	check_eq(CardMarks.step(), 1, "control: the tests' step 1")
 	_config_was = Tuning.config_path
 	Tuning.config_path = WOULD_WRITE
 	Tuning.public_build = true
@@ -93,7 +95,7 @@ func test_the_authors_balance_inside_and_no_file_of_its_own() -> bool:
 	for entry in keys:
 		var key := StringName(entry)
 		check_eq(Tuning.base(key, knobs.get(key, 0.0)), float(file.get_value(Tuning.CONFIG_SECTION, entry)), "%s as the author's" % key)
-	check_eq(Styles.step(), 2, "the build for people plays at his step 2")
+	check_eq(CardMarks.step(), 2, "the build for people plays at his step 2")
 	check_eq(Tuning.config_path, "", "no file of its own")
 	check_eq(Tuning.save_config(), ERR_UNCONFIGURED, "nothing to write to")
 	check(not FileAccess.file_exists(WOULD_WRITE), "and nothing written")

@@ -1,14 +1,6 @@
-## Task 60.1-60.2 (the author on build task-59: «громилы на первом уровне нерабочие,
-## разгон очень долгий а вторая атака - они часто стоят уперевшись в стену … плюс
-## скорее всего френдли файер их можно убрать»; «будто бы громилы на втором уровне куда
-## более удачные»): the brute of tier 1 moves and attacks as the loader (rules §8яв,
-## §8як.15) on its own knobs - its numbers the loader's; its charge's aim follows the
-## hero 0.7 s of its 1 s windup, then stands; no charge where its body would meet a
-## corner its eye-line passes (it wound up there and ran a metre into it); 1.5 s
-## between attacks; the charge again 2.5 s after the last run ended. Its blows spare
-## its own (`brute/friendly_fire` 0); the loader's thrust hurts them as before.
-## Task 60.9 kept these and gave it its own attacks (test_brute_leap60): no piston,
-## the grab of task 4.
+## Rules §8яв, §8як.15: the tier 1 brute moves and attacks as the loader on its own knobs - the charge's aim follows the hero, then stands;
+## no charge where its body would meet a corner; a rest between attacks, the charge's cooldown from the run's end;
+## its blows and the loader's thrust spare its own (its own attacks: test_brute_leap60).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -30,7 +22,6 @@ func cleanup() -> void:
 func _begin(hero: Vector3, obstacles: Array[Rect2] = []) -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, &"drum/preset", Tuning.Op.SET, 1.0)
 	var layout := RoomLayout.new()
 	layout.id = &"brute60_room"
 	layout.size = Vector2(24.0, 30.0)
@@ -69,7 +60,6 @@ func test_its_numbers_are_the_loader_s() -> bool:
 	}
 	for key: StringName in same:
 		check_near(float(Brute.TUNING.get(key, -1.0)), Loader.TUNING_OWN[same[key]], "task 60.1: %s as %s" % [key, same[key]])
-	check_near(float(Brute.TUNING.get(&"brute/friendly_fire", -1.0)), 0.0, "task 60.2: its blows spare its own")
 	# What is the brute's own stays: its walk, the grab's share of his health, the charge's blow.
 	check_near(float(Brute.TUNING.get(&"brute/speed", -1.0)), 6.0, "its walk (task 4)")
 	check_near(float(Brute.TUNING.get(&"brute/grab_damage_frac", -1.0)), 0.25, "its grab a quarter of his health (task 4)")
@@ -79,7 +69,7 @@ func test_its_numbers_are_the_loader_s() -> bool:
 	return true
 
 
-## §8яв.1 as the loader's: the path turns after him the first 0.7 s, then stands.
+## §8яв.1 as the loader's: the path turns after him the first 0.4 s, then stands.
 func test_the_charge_s_aim_follows_him_then_stands() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.0))
 	var brute := _enemy(BRUTE_SCENE, Vector3(0.0, 0.0, 8.0), _player) as Brute
@@ -89,7 +79,7 @@ func test_the_charge_s_aim_follows_him_then_stands() -> bool:
 	await physics_frames(3)
 	var followed := brute.charge_direction()
 	check(followed.x > 0.2 and followed.angle_to(first) > deg_to_rad(10.0), "task 60.1: early in the windup the path follows him: %s" % followed)
-	check(await _until(func() -> bool: return brute.charge_left() < 0.25, 1.0), "control: past 0.7 s of the windup")
+	check(await _until(func() -> bool: return brute.charge_left() < 0.25, 1.0), "control: past 0.4 s of the windup")
 	var stood := brute.charge_direction()
 	_player.teleport(Vector3(-4.0, 0.0, -1.0))
 	await physics_frames(3)
@@ -98,10 +88,7 @@ func test_the_charge_s_aim_follows_him_then_stands() -> bool:
 	return true
 
 
-## The bug of build task-59 (seed 4 of .logs/game-developer/t60's probe, corridor_l):
-## the hero across an inner corner the eye-line clears by less than the brute's body -
-## it wound up its charge at the corner, ran 0.8 m into it and stood stunned there.
-## Red on e4c0937d's brute.gd (_may_charge: charge_line_clear, the eye-line only).
+## The hero across an inner corner the eye-line clears by less than the brute's body: no charge - it would run into the corner.
 func test_no_charge_where_its_body_would_meet_a_corner() -> bool:
 	# A block whose corner stands 0.4 m beside the line from the brute to the hero.
 	_begin(Vector3(0.0, 0.0, -1.0), [Rect2(0.4, 2.0, 4.0, 2.0)] as Array[Rect2])
@@ -121,7 +108,7 @@ func test_the_charge_where_its_body_passes() -> bool:
 	return true
 
 
-## Further than loader/ram_max 11 m: no charge, it walks closer.
+## Further than loader/ram_max: no charge, it walks closer.
 func test_no_charge_from_further_than_11_m() -> bool:
 	_begin(Vector3(0.0, 0.0, -6.0))
 	Tuning.add_modifier(SOURCE, &"brute/speed", Tuning.Op.SET, 0.0)
@@ -135,16 +122,16 @@ func test_the_run_and_its_cooldown_from_the_end() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.0))
 	var brute := _enemy(BRUTE_SCENE, Vector3(0.0, 0.0, 8.0), _player) as Brute
 	check(await _until(func() -> bool: return brute.state == Brute.State.CHARGE, 1.5), "control: it runs")
-	var from := Enemy.flat(brute.global_position)
+	var from := Flat.of(brute.global_position)
 	await physics_frames(6)
-	check_near(Enemy.flat(brute.velocity).length(), 14.0, "task 60.1: 14 m/s", 0.3)
+	check_near(Flat.of(brute.velocity).length(), 14.0, "task 60.1: 14 m/s", 0.3)
 	check(await _until(func() -> bool: return brute.state != Brute.State.CHARGE, 1.5), "control: its run over")
-	check_near(Enemy.flat_distance(brute.global_position, from), 10.0, "10 m on the open floor", 0.5)
+	check_near(Flat.distance(brute.global_position, from), 10.0, "10 m on the open floor", 0.5)
 	check_near(brute.charge_cooldown_left(), 2.5, "its next 2.5 s from the run's end", 0.05)
 	return true
 
 
-## §8як.15: between its attacks 1.5 s (loader/rest) - after «Наскок»'s window.
+## §8як.15: between its attacks loader/rest - after «Наскок»'s window.
 func test_a_rest_between_its_attacks() -> bool:
 	_begin(Vector3(0.0, 0.0, -4.5))
 	Tuning.add_modifier(SOURCE, &"brute/charge_length", Tuning.Op.SET, 0.0)
@@ -156,16 +143,16 @@ func test_a_rest_between_its_attacks() -> bool:
 	while brute.state != Brute.State.LEAP_WINDUP and waited < 3.0:
 		await physics_frames(1)
 		waited += FRAME
-		_player.teleport(Enemy.flat(brute.global_position) + Vector3(0.0, 0.0, -4.5))
+		_player.teleport(Flat.of(brute.global_position) + Vector3(0.0, 0.0, -4.5))
 	check_near(waited, 1.5, "task 60.1: the next attack after 1.5 s", 0.1)
 	return true
 
 
-## Task 60.2: the loader's thrust (§8як.15) hurts its own as before.
-func test_the_loader_s_thrust_still_hits_its_own() -> bool:
+## The loader's thrust (§8як.15) spares its own on its strip too.
+func test_the_loader_s_thrust_spares_its_own() -> bool:
 	_begin(Vector3(0.0, 0.0, -4.5))
 	var creep := _enemy(CREEP_SCENE, Vector3(0.3, 0.0, -2.5), null)
 	var loader := _enemy(LOADER_SCENE, Vector3.ZERO, _player) as Loader
 	check(await _until(func() -> bool: return loader.state == Brute.State.JAMMED, 1.5), "control: the thrust struck")
-	check(creep.health.hp < creep.health.max_hp, "the loader's own on its strip hit, as ever")
+	check_near(creep.health.hp, creep.health.max_hp, "task 110: the loader's own on its strip untouched", 0.01)
 	return true

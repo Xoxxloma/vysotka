@@ -1,29 +1,13 @@
-## Acceptance, rules §8як.10, 49.P2 (playtest task-49, the author: «пролог выглядит как презентация
-## PowerPoint, а не тяжёлый пролог»; on the video «берём»; game-developer-3's a40279a2, rules 94e2a280):
-## the prologue (variant Г) played as a film, seen frame by frame in a new game of the real main.
-## - each picture of Г full screen (the sources 16:9, Г.10 3:4), no pages, frames or bars; a slow
-##   heavy move (a push in or a pan);
-## - depth without new pictures: the frame shifted by its depth, a layer of its own over it - dust in
-##   the interiors Г.2-Г.5, fog over the city (Г.1, Г.6, Г.7, Г.10), rain in the nights Г.8, Г.9, Г.11;
-## - film: grain, a vignette, a flicker, stronger from Г.6;
-## - hard cuts on the dark track's hits, no farther than 0.5 s from the panels' starts as pages:
-##   0 · 8.10 · 16.41 · 24.25 · 36.95 · 50.5 · 58.10 · 67.91 · 80.10 · 90.71 · 103.63 · 117.50, the end
-##   121.5;
-## - Г.6: from 50.5 the frame torn in bands in the silence, on the hit 50.99 a white flash, a shake and
-##   the sound; violet only as the glitch's colour;
-## - the captions subtitles at the bottom, word by word (24 signs a second), no plates: cream, a dark
-##   soft shadow, 86 % wide; the words of the strings table;
-## - a hit in the sound on every cut; the other comics as pages.
-## The skip (holding E) and the basement after it: test_qa_intro27 (a new game plays this film).
-## Read by game-developer-3's names: ComicPlayer.film_view (its index, Picture's shader parameters
-## picture, centre, zoom, shift, dolly, layer, layer_amount, fog_color, grain, flicker, vignette,
-## glitch, flash, glitch_color; its Words label and Hit player; its LAYERS), clock(), page_area,
-## the bars BarTop/BarBottom, dark; ComicBook.film; StoryDirector's intro intro_d.
+## Acceptance, rules §8як.10: the prologue (variant Г) as a film, frame by frame in a new game of main - full-screen
+## pictures with a slow move, depth layers, grain and vignette, hard cuts on the dark track's hits, Г.6 torn and
+## flashed, subtitles word by word, a hit on every cut; the other comics as pages. The skip: test_qa_intro27.
 extends "res://tests/qa/qa_base.gd"
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const ID := &"intro_d"
-const NEW_GAME := {&"story/intro": 1.0, &"story/comics": 1.0, &"run/basement": 1.0, &"run/structure": 1.0, &"run/end_screen": 0.0}
+const NEW_GAME := {&"story/intro": 1.0, &"story/comics": 1.0, &"run/basement": 1.0}
 const CUTS: Array[float] = [0.0, 8.10, 16.41, 24.25, 36.95, 50.5, 58.10, 67.91, 80.10, 90.71, 103.63, 117.50]
 const END := 121.5
 const NEAR_START := 0.5
@@ -55,7 +39,7 @@ func _strings() -> Dictionary:
 
 
 func _comic() -> ComicPlayer:
-	for node in tree.get_nodes_in_group(&"comics"):
+	for node in tree.get_nodes_in_group(ComicPlayer.GROUP):
 		if node is ComicPlayer and (node as ComicPlayer).is_running():
 			return node
 	return null
@@ -282,7 +266,7 @@ func _check_the_words_look(film: Control) -> void:
 	check(absf((rect.position.x - whole.position.x) - (whole.end.x - rect.end.x)) <= 2.0, "§8як.10 (49.P2) subtitles in the middle")
 	check(rect.position.y >= whole.position.y + whole.size.y * 0.6, "§8як.10 (49.P2) subtitles at the bottom: from %.0f of %.0f px" % [rect.position.y - whole.position.y, whole.size.y])
 	var cream := words.get_theme_color(&"font_color")
-	check(cream.is_equal_approx(PauseOverlay.PAPER), "§8як.10 (49.P2) subtitles cream (the pause's paper): %s" % cream.to_html(false))
+	check(cream.is_equal_approx(PAUSE_KIT.PAPER), "§8як.10 (49.P2) subtitles cream (the pause's paper): %s" % cream.to_html(false))
 	var shadow := words.get_theme_color(&"font_shadow_color")
 	check(shadow.v <= 0.15 and shadow.a >= 0.5, "§8як.10 (49.P2) a dark shadow: %s" % shadow.to_html())
 	check(words.get_theme_constant(&"shadow_outline_size") >= 2, "§8як.10 (49.P2) the shadow soft: %d" % words.get_theme_constant(&"shadow_outline_size"))
@@ -350,7 +334,7 @@ func _film_shots(comic: ComicPlayer) -> Array[Dictionary]:
 func test_the_prologue_a_film_cut_on_the_dark_track() -> bool:
 	MetaStore.path = qa_meta_path("film49")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
-	await start_main(49201, NEW_GAME)
+	await start_shelter(49201, NEW_GAME)
 	await physics_frames(5)
 	var comic := _comic()
 	check(comic != null and comic.book != null and comic.book.film.size() > 0 and comic.film_view != null, "§8як.10 (49.P2) a new game: the prologue plays as a film")
@@ -367,7 +351,7 @@ func test_the_prologue_a_film_cut_on_the_dark_track() -> bool:
 		_check_the_words_look(film)
 		_check_the_words(comic.book, shots, _strings())
 		await game_seconds(3.0)
-		check(_comic() == null and bool(director.call(&"in_basement")), "§8як.10 the film over: the basement")
+		check(_comic() == null and director.in_basement(), "§8як.10 the film over: the basement")
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.path = ""
@@ -395,7 +379,7 @@ func _page_starts(book: ComicBook) -> Array[float]:
 
 ## The cuts no farther than 0.5 s from the panels' starts as pages; the other comics as pages.
 func test_the_cuts_near_the_pages_and_the_others_pages() -> bool:
-	await start_main(49202, {&"run/structure": 1.0})
+	await start_main(49202)
 	var book := ComicBook.load_id(ID)
 	check(book != null and book.film.size() > 0, "control: the prologue %s has its film" % ID)
 	if book != null:

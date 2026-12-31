@@ -1,0 +1,34 @@
+## Acceptance of the house's memory of the Conductor (rules §8ц.2) in the real scene: the last fight's worst attack is
+## his to begin with, whether the orchestra's or his own (Q-59).
+extends "res://tests/qa/qa_base.gd"
+
+const PHRASES := preload("res://enemies/conductor_phrases.gd")
+const RUN_SEED := 11907
+const KNOBS: Dictionary[StringName, float] = {&"run/start_tier": 4.0, &"run/start_at_boss": 1.0, &"story/intro": 0.0}
+
+
+## His room, the house keeping `attack` of the fight before.
+func _met(attack: StringName) -> Conductor:
+	HouseMemory.wipe()
+	MetaPerks.open_tier(4)
+	HouseMemory.keep_boss(TierDef.boss_def(TierDef.CONDUCTOR).house_key, String(attack))
+	HouseMemory.keep_run({"paths": {}, "shots": {}, "boss": String(TierDef.CONDUCTOR)})
+	await start_main(RUN_SEED, KNOBS)
+	await room_built()
+	for frame: int in 240:
+		for enemy: Node in tree.get_nodes_in_group(&"enemies"):
+			if enemy is Conductor:
+				return enemy as Conductor
+		await physics_frames(1)
+	return null
+
+
+func test_he_is_told_the_blow_of_the_last_fight() -> bool:
+	for attack: StringName in [PHRASES.SWEEP, PHRASES.THREE, PHRASES.FAN]:
+		var him := await _met(attack)
+		check(him != null, "control: the Conductor stands, %s kept" % attack)
+		if him != null:
+			check_eq(him.parts.remembered, attack, "§8ц.2 he is told it")
+		await finish()
+	HouseMemory.wipe()
+	return true

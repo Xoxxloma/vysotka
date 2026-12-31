@@ -1,14 +1,10 @@
-## Task 64.6 (the author on build task-60, his second run - the house's answer «Керогаз»,
-## header house: guard:arson: «на обычных мобах какая то плита СЗАДИ … выглядит очень
-## криво»; rules §8ц.3): the guard's mark rides the model's bones. The asbestos cape on
-## a creep is on its Spine2, behind its back, close to the body (not a slab standing off
-## the turning figure), and stays behind as the creep turns and moves; the helmet on its
-## head.
+## Rules §8ц.3: the guard's mark rides the model's bones - the asbestos cape on a creep's Spine2, close
+## behind its back as it turns and moves, the helmet on its head.
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
-## The cape's middle within this of the chest's bone (the old slab stood a fixed 1.05 m
-## up and 0.2 m back off the figure's root, whatever the pose).
+const GuardMark := preload("res://art/house_guard_mark.gd")
+## The cape's middle within this of the chest's bone, whatever the pose.
 const NEAR := 0.5
 
 
@@ -45,8 +41,8 @@ func test_the_cape_rides_the_back() -> bool:
 	check(look != null and look.has_model(), "control: the creep's model")
 	if look == null or not look.has_model():
 		return true
-	var mark := enemy.find_child(HouseGuard.MARK_NAME, true, false)
-	check(mark != null and bool(mark.call(&"is_on_bones")), "task 64.6 its mark on the bones")
+	var mark := enemy.find_child(HouseGuard.MARK_NAME, true, false) as GuardMark
+	check(mark != null and mark.is_on_bones(), "task 64.6 its mark on the bones")
 	var cape := enemy.find_child("Cape", true, false) as MeshInstance3D
 	check(cape != null, "§8ц.3 the asbestos cape")
 	if cape == null:
@@ -60,7 +56,7 @@ func test_the_cape_rides_the_back() -> bool:
 		var spine := _bone_at(skeleton, "mixamorig_Spine2")
 		var off := _middle(cape) - spine
 		check(off.length() < NEAR, "task 64.6 facing %s: close to the chest (%.2f m)" % [way, off.length()])
-		check(Enemy.flat(off).dot(enemy.facing) < -0.05, "task 64.6 facing %s: behind the back (%s)" % [way, off])
+		check(Flat.of(off).dot(enemy.facing) < -0.05, "task 64.6 facing %s: behind the back (%s)" % [way, off])
 	return true
 
 
@@ -71,8 +67,10 @@ func test_the_helmet_on_the_head() -> bool:
 	if look == null or not look.has_model():
 		check(false, "control: the creep's model")
 		return true
-	var mark := enemy.find_child(HouseGuard.MARK_NAME, true, false)
-	var parts: Array = mark.call(&"parts") if mark != null else []
+	var mark := enemy.find_child(HouseGuard.MARK_NAME, true, false) as GuardMark
+	var parts: Array[Node3D] = []
+	if mark != null:
+		parts = mark.parts()
 	check_eq(parts.size(), 1, "control: the helmet")
 	if parts.is_empty():
 		return true

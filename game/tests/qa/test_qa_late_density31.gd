@@ -1,16 +1,6 @@
-## Acceptance, rules 8yal.6 (task 31, the author on build task-30: «врагов бы ещё чуть больше в конце, на
-## мой вкус»): tier 2's fighting rooms after the first rest - their waves x t2/late_density 1.2; the
-## red cap t2/red_max as it was. game-developer: the knob in run/tiers.gd (its marker), the creeps'
-## places of a wave x1.2 as t2/density does (§8с.12: «врагов в волне»).
-## Two walks of one seed through tier 2 to the Brigade - the knob at 1.0, then at its default - the
-## fight's door first, as test_qa_enemies21 walks it; each fighting room's enemies (skirmish, fight,
-## horde, elite) counted over all its waves (an elite by its role, the phantoms out):
-##   - the knob's default 1.2 (F1);
-##   - before the first rest (the middle one of the plan): as many at the default as at 1.0;
-##   - after it: never fewer in a room, and all of them together more - between x1.05 and x1.32 of
-##     1.0's (the creeps' places are most of a wave, each wave rounded);
-##   - the red ones (the fused, the fixers, the presses) at the default within t2/red_max 3, or no
-##     more than at 1.0 where the guarantee put more.
+## Acceptance, rules 8yal.6: tier 2's fighting rooms after the first rest - their waves x t2/late_density 1.2 (the
+## creeps' places, §8с.12), the red cap t2/red_max as it was. Two walks of one seed through tier 2 to the Brigade,
+## the knob at 1.0 and at its default: as many before the rest, x1.05-1.32 after it, the red within the cap.
 extends "res://tests/qa/qa_base.gd"
 
 const KNOB := &"t2/late_density"
@@ -21,11 +11,16 @@ const RED_MAX := 3
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 const RED: Array[StringName] = [&"fused", &"fixer"]
 const KNOBS := {
-	&"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0,
+	&"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0,
 	&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
-	&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0,
+	&"run/tiers": 2.0, &"run/start_tier": 2.0,
 }
 const SEEDS: Array[int] = [31601, 31602]
+
+
+## §8ял.6 is the late step of a tier with no ramp (§8ж.1 «Нарастание»: both ends 1 - the step as before).
+func pinned() -> Dictionary:
+	return super().merged({&"tier/ramp_from": 1.0, &"tier/ramp_to": 1.0})
 
 
 func test_tier_2_s_late_rooms_have_more_enemies() -> bool:
@@ -93,15 +88,15 @@ func _walk(run_seed: int, value: float) -> Dictionary:
 	var rested := false
 	for step in 14:
 		await physics_frames(3)
-		var info: Dictionary = director.room_info()
-		var type := StringName(info.get("type", &""))
+		var info := director.room_info()
+		var type := StringName(info.type)
 		if type in [&"boss", &"rest_boss"]:
 			break
 		# After the tier's first rest: walked through, or the plan's rest before this room (a fork's
 		# other door may pass it by).
-		rested = rested or type == TierPlan.REST
-		for index in mini(int(director.run.room) - 1, director.run.tier.size()):
-			rested = rested or director.run.tier.rooms[index]["type"] == TierPlan.REST
+		rested = rested or type == Tiers.REST
+		for index in mini(int(director.run.room) - 1, director.plan().size()):
+			rested = rested or director.plan().rooms[index]["type"] == Tiers.REST
 		var counted: Dictionary = {}
 		var red: Dictionary = {}
 		var until := clock.now + 150.0
@@ -117,17 +112,18 @@ func _walk(run_seed: int, value: float) -> Dictionary:
 					kill(enemy)
 			await physics_frames(1)
 		var presses := 0
-		for node in tree.get_nodes_in_group(&"machine_presses"):
+		for node in tree.get_nodes_in_group(MachinePress.GROUP):
 			if main.is_ancestor_of(node):
 				presses += 1
 		(out["rooms"] as Array).append({
-			"number": int(director.run.room), "type": type, "vents": StringName(info.get("path", &"")) == &"vent",
+			"number": int(director.run.room), "type": type, "vents": StringName(info.path) == &"vent",
 			"late": rested, "total": counted.size(), "red": red.size() + presses,
 		})
 		await physics_frames(5)
 		if int(director.state) == int(RunDirector.State.VICTORY):
 			break
 		var kind := &""
+		RunSteps.answer_finds(director)
 		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST, Door.KIND_VENT]:
 			if door_of(k) != null:
 				kind = k
@@ -142,7 +138,8 @@ func _walk(run_seed: int, value: float) -> Dictionary:
 
 ## From the basement's stairs to tier 2's room 1 (as test_qa_enemies21).
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	RunSteps.answer_finds(director)
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -158,5 +155,5 @@ func _up_the_stairs() -> bool:
 	var until := clock.now + 3.0
 	while int(director.run.room) == 0 and clock.now < until:
 		await physics_frames(1)
-	await physics_frames(3)
+	await room_built()
 	return int(director.run.room) == 1

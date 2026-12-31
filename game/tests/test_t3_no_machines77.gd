@@ -1,0 +1,82 @@
+## No machines on tier 3: its «Пневмопочта» rooms (t3_*) lay no belts or presses; tier 2 keeps them.
+extends TestCase
+
+const SOURCE := &"test_t3_no_machines77"
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+
+var _director: RunDirector
+var _arena: Arena
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	Tiers.clear_numbers()
+	super()
+
+
+func _knob(key: StringName, value: float) -> void:
+	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
+
+
+## A director with stub enemies, three tiers and the roof, the run begun on tier `start`.
+func _build(start: int) -> void:
+	for pair: Array in [[&"run/tiers", 3.0], [&"run/roof", 1.0], [&"run/start_tier", float(start)],
+			[&"wave/spawn_telegraph", 0.0], [&"decree/force", 0.0], [&"t3/chief", 0.0]]:
+		_knob(pair[0], pair[1])
+	_arena = Arena.new()
+	add_node(_arena)
+	var stub := HeroStub.new(100000.0)
+	add_node(stub)
+	var waves := WaveDirector.new()
+	add_node(waves)
+	_director = RunDirector.new()
+	add_node(_director)
+	var scenes: Dictionary[StringName, PackedScene] = {}
+	for role: StringName in [Roles.CREEP, Roles.BRUTE, Roles.SUPPORT, Roles.SHOOTER, Roles.JUMPER, Roles.KAMIKAZE,
+			Roles.SHOCK, Roles.LOADER, Roles.WELDER, Roles.INSPECTOR, Roles.FIXER, Roles.FUSED]:
+		scenes[role] = StubEnemy.make_scene(role, String(role))
+	_director.setup(_arena, stub, waves, scenes)
+
+
+## Every fighting room of the tier on the vents' path, built by the director: how many
+## of them, and how many held a belt or a press.
+func _vent_rooms(seed: int) -> Vector2i:
+	_director.begin(seed)
+	await physics_frames(3)
+	var plan: TierPlan = _director.plan()
+	var rooms := 0
+	var machines := 0
+	for index in plan.size():
+		if not Tiers.FIGHTING.has(plan.type_of(index + 1)):
+			continue
+		_director.run.path = Tiers.VENT
+		# (The path's three places each time: never used up.)
+		_director.run.tier_used = {}
+		_director.run.room = index + 1
+		_director.start_room()
+		await physics_frames(2)
+		if not String(_arena.layout.id).begins_with(RoomTemplates.tier_prefix(_director.run.level)):
+			continue
+		rooms += 1
+		machines += 1 if not (_arena.layout.belts.is_empty() and _arena.layout.presses.is_empty()) else 0
+	return Vector2i(rooms, machines)
+
+
+func test_tier_3_lays_no_machines() -> bool:
+	_build(3)
+	var seen := Vector2i.ZERO
+	for seed: int in [7701, 7702]:
+		seen += await _vent_rooms(seed)
+	check_eq(_director.run.level, 3, "control: tier 3")
+	check(seen.x >= 4, "control: «Пневмопочта»'s own rooms looked at: %d" % seen.x)
+	check_eq(seen.y, 0, "none with a belt or a press")
+	return true
+
+
+func test_tier_2_keeps_its_machines() -> bool:
+	_build(2)
+	var seen: Vector2i = await _vent_rooms(7703)
+	check_eq(_director.run.level, 2, "control: tier 2")
+	check(seen.y >= 1, "its machines (rooms %d, with machines %d)" % [seen.x, seen.y])
+	return true

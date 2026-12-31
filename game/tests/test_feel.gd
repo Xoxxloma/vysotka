@@ -1,5 +1,7 @@
 extends TestCase
 
+const Contracts := preload("res://tests/stubs/contracts.gd")
+
 var _feel: FeelDirector
 var _shakes: Array[float] = []
 
@@ -40,8 +42,8 @@ func _tuned(key: StringName) -> float:
 	return Tuning.f(key, 0.0)
 
 
-func _enemy(hp: float) -> Node3D:
-	var enemy := Node3D.new()
+func _enemy(hp: float) -> Actor:
+	var enemy := Actor.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = hp
@@ -64,18 +66,11 @@ func test_tuning_keys_are_registered_on_ready() -> bool:
 
 func test_numbers_come_from_the_rules() -> bool:
 	_setup()
-	# The Numbers table of the rules; the hit-stops of §8г.15 (task 12: 60 and 100 ms).
-	var expected: Dictionary[StringName, float] = {
-		&"feel/punch_stop": 0.06, &"feel/punch_shake": 0.15,
-		&"feel/kill_stop": 0.09, &"feel/kill_shake": 0.3,
-		&"feel/player_hit_stop": 0.12, &"feel/player_hit_shake": 0.5,
-		&"feel/finisher_stop": 0.1, &"feel/finisher_shake": 0.35,
-		&"feel/throw_hit_stop": 0.1, &"feel/throw_hit_shake": 0.4,
-		&"feel/drum_stop": 0.06, &"feel/drum_shake": 0.3, &"feel/glitch_shake": 0.5,
-	}
+	# The Numbers table of the rules; the hit-stops of §8г.15.
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"feel/punch_stop", &"feel/punch_shake", &"feel/kill_stop", &"feel/kill_shake", &"feel/player_hit_stop", &"feel/player_hit_shake", &"feel/finisher_stop", &"feel/finisher_shake", &"feel/drum_stop", &"feel/drum_shake", &"feel/glitch_shake"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
 	_teardown()
 	return true
 
@@ -154,20 +149,17 @@ func _blows(count: int, every: int) -> Array[int]:
 	return [stops, _shakes.size() - shakes]
 
 
-## Task 51.3b (the author on build task-50: the welder's beam «ещё и замедляет» - a
-## freeze at each of its ticks; the lead's rule): a blow on the hero is felt no more
-## often than once in feel/player_hit_gap 0.6 s of the wall's clock; 0 - every blow.
-## Red before: ten blows 0.1 s apart froze time ten times.
+## A blow on the hero is felt no more often than once in feel/player_hit_gap of the wall's clock; 0 - every
+## blow (a welder's beam would freeze time at each of its ticks).
 func test_a_blow_on_the_hero_is_felt_once_in_the_gap() -> bool:
 	_setup()
 	check(Tuning.has_key(&"feel/player_hit_gap"), "51.3b feel/player_hit_gap registered (F1)")
-	check_near(Tuning.default_of(&"feel/player_hit_gap"), 0.6, "0.6 s by default")
-	# Ten blows 0.1 s apart (a second of the beam): the freezes of 0 s and 0.6 s.
+	# Ten blows 0.1 s apart (a second of the beam): the freezes at 0 s and one gap later.
 	var beam := await _blows(10, 6)
 	check_eq(beam, [2, 2] as Array[int], "51.3b ten blows 0.1 s apart: a freeze and a shake a window of 0.6 s - two in the second, not ten")
 	await frames(60)
 	check(not _feel.is_hit_stopped(), "control: time runs")
-	# Two blows a second apart: each felt, as before.
+	# Two blows a second apart: each felt.
 	var apart := await _blows(2, 60)
 	check_eq(apart, [2, 2] as Array[int], "51.3b two blows 1 s apart: both felt")
 	# The window is the wall's: it runs out inside a slowed second too (the freeze does not stretch it).
@@ -180,7 +172,7 @@ func test_a_blow_on_the_hero_is_felt_once_in_the_gap() -> bool:
 	Events.player_hit.emit(_hit(HitInfo.KIND_AREA))
 	check_eq(_shakes.size() - was, 1, "51.3b 0.67 s of the wall's clock at time x0.05: the window over")
 	await frames(60)
-	# The knob at 0: every blow, as before task 51.
+	# The knob at 0: every blow.
 	Tuning.add_modifier(&"test_feel", &"feel/player_hit_gap", Tuning.Op.SET, 0.0)
 	var every := await _blows(10, 12)
 	Tuning.remove_modifiers(&"test_feel")
@@ -290,34 +282,20 @@ func test_the_strike_out_of_a_dash_and_the_strong_strike_are_heavy() -> bool:
 	return true
 
 
-func test_throw_hit_is_the_heaviest() -> bool:
-	_setup()
-	var victim := _enemy(50.0)
-	Events.throw_hit.emit(victim, _enemy(50.0))
-	check_near(_feel.hit_stop_left(), _tuned(&"feel/throw_hit_stop"), "a thrown body landing on another stops time", 0.001)
-	check_near(_shake_total(), _tuned(&"feel/throw_hit_shake"), "and shakes")
-	# The hit itself is a throw, not a punch: it adds nothing of its own.
-	Events.enemy_hit.emit(victim, _hit(HitInfo.KIND_THROW))
-	check_near(_shake_total(), _tuned(&"feel/throw_hit_shake"), "the hit event of the same blow adds no second shake")
-	check(_tuned(&"feel/throw_hit_shake") > _tuned(&"feel/punch_shake"), "heavier than a punch")
-	_teardown()
-	return true
-
-
 func test_drum_shot_and_glitch_are_felt() -> bool:
 	_setup()
-	Events.drum_fired.emit({"outcome": &"module", "module": &"wave", "chamber": 0})
+	Events.drum_fired.emit(Contracts.shot({"outcome": &"module", "module": &"wave", "chamber": 0}))
 	check_near(_feel.hit_stop_left(), _tuned(&"feel/drum_stop"), "a module stops time for feel/drum_stop", 0.001)
 	check_near(_shake_total(), _tuned(&"feel/drum_shake"), "and shakes with feel/drum_shake")
 	await frames(8)
 	_shakes.clear()
-	Events.drum_fired.emit({"outcome": &"glitch", "module": &"", "chamber": 6, "tier": 0})
+	Events.drum_fired.emit(Contracts.shot({"outcome": &"glitch", "module": &"", "chamber": 6}))
 	check(_feel.is_hit_stopped(), "a glitch stops time too")
 	check_near(_shake_total(), _tuned(&"feel/glitch_shake"), "and shakes with feel/glitch_shake")
 	await frames(8)
 	_shakes.clear()
-	Events.drum_fired.emit({"outcome": &"misfire", "module": &"", "chamber": 1})
-	Events.drum_fired.emit({"outcome": &"skip", "module": &"", "chamber": 2})
+	Events.drum_fired.emit(Contracts.shot({"outcome": &"misfire", "module": &"", "chamber": 1}))
+	Events.drum_fired.emit(Contracts.shot({"outcome": &"skip", "module": &"", "chamber": 2}))
 	check(not _feel.is_hit_stopped(), "a misfire and a skip stop nothing")
 	check_near(_shake_total(), 0.0, "and shake nothing")
 	_teardown()

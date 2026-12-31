@@ -1,0 +1,149 @@
+# docs/engineering.md §1.1: the sublayers inside a layer (the layer of a script - tools/layers.txt).
+# Bottom up in every layer: the kit and frame (shared constants, ids, the base, the contract; names nobody of its
+# layer) -> the content (a rule and its look, the heirs; names the kit) -> the assembler or registry (the only one
+# naming the content; nobody of its layer names it).
+#
+# «[layer] a b c» - a layer's sublayers bottom up; its rows follow:
+#   «pattern ... | sublayer»              fnmatch on the path under game/, the first row that matches wins;
+#   «pattern ... | sublayer | module X»   a module: one class and its part files, one row. All its files are at its
+#                                         sublayer (its row wins over the plain rows), so owner <-> part is legal.
+# A script names its sublayer and below; up - as between layers: a signal, a Callable, a registry, a hook.
+# tools/code_rules.py counts the edges up (rule sublayer-up); a script of these layers no row matches - an ERROR.
+# Layers without a section (core, shared, present, app) have no sublayers yet.
+
+# 2 world: the room's kit -> layouts -> things of a room -> the place's look -> the assembler. A row per folder and
+# sublayer: the named files of the folder, then its rest by a pattern (rooms/* layouts, env/* pieces, art/* dress).
+[world] kit layouts pieces dress build
+art/place_look.gd art/place_floor.gd art/place_windows.gd art/duct_ribs.gd art/workshop_finish.gd | dress | module PlaceLook
+rooms/arena.gd | build
+rooms/arena_frame.gd rooms/door.gd rooms/door_stencil.gd rooms/door_words.gd rooms/prop_scale.gd rooms/env_knobs.gd rooms/place_kit.gd rooms/decree_look.gd rooms/wall_holes.gd rooms/kits/kit_item.gd rooms/kits/kit.gd rooms/palace/palace_stand_ins.gd | kit
+rooms/palace.gd rooms/palace/palace_dress.gd | layouts | module Palace
+rooms/workshops.gd rooms/workshop_floor.gd rooms/workshop_machines.gd | layouts | module Workshops
+rooms/entry_point.gd rooms/env_target.gd rooms/env_targets.gd rooms/office_hazards.gd rooms/barrel_blast.gd rooms/conveyor.gd rooms/machine_press.gd rooms/floor_patch.gd rooms/hall_board.gd rooms/studio_look.gd rooms/palace/* | pieces
+rooms/* | layouts
+env/* | pieces
+art/room_kit.gd art/prop_models.gd art/duct_surfaces.gd art/t2_materials.gd art/neon_kits.gd art/floor_well.gd art/lift_look.gd art/near_cut.gd art/night_city.gd | kit
+art/meat_proxies.gd | layouts
+art/door_look.gd art/double_door_look.gd art/door_beyond.gd art/led_board.gd art/shift_board.gd art/hologram.gd art/holo_*.gd art/light_poster.gd art/poster_slogan.gd art/plan_screen.gd art/freight_lift.gd art/scaffold_look.gd art/capital_pit.gd art/pit_edge.gd art/collapse_fence.gd art/shaft_look.gd art/overlays.gd art/meat_proxy_look.gd | pieces
+art/* | dress
+
+# 3 actors: the look's kit -> the blow -> the hero -> the enemy's base -> the enemies and allies -> the bosses
+[actors] kit combat hero enemy kinds bosses
+enemies/enemy.gd enemies/enemy_steering.gd enemies/enemy_flight.gd enemies/enemy_unstuck.gd enemies/enemy_sidestep.gd enemies/enemy_daze.gd | enemy | module Enemy
+player/player.gd player/player_*.gd | hero | module Player
+enemies/boss.gd enemies/boss_*.gd art/boss_look.gd | bosses | module Boss
+# the worker (enemies/brigade_worker.gd) is an enemy of its own, not a part
+enemies/brigade.gd enemies/brigade_[!w]*.gd art/brigade_*.gd | bosses | module Brigade
+# tier 3's boss the Kadrovik at his desk and his parts
+enemies/kadrovik.gd enemies/kadr_*.gd | bosses | module Kadrovik
+art/skin_shell.gd | kit
+art/punch_marks.gd | kit
+combat/* | combat
+# the look of a wall's blow and of a body flown into another (EnemyFlight, the dash's blasts)
+art/wall_slam_look.gd | combat
+player/* | hero
+art/hero_look.gd | hero
+art/dash_vanish.gd | hero
+art/revive_look.gd | hero
+art/revive_moment_look.gd | hero
+art/hero_* | hero
+art/fists_* | hero
+# the dash's blasts («Кинетик», «Жёсткая посадка»)
+art/dash_blast_look.gd | hero
+# the card index's pictures: any kind built from its scene, out of its groups as the warm-up's
+art/enemy_portraits.gd | kinds
+enemies/enemy_*.gd | enemy
+art/enemy_*.gd | enemy
+art/stun_sway.gd | enemy
+enemies/attack_tokens.gd | enemy
+enemies/guards.gd | enemy
+enemies/elite_shield.gd | enemy
+# the word over what takes no blow (Guards.make_word), the sparks off a guard, the glass of an elite's shield and its wreck
+art/screen_word.gd art/guard_sparks.gd art/shield_glass.gd art/shield_wreck.gd art/fallen_piece.gd | enemy
+# the bosses' shared blows, below them all: a chunk falling from above (the Trio's collapse, the Kadrovik's
+# archive) and the once-in-a-while bite on the hero (the Brigade's chain, the Kadrovik's resolution); what one action of
+# the hero's takes from a bar of several bodies (the Brigade, the Conductor) and the stop of a blow at a phase's end
+enemies/falling_chunk.gd | enemy
+enemies/hero_bite.gd | enemy
+enemies/phase_marks.gd | enemy
+enemies/shared_bar.gd | enemy
+# where an area blow lands: its shape, who is hit and the red drawn
+enemies/blow_area.gd | enemy
+# the house's guard a coming enemy wears (§8ц.3) and its mark on the body
+enemies/house_guard.gd | enemy
+art/house_guard_mark.gd | enemy
+enemies/brigade_worker.gd | bosses
+enemies/house_core.gd | bosses
+enemies/roof_*.gd | bosses
+# tier 4's boss the Conductor and his parts
+enemies/conductor.gd enemies/conductor_*.gd enemies/orchestra_section.gd | bosses | module Conductor
+# tier 3's Host and his studio: his antennas, the hero's copies and their drum and casts
+enemies/host.gd enemies/host_*.gd enemies/copy_drum.gd enemies/copy_casts.gd | bosses
+* | kinds
+
+# 4 systems: the drum's and psychosis's frame -> the modules' effects -> augments -> trophies, the own passives -> waves -> pickups
+[systems] frame effects augments trophies waves pickups
+drum/trophies.gd drum/trophies_*.gd drum/trophy_*.gd drum/desync_look.gd | trophies | module Trophies
+drum/passives.gd drum/passive_numbers.gd drum/passive_effect.gd drum/passive_port.gd drum/build_facts.gd | trophies | module Passives
+drum/passives/* | trophies
+drum/module_lines.gd | trophies
+drum/drum_controller.gd | frame
+drum/psychosis_loop.gd | frame
+drum/psychosis_ladder.gd | frame
+drum/drum_arm.gd | frame
+drum/drum_loop.gd | frame
+drum/drum_turn.gd | frame
+drum/drum_wheel.gd | frame
+drum/next_shot.gd | frame
+drum/lie_zone.gd | frame
+drum/augments.gd | augments
+drum/augment_draw.gd | augments
+drum/hot_billet*.gd | trophies
+drum/trophies/*.gd | trophies
+drum/watch_resident.gd | trophies
+drum/* | effects
+waves/* | waves
+pickups/* | pickups
+
+# 5 run: the rules (cards, rewards, meta) -> the tier's plan -> the run's parts -> the log -> the director
+[run] rules plan parts log director
+run/run_director.gd run/run_context.gd run/director/* run/easter/corridor_room.gd run/easter/night_shift.gd | director | module RunDirector
+run/run_log.gd run/run_log_*.gd | log | module RunLog
+run/playtest_export.gd | log
+run/run_summary.gd | log
+run/fight_metrics.gd | log
+run/tier_rewards.gd | rules
+run/tier_*.gd | plan
+run/workforce.gd | plan
+run/soft_start.gd | plan
+run/chief_room.gd | plan
+run/office_force.gd | plan
+run/palace_force.gd | plan
+run/brute_share.gd | plan
+run/wave_thinning.gd | plan
+run/foreman_norm.gd | plan
+run/resident_def.gd | plan
+run/resident_events.gd | plan
+run/neighbour_tour.gd | plan
+run/neighbour_talks.gd | plan
+run/decree.gd | plan
+run/decree_layout.gd | plan
+run/bosses/boss_room.gd run/bosses/boss_port.gd | plan
+audio/music_*.gd | plan
+run/easter/zone_plan.gd | plan
+run/easter/easter_rooms.gd | plan
+run/decrees/* | parts
+run/residents/* | parts
+run/bosses/boss_memory.gd | rules
+run/bosses/* | parts
+run/easter/* | parts
+run/lessons/* | parts
+run/shelter/shelter_talks.gd | rules
+run/shelter/* | parts
+run/house_voice.gd | parts
+run/teacher_run.gd | parts
+run/rest_swaps.gd | parts
+run/room_fade.gd | parts
+run/prop_preload.gd | parts
+run/meta_trail.gd | parts
+* | rules

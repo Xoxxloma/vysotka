@@ -1,12 +1,5 @@
-## The brute of task 4 (tasks/04_spaces.md, «Громила»): it walks at 0.9 of a
-## creep's speed; up close in front it grabs the hero - a windup of 0.7 s with a
-## small red zone, a dash gets away, a punch does not stop it, a stun does -
-## lifts him for 0.5 s and throws him down for a quarter of his health; behind
-## and at its side it does not strike; its charge runs down its own; the
-## piston's rebar sticks in the floor for 1 s. Numbers are the task's. Task 60: its
-## charge passes its own unhurt (60.2); its own grab in front on task 4's numbers
-## again, and behind it the slam round itself (60.9, «Громила задания 60.9»); no
-## piston of its own (test_brute_leap60).
+## The brute (§7.4, §8г.22): its walk, its grab in front (windup, red zone, a dash gets away, a stun breaks it,
+## lift and slam), its slam round itself behind, its charge passing its own unhurt, the piston's rebar in the floor.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -72,7 +65,6 @@ func test_the_numbers_are_the_task_s() -> bool:
 		check_near(Brute.TUNING[key], float(numbers[key]), "%s (task 4)" % key)
 	check(Brute.TUNING[&"brute/speed"] >= 0.8 * Creep.TUNING[&"creep/speed"] and Brute.TUNING[&"brute/speed"] <= Creep.TUNING[&"creep/speed"], "task 4: 0.8-1.0 of a creep's walk")
 	check_near(Brute.GRAB_CONE_DEG, 60.0, "in 60° in front of it")
-	check_near(Brute.TUNING[&"brute/slam_close"], 1.0, "task 60.9: the slam round itself back (task 4: 0)")
 	return true
 
 
@@ -84,7 +76,7 @@ func test_it_walks_almost_as_a_creep() -> bool:
 	await physics_frames(5)
 	var from := brute.global_position
 	await seconds(1.0)
-	check_near(Enemy.flat_distance(brute.global_position, from), 6.0, "task 4: 6 m in a second", 0.4)
+	check_near(Flat.distance(brute.global_position, from), 6.0, "task 4: 6 m in a second", 0.4)
 	_end()
 	return true
 
@@ -98,7 +90,7 @@ func test_up_close_in_front_it_grabs_lifts_and_throws_him_down_for_a_quarter() -
 	var zone := brute.grab_outline()
 	var reach := 0.0
 	for point in zone:
-		reach = maxf(reach, Enemy.flat_distance(point, brute.global_position))
+		reach = maxf(reach, Flat.distance(point, brute.global_position))
 	check(reach < 2.0 * brute.body_size, "a small one (grown with it, §8ж.4): %.2f m" % reach)
 	var left := brute.grab_left()
 	check(left > 0.6 and left <= 0.7, "the windup of 0.7 s: %.2f to go" % left)
@@ -172,8 +164,7 @@ func test_a_stun_in_the_hold_lets_him_go_unhurt() -> bool:
 	return true
 
 
-## Task 31 (game-developer-3's find): its target taken from it mid-hold - it goes
-## idle and lets him go on the floor, not left hanging in its hands.
+## Its target taken from it mid-hold - it goes idle and lets him down on the floor, not left hanging in its hands.
 func test_its_target_lost_in_the_hold_lets_him_down() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.3))
 	var brute := _brute(Vector3.ZERO)
@@ -194,8 +185,7 @@ func test_its_target_lost_in_the_hold_lets_him_down() -> bool:
 	return true
 
 
-## Task 60.9: its hands close on air behind it - then, up close behind it, the slam
-## round itself (task 4 had none: «за спиной и сбоку безопасно»).
+## Its hands close on air behind it - then, up close behind it, the slam round itself.
 func test_behind_it_the_grab_misses_and_it_slams() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.3))
 	var brute := _brute(Vector3.ZERO)
@@ -211,8 +201,7 @@ func test_behind_it_the_grab_misses_and_it_slams() -> bool:
 	return true
 
 
-## Task 60.2 (the author: «они мне вообще урона не наносят а своих бьют»): its
-## charge passes its own unhurt (D-040's «своих тоже» gone with brute/friendly_fire 0).
+## Its charge passes its own unhurt: no friendly fire (§7.4).
 func test_its_charge_passes_its_own_unhurt() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.0))
 	var brute := _brute(Vector3(0.0, 0.0, 9.0))
@@ -226,42 +215,4 @@ func test_its_charge_passes_its_own_unhurt() -> bool:
 	check_near(creep.health.hp, creep.health.max_hp, "task 60.2: its own unhurt", 0.01)
 	check(not creep.is_stunned(), "and not knocked down")
 	_end()
-	return true
-
-
-## The lead's table of set 3 (autonomous run 1): [creeps, brutes, shooters, healers] a wave.
-const SET3: Array[Array] = [
-	[
-		[[6, 0, 0, 0], [8, 0, 0, 0], [10, 0, 0, 0]],
-		[[8, 0, 0, 0], [6, 1, 0, 0], [7, 0, 2, 0]],
-		[[10, 0, 0, 0], [7, 1, 2, 0], [8, 1, 0, 0]],
-	],
-	[
-		[[10, 0, 0, 0], [7, 1, 0, 1], [8, 0, 2, 0]],
-		[[12, 0, 0, 0], [8, 1, 2, 0], [9, 1, 0, 1]],
-		[[12, 0, 0, 0], [8, 1, 0, 1], [8, 1, 2, 0]],
-	],
-]
-
-
-func test_set_3_is_the_default_and_brings_the_brute_from_the_second_wave() -> bool:
-	Tuning.remove_modifiers(SOURCE)
-	check_eq(LevelTable.waves_set(), LevelTable.SET_TASK4, "task 4: set 3 by default")
-	for level: int in [1, 2]:
-		for index in range(1, 4):
-			var waves: Array = LevelTable.room(level, index, true, 0)["waves"]
-			var label := "%d·%d" % [level, index]
-			check_eq(waves.size(), 3, "%s: three waves" % label)
-			var brutes := 0
-			for w in mini(waves.size(), 3):
-				var count := {LevelTable.CREEP: 0, LevelTable.BRUTE: 0, LevelTable.SHOOTER: 0, LevelTable.SUPPORT: 0}
-				for enemy: Dictionary in waves[w]:
-					count[enemy["role"]] = int(count.get(enemy["role"], 0)) + 1
-				var want: Array = SET3[level - 1][index - 1][w]
-				check_eq([count[LevelTable.CREEP], count[LevelTable.BRUTE], count[LevelTable.SHOOTER], count[LevelTable.SUPPORT]], want, "%s wave %d: the lead's table" % [label, w + 1])
-				if w == 0:
-					check_eq(count[LevelTable.BRUTE], 0, "%s: no brute in the first wave" % label)
-				brutes += count[LevelTable.BRUTE]
-			if index > 1 or level > 1:
-				check(brutes >= 1 and brutes <= 2, "%s: 1-2 brutes a room: %d" % [label, brutes])
 	return true

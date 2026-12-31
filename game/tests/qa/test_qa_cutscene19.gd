@@ -1,33 +1,14 @@
-## Acceptance, rules 8н.10-12, 15б, 16 (task 19, D-056; 1d44c76, e0adc9d, c8c625e, 2a7219b;
-## the author's tasks/19_menu.md 6): the scenes and the slice's end.
-## 10: a scene on the engine - the camera, a fade, the black bars, a line of subtitles at
-##     most, skipped by holding E or Esc 1 s (a ring by «удерживай E — пропустить»); no HUD
-##     of the game, the fight stopped.
-## 11: the breakthroughs' counter 0-4 in the save; an assembly's «after breakthrough N»
-##     (0 by default) in the generator.
-## 12 (e0adc9d, 2a7219b) as 8ya-g.1-3 moved it (5fef78b; the author: a breakthrough is a pass of
-##     the whole game): the first pass - the core's fall on the roof - the scene «Перед делом»
-##     12-15 s at night by the doctor's van (van_half model_v4, its roof cut), the three and the
-##     hero inside, no lines; none of the house's signals (the boards, the eye, posters,
-##     holograms); then the counter 1 and the shelter with the summary. A win over the Trio -
-##     no scene, the counter as it was (M). In the slice's build «Продолжение следует» after the
-##     first pass and the menu - not in --headless. (It was: after the first win over the Trio.)
-##
-## The code (game-developer, his names of 5 December): the win as the game has it - a run
-## at the boss (run/start_at_boss 1), Events.boss_fell; StoryDirector (director.story())
-## scene_started(id), scene_finished; Cutscene (the group &"cutscenes": step_index,
-## is_running(), skipped, hold_share()); MetaStore.breakthroughs(), set_breakthroughs();
-## Assemblies.info(name)["after_breakthrough"], Assemblies.available(record). By name only:
-## PENDING till `class_name Cutscene` is in the code.
+## Acceptance, rules §8н.10-12, 15б, 16 with §8ya-g.1-3, 5: the engine scenes (camera, fade, bars, held E/Esc 1 s skips,
+## no HUD, the fight still); the breakthroughs' counter and assemblies «after breakthrough N»; the first pass plays
+## «Перед делом» by the van, no house signals, then the shelter; a Trio win none; the slice ends on «Продолжение следует».
 extends "res://tests/qa/qa_base.gd"
 
-const META := "res://run/meta_store.gd"
 const SCENE_ID := &"before_the_job"
 const SKIP_WORDS := "удерживай E — пропустить"
-## story/comics 0 (game-developer2, plan 26 A2): the scenes of task 19 under test here, not
-## the breakthroughs' comics (ComicPlayer) that take their place at 1.
+## story/comics 0: the engine scenes under test here, not the breakthroughs' comics (ComicPlayer) that take their
+## place at 1.
 const AT_BOSS := {
-	&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/structure": 1.0, &"run/start_at_boss": 1.0, &"run/basement": 1.0,
+	&"story/intro": 1.0, &"run/start_at_boss": 1.0, &"run/basement": 1.0,
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"env/count_max": 0.0, &"story/comics": 0.0,
 }
 
@@ -35,37 +16,33 @@ var _started: Array[StringName] = []
 var _finished: int = 0
 
 
-func _meta() -> GDScript:
-	return load(META) as GDScript
-
-
 func _fresh_meta(breakthroughs: int) -> void:
 	MetaStore.path = qa_meta_path("cutscene19")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	# A game begun: one return (the three there).
-	_meta().call(&"add_story_return")
-	_meta().call(&"set_breakthroughs", breakthroughs)
+	MetaStore.add_story_return()
+	MetaStore.set_breakthroughs(breakthroughs)
 
 
 func _done() -> void:
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.path = ""
-	# A run that ended here with no shelter after it leaves its summary for the next
-	# scene (StoryDirector.pending_summary, static - game-developer): not past this test.
+	# A run that ended here with no shelter after it leaves its summary for the next scene
+	# (StoryDirector.pending_summary, static): not past this test.
 	if ResourceLoader.exists("res://story/story_director.gd"):
-		(load("res://story/story_director.gd") as GDScript).set(&"pending_summary", {})
+		(load("res://story/story_director.gd") as GDScript).set(&"pending_summary", null)
 
 
-func _story() -> Object:
-	return director.call(&"story") if director.has_method(&"story") else null
+func _story() -> StoryDirector:
+	return StoryDirector.of(tree)
 
 
 ## A run at the Trio, her fight on; the story's scenes listened to.
 func _at_the_boss(run_seed: int) -> void:
 	_started = []
 	_finished = 0
-	await start_main(run_seed, AT_BOSS)
+	await start_shelter(run_seed, AT_BOSS)
 	no_hit_stop()
 	# A run's end asks for the scene again (main.restart: reload_current_scene); in a test
 	# the scene is not the tree's current one - caught here, built again where needed.
@@ -81,7 +58,7 @@ func _at_the_boss(run_seed: int) -> void:
 
 ## The Trio falls (as the game's Events.boss_fell).
 func _win() -> void:
-	var boss := Node3D.new()
+	var boss := Actor.new()
 	arena.add_child(boss)
 	Events.boss_fell.emit(boss)
 	await physics_frames(3)
@@ -90,7 +67,7 @@ func _win() -> void:
 ## Rules 8ya-g.1: a pass - the run on the roof's stairs, E up, its antennas and core down (as
 ## test_qa_ending21). True when the core fell; the story's scenes listened to.
 const ON_THE_ROOF := {
-	&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/structure": 1.0, &"run/basement": 1.0,
+	&"story/intro": 1.0, &"run/basement": 1.0,
 	&"run/tiers": 2.0, &"run/roof": 1.0, &"run/start_tier": 3.0, &"roof/intro": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0, &"creep/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"env/count_max": 0.0, &"story/comics": 0.0,
@@ -101,7 +78,7 @@ func _pass_on_the_roof(run_seed: int) -> bool:
 	_started = []
 	_finished = 0
 	MetaStore.reach_tier(3)
-	await start_main(run_seed, ON_THE_ROOF)
+	await start_shelter(run_seed, ON_THE_ROOF)
 	no_hit_stop()
 	catch_restarts()
 	var story := _story()
@@ -109,7 +86,8 @@ func _pass_on_the_roof(run_seed: int) -> bool:
 		story.connect(&"scene_started", func(id: Variant) -> void: _started.append(StringName(id)))
 		story.connect(&"scene_finished", func(_a: Variant = null) -> void: _finished += 1)
 	await physics_frames(5)
-	var exit: Node3D = director.call(&"basement_exit")
+	RunSteps.answer_finds(director)
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -122,13 +100,13 @@ func _pass_on_the_roof(run_seed: int) -> bool:
 	await tap(&"interact")
 	await game_seconds(1.0)
 	player.health.invulnerable = true
-	var core: Node = director.call(&"house_core")
+	var core := director.house_core()
 	if core == null:
 		return false
 	var fell := [false]
-	var on_fell := func(_info: Dictionary) -> void: fell[0] = true
+	var on_fell := func(_fall: RoofFall) -> void: fell[0] = true
 	Events.roof_core_fell.connect(on_fell)
-	for antenna: Node in core.call(&"standing"):
+	for antenna: Node in core.standing():
 		kill(antenna)
 		await physics_frames(2)
 	await physics_frames(3)
@@ -146,15 +124,16 @@ func _pass_on_the_roof(run_seed: int) -> bool:
 	return fell[0]
 
 
-func _cutscene() -> Node:
-	for node in tree.get_nodes_in_group(&"cutscenes"):
-		if bool(node.call(&"is_running")):
-			return node
+func _cutscene() -> Cutscene:
+	for node in tree.get_nodes_in_group(Cutscene.GROUP):
+		var scene := node as Cutscene
+		if scene.is_running():
+			return scene
 	return null
 
 
 ## The scene pauses the tree (8н.10: the fight still) and the game clock with it: time is
-## counted in physics steps (--fixed-fps 60), each 1/60 s (game-developer).
+## counted in physics steps (--fixed-fps 60), each 1/60 s.
 const STEP := 1.0 / 60.0
 
 
@@ -180,11 +159,11 @@ func _back_to_the_shelter() -> bool:
 	await reload(restarts[restarts.size() - 1], knobs)
 	catch_restarts()
 	steps = 0
-	var plate: Object = null
+	var plate: SummaryPlate = null
 	while steps < 60 * 5:
 		var story := _story()
-		plate = story.get(&"plate") if story != null else null
-		if bool(director.call(&"in_basement")) and plate != null and bool(plate.call(&"is_open")):
+		plate = story.plate if story != null else null
+		if director.in_basement() and plate != null and plate.is_open():
 			return true
 		await physics_frames(1)
 		steps += 1
@@ -203,7 +182,7 @@ func test_the_first_win_plays_before_the_job_once() -> bool:
 	var steps := 0
 	var hud_seen := false
 	var lines: PackedStringArray = []
-	while scene != null and is_instance_valid(scene) and bool(scene.call(&"is_running")) and steps < 60 * 30:
+	while scene != null and is_instance_valid(scene) and scene.is_running() and steps < 60 * 30:
 		await physics_frames(1)
 		steps += 1
 		if overlay.hud.is_visible_in_tree():
@@ -216,7 +195,7 @@ func test_the_first_win_plays_before_the_job_once() -> bool:
 	check(not hud_seen, "§8н.10 no HUD of the game during it")
 	check(lines.is_empty(), "§8н.12 no lines, no subtitles: %s" % [lines])
 	check_eq(_finished, 1, "§8н.12 the scene finished")
-	check_eq(int(_meta().call(&"breakthroughs")), 1, "§8яг.1 the first pass: the counter 1")
+	check_eq(MetaStore.breakthroughs(), 1, "§8яг.1 the first pass: the counter 1")
 	check(await _back_to_the_shelter(), "§8н.12 then the shelter, the summary over it (8н.8)")
 	await _done()
 	# A win over the Trio, the counter 0: no scene, the counter stays (8ya-g.2).
@@ -225,7 +204,7 @@ func test_the_first_win_plays_before_the_job_once() -> bool:
 	await _win()
 	await physics_frames(60)
 	check(_started.is_empty(), "§8яг.2 (M) a win over the Trio: no scene: %s" % [_started])
-	check_eq(int(_meta().call(&"breakthroughs")), 0, "§8яг.2 (M) a win over the Trio: the counter as it was")
+	check_eq(MetaStore.breakthroughs(), 0, "§8яг.2 (M) a win over the Trio: the counter as it was")
 	await _done()
 	return true
 
@@ -242,23 +221,23 @@ func test_holding_e_one_second_skips_the_scene() -> bool:
 	check(" ".join(visible_texts(scene)).contains(SKIP_WORDS) or " ".join(visible_texts(main)).contains(SKIP_WORDS), "§8н.10 «%s» shown" % SKIP_WORDS)
 	hold(&"interact")
 	await _steps(0.5)
-	var share := float(scene.call(&"hold_share"))
+	var share := scene.skip_label.share()
 	release(&"interact")
 	await physics_frames(3)
 	check(share >= 0.35 and share <= 0.65, "§8н.10 the ring half full after 0.5 s: %.2f" % share)
-	check(bool(scene.call(&"is_running")) and not bool(scene.get(&"skipped")), "§8н.10 half a second does not skip it")
+	check(scene.is_running() and not scene.skipped, "§8н.10 half a second does not skip it")
 	hold(&"interact")
 	await _steps(1.1)
 	release(&"interact")
 	await physics_frames(3)
-	check(bool(scene.get(&"skipped")) and not bool(scene.call(&"is_running")), "§8н.10 holding E 1 s skips it")
-	check_eq(int(_meta().call(&"breakthroughs")), 1, "§8н.12 skipped - the counter 1 all the same")
+	check(scene.skipped and not scene.is_running(), "§8н.10 holding E 1 s skips it")
+	check_eq(MetaStore.breakthroughs(), 1, "§8н.12 skipped - the counter 1 all the same")
 	await _done()
 	return true
 
 
-## 12 (2a7219b, e0adc9d): what the scene shows - the doctor's van (van_half model_v4), none
-## of the house's signals (the LED boards, the eye, the posters, the holograms).
+## 12: what the scene shows - the doctor's van (van_half model_v4), none of the house's signals (the LED
+## boards, the eye, the posters, the holograms).
 func test_the_scene_s_van_and_no_house_signals() -> bool:
 	_fresh_meta(0)
 	check(await _pass_on_the_roof(19304), "control: the core fell")
@@ -266,7 +245,7 @@ func test_the_scene_s_van_and_no_house_signals() -> bool:
 	var scene := _cutscene()
 	check(scene != null, "control: the scene running")
 	if scene != null:
-		# The scene's set (story().scene_set, game-developer: van, camera, actors).
+		# The scene's set (story().scene_set: van, camera, actors).
 		var set_root: Variant = _story().get(&"scene_set") if _story() != null else null
 		var root: Node = set_root if set_root is Node else scene
 		var van := root.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node.scene_file_path.contains("van_half") or String(node.name).to_lower().contains("van"))
@@ -284,13 +263,12 @@ func test_the_scene_s_van_and_no_house_signals() -> bool:
 	return true
 
 
-## 12, 15б with 8ya-g.5: the slice's build (game-developer's StoryDirector.slice_build, what
-## OS.has_feature("slice") sets; menu_scene "" - the scene stays for the test): after the
-## first pass's scene «Продолжение следует» (story().end_card), then the menu - not the
-## shelter; the counter 1.
+## 12, 15б with 8ya-g.5: the slice's build (StoryDirector.slice_build, what OS.has_feature("slice") sets;
+## menu_scene "" - the scene stays for the test): after the first pass's scene «Продолжение следует»
+## (story().end_card), then the menu - not the shelter; the counter 1.
 func test_the_slice_ends_on_to_be_continued() -> bool:
 	_fresh_meta(0)
-	# Static vars of StoryDirector (game-developer): set on its script, put back after.
+	# Static vars of StoryDirector: set on its script, put back after.
 	var story_script := load("res://story/story_director.gd") as GDScript
 	var was_slice: Variant = story_script.get(&"slice_build")
 	var was_menu: Variant = story_script.get(&"menu_scene")
@@ -305,17 +283,17 @@ func test_the_slice_ends_on_to_be_continued() -> bool:
 		await _steps(1.2)
 		release(&"interact")
 	# The card may be made when it shows: read it anew each step.
-	var card: Object = null
+	var card: EndCard = null
 	var steps := 0
-	while steps < 60 * 6 and not (card != null and bool(card.call(&"is_open"))):
+	while steps < 60 * 6 and not (card != null and card.is_open()):
 		await physics_frames(1)
 		steps += 1
-		card = story.get(&"end_card")
-	check(card != null and bool(card.call(&"is_open")), "§8н.12 the slice: «Продолжение следует» after the scene")
+		card = story.end_card
+	check(card != null and card.is_open(), "§8н.12 the slice: «Продолжение следует» after the scene")
 	if card != null:
 		check(" ".join(visible_texts(card as Node)).contains("Продолжение следует"), "§8н.12 its words «Продолжение следует»: %s" % " ".join(visible_texts(card as Node)))
-	check(not bool(director.call(&"in_basement")), "§8н.12 the slice: not the shelter")
-	check_eq(int(_meta().call(&"breakthroughs")), 1, "§8н.12 the slice: the counter 1")
+	check(not director.in_basement(), "§8н.12 the slice: not the shelter")
+	check_eq(MetaStore.breakthroughs(), 1, "§8н.12 the slice: the counter 1")
 	await _done()
 	story_script.set(&"slice_build", was_slice)
 	story_script.set(&"menu_scene", was_menu)
@@ -327,14 +305,13 @@ func test_the_slice_ends_on_to_be_continued() -> bool:
 func test_the_counter_and_the_assemblies_after_a_breakthrough() -> bool:
 	MetaStore.path = qa_meta_path("cutscene19")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
-	check_eq(int(_meta().call(&"breakthroughs")), 0, "§8н.11 a new save: 0 breakthroughs")
-	_meta().call(&"set_breakthroughs", 2)
-	check_eq(int(_meta().call(&"breakthroughs")), 2, "§8н.11 the counter kept in the save")
-	var assemblies := load("res://rooms/kits/assemblies.gd") as GDScript
+	check_eq(MetaStore.breakthroughs(), 0, "§8н.11 a new save: 0 breakthroughs")
+	MetaStore.set_breakthroughs(2)
+	check_eq(MetaStore.breakthroughs(), 2, "§8н.11 the counter kept in the save")
 	var later: Array[String] = []
 	var sample: Dictionary = {}
-	for name: String in assemblies.get_script_constant_map().get("NAMES", []):
-		var info: Dictionary = assemblies.call(&"info", name)
+	for name: String in Assemblies.NAMES:
+		var info: Dictionary = Assemblies.info(name)
 		if int(info.get("after_breakthrough", 0)) != 0:
 			later.append(name)
 		if sample.is_empty():
@@ -343,10 +320,10 @@ func test_the_counter_and_the_assemblies_after_a_breakthrough() -> bool:
 	check(not sample.is_empty(), "control: an assembly's record")
 	if not sample.is_empty():
 		sample["after_breakthrough"] = 1
-		_meta().call(&"set_breakthroughs", 0)
-		check(not bool(assemblies.call(&"available", sample)), "§8н.11 an assembly after breakthrough 1 not available at 0")
-		_meta().call(&"set_breakthroughs", 1)
-		check(bool(assemblies.call(&"available", sample)), "§8н.11 an assembly after breakthrough 1 available at 1")
+		MetaStore.set_breakthroughs(0)
+		check(not Assemblies.available(sample), "§8н.11 an assembly after breakthrough 1 not available at 0")
+		MetaStore.set_breakthroughs(1)
+		check(Assemblies.available(sample), "§8н.11 an assembly after breakthrough 1 available at 1")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.path = ""
 	return true

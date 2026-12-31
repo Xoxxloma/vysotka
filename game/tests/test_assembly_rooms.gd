@@ -1,15 +1,6 @@
-## Task 13 (rules §8д.3-5, R-67, R-68, R-73): the places of the templates set
-## with assemblies, plain and mirrored, on many seeds and over a run. Every
-## place takes one of its size and the room's themes (the passport's "also"
-## too, only_in kept; at a wall only by a wall, its story on the wall in frame
-## only at the north one), flush to a side of the place (at a wall: the wall's);
-## between it and a wall or any other thing or hole a touch or a full way of
-## 2.5 m; the ways in, the doors out, the hazards and the shaft clear; every
-## spawn free and reaching the hero; the kitchen, the red corner and the
-## gallery 2-4 islands of medium and large ones, a corridor 1-2 by its walls;
-## the net of ducts one medium place and small ones, all at walls, the chamber
-## one large and one medium; a cover in every fighting room but the net of
-## ducts.
+## Rules §8д.3-5: the templates' places set with assemblies, plain and mirrored, on many seeds and
+## over a run - size, themes and walls kept, flush and with a touch or a full way round, ways, doors,
+## hazards and shaft clear, spawns free, islands per room kind, a cover in every fighting room.
 extends TestCase
 
 const SEEDS := 12
@@ -22,7 +13,7 @@ const SPAWN_FREE := 0.7
 static func _ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	out.assign(PlaceRooms.IDS)
-	out.append(RoomTemplates.TIER_REST)
+	out.append(PlaceKit.TIER_REST)
 	return out
 
 
@@ -87,11 +78,11 @@ func test_the_ways_kept() -> bool:
 				# Everything else as solids: the walls, the things, the holes - a gap
 				# across free floor (none of them in it) a touch or a way.
 				var walls := Assemblies.walls_of(layout)
-				# What the generator set: the assemblies, the junk making up (R-75).
+				# What the generator set: the assemblies, the junk making up.
 				var added: Array[Dictionary] = []
 				added.append_array(layout.assemblies)
 				for index in layout.obstacles.size():
-					if layout.obstacle_kind(index) == StringName(Assemblies.PREFIX + Assemblies.JUNK):
+					if layout.obstacle_kind(index) == StringName(PropScale.KIT_PREFIX + Assemblies.JUNK):
 						added.append({"name": Assemblies.JUNK, "rect": layout.obstacles[index], "obstacle": index})
 				for row: Dictionary in added:
 					var name := String(row["name"])
@@ -109,7 +100,7 @@ func test_the_ways_kept() -> bool:
 					for hole in holes:
 						check(not rect.grow(-0.01).intersects(hole), "%s: %s over a hole %s" % [label, name, hole])
 					for at in layout.entry_points:
-						check(not rect.grow(0.3).has_point(at + layout.inward_normal(at) * EntryPoint.DEPTH), "§8г.5 %s: %s off the way in %s" % [label, name, at])
+						check(not rect.grow(0.3).has_point(at + layout.inward_normal(at) * EntryPoints.DEPTH), "§8г.5 %s: %s off the way in %s" % [label, name, at])
 						check(not rect.grow(0.1).has_point(at + layout.inward_normal(at) * 1.0), "QA §8д.4 %s: %s 1 m off the way in %s" % [label, name, at])
 					for door in layout.doors:
 						var inward := layout.inward_normal(door)
@@ -148,8 +139,8 @@ func test_islands_and_cover() -> bool:
 				if id == PlaceRooms.VENT_BOX:
 					var sizes: Array = layout.places.map(func(place: Dictionary) -> StringName: return place["size"])
 					check(sizes.count(Kit.SIZE_LARGE) == 1 and sizes.count(Kit.SIZE_MEDIUM) == 1, "R-68 %s: one large and one medium: %s" % [label, sizes])
-				if RoomTemplates.FIGHT_IDS.has(id) and id != PlaceRooms.VENT_DUCTS:
-					# One that hides the hero from a shooter whole (R-67): not shut in a corner.
+				if RoomForms.FIGHT_IDS.has(id) and id != PlaceRooms.VENT_DUCTS:
+					# One that hides the hero from a shooter whole: not shut in a corner.
 					var solids: Array[Rect2] = []
 					solids.append_array(layout.obstacles)
 					solids.append_array(layout.drops)
@@ -165,13 +156,13 @@ func test_islands_and_cover() -> bool:
 						if bool(Assemblies.info(String(row["name"]))["cover"]) and Assemblies.hides(layout, row["rect"], others):
 							hiding = true
 					check(hiding, "§8д.4 R-67 %s: a cover that hides the hero" % label)
-				# R-75: one of the room's own (first) theme; two covers that break
+				# One of the room's own (first) theme; two covers that break
 				# in a fighting room - assemblies, the template's junk making up.
 				if not layout.themes.is_empty():
 					check(layout.assemblies.any(func(row: Dictionary) -> bool: return row["theme"] == layout.themes[0]), "R-75 %s: an assembly of its own theme %s" % [label, layout.themes[0]])
 				# The art bible's three layers of time: a group of the future.
 				check(layout.assemblies.any(func(row: Dictionary) -> bool: return Assemblies.FUTURE.has(String(row["name"]))), "art bible §1 %s: a group of the future" % label)
-				if RoomTemplates.FIGHT_IDS.has(id):
+				if RoomForms.FIGHT_IDS.has(id):
 					var breaking := 0
 					for index in layout.obstacles.size():
 						if layout.obstacle_break(index) == RoomLayout.BREAK_COVER:
@@ -205,7 +196,7 @@ func test_a_run() -> bool:
 			var layout := RoomTemplates.make(id, row[1], picks, hash([run, id, row[1]]))
 			var label := _label(id, row[1], run)
 			check_eq(layout.assemblies.size(), layout.places.size(), "run: %s every place set" % label)
-			var bare := RoomTemplates._made(id, row[1])
+			var bare := RoomForms.make(id, row[1])
 			bare.themes.assign(layout.themes)
 			var in_room: Array = layout.assemblies.map(func(r: Dictionary) -> String: return String(r["name"]))
 			for set: Dictionary in layout.assemblies:
@@ -214,8 +205,8 @@ func test_a_run() -> bool:
 				if not stood.has(set["name"]):
 					continue
 				# What the room must hold may come again, if none fresh of its kind
-				# fits (§8д.4, R-75 over R-68): the cover, one of its own theme, of
-				# the future, a cover that breaks - the others of that kind fresh.
+				# fits (§8д.4): the cover, one of its own theme, of the future, a cover
+				# that breaks - the others of that kind fresh.
 				var kinds: Array[Callable] = [
 					func(name: String) -> bool: return bool(Assemblies.info(name)["cover"]),
 					func(name: String) -> bool: return Assemblies.info(name)["theme"] == layout.themes[0],
@@ -223,10 +214,9 @@ func test_a_run() -> bool:
 					func(name: String) -> bool: return Kit.break_class_of(name) == RoomLayout.BREAK_COVER,
 				]
 				var others := Assemblies.candidates(bare, id, index).filter(func(name: String) -> bool: return not in_room.has(name) and not stood.has(StringName(name)))
-				# Its kinds together (plan 26, the lead): a must is met by one of
-				# several kinds at once - a cover of the future when the mail's place
-				# held another - so it may come again when no fresh one is of every
-				# kind it is of; one fresh of all of them that fits - R-68 broken.
+				# Its kinds together: a must is met by one of several kinds at once (a
+				# cover of the future when the mail's place held another), so it may come
+				# again only when no fresh one is of every kind it is of.
 				var its_kinds := kinds.filter(func(kind: Callable) -> bool: return kind.call(String(set["name"])))
 				var of_all := func(name: String) -> bool: return its_kinds.all(func(kind: Callable) -> bool: return kind.call(name))
 				if not its_kinds.is_empty() and not others.any(of_all):
@@ -238,13 +228,11 @@ func test_a_run() -> bool:
 	return true
 
 
-## Plan 26 (R-55; the lead): corridor_l's shaft against the mail's place and the
-## mail against the wall - that place between them takes the mail alone (the
-## hall's chute, 1.95 m, would leave a pocket by one of them; with it there the
-## room's future went to its main place, a cover again, R-68).
+## corridor_l's shaft against the mail's place and the mail against the wall: that place
+## between them takes the mail alone (the hall's chute, 1.95 m, would leave a pocket by one of them).
 func test_corridor_l_mail_place_takes_the_mail_alone() -> bool:
 	for mirrored: bool in [false, true]:
-		var bare := RoomTemplates._made(PlaceRooms.CORRIDOR_L, mirrored)
+		var bare := RoomForms.make(PlaceRooms.CORRIDOR_L, mirrored)
 		bare.themes.assign(PlaceRooms.passport(PlaceRooms.CORRIDOR_L).get("themes", []))
 		var index := -1
 		for at in bare.places.size():

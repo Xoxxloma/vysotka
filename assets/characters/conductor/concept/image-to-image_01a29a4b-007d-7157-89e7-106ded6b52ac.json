@@ -1,0 +1,16 @@
+{
+  "id": "01a29a4b-007d-7157-89e7-106ded6b52ac",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, his face, tailcoat, podium, style and colours unchanged, but give him six arms in total like a many-armed deity: his two human arms in tailcoat sleeves and four long thin mechanical arms growing from his back, arranged symmetrically in a wide fan around him, every hand holding a long baton with a red glowing tip, each arm in a different conducting gesture. Same high three-quarter view from above, plain dark background.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797884937746,
+  "started_at": 1797884937755,
+  "finished_at": 1797884952274,
+  "expires_at": 1798144152274,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a29a4b-007d-7157-89e7-106ded6b52ac_0.png?Expires=1798144152&Signature=i6yOoCTnrtkhxcvqFMzF0RFQqG9RWHjIF2ipuF66CEDX4NnkYVl7LR4GLu7jG7B2~u7-xjOdo33z~Zr96CppniiXa7dtVx6~G2mTpq2iWTpvUGClu3TAebCnmQ8M6rvOJEU55YxEM3EE1XdI43n5N7RtimAi5rlEE1cxVxGjFUR5AeyM2FNK4bj7E1JQ8MC3SxoAT02J62B01G0HQTNTofc6cOkQTFSyvh-TFa9NPNmPRirUFyy3xhoBh9rRuqUo51oDRtL5RdxLA~2lUMV3-~PhDND06NMuTDZYmC~tRbitCGEi0jytwBrAhiwfZCPekthDG-LsbCFx4jq6FPpOxg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

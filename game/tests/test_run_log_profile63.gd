@@ -1,14 +1,10 @@
-## Task 63.3 (rules §12.7; the critic's audit .logs/critic/t63/report.md, section 4): the
-## profile's record - a room's counters R1-R7 in its record agree with the room's own sums
-## (the blows by tag with damage_dealt, the attacks' hits with hits_taken_by, the blocked
-## ones), the overkill apart; the room's events E1-E9 one line a room in the run's
-## run_<stamp>_seed<seed>_ev.jsonl after its head, each line valid JSON, no tabs; an
-## enemy's State of an attack an attempt; the tier's records carry level and t.
-## Task 63.4 (the critic): the strike's row its own blows' damage and the crowd; the
-## hero's other blows a stream of their own; an attempt its distance.
+## §12.7, the profile's record: a room's counters R1-R7 agree with its own sums, the overkill apart; its
+## events E1-E9 one valid JSON line a room in run_<stamp>_seed<seed>_ev.jsonl; an enemy's attack State an attempt
+## with its distance; the strike's row its own blows; the tier's records carry level and t.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const PROFILE := preload("res://run/run_log_profile.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 
@@ -21,19 +17,14 @@ var _others: Array[Node] = []
 
 ## What the run director is to the log (test_run_summary36's few signals).
 class DirectorStub:
-	extends Node
+	extends "res://run/run_live.gd"
 
-	signal room_started(info: Dictionary)
-	signal run_ended(summary: Dictionary)
+	signal run_ended(summary: RunSummary)
 	signal restart_requested(run_seed: int)
-	signal install_offered(module_id: StringName)
-	signal state_changed(state: int)
-
-	var run: RunState
 
 	func enter(room: int) -> void:
 		run.room = room
-		room_started.emit({"level": 1, "room": room, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight", "choice": false, "layout": &"open", "waves": 2})
+		room_started.emit(Contracts.room({"level": 1, "room": room, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight", "choice": false, "layout": &"open", "waves": 2}))
 
 
 func cleanup() -> void:
@@ -130,6 +121,8 @@ func test_the_counters_agree_and_the_events_are_written() -> bool:
 	_blow(weak, 30.0, 10.0)
 	_blow(weak, 25.0, 0.0, Fists.FINISHER_TAG)
 	_blow(creep, 40.0, 33.0, &"wave", HitInfo.KIND_DRUM)
+	# A wall's blow the hero's push dealt: melee, his, no fist's.
+	_blow(creep, 30.0, 3.0, &"wall")
 	var striker := _enemy(&"creep")
 	for amount in [10.0, 6.0]:
 		_player.health.apply_hit(HitInfo.make(amount, HitInfo.KIND_MELEE, striker))
@@ -171,24 +164,49 @@ func test_the_counters_agree_and_the_events_are_written() -> bool:
 		check_eq(int(lines[1]["room"]), 1, "the line of room 1")
 		check(not (rows["psy"] as Array).is_empty(), "E7 psychosis and its floor every second")
 		var blows: Array = rows.get("blow", [])
-		check_eq(blows.size(), 1, "task 63.4: the drum's blow in its own stream, with its time")
-		if blows.size() == 1:
+		check_eq(blows.size(), 2, "task 63.4: the drum's blow in its own stream, with its time; task 65.3: the wall's too")
+		if blows.size() == 2:
 			check_eq(codes[int(blows[0][1])], "wave", "its tag")
 			check_near(float(blows[0][2]), 40.0, "its damage", 0.01)
+			check_eq(codes[int(blows[1][1])], "wall", "task 65.3: a wall's blow of the hero's push - no row of E1's")
+			check_near(float(blows[1][2]), 30.0, "its damage", 0.01)
 	return true
 
 
-## Task 63.4 (the critic): the strong strike's blows land before Strike.struck - their damage
-## is its own row's, not the row before (nor lost).
+## R1: a room's `held` says of each augment of the drum how many times it was taken flashed and what a shot costs for
+## all of them - a place flashed by no choice of a card (a chrome lover's card does it) is seen from the next room on.
+func test_the_flashed_takings_of_a_room() -> bool:
+	_begin()
+	var drum := _log.drum_controller.drum
+	var passive := ModuleDb.own_passives(&"rail")[0]
+	check(drum.choose_own(&"rail") and _log.drum_controller.install(0, passive) == ModuleDb.NONE, "control: a chamber and a passive")
+	await physics_frames(2)
+	check(drum.flash(&"rail") and drum.flash(passive) and drum.flash(passive), "control: flashed in the room")
+	_director.enter(2)
+	await physics_frames(2)
+	_director.enter(3)
+	await physics_frames(1)
+	var rooms: Array = _log.snapshot()["rooms"]
+	var clean: Dictionary = rooms[0]["held"]
+	var held: Dictionary = rooms[1]["held"]
+	check_eq([clean["chambers"], clean["flash_price"]], [[["rail", false, 0], [String(passive), false, 0]], 0.0], "the room began clean")
+	check_eq(held["chambers"], [["rail", false, 1], [String(passive), false, 2]], "the next one: each its takings")
+	var price: float = held["flash_price"]
+	check_near(price, PsychosisLoop.flash_price(3), "the price of a shot, all three", 0.001)
+	return true
+
+
+## The strong strike's blows land before Strike.struck - their damage is its own row's, not the row
+## before (nor lost).
 func test_the_strike_row_has_its_blows() -> bool:
 	_begin()
 	await physics_frames(2)
 	var creep := _victim(&"creep", 100.0, 100.0)
 	_blow(creep, 20.0, 80.0, Strike.TAG)
 	_blow(creep, 12.0, 68.0, Strike.TAG)
-	_log._profile._on_struck(2, 0, true, false)
+	_log._profile._on_struck(2, 0)
 	_blow(creep, 5.0, 63.0, Strike.TAG)
-	_log._profile._on_struck(1, 0, false, false)
+	_log._profile._on_struck(1, 0)
 	await physics_frames(2)
 	_director.enter(2)
 	await physics_frames(1)
@@ -198,14 +216,49 @@ func test_the_strike_row_has_its_blows() -> bool:
 		return true
 	var strikes: Array = lines[1]["rows"].get("strike", [])
 	check_eq(strikes.size(), 2, "two strikes")
-	if strikes.size() == 2:
-		check_near(float(strikes[0][3]), 32.0, "§12.7 E4 the first strike's damage: its two blows", 0.01)
-		check_near(float(strikes[1][3]), 5.0, "the second's: its one", 0.01)
-		check(strikes[0][6] is Array, "E4 the crowd as it struck")
+	# The row's columns by the head's names (§12.7: the head says each stream's columns).
+	var cols: Array = lines[0]["cols"].get("strike", [])
+	var damage := cols.find("damage")
+	var crowd := cols.find("crowd")
+	check(damage >= 0 and crowd >= 0, "control: the head names the strike's damage and crowd")
+	if strikes.size() == 2 and damage >= 0 and crowd >= 0:
+		check_near(float(strikes[0][damage]), 32.0, "§12.7 E4 the first strike's damage: its two blows", 0.01)
+		check_near(float(strikes[1][damage]), 5.0, "the second's: its one", 0.01)
+		check(strikes[0][crowd] is Array, "E4 the crowd as it struck")
 	return true
 
 
-## Task 63.4 (the critic): an attempt carries the attacker's way to the hero.
+## §8яу.54: a click of the wheel - its row in `click` (by Q or by itself, the chamber that stood, how long,
+## F's shots on it); the room's `wheel` [clicks, by Q]; a settling off a passive chamber no click; a room
+## with none has no `wheel`.
+func test_the_wheel_s_clicks_are_written() -> bool:
+	_begin()
+	await physics_frames(2)
+	var drum: DrumController = _log.drum_controller
+	drum.wheel_clicked.emit({"from": 0, "to": 2, "module": &"wave", "stood": 14.5, "shots": 2, "q": false})
+	drum.wheel_clicked.emit({"from": 1, "to": 2, "settled": true})
+	drum.wheel_clicked.emit({"from": 2, "to": 0, "module": &"chain", "stood": 3.25, "shots": 0, "q": true})
+	_director.enter(2)
+	await physics_frames(2)
+	_director.enter(3)
+	await physics_frames(1)
+	var rooms: Array = _log.snapshot()["rooms"]
+	check_eq(rooms[0].get("wheel", []), [2, 1], "§8яу.54 the room's clicks: 2, of them 1 by Q")
+	check(rooms.size() > 1 and not rooms[1].has("wheel"), "a room with no click: no key")
+	var lines := _lines()
+	check(lines.size() >= 2 and lines[0]["cols"].has("click"), "the head names the stream")
+	if lines.size() < 2:
+		return true
+	var codes: Array = lines[1]["codes"]
+	var rows: Array = lines[1]["rows"].get("click", [])
+	check_eq(rows.size(), 2, "§8яу.54 a row a click, the settling none")
+	if rows.size() == 2:
+		check_eq([int(rows[0][1]), codes[int(rows[0][2])], float(rows[0][3]), int(rows[0][4])], [0, "wave", 14.5, 2], "by itself: the wave stood 14.5 s, 2 shots")
+		check_eq([int(rows[1][1]), codes[int(rows[1][2])], int(rows[1][4])], [1, "chain", 0], "by Q: «chain», no shot")
+	return true
+
+
+## An attempt carries the attacker's way to the hero.
 func test_an_attempt_carries_its_distance() -> bool:
 	_begin()
 	await physics_frames(2)
@@ -231,26 +284,41 @@ func test_the_attempts_by_state() -> bool:
 		[Brute, &"brute", "CHARGE_WINDUP", "brute_charge"], [Brute, &"brute", "CHARGE", ""],
 		[Loader, &"loader", "CHARGE_WINDUP", "loader_ram"],
 		[Shooter, &"shooter", "AIM", "shooter_rivet"], [Shooter, &"shooter", "WINDUP", "shooter_bottle"],
+		[Typist, &"typist", "AIM", "typist_letter"],
 		[Welder, &"welder", "AIM", "welder_beam"], [Jumper, &"jumper", "LEAP", "jumper_area"],
 		[Kamikaze, &"kamikaze", "LIT", "kamikaze_kamikaze_blast"], [Kamikaze, &"kamikaze", "CHASE", ""],
 	]
 	for row: Array in cases:
 		var enemy := _enemy(row[1], 10.0, 10.0, row[0])
+		# It enters the state: the body names the attack it begins (Actor.attack_tried).
+		var script: GDScript = row[0]
+		var state_name: String = row[2]
+		enemy.set(&"state", _state_value(script, state_name))
 		check_eq(PROFILE.try_of(enemy, row[2]), row[3], "§12.7 R5 %s entering %s" % [row[1], row[2]])
 	return true
 
 
-## Task 63.4 (the critic: «у Трёхликой попытки и попадания записаны под разными
-## именами»): her attempt is named by the blow she winds up, as attack_of names its hit -
-## the mop tried and the mop landed are one row of attempts/hits. Red on the old code:
-## «boss_windup» for each.
+## The value of State `name` of `script`'s enum (its own or its base's).
+static func _state_value(script: GDScript, name: String) -> int:
+	while script != null:
+		var states: Variant = script.get_script_constant_map().get("State")
+		if states is Dictionary:
+			var value: int = (states as Dictionary)[name]
+			return value
+		script = script.get_base_script() as GDScript
+	return -1
+
+
+## The Trio's attempt is named by the blow she winds up, as attack_of names its hit - the mop tried and the
+## mop landed are one row of attempts/hits. Red on the old code: «boss_windup» for each.
 func test_the_trio_s_attempts_named_as_her_hits() -> bool:
-	for row: Array in [[Boss.MOP, "WINDUP", Boss.MOP_TAG], [Boss.LADLE, "WINDUP", Boss.LADLE_TAG],
+	for row: Array in [[Boss.MOP, "WINDUP", HitInfo.TAG_MOP], [Boss.LADLE, "WINDUP", Boss.LADLE_TAG],
 			[Boss.SLAM, "WINDUP", Boss.SLAM_TAG], [Boss.BOIL, "WINDUP", Boss.BOIL_TAG],
-			[Boss.CHARGE, "CHARGE", Boss.CHARGE_TAG], [Boss.LUNGE, "LUNGE", &"lunge"],
+			[Boss.CHARGE, "CHARGE", HitInfo.TAG_CHARGE], [Boss.LUNGE, "LUNGE", &"lunge"],
 			[Boss.KNIVES, "WINDUP", &"knife"], [Boss.COLLAPSE, "WINDUP", &"chunk"]]:
 		var boss := _enemy(&"boss", 100.0, 100.0, Boss)
 		(boss as Boss).attack = row[0]
+		(boss as Boss).state = Boss.State[row[1]]
 		var tried := PROFILE.try_of(boss, row[1])
 		var landed := RunLog.attack_of(HitInfo.make(10.0, HitInfo.KIND_MELEE, boss, Vector3.FORWARD, 0.0, row[2]))
 		check_eq(tried, landed, "63.4 her %s: tried and landed under one name" % row[0])
@@ -259,24 +327,24 @@ func test_the_trio_s_attempts_named_as_her_hits() -> bool:
 	return true
 
 
-## The critic's 12: the tier's choices carry their level and game second.
-func test_the_choices_carry_level_and_time() -> bool:
+## The tier's choices carry their tier and game second.
+func test_the_choices_carry_tier_and_time() -> bool:
 	_begin()
 	await physics_frames(3)
 	var item: Dictionary = _log._choices._choice_item("upgrade", [&"serum"] as Array[StringName])
-	check_eq(int(item.get("level", -1)), 1, "§12.7 a choice's level")
+	check_eq(int(item.get("tier", -1)), 1, "§12.7 a choice's tier")
 	check(float(item.get("t", -1.0)) > 0.0, "and its game second: %s" % item.get("t"))
 	return true
 
 
-## Engineering §7.3: the profile's tick is on the frame's path - with 12 enemies about it
-## takes well under a millisecond a frame (a fight's frame is 16.7 ms).
+## Engineering §11.4: the profile's tick is on the frame's path - with 12 enemies about it takes well
+## under a millisecond a frame (a fight's frame is 16.7 ms).
 func test_the_tick_is_cheap() -> bool:
 	_begin()
 	for index in 12:
 		var enemy := _victim(&"creep", 30.0, 30.0)
 		enemy.global_position = Vector3(index - 6.0, 0.0, 4.0)
-		enemy.add_to_group(FightMetrics.ENEMIES)
+		enemy.add_to_group(Groups.ENEMIES)
 	await physics_frames(2)
 	var started := Time.get_ticks_usec()
 	for frame in 300:

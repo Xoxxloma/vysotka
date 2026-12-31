@@ -1,17 +1,16 @@
-## Acceptance, rules 2.4 and 2.4a (task 2, A3, 8cd5f7a): the cost of a punch.
-## 2.4a: after the third punch of a series the hero cannot dash or grab for 0.45 s
-## (the pause of the series, the window to hit him); the strike out of a dash
-## gives no such pause. 2.4: a creep whose attack a punch cut twice within 3 s is
-## hard for 2 s - a punch no longer cuts it (the damage goes through), nor does
-## the strike out of a dash.
+## Acceptance, rules 2.4 and 2.4a: the cost of a punch - after the third punch of a series no dash for 0.45 s (the
+## strike out of a dash gives no such pause); a creep whose attack a punch cut twice within 3 s is hard for 2 s - no
+## punch nor dash strike cuts it (the grab went with §8д.21).
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
-	await start_main(run_seed, {&"psychosis/bonus_max": 0.0}.merged(knobs, true))
+	await start_main(run_seed, knobs)
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -66,35 +65,10 @@ func test_after_the_third_punch_no_dash_for_0_45_s() -> bool:
 	return true
 
 
-func test_after_the_third_punch_no_grab_for_0_45_s() -> bool:
-	await _setup(3703, {&"creep/hp": 500.0, &"creep/damage": 0.0})
-	var bag := spawn(&"creep", HERO + Vector3(1.6, 0.0, 0.0))
-	await physics_frames(2)
-	for i in 3:
-		await tap(&"punch")
-		if i < 2:
-			await game_seconds(0.3)
-	var third: float = swings[2] if swings.size() == 3 else clock.now
-	# The creep slid off: put it back in reach for the grab.
-	bag.global_position = player.global_position + Vector3(1.3, 0.0, 0.0)
-	await physics_frames(1)
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	await tap(&"grab")
-	await physics_frames(2)
-	check(not grab.is_holding(), "§2.4a no grab %.2f s after the third punch" % (clock.now - third))
-	await game_seconds(maxf(third + 0.5 - clock.now, 0.0))
-	bag.global_position = player.global_position + Vector3(1.3, 0.0, 0.0)
-	await physics_frames(1)
-	await tap(&"grab")
-	await physics_frames(2)
-	check(grab.is_holding(), "§2.4a after the 0.45 s the grab takes")
-	await _teardown()
-	return true
-
-
-## The strike out of a dash gives no pause: a grab right after it takes.
+## The strike out of a dash gives no pause: a dash right after it comes at once.
 func test_the_strike_out_of_a_dash_gives_no_pause() -> bool:
-	await _setup(3704, {&"creep/hp": 500.0, &"creep/damage": 0.0})
+	# Two charges of the dash: the second one free at once, so only a pause would hold it.
+	await _setup(3704, {&"creep/hp": 500.0, &"creep/damage": 0.0, &"player/dash_charges": 2.0})
 	var bag := spawn(&"creep", HERO + Vector3(5.0, 0.0, 0.0))
 	await physics_frames(2)
 	Input.action_press(&"dash")
@@ -106,19 +80,14 @@ func test_the_strike_out_of_a_dash_gives_no_pause() -> bool:
 			await tap(&"punch")
 			break
 	Input.action_release(&"dash")
-	# Till it lands (the dash 0.16 s, 0.2 s by rules 8g.13, then the lunge): a fixed
-	# 0.25 s from the press was too short for the longer dash.
+	# Till it lands (the dash 0.2 s by rules 8g.13, then the lunge), not a fixed 0.25 s.
 	var until := clock.now + 1.0
 	while clock.now < until and hits_on(bag).is_empty():
 		await physics_frames(1)
 	check(not hits_on(bag).is_empty() and is_equal_approx(hits_on(bag)[0]["amount"], 15.0), "control: the strike out of the dash landed")
-	bag.global_position = player.global_position + Vector3(1.3, 0.0, 0.0)
-	aim(Vector3.RIGHT)
-	await physics_frames(1)
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	await tap(&"grab")
-	await physics_frames(2)
-	check(grab.is_holding(), "§2.4a right after the strike out of a dash the grab takes")
+	var landed := clock.now
+	var dashed := await _press_and_watch(&"dash", func() -> bool: return player.is_dashing(), landed + 1.0)
+	check(dashed >= 0.0 and dashed - landed < 0.45 - TICK, "§2.4a right after the strike out of a dash the dash comes, no pause: %.3f s" % (dashed - landed))
 	await _teardown()
 	return true
 

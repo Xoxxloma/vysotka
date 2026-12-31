@@ -1,63 +1,27 @@
-## The boss of tier 1, the Triple-Faced (rules §7а, D-043): a woman of the Bottom
-## whose botched augmentation fused three people in her - the cook, the cleaner,
-## the concierge. At 0 % she glitches and dies where she stands, her body left
-## lying (task 54, boss_death.gd; Events.boss_fell as she is down).
-##
-## A stand-in for now with the design of the author (§7а.6): a capsule larger
-## than the brute, her head a drum of the three faces that turns 120 degrees in
-## the glitch (the active face forward, its eyes lit red), the tool of the active
-## persona in her hand, the other two at her belt and on her back, the word over her.
-##
-## The fight goes in three phases (§7а.5): in phase 1 each persona has one turn
-## of `boss/switch_sec_1`, strictly the cook, the cleaner, the concierge; at
-## `boss/phase_1_early` and at `boss/phase_3_from` of her health the turn ends
-## early (the next in order, the timer set back). Phase 1 is over with the
-## concierge's turn: phase 2 - the next persona either of the other two, a turn
-## of `boss/switch_sec_2` - and phase 3 at `boss/phase_3_from`, but no sooner
-## than the end of the first turn of phase 2 (rules §8в.16г: with the loop a
-## turn takes up to 1300, and phase 2 was gone). Phase 3: a turn of
-## `boss/switch_sec_3_min`-`_max`, her first blow `boss/after_change_3` after a
-## change at the soonest. Before a change, the glitch of psychosis (its static), on
-## her body alone: for `boss/glitch_sec_<phase>` she is stunned and takes
-## `boss/glitch_damage` times the damage. A stun of the hero's drum does not
-## stun her: it takes `boss/stun_cut` off the time to her next change, once a
-## turn, never in phase 1 (a body thrown at her stops on her and only hurts).
-##
-## Her blows (§7а.4), each with its red telegraph on the floor, in combos of 2-3
-## with one window at the end (§7а.12, BossCombos); hitting her in her windup does not break it:
-## - the cook: boiling water in a cone; a fan of knives; a hazard near the hero
-##   set off (it goes off as when broken, §2а);
-## - the cleaner: a wide sweep of the mop round her; water spilt in puddles; a
-##   blow on the switchboard - the current through every puddle, on anyone in it;
-## - the concierge: the tenants called through the room's doors (a scream first,
-##   §7а: the alarm is only its sound), once a persona; a third of the room locked
-##   off by a grate.
+## The boss of tier 1, the Triple-Faced (§7а, D-043): one woman fused of three - the cook, the cleaner, the
+## concierge - in three phases (§7а.5): her names, numbers, turns, changes, her blows' windups and strikes,
+## entrance and finale. Her parts (engineering §14, П1): the cook's ladle (boss_ladle.gd), the cleaner's floor
+## (boss_floor.gd), the concierge's tenants (boss_tenants.gd), her combos, runs, lunge, walk, figure and death.
 class_name Boss
 extends Enemy
 
+## Her blows' and her parts' news (§7а.11 the playtest's record, the HUD, her figure): her change of persona; her
+## change's glitch begins; the concierge's shield raised and broken - `cause` &"wave", &"thrown", &"change" (no
+## stun); her line over her head; a window to punish her, `seconds` long (§7а.2: a combo's end - `attack` its
+## name, §7а.12 - a single blow's pause, the stun after a crash or a broken shield); the drum's stun brought her
+## change `seconds` nearer (§7а.5); she fell; her charge ended in a crash (stunned) or slipped short of a wall
+## (§8яд.7: open, not stunned); the fight's phase (2 or 3); a turn of `who` over and what she took in it.
 signal persona_changed(persona: StringName, reason: StringName)
 signal glitch_started
-## The concierge's shield (§7а.4, the check of documents): raised, and broken -
-## by `cause` &"wave" (its creeps killed), &"thrown" (a creep flung into her),
-## &"change" (her change came: no stun).
 signal shield_raised
 signal shield_broken(cause: StringName)
-## Her line over her head (§7а.6): `text`, for LINE_SEC.
 signal line_said(text: String)
-## A window to punish her opens (§7а.2), `seconds` long: a combo's end (`attack`
-## its name, §7а.12), a single blow's pause after it, the stun after a crash or a
-## broken shield (the playtest's record, §7а.11).
 signal window_opened(attack: StringName, seconds: float)
-## The drum's stun brought her change `seconds` nearer (§7а.5).
 signal change_hastened(seconds: float)
 signal fell
-## Her charge ended in a crash: she is stunned (the window, §7а.4).
 signal crashed
-## Task 25, section 7: her run's reach ended short of a wall - open, not stunned.
 signal slipped
-## The fight has gone into phase `phase` (2 or 3).
 signal phase_changed(phase: int)
-## A turn of `who` is over: what she took in it (the playtest's record, §7а.11).
 signal turn_ended(who: StringName, damage: float)
 
 ## LUNGE: the cook's «Выпад» (§8яц.6, BossCook; her walk to the hero gone with it).
@@ -72,67 +36,70 @@ const PERSONAS: Array[StringName] = [COOK, CLEANER, CONCIERGE]
 const TITLES: Dictionary[StringName, StringName] = {COOK: &"BOSS_COOK", CLEANER: &"BOSS_CLEANER", CONCIERGE: &"BOSS_CONCIERGE"}
 const BOIL := &"boil"
 const KNIVES := &"knives"
-## Task 7, the cook's base blow: a series of quick blows of the ladle, then one
-## from above (SLAM) - the ladle sticks in the floor.
+## The cook's base blow: a series of quick blows of the ladle, then one from above (SLAM) - the ladle sticks in
+## the floor.
 const LADLE := &"ladle"
 const SLAM := &"slam"
 const LUNGE := &"lunge"
-## Task 7, the cleaner: the sweep of the mop round her (wet zones after it),
-## the collapse of the ceiling, the general cleaning (a charge across the room).
+## The cleaner: the sweep of the mop round her (wet zones after it), the collapse of the ceiling, the general
+## cleaning (a charge across the room).
 const MOP := &"mop"
 const COLLAPSE := &"collapse"
 const CHARGE := &"charge"
-## Task 7, the concierge: the keys thrown like a boomerang, the whistle (creeps
-## through the doors), the check of documents (a wave of her own and her shield).
+## The concierge: the keys thrown like a boomerang, the whistle (creeps through the doors), the check of
+## documents (a wave of her own and her shield).
 const KEYS := &"keys"
 const WHISTLE := &"whistle"
 const CHECK := &"check"
 const ATTACKS: Dictionary[StringName, Array] = {
 	COOK: [LADLE, BOIL, KNIVES], CLEANER: [MOP, COLLAPSE, CHARGE], CONCIERGE: [KEYS, WHISTLE, CHECK],
 }
-## The order of phase 1 (task 7): the cook, the cleaner, the concierge, round again.
+## The order of phase 1: the cook, the cleaner, the concierge, round again.
 const ORDER: Array[StringName] = [COOK, CLEANER, CONCIERGE]
 ## The change of persona of §7а.7 is drawn over this long a glitch; a shorter
 ## one of a later phase draws it faster.
 const ANIM_SEC := 1.75
 ## Her telegraph's outline, thicker than the enemies' (§7а.2).
 const RING_WIDTH := 0.2
-## Phase 3 draws its change by its own moments (§7а.7): the knob of phase 1 ->
-## the knob of phase 3, in seconds of its glitch.
-const PHASE3_AT: Dictionary[StringName, StringName] = {
-	&"boss/anim_shudder_end": &"boss/anim3_shudder_end",
-	&"boss/anim_tool_out": &"boss/anim3_shudder_end",
-	&"boss/anim_turn_end": &"boss/anim3_turn_end",
-	&"boss/anim_tool_in": &"boss/anim3_tool_in",
-	&"boss/anim_eyes_end": &"boss/anim3_tool_in",
-}
 const REASON_START := &"start"
 const REASON_HEALTH := &"health"
 const REASON_TIMER := &"timer"
 const BOIL_TAG := &"boil"
-const LADLE_TAG := &"ladle"
-const SLAM_TAG := &"slam"
 const BOIL_PUDDLE_TAG := &"boil_puddle"
-const MOP_TAG := &"mop"
-const WET_TAG := &"wet"
-const CHARGE_TAG := &"charge"
-const TENANT_META := &"tenant"
 const COMBO_RUN := preload("res://enemies/boss_combos.gd")
 const BOILING := preload("res://enemies/boss_boil.gd")
-## Task 46 T4: her figure - head-drum, tools, animation, lines, voice (boss_figure.gd).
+## Her figure - head-drum, tools, animation, lines, voice (boss_figure.gd).
 const FIGURE := preload("res://enemies/boss_figure.gd")
 const DEATH := preload("res://enemies/boss_death.gd")
+const SPOKEN := preload("res://text/spoken.gd")
 const COOK_MOVES := preload("res://enemies/boss_cook.gd")
 const GUARDS := preload("res://enemies/boss_guards.gd")
 const RUNS := preload("res://enemies/boss_runs.gd")
+## Her signs: the word and line over her, the amber of her shield, its wave and her keys.
+const SIGNS := preload("res://enemies/boss_signs_look.gd")
 const CONCIERGE_MOVES := preload("res://enemies/boss_concierge.gd")  # §8яш.2: her walk and her close answer.
+const LADLE_PART := preload("res://enemies/boss_ladle.gd")
+const FLOOR := preload("res://enemies/boss_floor.gd")
+const TENANTS := preload("res://enemies/boss_tenants.gd")
+const TURNS := preload("res://enemies/boss_turns.gd")
+const PHASE_MARKS := preload("res://enemies/phase_marks.gd")
+## Her blows' tags and her creeps' marks (her parts'), by her name too.
+const LADLE_TAG := LADLE_PART.LADLE_TAG
+const SLAM_TAG := LADLE_PART.SLAM_TAG
+const WET_TAG := FLOOR.WET_TAG
+const TENANT_META := TENANTS.TENANT_META
+const SHIELD_META := TENANTS.SHIELD_META
+const LEAVING_META := TENANTS.LEAVING_META
 
 const TUNING: Dictionary[StringName, float] = {
-	&"boss/hp": 2700.0,  # Rules §8яу.11 (task 50): her share of the cursed chamber's damage off (was 3000).
+	&"boss/hp": 2700.0,  # §8яу.11: her share of the cursed chamber's damage off.
 	&"boss/speed": 3.2,
-	## Task 7, the phases: where 2 and 3 begin (a share of her health); her change
-	## every so many seconds in each (in 3 from min to max); the glitch of a change,
-	## stunned and open, in each.
+	## The phases (§7а.5): phase 1 is one turn of `boss/switch_sec_1` a persona in ORDER, a turn ended early at
+	## `boss/phase_1_early` and `boss/phase_3_from` of her health; phase 2 - the next either of the other two, turns
+	## of `switch_sec_2`; phase 3 at `phase_3_from`, no sooner than the end of phase 2's first turn (§8в.16г), turns
+	## of `switch_sec_3_min`-`_max`, her first blow `after_change_3` after a change. Before a change the glitch of
+	## psychosis on her body: `glitch_sec_<phase>` stunned, taking x`glitch_damage`. The drum's stun takes
+	## `stun_cut` off the time to her change, once a turn, never in phase 1.
 	&"boss/phase_1_early": 0.75,
 	&"boss/phase_3_from": 0.35,
 	&"boss/after_change_3": 0.3,
@@ -146,215 +113,86 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/glitch_damage": 1.5,
 	&"boss/stun_cut": 5.0,
 	&"boss/recover": 1.0,
-	## Task 7 (§7а.3-4), the cook - quick, presses close: her speed a share of
-	## the hero's walk; the ladle's series (3-4 blows in an arc before her) and its
-	## blow from above (a circle before her; the ladle stuck in the floor after:
-	## the window); the boiling water (BossBoil's knobs) and the fan of knives.
+	## Her walk, a share of the hero's (§7а.3): the cook quick, presses close; the cleaner heavy (read by no fight of
+	## hers: she never walks); the concierge keeps off him (boss_concierge.gd).
 	&"boss/cook/speed": 1.0,
-	&"boss/cook/ladle_hits_min": 3.0,
-	&"boss/cook/ladle_hits_max": 4.0,
-	## Task 25, section 7: the series' first blow after 0.3 s, the rest 0.2 s
-	## apart, each with a step of 0.7 m on to the hero (she turns to him between).
-	&"boss/cook/ladle_windup": 0.3,
-	&"boss/cook/ladle_between": 0.2,
-	&"boss/cook/ladle_step": 0.7,
-	&"boss/cook/ladle_damage": 6.0,
-	&"boss/cook/ladle_arc": 90.0,
-	&"boss/cook/ladle_range": 1.9,  # §8ян.8 (33.10): to the x1.5 ladle's end (2.75 m from her middle; was 1.6)
-	## §8ян.8 (task 33.10, the author: «черпак в руке сделать больше»): the ladle's model this many times, not her.
-	&"boss/cook/ladle_scale": 1.5,
-	&"boss/cook/slam_windup": 0.5,
-	&"boss/cook/slam_damage": 12.0,
-	&"boss/cook/slam_radius": 1.2,
-	&"boss/cook/slam_stuck": 1.0,
-	&"boss/cook/knives_windup": 0.5,
-	&"boss/cook/knives_count": 7.0,
-	&"boss/cook/knives_fan": 70.0,
-	&"boss/cook/knives_damage": 8.0,
-	&"boss/cook/knives_speed": 18.0,
-	&"boss/cook/knives_recover": 0.8,
-	## Task 7 (§7а.3-4), the cleaner - heavy, rare strong blows over an area; a
-	## windup is a pair, phase 1 and `_late` for phases 2-3: the sweep of the mop
-	## round her (and the wet zones it leaves: damage and a slow, till her change);
-	## the collapse of the ceiling (the shadows and dust first; a fallen chunk an
-	## obstacle for a while); the general cleaning, a charge across the room (two
-	## in phases 2-3), stunned when she crashes.
 	&"boss/cleaner/speed": 0.6,
-	&"boss/cleaner/sweep_windup": 0.9,
-	&"boss/cleaner/sweep_windup_late": 0.7,
-	&"boss/cleaner/sweep_radius": 3.5,
-	&"boss/cleaner/sweep_damage": 22.0,
-	&"boss/cleaner/sweep_push": 12.0,
-	&"boss/cleaner/sweep_recover": 0.8,
-	&"boss/cleaner/wet_min": 2.0,
-	&"boss/cleaner/wet_max": 3.0,
-	&"boss/cleaner/wet_radius": 1.5,
-	&"boss/cleaner/wet_damage": 6.0,
-	&"boss/cleaner/wet_every": 1.0,
-	&"boss/cleaner/wet_slow": 0.6,
-	## No more wet zones on the floor than this: the oldest dries first.
-	&"boss/cleaner/wet_cap": 6.0,
-	&"boss/cleaner/collapse_windup": 0.9,
-	&"boss/cleaner/collapse_windup_late": 0.8,
-	&"boss/cleaner/collapse_min": 6.0,
-	&"boss/cleaner/collapse_max": 10.0,
-	&"boss/cleaner/collapse_aimed": 3.0,
-	&"boss/cleaner/collapse_shadow": 0.6,
-	&"boss/cleaner/collapse_every": 0.12,
-	## A chunk from one cell of the floor to two or three: radius small or big,
-	## 2-3 big ones of them all (the author).
-	&"boss/cleaner/collapse_damage": 15.0,
-	&"boss/cleaner/collapse_damage_big": 20.0,
-	&"boss/cleaner/collapse_radius_min": 0.5,
-	&"boss/cleaner/collapse_radius_max": 1.0,
-	&"boss/cleaner/collapse_big_radius_min": 1.2,
-	&"boss/cleaner/collapse_big_radius_max": 1.5,
-	&"boss/cleaner/collapse_big_min": 2.0,
-	&"boss/cleaner/collapse_big_max": 3.0,
-	&"boss/cleaner/collapse_block": 2.0,  # §8ян.8 (33.10): was 5, then crumbles (BossChunk)
-	&"boss/cleaner/charge_windup": 0.9,
-	&"boss/cleaner/charge_windup_late": 0.7,
-	&"boss/cleaner/charge_rewindup": 0.35,
-	&"boss/cleaner/charge_speed": 15.0,
-	&"boss/cleaner/charge_damage": 25.0,
-	&"boss/cleaner/charge_push": 10.0,
-	&"boss/cleaner/charge_stun": 2.0,
-	&"boss/cleaner/charge_max_sec": 4.0,
-	## Task 25, section 7: her run no longer than 8 m - short of a wall she slips to a stop at its end
-	## (its last SLIP_SLIDE_SEC slowing); §8яц.7: then turns to him (red strip, turn_windup) and runs
-	## again - charge_turns runs a cleaning at most, the first counted; stunned charge_stun after the last.
-	&"boss/cleaner/charge_reach": 8.0,
-	&"boss/cleaner/turn_windup": 0.5,
-	&"boss/cleaner/charge_turns": 4.0,
-	## Task 7 (§7а.3-4), the concierge - the most dangerous, fights with creeps:
-	## her walk 0.8 of the hero's, keeping 6-8 m off him; the keys thrown like a
-	## boomerang (not oftener than every 10 s while 4 of her creeps or more are
-	## out, every 3-4 s with none); the whistle - 4-5 creeps through 2-3 doors
-	## every 8-10 s while fewer than `boss/creeps_max` are out (the shield's wave
-	## counted); the check of documents - her own wave of 4-6, her shield while
-	## they live (not in the last 5 s before her change), broken by the wave dead
-	## or by a creep flung into her at `boss/concierge/break_speed`: stunned then.
-	## At her change her creeps go out through the doors in `leave_sec`.
-	&"boss/creeps_max": 8.0,
 	&"boss/concierge/speed": 0.8,
-	&"boss/concierge/keep_min": 6.0,
-	&"boss/concierge/keep_max": 8.0,
-	&"boss/concierge/keys_windup": 0.7,
-	&"boss/concierge/keys_windup_late": 0.5,
-	&"boss/concierge/keys_reach": 9.0,
-	&"boss/concierge/keys_speed": 14.0,
-	&"boss/concierge/keys_damage": 10.0,
-	&"boss/concierge/keys_crowd": 4.0,
-	&"boss/concierge/keys_pause_crowd": 10.0,
-	&"boss/concierge/keys_pause_min": 3.0,
-	&"boss/concierge/keys_pause_max": 4.0,
-	&"boss/concierge/whistle_windup": 0.7,
-	&"boss/concierge/whistle_windup_late": 0.6,
-	&"boss/concierge/whistle_min": 4.0,
-	&"boss/concierge/whistle_max": 5.0,
-	&"boss/concierge/whistle_doors_min": 2.0,
-	&"boss/concierge/whistle_doors_max": 3.0,
-	&"boss/concierge/whistle_every_min": 8.0,
-	&"boss/concierge/whistle_every_max": 10.0,
-	&"boss/concierge/check_windup": 0.7,
-	&"boss/concierge/check_windup_late": 0.6,
-	&"boss/concierge/check_min": 4.0,
-	&"boss/concierge/check_max": 6.0,
-	&"boss/concierge/check_first": 1.0,  # §7а.12 (23b5abb3): was 5 - her first combo the round or the check
-	&"boss/concierge/check_every": 14.0,
-	&"boss/concierge/check_not_before_change": 5.0,
-	&"boss/concierge/check_stun": 2.0,
-	&"boss/concierge/break_speed": 6.0,
-	&"boss/concierge/leave_sec": 2.0,
 	&"boss/fall_glitch": 1.5,
-	&"boss/death_sec": 1.45,  # Task 54: her fall onto her back after the finale's glitch (the clip's own pace).
-	## §7а.7, the change of persona within the glitch (1.75 s): the shudder of
-	## the drum, its turn with an overshoot, the new eyes lighting; the finale.
-	&"boss/anim_shudder_end": 0.3,
-	&"boss/anim_shudder_deg": 10.0,
-	&"boss/anim_shudder_count": 3.0,
-	&"boss/anim_turn_end": 1.1,
-	&"boss/anim_overshoot_deg": 135.0,
-	&"boss/anim_eyes_end": 1.4,
-	&"boss/anim_blink": 0.2,
-	&"boss/anim_bend_deg": 14.0,
-	&"boss/anim_spins": 2.5,
-	## On the model: the old tool goes onto her back with the first shock, the new
-	## one into her hand when she straightens (the author: empty hands in the glitch).
-	&"boss/anim_tool_out": 0.3,
-	&"boss/anim_tool_in": 1.4,
-	## §7а.7, phase 3: the compressed change, in seconds of `boss/glitch_sec_3`:
-	## one jerk of the drum to anim3_shudder_end, then it spins by itself (1-2
-	## turns over the usual) and clicks onto the new face at anim3_turn_end, its
-	## eyes then; the new tool in her hand at anim3_tool_in (empty hands before).
-	&"boss/anim3_shudder_end": 0.1,
-	&"boss/anim3_turn_end": 0.6,
-	&"boss/anim3_tool_in": 0.75,
-	&"boss/anim3_spins_min": 1.0,
-	&"boss/anim3_spins_max": 2.0,
-	## The model (§7а.6, notes.md): where each face of the drum looks, degrees
-	## from the model's front towards its left (even_drum_faces.py: 120 apart).
-	&"boss/face_angle_concierge": -3.0,
-	&"boss/face_angle_cook": 117.0,
-	&"boss/face_angle_cleaner": -123.0,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»): the cook's; the cleaner's and the concierge's.
+const DEALT: Array[StringName] = [&"boss/cook/ladle_damage", &"boss/cook/slam_damage", &"boss/cook/knives_damage", &"boss/cook/boil_damage", &"boss/cook/boil_puddle_damage", &"boss/cook/lunge_damage", &"boss/cook/yank_damage",
+	&"boss/cleaner/sweep_damage", &"boss/cleaner/wet_damage", &"boss/cleaner/collapse_damage", &"boss/cleaner/collapse_damage_big", &"boss/cleaner/charge_damage", &"boss/concierge/keys_damage", &"boss/concierge/rebuff_damage"]
 ## The clips of the model for her blows and her change (assets/characters/boss_triple/notes.md).
 const CLIPS: Dictionary[StringName, String] = {
-	LADLE: "extra2/Right_Hand_Sword_Slash", SLAM: "Heavy_Hammer_Swing", BOIL: "Axe_Spin_Attack", LUNGE: BossLook.LUNGE_CLIP,
-	KNIVES: "Crouch_Pull_and_Throw",
+	LADLE: "extra2/Right_Hand_Sword_Slash", SLAM: "Heavy_Hammer_Swing", BOIL: "Axe_Spin_Attack", LUNGE: BossLook.LUNGE_CLIP, KNIVES: "Crouch_Pull_and_Throw",
 	MOP: "Axe_Spin_Attack", COLLAPSE: "Heavy_Hammer_Swing", CHARGE: "extra3/Armature|Standard_Forward_Charge|baselayer",
 	KEYS: "Over_Shoulder_Throw", WHISTLE: "Zombie_Scream", CHECK: "Zombie_Scream",
 }
-## A stun of hers: the augmentation shocks her, arms out. The glitch of a
-## change and of the finale has no clip since task 12 (rules §8г.17: her pose
-## sticks, BossLook.stutter); her death after it has its own (BossLook.play_death).
+## A stun of hers: the augmentation shocks her, arms out. The glitch of a change and of the finale has no clip
+## (§8г.17: her pose sticks, BossLook.stutter); her death after it has its own (BossLook.play_death).
 const CLIP_SHOCK := "extra/Electrocution_Reaction"
 const SHOCK_SEC := 0.8
-## The tool each persona holds (BossLook.tool_transform).
-const TOOL_IDS: Dictionary[StringName, StringName] = {COOK: &"ladle", CLEANER: &"mop", CONCIERGE: &"keys"}
-## The keys hang from her fist, their ring in it (the other tools are always
-## firm in the fist): while she is shocked this far off the vertical at least,
-## swinging with the shocks (degrees).
-const DANGLE_MIN_DEG := 20.0
-const DANGLE_SWING_DEG := 12.0
-## Where on the model her tools go, by the place of each (the hand, the belt, the back).
-const TOOL_FLIGHT := 0.3
-## The eyes on the model, in the units of its file.
-const EYE_SIZE := 0.02
-## A weak red light before the active face (the eyes read from above).
-const EYE_LIGHT := 0.5
-const EYE_LIGHT_REACH := 1.2
-## The tenants come in this long (EntryPoint's walk in).
-const TENANT_ENTRY_SEC := 1.2
 const COLOR_GLITCH := Palette.GLITCH
 const COLOR_WORD := Color(0.95, 0.95, 0.95)
-const COLOR_THING := Color(0.55, 0.55, 0.58)
-const KNIFE_HEIGHT := 1.3
-## QA Q-26: the knives fly from her front, this far beyond her body, each along
-## its line of the fan - not from the ladle's hand, which her walk may hold
-## behind her back (its edge knives were lost at once in a block behind her).
-const KNIFE_FRONT := 0.2
-## The cleaner: her wet zones stay till her change; how far her charge looks
-## for its end; its clip, played again and again while she runs; the shakes.
-const WET_FOREVER := 100000.0
-const CHARGE_REACH := 40.0
-## Task 25, section 7: the slip at a run's end - how long her slowing to a stop
-## would take at the run's speed (its distance inside `boss/cleaner/charge_reach`).
-const SLIP_SLIDE_SEC := 0.25
-## The slip ends below this speed (m/s) or this short of the run's end (m).
-const SLIP_STOP_SPEED := 0.6
-const SLIP_STOP_LEFT := 0.05
-## Not closer to the hero than this past their bodies (m): the ladle's step.
-const LADLE_STEP_GAP := 0.35
-const CHARGE_CLIP_SEC := 0.6
-## A charge's first moment counts no crash (what the step before it touched).
-const CHARGE_SETTLE := 0.05
-const COLLAPSE_SHAKE := 0.45
-const CRASH_SHAKE := 0.35
+const BAR_NAME := &"NAME_TRIO"
+## Her seed while the run has given her none (seed_with).
+const DEFAULT_SEED := 2146
+## The concierge: her pause after a blow of hers; how soon she looks again for a blow when there is none.
+const KEYS_RECOVER := 0.5
+const LOOK_AGAIN_SEC := 0.25
+## Her big blows: the pause after each is a window to punish her (§7а.2).
+const WINDOW_BLOWS: Array[StringName] = [SLAM, BOIL, MOP, COLLAPSE, LUNGE]
+## §7а.6, her lines at her change (a head's set), when she calls creeps, when her shield is broken.
+const LINES_CHANGE := "BOSS_SAYS_%s_%%d"
+const LINE_CALL := &"BOSS_SAYS_CALL"
+## The attempt her state begins (attack_tried): its word, and the blows whose hits carry another tag (the rest - their
+## own name: boss_mop tried and boss_mop landed, RunLog.attack_of).
+const TRIED: Dictionary[State, String] = {State.LUNGE: "lunge", State.WINDUP: "windup", State.CHARGE: "charge"}
+const HIT_OF: Dictionary[StringName, String] = {KNIVES: "knife", COLLAPSE: "chunk"}
+const LINE_SHIELD := &"BOSS_SAYS_SHIELD"
+## The windup of her other blows: its knob (and its `_late` of phases 2-3 where there is one, §7а.4).
+const WINDUPS: Dictionary[StringName, StringName] = {
+	LUNGE: &"boss/cook/lunge_windup", BOIL: &"boss/cook/boil_windup", KNIVES: &"boss/cook/knives_windup",
+	MOP: &"boss/cleaner/sweep_windup", COLLAPSE: &"boss/cleaner/collapse_windup", KEYS: &"boss/concierge/keys_windup",
+	WHISTLE: &"boss/concierge/whistle_windup", CHECK: &"boss/concierge/check_windup",
+}
 
 var state: State = State.IDLE
 var persona: StringName = COOK
-## Rules §8о.4 (task 20): held by her entrance (BossIntro) - standing, no blow, no
+var attack: StringName = &""
+var telegraph: Telegraph
+## The phase of the fight (1-3): her turns' (boss_turns.gd).
+var phase: int:
+	get:
+		return turns.phase
+	set(value):
+		turns.phase = value
+## §7а.12: her combos (BossCombos); false - no move of her own, perform() only (a
+## test's); a way her next windup aims along (a combo's lead or turn), once.
+var combos := COMBO_RUN.new()
+var own_moves: bool = true
+var aim_way: Vector3 = Vector3.ZERO
+## Her general cleaning's runs (boss_runs.gd).
+var runs: RUNS = RUNS.new(self)
+## §8яц.6: the cook's «Выпад» and yank.
+var cook_moves: COOK_MOVES = COOK_MOVES.new(self)
+## The model's look (BossLook) when the art is there; null: the stand-in.
+var look: BossLook
+## Her figure (boss_figure.gd) - head-drum, tools, animation, lines, voice.
+var figure: FIGURE = FIGURE.new(self)
+## Her death where she stands (boss_death.gd).
+var death: DEATH = DEATH.new(self)
+## §8яц.8: the concierge's guards in her round's window; §8яш.2: her walk and her close answers.
+var guarding: GUARDS = GUARDS.new(self)
+var concierge_moves: CONCIERGE_MOVES = CONCIERGE_MOVES.new(self)
+## Her turns and phases, the cook's ladle and knives, the cleaner's floor hazards (wet zones, falling chunks), the
+## concierge's tenants: parts that see her as an Enemy.
+var turns: TURNS
+var ladle: LADLE_PART
+var hazards: FLOOR
+var tenants: TENANTS
+## §8о.4: held by her entrance (BossIntro) - standing, no blow, no
 ## change of her own, nothing hurts her; her heads turned by intro_turn().
 var held: bool = false
 ## The entrance's line of each head said (its key): her phase-1 captions are the
@@ -362,105 +200,45 @@ var held: bool = false
 var intro_said: Dictionary[StringName, StringName] = {}
 ## The key of her last phase-1 caption of a head's line (§8о.4; &"" for a stand-in).
 var line_key: StringName = &""
+## Each head's line said last at her change.
+var _change_said: Dictionary[StringName, StringName] = {}
+
+var _rng := RandomNumberGenerator.new()
+## The way she faces and strikes along (flat, unit).
+var _aim: Vector3 = Vector3.FORWARD
+## Her own stun of a crash or a broken shield (her tick goes on: the chunks fall, the zones dry); is_stunned().
+var _dazed_left: float = 0.0
+var _state_left: float = 0.0
+## Her change now (_glitch): the persona it turns to, its length in seconds, why.
+var _next_persona: StringName = &""
+var _glitch_len: float = ANIM_SEC
+var _glitch_reason: StringName = REASON_TIMER
+## The length of the windup now (her telegraph grows over it).
+var _windup_len: float = 1.0
+## True until her first blow or change: seed_with() may still pick her first persona.
+var _fresh: bool = true
 var _intro_left: float = 0.0
 var _intro_sec: float = 0.0
 var _intro_from: float = 0.0
 var _intro_to: float = 0.0
 ## The captions' own draw: her fight's randomness (_rng, by the run's seed) untouched.
 var _line_rng := RandomNumberGenerator.new()
-var attack: StringName = &""
-var telegraph: Telegraph
-## The concierge: her shield stands; when her keys, whistle and check may come
-## again; her creeps going out through the doors ({creep, door, left}).
-var shielded: bool = false
-var _keys_wait: float = 0.0
-var _whistle_wait: float = 0.0
-var _check_wait: float = 0.0
-var _keys_out: bool = false
-var _leaving: Array[Dictionary] = []
-var _shield: MeshInstance3D
-var _line: Label3D
-var _line_left: float = 0.0
-## Her own stun of a crash or a broken shield (her tick goes on: the chunks fall,
-## the zones dry); is_stunned() tells it.
-var _dazed_left: float = 0.0
-
-var _state_left: float = 0.0
-var _switch_left: float = 0.0
-## The phase of the fight (1-3) and the length of the glitch running now.
-var phase: int = 1
-## Phase 1's early change at `boss/phase_1_early` has come; the drum's stun has
-## cut this turn's timer; what she took in this turn.
-var _early_done: bool = false
-var _early_low_done: bool = false
-var _phase1_turns: int = 0  # §7а.5 (47.5): phase 1's turns over - three, one a head, whatever head began.
-var _phase2_turns: int = 0  # Rules §8в.16г: the turns of phase 2 over (phase 3 waits for the first).
-var _stun_cut_done: bool = false
-var _turn_damage: float = 0.0
-var _glitch_len: float = ANIM_SEC
-## The phase the running change belongs to, and the drum's turns over the usual in it.
-var _glitch_phase: int = 1
-var _extra_turns: int = 0
-var _aim: Vector3 = Vector3.FORWARD
-## Blows of the ladle's series still to come before the blow from above.
-var _combo_left: int = 0
-## The length of the windup now (her telegraph grows over it).
-var _windup_len: float = 1.0
-## §7а.12: her combos (BossCombos); false - no move of her own, perform() only (a
-## test's); a way her next windup aims along (a combo's lead or turn), once.
-var combos := COMBO_RUN.new()
-var own_moves: bool = true
-var aim_way: Vector3 = Vector3.ZERO
-## The cleaner: the chunks still to fall ({at, aimed, delay}); her general cleaning's
-## runs (boss_runs.gd); the hero slowed by her wet zones.
-var _falls: Array[Dictionary] = []
-var _runs: RUNS = RUNS.new(self)
-## What is left of the ladle's step in this windup (m) and its speed.
-var _step_left: float = 0.0
-var _step_speed: float = 0.0
-var _slowing: bool = false
-## Task 54: her death where she stands (boss_death.gd).
-var _death: DEATH = DEATH.new(self)
-## §8яц.6, §8яц.8 (task 59): the cook's «Выпад» and yank; the concierge's guards in her round's window.
-var _cook: COOK_MOVES = COOK_MOVES.new(self)
-var _guards: GUARDS = GUARDS.new(self)
-var _concierge: CONCIERGE_MOVES = CONCIERGE_MOVES.new(self)
 var _body_material: StandardMaterial3D
-var _word: Label3D
-## §8яд: the HUD her bar is told to (GameHud; none in a test without one).
-var _hud: Node
-const BAR_NAME := &"NAME_TRIO"
-var _rng := RandomNumberGenerator.new()
+## True once in the tree (_ready): before it, and freed without one, the bar is not its to tell.
+var _bar_told: bool = false
 static var _all_tuning: Dictionary[StringName, float] = {}
-## True until her first blow or change: seed_with() may still pick her first persona.
-var _fresh: bool = true
-## The model's look (BossLook) when the art is there; null: the stand-in.
-var look: BossLook
-## Task 46 T4: her figure (boss_figure.gd) - head-drum, tools, animation, lines, voice.
-var _figure: FIGURE = FIGURE.new(self)
-## The place of each tool now (&"hand", &"belt", &"back") and its flight there.
-var _tool_place: Dictionary[StringName, StringName] = {}
-var _tool_from: Dictionary[StringName, Transform3D] = {}
-var _tool_left: Dictionary[StringName, float] = {}
-var _tool_to: Dictionary[StringName, Transform3D] = {}
-## The persona whose tool hangs from her fist now (&"": none), whether she is
-## shocked, how long it has hung, how long the shock of a stun lasts yet.
-var _dangling: StringName = &""
-var _shocked: bool = false
-var _dangle_time: float = 0.0
-var _shock_left: float = 0.0
-var _eye_lights: Dictionary[StringName, OmniLight3D] = {}
-var _glitch_reason: StringName = REASON_TIMER
-var _next_persona: StringName = &""
-## The third of the room the grate closes (drawn in its windup).
-
-
-## Her seed while the run has given her none (seed_with).
-const DEFAULT_SEED := 2146
 
 
 func _init() -> void:
 	role = ROLE
+	# Her body's traits (core/traits.gd, engineering §14 П10): what the systems ask of a body instead of her name.
+	traits.assign([Traits.BOSS_BODY, Traits.SLOWTIME_BOSS, Traits.DAZE_PROOF, Traits.STANDS_FIRM, Traits.NO_PULL,
+		Traits.DECOY_PROOF, Traits.TROPHY_BOSS, Traits.MARK_PROOF, Traits.HITS_HEAVY, Traits.FIXED_BODY, Traits.NO_SQUEEZE])
+	combos.rng = _rng
+	turns = TURNS.new(self, _rng)
+	ladle = LADLE_PART.new(self, _rng)
+	hazards = FLOOR.new(self, _rng, runs.off_way)
+	tenants = TENANTS.new(self, _rng, func() -> Node3D: return figure.tools.get(CONCIERGE), turns.late)
 
 
 func _ready() -> void:
@@ -468,7 +246,7 @@ func _ready() -> void:
 	if health == null:
 		return
 	telegraph = make_telegraph()
-	Events.throw_hit.connect(_on_throw_hit)
+	_connect_parts()
 	# §7а.2: the telegraph of the enemies, her outline thicker.
 	telegraph.ring_width = RING_WIDTH
 	health.pre_hit = _pre_hit
@@ -482,40 +260,43 @@ func _ready() -> void:
 		# After a hit flash Enemy puts back the material it found at its _ready:
 		# hers, so her paint (and the glitch's static) stays.
 		_normal_material = _body_material
-	_word = Label3D.new()
-	_word.name = "Word"
-	_word.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_word.no_depth_test = true
-	_word.font_size = 64
-	_word.outline_size = 12
-	_word.pixel_size = 0.01
-	_word.position = Vector3(0.0, 3.9, 0.0)
-	add_child(_word)
-	_line = Label3D.new()
-	_line.name = "Line"
-	_line.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_line.no_depth_test = true
-	_line.font_size = 52
-	_line.outline_size = 12
-	_line.pixel_size = 0.01
-	_line.position = Vector3(0.0, 4.8, 0.0)
-	_line.modulate = COLOR_LINE
-	_line.visible = false
-	add_child(_line)
+	figure.word = SIGNS.word_label()
+	add_child(figure.word)
+	figure.line = SIGNS.line_label()
+	figure.line.modulate = FIGURE.COLOR_LINE
+	add_child(figure.line)
 	look = get_node_or_null(^"Visual/Look") as BossLook
 	if look != null and not look.has_model():
 		look = null
-	_figure._build_look()
-	# Phase 1 begins with the first of its order (task 7).
+	figure.build_look()
+	# Phase 1 begins with the first of its order.
 	var first := ORDER[0]
-	_figure._turn_head(first, true)
+	figure.turn_head(first, true)
 	_become(first, REASON_START)
-	# §8яд (task 25, section 10): her big bar on the HUD, as the Brigade's.
-	_hud = get_tree().get_first_node_in_group(GameHud.GROUP)
+	# §8яд: her big bar on the HUD, as the Brigade's.
+	_bar_told = true
 	health.changed.connect(func(_hp: float, _max: float) -> void: _tell_bar())
 	health.died.connect(func(_hit: HitInfo) -> void: _hide_bar())
 	tree_entered.connect(_tell_bar)
 	_tell_bar()
+
+
+## Her parts' answers (engineering §14 П1): her pause after «Выпад» and after her cleaning, a run again, her aim
+## bent mid-run, her answer's gap, her shield, her line; her body left lying keeps her own look (no hit flash).
+func _connect_parts() -> void:
+	cook_moves.landed.connect(func(recover: float) -> void: _enter_state(State.RECOVERY, recover))
+	runs.turned.connect(aim_along)
+	runs.again.connect(_run_again)
+	runs.ended.connect(_cleaning_over)
+	runs.crashed.connect(crashed.emit)
+	runs.slipped.connect(slipped.emit)
+	concierge_moves.answered.connect(func() -> void: _state_left = maxf(_state_left, tune(&"boss/combo_gap")))
+	tenants.shield_raised.connect(shield_raised.emit)
+	tenants.shield_broken.connect(_shield_down)
+	figure.said.connect(line_said.emit)
+	turns.phase_changed.connect(phase_changed.emit)
+	death.fall_begun.connect(_title_off)
+	death.body_left.connect(_end_flash)
 
 
 func _notification(what: int) -> void:
@@ -523,28 +304,37 @@ func _notification(what: int) -> void:
 		_hide_bar()
 
 
-## §8яд (the author's task 25, section 10; §8яд.5а): her bar at the bottom of
+func _exit_tree() -> void:
+	hazards.let_go()
+
+
+## §8яд, §8яд.5а: her bar at the bottom of
 ## the HUD - «Трёхликая», her health's share, the marks where her turn ends
 ## early (`boss/phase_1_early`) and phase 3 comes (`boss/phase_3_from`).
 func _tell_bar() -> void:
-	if not is_instance_valid(_hud) or health == null:
+	if not _bar_told or health == null:
 		return
 	if health.is_dead():
 		_hide_bar()
 		return
 	var marks := PackedFloat32Array([tune(&"boss/phase_1_early"), tune(&"boss/phase_3_from")])
-	_hud.call(&"set_boss_bar", Strings.of(BAR_NAME), health.hp / maxf(health.max_hp, 1.0), false, marks)
+	Events.boss_bar_changed.emit(Strings.of(BAR_NAME), health.hp / maxf(health.max_hp, 1.0), false, marks)
 
 
 func _hide_bar() -> void:
-	if is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", "", -1.0)
+	if _bar_told:
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 
 
-## Her knobs with her combos' and her boiling water's (§7а.12).
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
+
+
+## Her knobs with her parts' (§7а.12).
 func _tuning() -> Dictionary[StringName, float]:
 	if _all_tuning.is_empty():
-		for part: Dictionary in [TUNING, COMBO_RUN.TUNING, BOILING.TUNING, COOK_MOVES.TUNING, GUARDS.TUNING, CONCIERGE_MOVES.TUNING]:
+		for part: Dictionary in [TUNING, COMBO_RUN.TUNING, BOILING.TUNING, COOK_MOVES.TUNING, GUARDS.TUNING, CONCIERGE_MOVES.TUNING,
+				LADLE_PART.TUNING, FLOOR.TUNING, TENANTS.TUNING, RUNS.TUNING, FIGURE.TUNING, DEATH.TUNING]:
 			_all_tuning.merge(part)
 	return _all_tuning
 
@@ -553,40 +343,266 @@ func _max_hp() -> float:
 	return tune(&"boss/hp")
 
 
-func _knockback_scale() -> float:
-	return 0.0
-
-
-func can_be_grabbed() -> bool:
-	return false
+func push_scale() -> float: return 0.0
 
 
 func stops_thrown() -> bool:
 	return true
 
 
-## Her weapon, the tool in her hand (§7а.6): where it is on the floor. Each blow
-## comes from it.
-func weapon_point() -> Vector3:
-	var tool: Node3D = _tools.get(persona)
-	if tool == null or not tool.is_inside_tree():
-		return flat(global_position)
-	return flat(tool.global_position)
+# --- her state ----------------------------------------------------------------
+
+## The way she faces and strikes along (flat, unit); aim_along() turns it to `way`.
+func aim() -> Vector3:
+	return _aim
+
+
+func aim_along(way: Vector3) -> void:
+	_aim = way
+
+
+## The time left of her state now, seconds; cut_state() ends it: her next tick goes on from it.
+func state_left() -> float:
+	return _state_left
+
+
+func cut_state() -> void:
+	_state_left = 0.0
+
+
+func is_glitching() -> bool:
+	return state == State.GLITCH
+
+
+func windup_left() -> float:
+	return maxf(_state_left, 0.0) if state == State.WINDUP else 0.0
+
+
+func is_winding() -> bool: return windup_left() > 0.0
+
+
+func is_falling() -> bool:
+	return state == State.FALLING
+
+
+## Stunned: the drum's stun does not stun her (stun()), her crash and her
+## broken shield do (§7а.4).
+func is_stunned() -> bool:
+	return super.is_stunned() or _dazed_left > 0.0
+
+
+## The attempt her state now begins (Actor.attack_tried, §8яж): named by the blow she winds up as its hit is.
+func attack_tried() -> String:
+	var word: String = TRIED.get(state, "")
+	if word.is_empty() or attack == &"":
+		return word
+	return HIT_OF.get(attack, String(attack))
+
+
+func _enter_state(next: State, seconds: float) -> void:
+	Events.sfx_loop.emit(&"cleaner_charge_run_loop", self, next == State.CHARGE)
+	cook_moves.cancel()
+	state = next
+	_state_left = seconds
+	if next != State.WINDUP:
+		telegraph.clear()
+		combos.doubles.clear_look()
 
 
 ## The glitch of a change in the phase now, seconds.
 func glitch_seconds() -> float:
-	return tune(StringName("boss/glitch_sec_%d" % phase))
+	return turns.glitch_seconds()
 
 
-## The time to her next change in the phase now (phase 3: drawn between its
-## min and max).
-func _switch_seconds() -> float:
-	if phase >= 3:
-		var low := tune(&"boss/switch_sec_3_min")
-		return _rng.randf_range(low, maxf(tune(&"boss/switch_sec_3_max"), low))
-	return tune(StringName("boss/switch_sec_%d" % phase))
+## Her walk now: a share of the hero's (§7а.3), by her persona - of his base walk: «Тяга Кораблева» speeds him
+## up, not her.
+func walk_speed() -> float:
+	var hero := Tuning.base(&"player/speed", 7.0)
+	match persona:
+		COOK:
+			return tune(&"boss/cook/speed") * hero
+		CLEANER:
+			return tune(&"boss/cleaner/speed") * hero
+		CONCIERGE:
+			return tune(&"boss/concierge/speed") * hero
+	return tune(&"boss/speed")
 
+
+# --- her blows (§7а.4, §7а.12: BossCombos) -------------------------------------
+
+func _next_move() -> void:
+	var move: Dictionary = combos.next(self) if own_moves else {"wait": LOOK_AGAIN_SEC}
+	if not move.has("blow"):
+		var wait: float = move.get("wait", LOOK_AGAIN_SEC)
+		_enter_state(State.RECOVERY, wait)
+	else:
+		attack = move["blow"]
+		aim_way = move.get("aim", Vector3.ZERO)
+		_windup(attack)
+		var step: float = move.get("step", 0.0)
+		if step > 0.0:
+			ladle.step(_windup_len, step)
+
+
+func _windup(blow: StringName) -> void:
+	Events.sfx.emit(&"boss_windup", global_position)
+	_fresh = false
+	_aim = aim_way if aim_way != Vector3.ZERO else direction_to_target()
+	aim_way = Vector3.ZERO
+	face(_aim)
+	var seconds := 1.0
+	match blow:
+		LADLE:
+			seconds = ladle.ladle_windup()
+			ladle.step(seconds / combos.phase_pace(self))
+		SLAM:
+			seconds = tune(&"boss/cook/slam_windup")
+			ladle.step(seconds / combos.phase_pace(self), cook_moves.slam_step())  # §8яц.6: in its reach and a step of the series.
+		CHARGE:
+			# §8яц.7: a cleaning's first run, or a run again (a turn, after a crash).
+			seconds = runs.windup_sec(_windup_knob(&"boss/cleaner/charge_windup"))
+		_:
+			if WINDUPS.has(blow):
+				seconds = _windup_knob(WINDUPS[blow])
+	_windup_len = seconds / combos.phase_pace(self)  # §7а.5: phase 3 quicker.
+	_enter_state(State.WINDUP, _windup_len)
+	figure.firm_for_windup(_windup_len)
+	# The blow from above lands with its ladle on the floor in her circle (BossLook.play_slam).
+	if blow == SLAM and look != null:
+		look.play_slam(CLIPS[blow], _windup_len, combos.slam_hold(self))
+	elif CLIPS.has(blow):
+		figure.play_clip(CLIPS[blow], _windup_len + 0.4)
+	combos.doubles.on_windup(self, blow)  # A double's throw with its blow.
+
+
+## The windup of the knob `base` in the phase now (§7а.4): `base` in phase 1,
+## `base`_late in phases 2-3 where there is one.
+func _windup_knob(base: StringName) -> float:
+	var late := StringName(String(base) + "_late")
+	if phase >= 2 and _tuning().has(late):
+		return tune(late)
+	return tune(base)
+
+
+## How far the windup is, 0..1 (the growing fill of her telegraph).
+func _windup_share() -> float:
+	return clampf(1.0 - _state_left / maxf(_windup_len, 0.01), 0.0, 1.0)
+
+
+func _draw_windup() -> void:
+	combos.doubles.draw(self)
+	match attack:
+		LADLE:
+			ladle.draw_ladle(telegraph, _aim)
+		SLAM:
+			ladle.draw_slam(telegraph, _aim)
+		KNIVES:
+			ladle.draw_knives(telegraph, _aim)
+		MOP:
+			hazards.draw_sweep(telegraph, _windup_share())
+		COLLAPSE:
+			hazards.draw_collapse(telegraph, _windup_share())
+		CHARGE:
+			runs.draw(telegraph)
+		LUNGE:
+			# Her aim follows him over «Выпад»'s windup.
+			if has_live_target():
+				_aim = direction_to_target()
+				face(_aim)
+			cook_moves.draw_lunge(_windup_share())
+		KEYS:
+			tenants.draw_keys(telegraph, _aim)
+
+
+func _strike(blow: StringName) -> void:
+	combos.doubles.on_strike(self, blow)
+	var recover := tune(&"boss/recover")
+	figure.play_voice(blow, blow != LADLE or ladle.series_left() <= 1)
+	match blow:
+		LADLE:
+			ladle.strike_ladle(_aim)
+			# The series goes on, then its end by where he is (§8яц.6): no pause between.
+			attack = LADLE if ladle.series_left() > 0 else cook_moves.series_end()
+			_windup(attack)
+			return
+		SLAM:
+			ladle.strike_slam(_aim)
+			# The ladle stuck in the floor: the window (§8яц.6: its yank in it, below).
+			recover = tune(&"boss/cook/slam_stuck")
+		LUNGE:
+			_enter_state(State.LUNGE, cook_moves.start_lunge())
+			return
+		BOIL:
+			# §7а.12: thrown under the hero and on his way, not round her (BossBoil).
+			BOILING.throw(self, BOILING.spots(self, _rng))
+			recover = tune(&"boss/cook/boil_recover")
+		KNIVES:
+			ladle.throw_knives(_aim)
+			recover = tune(&"boss/cook/knives_recover")
+		MOP:
+			hazards.sweep()
+			recover = tune(&"boss/cleaner/sweep_recover")
+		COLLAPSE:
+			# Open while it falls (§7а.4): her pause lasts the fall.
+			recover = hazards.collapse()
+		CHARGE:
+			_enter_state(State.CHARGE, runs.start())
+			return
+		KEYS:
+			tenants.throw_keys(figure.weapon_point(), _aim, telegraph.clip_rect)
+			recover = KEYS_RECOVER
+		WHISTLE:
+			tenants.whistle()
+			figure.say(Strings.of(LINE_CALL))
+			recover = KEYS_RECOVER
+		CHECK:
+			tenants.check_documents()
+			figure.say(Strings.of(LINE_CALL))
+			recover = KEYS_RECOVER
+	attack = &""
+	_enter_state(State.RECOVERY, combos.after(self, blow, recover * rest_scale()))
+	if blow == SLAM:
+		cook_moves.arm_yank()
+
+
+## Her cleaning goes on: a run again, its windup along `way` (zero: at him).
+func _run_again(way: Vector3) -> void:
+	attack = CHARGE
+	aim_way = way
+	_windup(CHARGE)
+
+
+## Her cleaning over: stunned `charge_stun` - her window (§7а.4, §8яц.7). By a crash - stunned always (mid-wave the
+## wave goes on after it); her last run with no crash - stunned only at a wave's end (or alone), mid-wave the next
+## step straight on.
+func _cleaning_over(by_crash: bool) -> void:
+	attack = &""
+	var stun_sec := tune(&"boss/cleaner/charge_stun")
+	var dazed := by_crash or not combos.wave_goes_on()
+	if dazed:
+		figure.play_clip(CLIP_SHOCK, stun_sec)
+	_enter_state(State.RECOVERY, combos.after_run(self, by_crash, stun_sec))
+	if dazed:
+		_dazed_left = stun_sec
+
+
+## Her shield down (boss_tenants.gd): by the wave or a flung creep she is stunned (the window); at her change it
+## only falls.
+func _shield_down(cause: StringName) -> void:
+	shield_broken.emit(cause)
+	if cause == &"change":
+		return
+	figure.say(Strings.of(LINE_SHIELD))
+	attack = &""
+	stop()
+	var stun_sec := tune(&"boss/concierge/check_stun")
+	figure.play_clip(CLIP_SHOCK, stun_sec)
+	_enter_state(State.RECOVERY, stun_sec)
+	_dazed_left = stun_sec
+	window_opened.emit(CHECK, stun_sec)
+
+
+# --- her turns and changes (§7а.5) ----------------------------------------------
 
 ## The persona after `who`: in phase 1 the next of ORDER, later either of the
 ## other two (no repeat in a row).
@@ -597,29 +613,10 @@ func _next_after(who: StringName) -> StringName:
 	return others[_rng.randi_range(0, others.size() - 1)]
 
 
-## Seconds to her next change by the timer.
-func switch_left() -> float:
-	return maxf(_switch_left, 0.0)
-
-
-func is_glitching() -> bool:
-	return state == State.GLITCH
-
-
-func glitch_left() -> float:
-	return maxf(_state_left, 0.0) if state == State.GLITCH else 0.0
-
-
-func windup_left() -> float:
-	return maxf(_state_left, 0.0) if state == State.WINDUP else 0.0
-
-
-func is_falling() -> bool:
-	return state == State.FALLING
-
-
-## Starts blow `blow` now, its windup first (for the tests and the F1 panel).
+## Starts blow `blow` now, its windup first (for the tests and the F1 panel): a blow alone, her combo and wave
+## cut off.
 func perform(blow: StringName) -> void:
+	combos.cut(self)
 	attack = blow
 	_windup(blow)
 
@@ -628,10 +625,10 @@ func perform(blow: StringName) -> void:
 ## change of persona (§8г) as the drum turns, a third of a turn a head; the
 ## fourth click (the concierge back to the cook) the whole turn's last third.
 func intro_turn(who: StringName, seconds: float) -> void:
-	_intro_from = _figure._drum()
+	_intro_from = figure.drum_angle()
 	_become(who, REASON_START)
-	_intro_to = _figure._drum()
-	_figure._set_drum(_intro_from)
+	_intro_to = figure.drum_angle()
+	figure.set_drum(_intro_from)
 	_intro_sec = maxf(seconds, 0.01)
 	_intro_left = _intro_sec
 
@@ -654,13 +651,18 @@ func _change_line(who: StringName) -> String:
 			line_key = pool[_line_rng.randi_range(0, pool.size() - 1)]
 			return tr(line_key)
 	line_key = &""
-	return tr(LINES_CHANGE[who]) if LINES_CHANGE.has(who) else ""
+	if not DEATH.HEADS.has(who):
+		return ""
+	var last: StringName = _change_said.get(who, &"")
+	var said := SPOKEN.other_than(last, LedBoard.numbered(LINES_CHANGE % DEATH.HEADS[who]), _line_rng)
+	_change_said[who] = said
+	return tr(said)
 
 
 ## Becomes persona `who` now, no glitch (for the tests and the F1 panel).
 func become(who: StringName) -> void:
 	_become(who, REASON_START)
-	_enter(State.RECOVERY, tune(&"boss/recover"))
+	_enter_state(State.RECOVERY, tune(&"boss/recover"))
 
 
 ## Her randomness (the first persona, the next one, her choice of blow) from
@@ -692,19 +694,16 @@ func stun(seconds: float) -> void:
 	if seconds <= 0.0 or health == null or health.is_dead() or state == State.FALLING or state == State.GLITCH:
 		return
 	# §7а.5: once a turn, never in phase 1 (the acquaintance keeps its pace).
-	if phase >= 2 and not _stun_cut_done:
-		_stun_cut_done = true
-		_switch_left -= tune(&"boss/stun_cut")
+	if turns.cut_by_stun():
 		change_hastened.emit(tune(&"boss/stun_cut"))
 	if state != State.WINDUP:
-		_figure._clip(CLIP_SHOCK, SHOCK_SEC)
+		figure.play_clip(CLIP_SHOCK, SHOCK_SEC)
 		if look != null:
-			_figure._hold_loose(persona, true)
-			_shock_left = SHOCK_SEC
+			figure.shake_loose(persona)
 
 
-## Her say before damage: x`boss/glitch_damage` in the glitch; at 0 % she
-## does not die but falls (the finale); nothing while she falls.
+## Her say before damage: x`boss/glitch_damage` in the glitch; no blow goes past a mark of her health that ends her
+## turn (§7а.5); at 0 % she does not die but falls (the finale); nothing while she falls.
 func _pre_hit(hit: HitInfo) -> bool:
 	if state == State.FALLING:
 		return false
@@ -712,10 +711,12 @@ func _pre_hit(hit: HitInfo) -> bool:
 	if held:
 		return false
 	# §7а.4: under her shield nothing hurts her.
-	if shielded:
+	if tenants.shielded:
+		tenants.hold_blow(hit)
 		return false
 	if state == State.GLITCH:
-		hit.amount *= tune(&"boss/glitch_damage")
+		hit.land_open(tune(&"boss/glitch_damage"))
+	hit.amount = PHASE_MARKS.stop(hit.amount, health.hp, turns.marks())
 	if hit.amount >= health.hp:
 		hit.amount = maxf(health.hp - 0.01, 0.0)
 		_begin_fall(hit.amount)
@@ -723,88 +724,71 @@ func _pre_hit(hit: HitInfo) -> bool:
 	return true
 
 
+## §7а.5: a mark of her health crossed ends her turn (boss_turns.gd) - a change, the timer set back.
 func _on_hit_taken(hit: HitInfo) -> void:
 	if hit != null:
-		_turn_damage += hit.amount
-	# §7а.5: in phase 1 a threshold (75 %, 35 %) only ends the turn early, to the
-	# next in turn; phase 1 lasts till the concierge's turn is over. In phase 2,
-	# 35 % brings phase 3. Either is a change, the timer set back.
-	if state == State.FALLING:
-		return
-	var share := health.hp / maxf(health.max_hp, 1.0)
-	if phase == 1:
-		var crossed := false
-		if not _early_done and share <= tune(&"boss/phase_1_early"):
-			_early_done = true
-			crossed = true
-		if not _early_low_done and share <= tune(&"boss/phase_3_from"):
-			_early_low_done = true
-			crossed = true
-		if crossed and state != State.GLITCH:
-			_glitch(REASON_HEALTH)
-		return
-	# §8в.16г: below 35 % in the first turn of phase 2 phase 3 waits for its end.
-	if phase == 2 and share <= tune(&"boss/phase_3_from") and _phase2_turns >= 1:
-		_enter_phase(3)
-		if state != State.GLITCH:
-			_glitch(REASON_HEALTH)
+		turns.took(hit.amount)
+	if state != State.FALLING and turns.crossed(health.hp / maxf(health.max_hp, 1.0)) and state != State.GLITCH:
+		_glitch(REASON_HEALTH)
 
 
-func _enter_phase(next: int) -> void:
-	if next <= phase:
-		return
-	phase = next
-	phase_changed.emit(phase)
+## §8о.4: her entrance - she stands, her head turning only.
+func _tick_held(delta: float) -> void:
+	move_velocity = Vector3.ZERO
+	figure.tick_line(delta)
+	if _intro_left > 0.0:
+		_intro_left = maxf(_intro_left - delta, 0.0)
+		figure.set_drum(lerp_angle(_intro_from, _intro_to, ease(1.0 - _intro_left / _intro_sec, -2.0)))
+
+
+## Each tick whatever she does: her clocks, her leaving creeps, her guards and answers, her line, tools, chunks,
+## wet zones and pauses.
+func _tick_parts(delta: float) -> void:
+	_state_left -= delta
+	tenants.tick_leaving(delta)
+	guarding.tick(delta)
+	concierge_moves.tick(delta)
+	figure.tick_line(delta)
+	_dazed_left = maxf(_dazed_left - delta, 0.0)
+	figure.fly_tools(delta)
+	figure.tick_hold(delta)
+	hazards.tick_falls(delta)
+	hazards.tick_wet()
+	tenants.tick_waits(delta)
+	tenants.tick_glass(delta)
 
 
 func _tick(delta: float) -> void:
 	# §8о.4: her entrance - she stands, her head turning only.
 	if held:
-		move_velocity = Vector3.ZERO
-		_figure._tick_line(delta)
-		if _intro_left > 0.0:
-			_intro_left = maxf(_intro_left - delta, 0.0)
-			_figure._set_drum(lerp_angle(_intro_from, _intro_to, ease(1.0 - _intro_left / _intro_sec, -2.0)))
+		_tick_held(delta)
 		return
-	_state_left -= delta
-	_tick_leaving(delta)
-	_guards.tick(delta)
-	_concierge.tick(delta)
-	_figure._tick_line(delta)
-	_dazed_left = maxf(_dazed_left - delta, 0.0)
-	_figure._fly_tools(delta)
-	_figure._tick_hold(delta)
-	_tick_falls(delta)
-	_tick_wet()
-	for wait: StringName in [&"_keys_wait", &"_whistle_wait", &"_check_wait"]:
-		set(wait, float(get(wait)) - delta)
+	_tick_parts(delta)
 	match state:
 		State.FALLING:
 			_tick_fall(delta)
 			return
 		State.CHARGE, State.LUNGE:
 			# Her turn's time runs in a charge (a lunge) too: a change cuts it off.
-			_switch_left -= delta
-			if _switch_left <= glitch_seconds():
+			if turns.run(delta):
 				_glitch(REASON_TIMER)
 			elif state == State.LUNGE:
-				_cook.tick_lunge(delta)
+				cook_moves.tick_lunge(delta, state_left())
 			else:
-				_runs.tick(delta)
+				runs.tick(delta, state_left())
 			return
 		State.GLITCH:
 			stop()
-			_figure._animate_change((_glitch_len - _state_left) * ANIM_SEC / maxf(_glitch_len, 0.01))
-			_switch_left -= delta
+			figure.animate_change((_glitch_len - _state_left) * ANIM_SEC / maxf(_glitch_len, 0.01))
+			turns.run(delta)
 			if _state_left <= 0.0:
 				_become(_next_persona, _glitch_reason)
 				# §7а.5: in phase 3 her first blow no sooner than after_change_3.
-				_enter(State.RECOVERY, tune(&"boss/after_change_3") if phase >= 3 else tune(&"boss/recover"))
+				_enter_state(State.RECOVERY, tune(&"boss/after_change_3") if phase >= 3 else tune(&"boss/recover"))
 			return
-	_switch_left -= delta
 	# The change comes every `boss/switch_sec_<phase>`; its glitch is the last
 	# `boss/glitch_sec_<phase>` of that time.
-	if _switch_left <= glitch_seconds():
+	if turns.run(delta):
 		_glitch(REASON_TIMER)
 		return
 	if not has_live_target():
@@ -815,13 +799,13 @@ func _tick(delta: float) -> void:
 			stop()
 			face(direction_to_target())
 			if persona == CONCIERGE:
-				_concierge.walk(delta)
-			_cook.tick_yank(delta)
-			if _state_left <= 0.0 and not _cook.yanking() and not _concierge.answering():
+				concierge_moves.walk(delta, walk_speed())
+			cook_moves.tick_yank(delta)
+			if _state_left <= 0.0 and not cook_moves.yanking() and not concierge_moves.answering():
 				_next_move()
 		State.WINDUP:
-			if _step_left > 0.0:
-				_tick_step(delta)
+			if ladle.stepping():
+				move_velocity = ladle.tick_step(delta, _aim)
 			else:
 				stop()
 			_draw_windup()
@@ -829,42 +813,31 @@ func _tick(delta: float) -> void:
 				_strike(attack)
 
 
-func _enter(next: State, seconds: float) -> void:
-	Events.sfx_loop.emit(&"cleaner_charge_run_loop", self, next == State.CHARGE)  # Task 47.7, No. 102.
-	_cook.cancel()
-	state = next
-	_state_left = seconds
-	if next != State.WINDUP:
-		telegraph.clear()
-
-
 ## The persona `next`, from now on: its word, its thing, its timer.
 func _become(next: StringName, reason: StringName) -> void:
+	var taken := turns.new_turn()
 	if reason != REASON_START and persona != &"":
-		turn_ended.emit(persona, _turn_damage)
-	_turn_damage = 0.0
-	_stun_cut_done = false
+		turn_ended.emit(persona, taken)
 	persona = next
 	if persona == CONCIERGE:
-		_whistle_wait = 0.0
-		_keys_wait = 0.0
-		_check_wait = tune(&"boss/concierge/check_first")
-	_switch_left = _switch_seconds()
+		tenants.begin_turn()
+	turns.start_timer()
 	_paint(false)
-	_word.text = tr(TITLES[persona])
-	_figure._hold(persona)
-	_figure._light_eyes(persona)
+	figure.word.text = tr(TITLES[persona])
+	figure.hold_tool(persona)
+	figure.eyes_lit(persona)
 	if state != State.GLITCH:
-		_figure._turn_head(persona, true)
+		figure.turn_head(persona, true)
 	else:
-		_figure._set_drum(_figure._head_to)
+		figure.set_drum(figure.head_to)
 	if visual != null:
 		visual.rotation.x = 0.0
-	if _sparks != null:
-		_sparks.emitting = false
+	figure.sparks_off()
 	if reason != REASON_START:
-		_figure.say(_change_line(persona))
-		_figure._voice()
+		# Nobody to say it to over a dead hero: her word over him (§8ц.9) stays.
+		if has_live_target():
+			figure.say(_change_line(persona))
+		figure.play_voice()
 	persona_changed.emit(persona, reason)
 
 
@@ -874,878 +847,59 @@ func _glitch(reason: StringName, to: StringName = &"") -> void:
 	_dazed_left = 0.0
 	_dry()
 	if persona == CONCIERGE:
-		_break_shield(&"change")
-		_send_away()
-	_runs.cut()
+		tenants.end_turn()
+	runs.cut()
 	if state == State.LUNGE:
-		_cook.body_back()
-	# §7а.5 (47.5: not the concierge's turn - a short entrance begins with any head): the third turn of
-	# phase 1 over ends it, into phase 2 whatever her health (§8в.16г); in phase 2 a change ends a turn, phase 3 by her health.
-	_phase1_turns += 1 if phase == 1 else 0
-	if phase == 1 and _phase1_turns >= ORDER.size():
-		_enter_phase(2)
-	elif phase == 2:
-		_phase2_turns += 1
-		var share := health.hp / maxf(health.max_hp, 1.0) if health != null else 1.0
-		if share <= tune(&"boss/phase_3_from"):
-			_enter_phase(3)
+		cook_moves.body_back()
+	turns.turn_over(health.hp / maxf(health.max_hp, 1.0) if health != null else 1.0, ORDER.size())
 	_glitch_reason = reason
 	attack = &""
 	stop()
 	_glitch_len = glitch_seconds()
-	_glitch_phase = phase
-	_extra_turns = 0
+	var extra_turns := 0
 	if phase >= 3:
 		var fewest := roundi(tune(&"boss/anim3_spins_min"))
-		_extra_turns = _rng.randi_range(fewest, maxi(roundi(tune(&"boss/anim3_spins_max")), fewest))
-	_enter(State.GLITCH, _glitch_len)
+		extra_turns = _rng.randi_range(fewest, maxi(roundi(tune(&"boss/anim3_spins_max")), fewest))
+	_enter_state(State.GLITCH, _glitch_len)
 	var others := PERSONAS.filter(func(p: StringName) -> bool: return p != persona)
 	_next_persona = to if others.has(to) else _next_after(persona)
-	_figure._turn_head(_next_persona, false)
-	_anim_old_place = _tools[_next_persona].position
-	_anim_old_turn = _tools[_next_persona].rotation
+	figure.begin_change(_next_persona, phase, extra_turns, _glitch_len)
 	_paint(true)
-	_figure._sound(&"drum_glitch", &"trio_persona_change")
-	_anim_cues = 0
-	# §8г.17 (task 12): no clip of the library - the pose she was caught in
+	figure.play_sound(&"drum_glitch", &"trio_persona_change")
+	# §8г.17: no clip of the library - the pose she was caught in
 	# sticks, the noise bursts over her to anim_shudder_end.
 	if look != null:
 		look.stutter(true)
-		look.noise_burst(_figure._anim_at(&"boss/anim_shudder_end") * _figure._anim_k())
+		look.noise_burst(figure.anim_at(&"boss/anim_shudder_end") * figure.anim_k())
 	glitch_started.emit()
-
-
-## The glitch's white on her body alone in the glitch (§7а.3; task 57, was violet), the enemy's red else.
-func _paint(glitching: bool) -> void:
-	if _body_material != null:
-		_body_material.emission_enabled = true
-		_body_material.emission = COLOR_GLITCH if glitching else Palette.DANGER.darkened(0.6)
-		_body_material.emission_energy_multiplier = 0.9 if glitching else 0.4
-	if _word != null:
-		_word.modulate = COLOR_GLITCH if glitching else COLOR_WORD
-		_word.text = tr(&"BOSS_GLITCH") if glitching else (tr(TITLES[persona]) if TITLES.has(persona) else "")
-
-
-# --- her moves (§7а.12: BossCombos) ---------------------------------------------
-
-func _next_move() -> void:
-	var move: Dictionary = combos.next(self) if own_moves else {"wait": LOOK_AGAIN_SEC}
-	if not move.has("blow"):
-		_enter(State.RECOVERY, move.get("wait", LOOK_AGAIN_SEC))
-	else:
-		attack = move["blow"]
-		aim_way = move.get("aim", Vector3.ZERO)
-		_windup(attack)
-		if float(move.get("step", 0.0)) > 0.0:
-			_ladle_step(_windup_len, move["step"])
-
-
-func rng() -> RandomNumberGenerator:
-	return _rng
-
-
-## The way to where the hero will be in `seconds` (his walk now), flat.
-func lead_aim(seconds: float) -> Vector3:
-	var ahead := target.global_position + ((target as CharacterBody3D).velocity * seconds if target is CharacterBody3D else Vector3.ZERO)
-	var to := flat(ahead) - flat(global_position)
-	return to.normalized() if to.length() > 0.1 else direction_to_target()
-
-
-func keys_out() -> bool:
-	return _keys_out
-
-
-## Her keys may fly (§7а.12: never with `keys_crowd` of her creeps out); the first
-## of a combo after her pause between keys; within their reach and two steps.
-func keys_may(second: bool) -> bool:
-	return not _keys_out and (second or _keys_wait <= 0.0) and _my_creeps().size() < roundi(tune(&"boss/concierge/keys_crowd")) and distance_to_target() <= tune(&"boss/concierge/keys_reach") + 2.0
-
-
-func whistle_may() -> bool:
-	return _whistle_wait <= 0.0 and roundi(tune(&"boss/creeps_max")) > _my_creeps().size() and not _doors().is_empty()
-
-
-## Her check of documents may come: its time, not in her turn's last seconds, room for its wave.
-func check_may() -> bool:
-	var late := _switch_left <= glitch_seconds() + tune(&"boss/concierge/check_not_before_change")
-	return _check_wait <= CHECK_SLACK and not late and roundi(tune(&"boss/creeps_max")) - _my_creeps().size() >= roundi(tune(&"boss/concierge/check_min")) and not _doors().is_empty()
-
-
-func _windup(blow: StringName) -> void:
-	Events.sfx.emit(&"boss_windup", global_position)  # Task 47.7, No. 85.
-	_fresh = false
-	_aim = aim_way if aim_way != Vector3.ZERO else direction_to_target()
-	aim_way = Vector3.ZERO
-	face(_aim)
-	var seconds := 1.0
-	match blow:
-		LADLE:
-			# Task 25, section 7: the full windup before the series' first only.
-			seconds = tune(&"boss/cook/ladle_between")
-			if _combo_left <= 0:
-				_combo_left = _rng.randi_range(roundi(tune(&"boss/cook/ladle_hits_min")), roundi(tune(&"boss/cook/ladle_hits_max")))
-				seconds = tune(&"boss/cook/ladle_windup")
-			_ladle_step(seconds / combos.phase_pace(self))
-		SLAM:
-			seconds = tune(&"boss/cook/slam_windup")
-			_ladle_step(seconds / combos.phase_pace(self), _cook.slam_step())  # §8яц.6: in its reach and a step of the series.
-		LUNGE:
-			seconds = tune(&"boss/cook/lunge_windup")
-		BOIL:
-			seconds = tune(&"boss/cook/boil_windup")
-		KNIVES:
-			seconds = tune(&"boss/cook/knives_windup")
-		MOP:
-			seconds = _windup_knob(&"boss/cleaner/sweep_windup")
-		COLLAPSE:
-			seconds = _windup_knob(&"boss/cleaner/collapse_windup")
-		CHARGE:
-			seconds = _runs.windup_sec()  # §8яц.7: a cleaning's first run, or a run again (a turn, after a crash).
-		KEYS:
-			seconds = _windup_knob(&"boss/concierge/keys_windup")
-		WHISTLE:
-			seconds = _windup_knob(&"boss/concierge/whistle_windup")
-		CHECK:
-			seconds = _windup_knob(&"boss/concierge/check_windup")
-	_windup_len = seconds / combos.phase_pace(self)  # §7а.5, task 60.4: phase 3 quicker.
-	_enter(State.WINDUP, _windup_len)
-	if look != null and _dangling != &"" and _dangling != CONCIERGE:
-		_shock_left = 0.0
-		_figure._hold_loose(&"", false)
-	# 33.10b: the blow from above lands with its ladle on the floor in her circle (BossLook.play_slam).
-	if blow == SLAM and look != null:
-		look.play_slam(CLIPS[blow], _windup_len, tune(&"boss/combo_window") if not combos.combo.is_empty() else tune(&"boss/cook/slam_stuck"))
-	elif CLIPS.has(blow):
-		_figure._clip(CLIPS[blow], _windup_len + 0.4)
-
-
-func _draw_windup() -> void:
-	var here := flat(global_position)
-	match attack:
-		LADLE:
-			telegraph.show_polygon(_ladle_outline(), Telegraph.ALPHA_ZONE)
-		SLAM:
-			telegraph.show_circle(_slam_centre(), tune(&"boss/cook/slam_radius"), 0.0)
-		KNIVES:
-			var starts := PackedVector3Array()
-			var ends := PackedVector3Array()
-			for direction in _knife_directions():
-				var start := knife_start(direction)
-				starts.append(start)
-				ends.append(start + direction * 8.0)
-			telegraph.show_lines(starts, ends, 0.12, Telegraph.ALPHA_ZONE)
-		MOP:
-			telegraph.show_circle(here, tune(&"boss/cleaner/sweep_radius") + body_radius, _windup_share())
-		COLLAPSE:
-			telegraph.show_circle(here, body_radius + 0.8, _windup_share())
-		CHARGE:
-			telegraph.show_line(here, _runs.end_point(), body_radius * 2.0, Telegraph.ALPHA_ZONE)
-		LUNGE:
-			_cook.draw_lunge()
-		KEYS:
-			# Out and back along her aim: red, it is about to strike.
-			telegraph.show_line(here, here + _aim * tune(&"boss/concierge/keys_reach"), 0.9, Telegraph.ALPHA_ZONE)
-
-
-func _strike(blow: StringName) -> void:
-	var recover := tune(&"boss/recover")
-	_figure._voice(blow, blow != LADLE or _combo_left <= 1)
-	match blow:
-		LADLE:
-			_ladle_hit()
-			_combo_left -= 1
-			# The series goes on, then its end by where he is (§8яц.6): no pause between.
-			attack = LADLE if _combo_left > 0 else _cook.series_end()
-			_windup(attack)
-			return
-		SLAM:
-			_slam_hit()
-			# The ladle stuck in the floor: the window (§8яц.6: its yank in it, below).
-			recover = tune(&"boss/cook/slam_stuck")
-		LUNGE:
-			_cook.start_lunge()
-			return
-		BOIL:
-			# §7а.12: thrown under the hero and on his way, not round her (BossBoil).
-			BOILING.throw(self, BOILING.spots(self, _rng))
-			recover = tune(&"boss/cook/boil_recover")
-		KNIVES:
-			_throw_knives()
-			recover = tune(&"boss/cook/knives_recover")
-		MOP:
-			_sweep()
-			recover = tune(&"boss/cleaner/sweep_recover")
-		COLLAPSE:
-			# Open while it falls (§7а.4): her pause lasts the fall.
-			recover = _collapse()
-		CHARGE:
-			_runs.start()
-			return
-		KEYS:
-			_throw_keys()
-			recover = KEYS_RECOVER
-		WHISTLE:
-			_whistle()
-			_figure.say(Strings.of(LINE_CALL))
-			recover = KEYS_RECOVER
-		CHECK:
-			_check_documents()
-			_figure.say(Strings.of(LINE_CALL))
-			recover = KEYS_RECOVER
-	attack = &""
-	_enter(State.RECOVERY, combos.after(self, blow, recover * rest_scale()))
-	if blow == SLAM:
-		_cook.arm_yank()
-
-
-# --- the cook -------------------------------------------------------------------
-
-## Her walk now: a share of the hero's (§7а.3), by her persona - of his base
-## walk (task 8): «Тяга Кораблева» speeds him up, not her.
-func _walk_speed() -> float:
-	var hero := Tuning.base(&"player/speed", 7.0)
-	match persona:
-		COOK:
-			return tune(&"boss/cook/speed") * hero
-		CLEANER:
-			return tune(&"boss/cleaner/speed") * hero
-		CONCIERGE:
-			return tune(&"boss/concierge/speed") * hero
-	return tune(&"boss/speed")
-
-
-## The windup of the knob `base` in the phase now (§7а.4): `base` in phase 1,
-## `base`_late in phases 2-3 where there is one.
-func _windup_knob(base: StringName) -> float:
-	var late := StringName(String(base) + "_late")
-	if phase >= 2 and TUNING.has(late):
-		return tune(late)
-	return tune(base)
-
-
-## How far the windup is, 0..1 (the growing fill of her telegraph).
-func _windup_share() -> float:
-	return clampf(1.0 - _state_left / maxf(_windup_len, 0.01), 0.0, 1.0)
-
-
-## Task 25, section 7: each blow of the series a step of `boss/cook/ladle_step`
-## (a combo's first blow `length`, §7а.12) on to the hero over its windup - never
-## into him (LADLE_STEP_GAP past bodies).
-func _ladle_step(seconds: float, length: float = -1.0) -> void:
-	if not has_live_target():
-		_step_left = 0.0
-		return
-	var room_left := distance_to_target() - body_radius - Player.BODY_RADIUS - LADLE_STEP_GAP
-	_step_left = clampf(minf(tune(&"boss/cook/ladle_step") if length < 0.0 else length, room_left), 0.0, 10.0)
-	_step_speed = _step_left / maxf(seconds, 0.05)
-
-
-func _tick_step(delta: float) -> void:
-	var move := minf(_step_speed * delta, _step_left)
-	_step_left -= move
-	move_velocity = _aim * (move / maxf(delta, 0.0001))
-
-
-## The arc of a blow of the ladle before her.
-func _ladle_outline() -> PackedVector3Array:
-	var half := deg_to_rad(tune(&"boss/cook/ladle_arc") * 0.5)
-	return Telegraph.sweep_outline(flat(global_position), _aim, tune(&"boss/cook/ladle_range") + body_radius, half, 0.0)
-
-
-func _ladle_hit() -> void:
-	var here := flat(global_position)
-	var half := deg_to_rad(tune(&"boss/cook/ladle_arc") * 0.5)
-	for found in player_hurtboxes_near(here, tune(&"boss/cook/ladle_range") + body_radius):
-		var to := flat(found.global_position) - here
-		if to.length_squared() < 0.0001 or absf(_aim.angle_to(to.normalized())) <= half:
-			found.take_hit(HitInfo.make(tune(&"boss/cook/ladle_damage"), HitInfo.KIND_MELEE, self, to.normalized(), 0.0, LADLE_TAG))
-
-
-## The circle the blow from above lands in, before her.
-func _slam_centre() -> Vector3:
-	return flat(global_position) + _aim * (body_radius + tune(&"boss/cook/slam_radius"))
-
-
-func _slam_hit() -> void:
-	var centre := _slam_centre()
-	for found in player_hurtboxes_near(centre, tune(&"boss/cook/slam_radius")):
-		var to := flat(found.global_position) - centre
-		found.take_hit(HitInfo.make(tune(&"boss/cook/slam_damage"), HitInfo.KIND_MELEE, self, to.normalized() if to.length() > 0.01 else _aim, 0.0, SLAM_TAG))
-
-
-func _knife_directions() -> Array[Vector3]:
-	var out: Array[Vector3] = []
-	var count := maxi(roundi(tune(&"boss/cook/knives_count")), 1)
-	var fan := deg_to_rad(tune(&"boss/cook/knives_fan"))
-	for i in count:
-		var share := 0.5 if count == 1 else float(i) / (count - 1)
-		out.append(_aim.rotated(Vector3.UP, lerpf(-fan * 0.5, fan * 0.5, share)))
-	return out
-
-
-## Where on the floor the knife thrown along `direction` starts (QA Q-26): in
-## front of her, KNIFE_FRONT beyond her body, on its own line of the fan.
-func knife_start(direction: Vector3) -> Vector3:
-	return flat(global_position) + direction * (body_radius + KNIFE_FRONT)
-
-
-func _throw_knives() -> void:
-	var exclude: Array[RID] = [get_rid()]
-	if hurtbox != null:
-		exclude.append(hurtbox.get_rid())
-	# Snatched from her belt with her free hand, thrown out of her front.
-	for direction in _knife_directions():
-		var knife := BossKnife.new()
-		knife.setup(self, knife_start(direction) + Vector3(0.0, KNIFE_HEIGHT, 0.0), direction, tune(&"boss/cook/knives_speed"), tune(&"boss/cook/knives_damage"), exclude, Rivet.room_of(self))
-		get_parent().add_child(knife)
-
-
-# --- the cleaner ----------------------------------------------------------------
-
-## The sweep of the mop round her: the hero and her own creeps in it (§7а.4),
-## pushed off; then 2-3 wet zones round her, till her change.
-func _sweep() -> void:
-	var here := flat(global_position)
-	var radius := tune(&"boss/cleaner/sweep_radius") + body_radius
-	for found in player_hurtboxes_near(here, radius):
-		var away := (flat(found.global_position) - here)
-		var direction := away.normalized() if away.length_squared() > 0.0001 else facing
-		found.take_hit(HitInfo.make(tune(&"boss/cleaner/sweep_damage"), HitInfo.KIND_AREA, self, direction, tune(&"boss/cleaner/sweep_push"), MOP_TAG))
-	for other in enemies_in(blast_outline(here, radius), here + Vector3(0.0, EYE_HEIGHT, 0.0)):
-		var away := flat(other.global_position) - here
-		other.hurtbox.take_hit(HitInfo.make(tune(&"boss/cleaner/sweep_damage"), HitInfo.KIND_AREA, self, away.normalized(), tune(&"boss/cleaner/sweep_push"), MOP_TAG))
-	var room := Rivet.room_of(self)
-	var count := _rng.randi_range(roundi(tune(&"boss/cleaner/wet_min")), roundi(tune(&"boss/cleaner/wet_max")))
-	_dry_oldest(roundi(tune(&"boss/cleaner/wet_cap")) - count)
-	for spot in _spots_round(count, body_radius + 1.0, radius, tune(&"boss/cleaner/wet_radius")):
-		var puddle := WaterPuddle.new().setup(self, spot, tune(&"boss/cleaner/wet_radius"), WET_FOREVER)
-		puddle.burns(tune(&"boss/cleaner/wet_damage"), tune(&"boss/cleaner/wet_every"), WET_TAG)
-		puddle.wets(tune(&"boss/cleaner/wet_slow"))
-		(room if room != null else get_parent()).add_child(puddle)
-
-
-## `count` spots round her between `near` and `far`, on free floor of the room,
-## `size` apart at least.
-func _spots_round(count: int, near: float, far: float, size: float) -> Array[Vector3]:
-	var out: Array[Vector3] = []
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
-	var here := flat(global_position)
-	var start := _rng.randf() * TAU
-	for tries in 24:
-		if out.size() >= count:
-			break
-		var angle := start + TAU * float(tries) / maxf(float(count), 1.0) + _rng.randf_range(-0.4, 0.4)
-		var spot := here + Vector3(cos(angle), 0.0, sin(angle)) * _rng.randf_range(near, far)
-		if arena != null and arena.layout != null:
-			var local := arena.to_local(spot)
-			if not arena.layout.is_free(Vector2(local.x, local.z), size * 0.5):
-				continue
-		var apart := true
-		for other in out:
-			apart = apart and other.distance_to(spot) >= size * 1.6
-		if apart:
-			out.append(spot)
-	# Task 25 (the cleaner's run now ends anywhere, often by a wall): short of
-	# `count` on a cramped floor - a second, wider ring before giving up.
-	for tries in 24:
-		if out.size() >= count:
-			break
-		var angle := _rng.randf() * TAU
-		var spot := here + Vector3(cos(angle), 0.0, sin(angle)) * _rng.randf_range(near, far * 1.6)
-		if arena != null and arena.layout != null:
-			var local := arena.to_local(spot)
-			if not arena.layout.is_free(Vector2(local.x, local.z), size * 0.5):
-				continue
-		var apart := true
-		for other in out:
-			apart = apart and other.distance_to(spot) >= size * 1.6
-		if apart:
-			out.append(spot)
-	return out
-
-
-## Her wet zones but the newest `keep`: the oldest dry first (the floor is no lake).
-func _dry_oldest(keep: int) -> void:
-	var wet := WaterPuddle.all(self).filter(func(puddle: WaterPuddle) -> bool: return puddle.source == self and puddle.is_wet())
-	for i in maxi(wet.size() - maxi(keep, 0), 0):
-		(wet[i] as WaterPuddle).queue_free()
 
 
 ## Her wet zones go at her change (§7а.5) and when she falls; her boiling water too (§7а.12).
 func _dry() -> void:
 	BOILING.clear(self)
-	for puddle in WaterPuddle.all(self):
-		if puddle.source == self and puddle.is_wet():
-			puddle.queue_free()
+	hazards.dry()
 
 
-## The hero standing in a wet zone of hers walks slower (§7а.4).
-func _tick_wet() -> void:
-	var hero := target as Player
-	if hero == null or not is_instance_valid(hero):
-		return
-	var slow := 1.0
-	for puddle in WaterPuddle.all(self):
-		if puddle.source == self and puddle.is_wet() and puddle.holds(hero.global_position):
-			slow = minf(slow, puddle.slow_factor())
-	if slow < 1.0:
-		hero.speed_scale = slow
-		_slowing = true
-	elif _slowing:
-		hero.speed_scale = 1.0
-		_slowing = false
+## The glitch's white on her body alone in the glitch (§7а.3), the enemy's red else.
+func _paint(glitching: bool) -> void:
+	if _body_material != null:
+		_body_material.emission_enabled = true
+		_body_material.emission = COLOR_GLITCH if glitching else Palette.DANGER.darkened(0.6)
+		_body_material.emission_energy_multiplier = 0.9 if glitching else 0.4
+	if figure.word != null:
+		figure.word.modulate = COLOR_GLITCH if glitching else COLOR_WORD
+		figure.word.text = tr(&"BOSS_GLITCH") if glitching else (tr(TITLES[persona]) if TITLES.has(persona) else "")
 
 
-func _exit_tree() -> void:
-	if _slowing and target is Player and is_instance_valid(target):
-		(target as Player).speed_scale = 1.0
-
-
-## The collapse (§7а.4): the building shakes, 6-10 chunks fall over the room,
-## 3 of them aimed under the hero where he is when each starts to fall. Returns
-## how long they fall: she is open that long.
-func _collapse() -> float:
-	Events.camera_shake_requested.emit(COLLAPSE_SHAKE)
-	_falls.clear()
-	var count := _rng.randi_range(roundi(tune(&"boss/cleaner/collapse_min")), roundi(tune(&"boss/cleaner/collapse_max")))
-	var aimed := mini(roundi(tune(&"boss/cleaner/collapse_aimed")), count)
-	var every := tune(&"boss/cleaner/collapse_every")
-	# Which are aimed - all `aimed` of them, spread evenly through the fall (the
-	# first, then every count/aimed) - and which are big (2-3 of them, at random).
-	var aims: Array[bool] = []
-	aims.resize(count)
-	aims.fill(false)
-	for k in aimed:
-		aims[floori(float(k) * float(count) / float(aimed))] = true
-	var order: Array[int] = []
-	for i in count:
-		order.append(i)
-	for i in range(count - 1, 0, -1):
-		var j := _rng.randi_range(0, i)
-		var keep := order[i]
-		order[i] = order[j]
-		order[j] = keep
-	var big := mini(_rng.randi_range(roundi(tune(&"boss/cleaner/collapse_big_min")), roundi(tune(&"boss/cleaner/collapse_big_max"))), count)
-	var radii: Array[float] = []
-	radii.resize(count)
-	for k in count:
-		var i := order[k]
-		radii[i] = _rng.randf_range(tune(&"boss/cleaner/collapse_big_radius_min"), tune(&"boss/cleaner/collapse_big_radius_max")) if k < big 			else _rng.randf_range(tune(&"boss/cleaner/collapse_radius_min"), tune(&"boss/cleaner/collapse_radius_max"))
-	# The others over the room, each free for its own size and apart from the rest.
-	var free_radii: Array[float] = []
-	for i in count:
-		if not aims[i]:
-			free_radii.append(radii[i])
-	var spots := _room_spots(free_radii)
-	var next := 0
-	for i in count:
-		var at := Vector3.ZERO
-		if not aims[i]:
-			at = spots[next]
-			next += 1
-		var is_big := radii[i] >= tune(&"boss/cleaner/collapse_big_radius_min")
-		# A spot not found falls under the hero instead.
-		_falls.append({"at": at, "aimed": at == Vector3.ZERO, "delay": every * i, "radius": radii[i],
-			"damage": tune(&"boss/cleaner/collapse_damage_big") if is_big else tune(&"boss/cleaner/collapse_damage")})
-	return tune(&"boss/cleaner/collapse_shadow") + every * count
-
-
-## A free spot over the whole room for each of `sizes` (a chunk's radius): the
-## room free around it that far, the spots as far apart as their two radii;
-## Vector3.ZERO where none was found.
-func _room_spots(sizes: Array[float]) -> Array[Vector3]:
-	var out: Array[Vector3] = []
-	out.resize(sizes.size())
-	out.fill(Vector3.ZERO)
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
-	if arena == null or arena.layout == null:
-		return out
-	var room := arena.layout.bounds().grow(-1.0)
-	for index in sizes.size():
-		for tries in 12:
-			var local := Vector2(_rng.randf_range(room.position.x, room.end.x), _rng.randf_range(room.position.y, room.end.y))
-			if not arena.layout.is_free(local, sizes[index]):
-				continue
-			var spot := arena.to_global(Vector3(local.x, 0.0, local.y))
-			spot.y = 0.0
-			var apart := true
-			for other in index:
-				apart = apart and (out[other] == Vector3.ZERO or out[other].distance_to(spot) >= sizes[other] + sizes[index])
-			if apart:
-				out[index] = spot
-				break
-	return out
-
-
-## The chunks of the collapse start to fall when their time comes.
-func _tick_falls(delta: float) -> void:
-	if _falls.is_empty():
-		return
-	var room := Rivet.room_of(self)
-	for fall in _falls.duplicate():
-		fall["delay"] = float(fall["delay"]) - delta
-		if float(fall["delay"]) > 0.0:
-			continue
-		_falls.erase(fall)
-		var at: Vector3 = fall["at"]
-		if bool(fall["aimed"]) and has_live_target():
-			at = flat(target.global_position)
-		var chunk := BossChunk.new().setup(self, at, tune(&"boss/cleaner/collapse_shadow"), float(fall["damage"]),
-			float(fall["radius"]), tune(&"boss/cleaner/collapse_block"))
-		(room if room != null else get_parent()).add_child(chunk)
-
-
-## True when her last step met something ahead of her run.
-func _hit_ahead() -> bool:
-	for i in get_slide_collision_count():
-		var normal := get_slide_collision(i).get_normal()
-		var flat_normal := Vector3(normal.x, 0.0, normal.z)
-		if flat_normal.length() > 0.1 and flat_normal.normalized().dot(_aim) < -0.5:
-			return true
-	return false
-
-
-## Off her path, to the side the point is on, and on ahead.
-func _off_path(point: Vector3) -> Vector3:
-	var to := flat(point) - flat(global_position)
-	var side := to - _aim * to.dot(_aim)
-	return (side.normalized() + _aim * 0.5).normalized() if side.length() > 0.05 else _aim
-
-
-# --- the concierge --------------------------------------------------------------
-
-## The room's doors of flats (EntryPoint doors): where her creeps come in and go.
-func _doors() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
-	if arena == null:
-		return out
-	for entry in arena.entry_points():
-		if entry.get("kind", &"") == EntryPoint.KIND_DOOR:
-			out.append(entry)
-	return out
-
-
-## Her creeps on the floor, not going away.
-func _my_creeps() -> Array[Enemy]:
-	var out: Array[Enemy] = []
-	for node in get_tree().get_nodes_in_group(GROUP):
-		var creep := node as Enemy
-		if creep == null or creep == self or not creep.has_meta(TENANT_META) or creep.has_meta(LEAVING_META):
-			continue
-		if creep.health == null or creep.health.is_dead():
-			continue
-		out.append(creep)
-	return out
-
-
-## The keys out along her aim and back (BossKeysThrow); her hand empty till
-## they are back. Then a pause: long while her creeps crowd the floor.
-func _throw_keys() -> void:
-	_keys_out = true
-	var keys := BossKeysThrow.new().setup(self, weapon_point(), _aim, tune(&"boss/concierge/keys_reach"),
-		tune(&"boss/concierge/keys_speed"), tune(&"boss/concierge/keys_damage"))
-	get_parent().add_child(keys)
-	var tool: Node3D = _tools.get(CONCIERGE)
-	if tool != null:
-		tool.visible = false
-	if _my_creeps().size() >= roundi(tune(&"boss/concierge/keys_crowd")):
-		_keys_wait = tune(&"boss/concierge/keys_pause_crowd")
-	else:
-		_keys_wait = _rng.randf_range(tune(&"boss/concierge/keys_pause_min"), tune(&"boss/concierge/keys_pause_max"))
-
-
-## The keys back in her hand (BossKeysThrow calls it).
-func _keys_back() -> void:
-	_keys_out = false
-	var tool: Node3D = _tools.get(CONCIERGE)
-	if tool != null:
-		tool.visible = true
-
-
-## The whistle: 4-5 creeps through 2-3 doors, no more than the floor has room for.
-func _whistle() -> void:
-	var room := roundi(tune(&"boss/creeps_max")) - _my_creeps().size()
-	var count := mini(_rng.randi_range(roundi(tune(&"boss/concierge/whistle_min")), roundi(tune(&"boss/concierge/whistle_max"))), room)
-	# Rules §8в.12 (the critic's review): no waves at the boss - the phantoms of
-	# the loop's psychosis come with her whistle, within her `boss/creeps_max`.
-	var phantoms := PsychosisLoop.phantoms_now(get_tree())
-	phantoms.resize(clampi(room - maxi(count, 0), 0, phantoms.size()))
-	_call_creeps(count, false, phantoms)
-	_whistle_wait = _rng.randf_range(tune(&"boss/concierge/whistle_every_min"), tune(&"boss/concierge/whistle_every_max"))
-
-
-## The check of documents: her own wave of 4-6 with amber armbands; while they
-## live her shield stands and she is out of reach.
-func _check_documents() -> void:
-	var room := roundi(tune(&"boss/creeps_max")) - _my_creeps().size()
-	var count := mini(_rng.randi_range(roundi(tune(&"boss/concierge/check_min")), roundi(tune(&"boss/concierge/check_max"))), room)
-	if count <= 0:
-		return
-	_call_creeps(count, true)
-	_check_wait = tune(&"boss/concierge/check_every")
-	_raise_shield()
-
-
-## `count` creeps of hers through 2-3 of the room's doors; `shield`: the wave of
-## her shield (an amber armband); `phantoms`: the scenes of the psychosis'
-## phantoms coming after them (never with the shield's wave).
-func _call_creeps(count: int, shield: bool, phantoms: Array[PackedScene] = []) -> void:
-	var doors := _doors()
-	if shield:
-		phantoms = []
-	if doors.is_empty() or count + phantoms.size() <= 0:
-		return
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
-	var creep_scene := load("res://enemies/creep.tscn") as PackedScene
-	var through := mini(_rng.randi_range(roundi(tune(&"boss/concierge/whistle_doors_min")), roundi(tune(&"boss/concierge/whistle_doors_max"))), doors.size())
-	var first := _rng.randi_range(0, doors.size() - 1)
-	for i in count + phantoms.size():
-		var door: Dictionary = doors[(first + i % through) % doors.size()]
-		var creep := (creep_scene if i < count else phantoms[i - count]).instantiate() as Enemy
-		creep.setup(target, arena.nav if arena != null else null)
-		creep.set_meta(TENANT_META, true)
-		if shield:
-			creep.set_meta(SHIELD_META, true)
-			creep.add_child(_armband())
-		get_parent().add_child(creep)
-		creep.enter_from(door, TENANT_ENTRY_SEC + 0.3 * floori(float(i) / through))
-
-
-## The amber band round a creep of her shield's wave (the Housekeeper's light,
-## the art bible §2.7: no signal colour).
-static func _armband() -> MeshInstance3D:
-	var ring := TorusMesh.new()
-	ring.inner_radius = 0.36
-	ring.outer_radius = 0.46
-	var amber := StandardMaterial3D.new()
-	amber.albedo_color = COLOR_AMBER
-	amber.emission_enabled = true
-	amber.emission = COLOR_AMBER
-	amber.emission_energy_multiplier = 1.5
-	ring.material = amber
-	var band := MeshInstance3D.new()
-	band.name = "Armband"
-	band.mesh = ring
-	band.position = Vector3(0.0, 1.25, 0.0)
-	band.scale = Vector3(1.0, 0.4, 1.0)
-	return band
-
-
-func _shield_wave() -> Array[Enemy]:
-	return _my_creeps().filter(func(creep: Enemy) -> bool: return creep.has_meta(SHIELD_META))
-
-
-func _raise_shield() -> void:
-	shielded = true
-	if _shield == null:
-		var dome := SphereMesh.new()
-		dome.radius = body_radius + 0.5
-		dome.height = 3.4
-		var amber := StandardMaterial3D.new()
-		amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		amber.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		amber.albedo_color = Color(COLOR_AMBER, SHIELD_ALPHA)
-		amber.cull_mode = BaseMaterial3D.CULL_DISABLED
-		dome.material = amber
-		_shield = MeshInstance3D.new()
-		_shield.name = "Shield"
-		_shield.mesh = dome
-		_shield.position = Vector3(0.0, 1.5, 0.0)
-		_shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_shield)
-	_shield.visible = true
-	_glow_keys(true)
-	shield_raised.emit()
-
-
-## Her shield stands while its wave lives; a creep flying into her at
-## `break_speed` breaks it too.
-func _tick_shield() -> void:
-	if _shield_wave().is_empty():
-		_break_shield(&"wave")
-		return
-	var here := flat(global_position)
-	for node in get_tree().get_nodes_in_group(GROUP):
-		var other := node as Enemy
-		if other == null or other == self:
-			continue
-		var push := other._knockback
-		if push.length() < tune(&"boss/concierge/break_speed"):
-			continue
-		var to_her := here - flat(other.global_position)
-		if to_her.length() <= body_radius + other.body_radius + 0.3 and push.dot(to_her) > 0.0:
-			_break_shield(&"thrown")
-			return
-
-
-func _on_throw_hit(victim: Node3D, _thrown: Node3D) -> void:
-	if victim == self and shielded:
-		_break_shield(&"thrown")
-
-
-## Her shield down: by the wave or a flung creep she is stunned (the window);
-## at her change it only falls. Its wave are ordinary creeps from now on.
-func _break_shield(cause: StringName) -> void:
-	if not shielded:
-		return
-	shielded = false
-	if _shield != null:
-		_shield.visible = false
-	_glow_keys(false)
-	for creep in _shield_wave():
-		creep.remove_meta(SHIELD_META)
-		var band := creep.get_node_or_null(^"Armband")
-		if band != null:
-			band.queue_free()
-	shield_broken.emit(cause)
-	if cause == &"change":
-		return
-	_figure.say(Strings.of(LINE_SHIELD))
-	attack = &""
-	stop()
-	_figure._clip(CLIP_SHOCK, tune(&"boss/concierge/check_stun"))
-	_enter(State.RECOVERY, tune(&"boss/concierge/check_stun"))
-	_dazed_left = tune(&"boss/concierge/check_stun")
-	window_opened.emit(CHECK, tune(&"boss/concierge/check_stun"))
-
-
-## The keys in her hand glow amber while her shield stands.
-func _glow_keys(on: bool) -> void:
-	var tool: Node3D = _tools.get(CONCIERGE)
-	if tool == null:
-		return
-	for node in tool.find_children("*", "MeshInstance3D", true, false):
-		var mesh := node as MeshInstance3D
-		if on:
-			var amber := StandardMaterial3D.new()
-			amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			amber.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			amber.albedo_color = Color(COLOR_AMBER, 0.6)
-			mesh.material_overlay = amber
-		else:
-			mesh.material_overlay = null
-
-
-## At her change her creeps go out through the nearest doors (§7а.5); on the
-## way they can be hit and grabbed.
-func _send_away() -> void:
-	var doors := _doors()
-	for creep in _my_creeps():
-		creep.set_meta(LEAVING_META, true)
-		creep.target = null
-		var door := flat(creep.global_position)
-		var best := INF
-		for entry in doors:
-			var at: Vector3 = entry.get("at", Vector3.ZERO)
-			var distance := flat(at).distance_to(flat(creep.global_position))
-			if distance < best:
-				best = distance
-				door = flat(at)
-		_leaving.append({"creep": creep, "door": door, "left": tune(&"boss/concierge/leave_sec")})
-
-
-func _tick_leaving(delta: float) -> void:
-	for going in _leaving.duplicate():
-		# Checked before the cast: casting a freed one is itself an error (QA, soak).
-		var held: Variant = going["creep"]
-		if not is_instance_valid(held) or not held is Enemy:
-			_leaving.erase(going)
-			continue
-		var creep := held as Enemy
-		if creep.health == null or creep.health.is_dead():
-			_leaving.erase(going)
-			continue
-		going["left"] = float(going["left"]) - delta
-		var door: Vector3 = going["door"]
-		var distance := flat(creep.global_position).distance_to(door)
-		if float(going["left"]) <= 0.0 or distance <= LEAVE_AT:
-			_leaving.erase(going)
-			creep.queue_free()
-			continue
-		if creep.is_held() or creep.is_thrown():
-			continue
-		var speed := maxf(distance / maxf(float(going["left"]), 0.1), 3.0)
-		creep.walk_to(door, speed, delta)
-
-
-# --- her head-drum and her tools (§7а.6, the design of the author) ------------
-
-## The head: a drum of the three faces on her neck (HeadDrum: the bone of that
-## name of the model takes its place), the active one forward; the eyes lit red
-## on the active face alone (a material the code switches). In her hand the tool
-## of the active persona, the other two at her belt and on her back (Tool_Ladle,
-## Tool_Mop, Tool_Keys: the models take their places).
-const HEAD_Y := 3.15
-const FACE_OUT := 0.3
-const PLACE_HAND := Vector3(0.6, 1.25, -0.45)
-const MOP_LENGTH := 1.8
-## The keys thrown at the lock fly there and back in this long.
-## The concierge: her pause after a blow of hers; the amber of the
-## Housekeeper's light (art bible §2.7) on her shield, her keys and her wave;
-## how close to a door a leaving creep goes out; how soon she looks again for a
-## blow when there is none.
-const KEYS_RECOVER := 0.5
-const COLOR_AMBER := Color(1.0, 0.55, 0.15)
-## Her lines: plain white, no signal colour.
-const COLOR_LINE := Color(0.92, 0.93, 0.95)
-const SHIELD_ALPHA := 0.22
-const LEAVE_AT := 0.8
-const LOOK_AGAIN_SEC := 0.25
-## Her check's wait counted down to its first pick (check_first = her pause) within a frame's float.
-const CHECK_SLACK := 0.01
-## Her big blows: the pause after each is a window to punish her (§7а.2).
-const WINDOW_BLOWS: Array[StringName] = [SLAM, BOIL, MOP, COLLAPSE, LUNGE]
-## §7а.6, her lines: a caption over her for LINE_SEC at her change, when she
-## calls creeps, when her shield is broken, in the finale. Stand-ins till the
-## texts come with the story (the author's three, the rest mine).
-const LINE_SEC := 1.5
-const LINE_FADE := 0.3
-const LINES_CHANGE: Dictionary[StringName, StringName] = {
-	COOK: &"BOSS_SAYS_COOK", CLEANER: &"BOSS_SAYS_CLEANER", CONCIERGE: &"BOSS_SAYS_CONCIERGE",
-}
-const LINE_CALL := &"BOSS_SAYS_CALL"
-const LINE_SHIELD := &"BOSS_SAYS_SHIELD"
-const LINE_FINALE := &"BOSS_SAYS_FINALE"
-## §7а.2: the sound of each persona (sfx_synth stand-ins) - the cook's pots and
-## hiss, the cleaner's splash and crash, the concierge's whistle.
-const VOICES: Dictionary[StringName, StringName] = {
-	COOK: &"boss_cook", CLEANER: &"boss_cleaner", CONCIERGE: &"boss_whistle",
-}
-const SHIELD_META := &"boss_shield"
-const LEAVING_META := &"boss_leaving"
-const SPARK_SIZE := 0.07
-## The static over the model in the glitch: her body still seen through it.
-## The static over the model in the glitch flickers between these (the lead's
-## viewer: stronger, the drum and its faces went one blot).
-const GLITCH_ALPHA := 0.2
-const GLITCH_FLICKER := 0.1
-const PLACE_BELT := Vector3(-0.75, 1.1, 0.0)
-const PLACE_BACK := Vector3(0.0, 1.7, 0.85)
-const TOOLS: Dictionary[StringName, String] = {COOK: "Tool_Ladle", CLEANER: "Tool_Mop", CONCIERGE: "Tool_Keys"}
-const COLOR_FACE := Color(0.62, 0.55, 0.5)
-const COLOR_EYE_OFF := Color(0.12, 0.08, 0.08)
-
-var _tools: Dictionary[StringName, Node3D] = {}
-
-
-var _anim_old_place: Vector3 = Vector3.ZERO
-var _anim_old_turn: Vector3 = Vector3.ZERO
-var _anim_cues: int = 0
-var _sparks: CPUParticles3D
-var _audio: Node
-
-
-## Stunned: the drum's stun does not stun her (stun()), her crash and her
-## broken shield do (§7а.4).
-func is_stunned() -> bool:
-	return super.is_stunned() or _dazed_left > 0.0
+## Her fall begins (boss_death.gd): the red back on her body, her title over her head gone.
+func _title_off() -> void:
+	_paint(false)
+	figure.word.visible = false
 
 
 # --- the finale -----------------------------------------------------------------
 
-## At 0 %: the glitch and the scream of all three, then her death where she
-## stands (task 54, boss_death.gd; to task 53 she was dragged to the chute).
+## At 0 %: the glitch and the scream of all three, then her death where she stands (boss_death.gd).
 ## Her finale; `final_blow`: the damage of the blow that felled her (not yet
 ## counted in her turn's record).
 func _begin_fall(final_blow: float = 0.0) -> void:
@@ -1753,25 +907,24 @@ func _begin_fall(final_blow: float = 0.0) -> void:
 		return
 	attack = &""
 	stop()
-	_enter(State.FALLING, tune(&"boss/fall_glitch"))
+	_enter_state(State.FALLING, tune(&"boss/fall_glitch"))
 	_paint(true)
-	_word.text = "%s · %s · %s" % [tr(TITLES[COOK]), tr(TITLES[CLEANER]), tr(TITLES[CONCIERGE])]
-	_death.begin()
+	figure.word.text = "%s · %s · %s" % [tr(TITLES[COOK]), tr(TITLES[CLEANER]), tr(TITLES[CONCIERGE])]
+	death.begin()
 	_dry()
-	_falls.clear()
+	hazards.cut_falls()
 	# The last turn's record (§7а.11): what she took in it, the blow that felled her too.
-	turn_ended.emit(persona, _turn_damage + final_blow)
-	_turn_damage = -final_blow
-	_figure._head_from = _figure._drum()
+	turn_ended.emit(persona, turns.fell(final_blow))
+	figure.head_from = figure.drum_angle()
 	# §8г.17: the finale's glitch as a change's, the pose stuck.
 	if look != null:
 		look.stutter(true)
 		look.noise_burst(tune(&"boss/anim_shudder_end"))
-	_figure.say(Strings.of(LINE_FINALE))
-	if look != null and _tool_place.get(persona, &"") == &"hand":
-		# The author: empty hands in the finale too.
-		_figure._put_tool(persona, BossLook.rest_place(TOOL_IDS[persona]), false)
-	_figure._sound(&"drum_glitch")
+	death.last_words()
+	if look != null and figure.tool_place.get(persona, &"") == &"hand":
+		# Empty hands in the finale too.
+		figure.put_tool(persona, BossLook.rest_place(FIGURE.TOOL_IDS[persona]), false)
+	figure.play_sound(&"drum_glitch")
 	# No body from her last blow on: nothing of hers stands in the hero's way.
 	var shape := get_node_or_null(^"CollisionShape3D") as CollisionShape3D
 	if shape != null:
@@ -1783,10 +936,10 @@ func _tick_fall(delta: float) -> void:
 	stop()
 	if _state_left > 0.0:
 		var into := tune(&"boss/fall_glitch") - _state_left
-		_figure._animate_finale(into)
-		_death.turn(into / maxf(tune(&"boss/fall_glitch"), 0.01))
+		figure.animate_finale(into)
+		death.turn(into / maxf(tune(&"boss/fall_glitch"), 0.01))
 		return
-	if _death.tick(delta):
+	if death.tick(delta):
 		_fall_done()
 
 
@@ -1802,22 +955,12 @@ func _fall_done() -> void:
 	health.apply_hit(last)
 
 
-## Task 54: dead, her figure stays lying in the room as her body; she is gone.
+## Dead, her figure stays lying in the room as her body; she is gone.
 func _die(_hit: HitInfo) -> void:
-	_death.leave_body()
+	death.leave_body()
 	queue_free()
 
 
-## Task 54: where her trophy lies - by her body, not in it (BossDeath.trophy_spot).
-func trophy_spot(spot_of: Callable) -> Vector3:
-	return _death.trophy_spot(spot_of)
-
-
-## The turn of her head-drum now, radians.
-func drum_angle() -> float:
-	return _figure.drum_angle()
-
-
-## True when the tool of `who` is in her hand (on the model or the stand-in).
-func tool_in_hand(who: StringName) -> bool:
-	return _figure.tool_in_hand(who)
+## Where her trophy lies - by her body, not in it (BossDeath.trophy_spot).
+func _trophy_spot(spot_of: Callable) -> Vector3:
+	return death.trophy_spot(spot_of)

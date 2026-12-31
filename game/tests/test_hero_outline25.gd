@@ -1,9 +1,6 @@
-## Rules §8яд.5г (task 25, section 9; the author: «давай контур только по
-## силуэту»): in a fight the hero wears a thin teal line round his silhouette
-## only - his toon (TOON_SHADER, no ink inside), then his mask in the stencil,
-## then the line drawn off the mask; his see-through copies off his mask too;
-## a thin ring with a dark edge under his feet, not the soft spot; the aim's
-## arrow a small triangle at the ring. The enemies keep their ink.
+## Rules §8яд.5г: in a fight the hero wears a thin teal line round his silhouette only (toon, stencil mask,
+## line off the mask, see-through copies too), a thin ring under his feet, the aim's arrow a small triangle
+## at the ring. The enemies keep their ink.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -61,7 +58,7 @@ func test_his_line_round_the_silhouette_only() -> bool:
 	for ghost in look.xray_meshes():
 		var ghost_material := ghost.material_override as ShaderMaterial
 		check(ghost_material.shader.code.contains("stencil_mode read, compare_not_equal, %d" % HeroLook.MASK_REF), "§8яд.5г %s only where something not his hides him" % ghost.name)
-	# §8як.13 (the author's word, 7 December): the enemies' line on the same rule, red (EnemyLine).
+	# §8як.13: the enemies' line on the same rule, red (EnemyLine).
 	var creep := CREEP_SCENE.instantiate() as Node3D
 	add_node(creep)
 	await frames(3)
@@ -78,9 +75,8 @@ func test_his_line_round_the_silhouette_only() -> bool:
 	return true
 
 
-## QA's --verbose of chunk 2 on 4fa7801 (the ring an orphan: its mesh, its two
-## materials, the ERROR lines at the exit): freed in the frame he is built,
-## before his ring is under him, he leaves no ring behind.
+## Freed in the frame he is built, before his ring is under him, he leaves no ring behind (no orphan
+## mesh or materials at the exit).
 func test_freed_as_he_is_built_he_leaves_no_ring() -> bool:
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
@@ -131,10 +127,8 @@ func test_a_ring_under_his_feet_and_the_arrow_at_it() -> bool:
 	var tip_box := tip.get_aabb()
 	check(tip_box.position.z > -(HeroLook.ARROW_FROM + HeroLook.ARROW_LENGTH + 0.1) and tip_box.end.z < -HeroLook.RING_RADIUS, "at the ring, ahead along the aim: %s" % tip_box)
 	check(arrow.visible, "shown in a fight")
-	# §8яд.7 (the lead after 21f93d2: an enemy's telegraph over him laid its red
-	# over the ring): drawn after the telegraphs, the teal over its edge, on the
-	# characters' layer (the decals, mask 1, paint nothing of it). The frame's
-	# pixels: look25/look_shots.gd diag=1 (a telegraph put under him).
+	# §8яд.7: drawn after the telegraphs, the teal over a telegraph's edge, on the characters' layer (the
+	# decals, mask 1, paint nothing of it).
 	var telegraph := Telegraph.new()
 	var red := telegraph.material_override as BaseMaterial3D
 	for drawn: ArrayMesh in [mesh, tip]:
@@ -151,14 +145,9 @@ func test_a_ring_under_his_feet_and_the_arrow_at_it() -> bool:
 	return true
 
 
-## The plan 26 A1 sheet (the author's first find: his feet walking back): his
-## legs' layer under a blow's stance puts the walk's legs and the walk's hips'
-## height - his feet as high as the walk itself has them (they went 5 cm into
-## the floor under the stance's crouched hips); his see-through never under his
-## own floor (a foot dipping in flickered teal through it).
-## A held pose's blend over (CharacterVisual.is_settling), not a count of frames:
-## with no fixed fps two frames were too few under load (0.169 for 0.202 at the
-## stance, the night of 7 December).
+## His legs' layer under a blow's stance puts the walk's legs and hips' height - his feet as high as the
+## walk has them; his see-through never under his own floor. A held pose's blend is waited by
+## CharacterVisual.is_settling, not a count of frames: with no fixed fps frames run short under load.
 func _settled(look: CharacterVisual) -> void:
 	for i in 60:
 		await frames(1)

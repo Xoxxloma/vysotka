@@ -1,18 +1,6 @@
-## Rules §8ф.3-4 with the critic's §8ф.7 (task 21, idea 6): the Housekeeper's
-## core on the roof - three house terminals at the spire's foot (the room's kit
-## roof_core) and its red eye (this node's: an enemy's). The roof's fight is
-## its: while an antenna stands (RoofAntenna) nothing hurts it - a grey flash,
-## «НЕТ УРОНА». Every `roof/wave_sec` 20 s it calls one wave of tier 2's horde
-## (the director's call_wave: none while the roof has `roof/alive_max` 12 alive
-## of the waves, the wave waiting); every `roof/beam_sec` 6 s its red beam
-## sweeps an arc of the roof (RoofBeam). The antennas down, it is open: health
-## `roof/core_hp` 1200, its damage kept; `roof/rebuild_sec` 25 s after the last
-## antenna fell, if it lives, `roof/rebuild_count` 2 rise again with
-## `roof/rebuild_share` ½ of their health (the director's raise_antenna, at the
-## spots farthest from the hero). An enemy for the drum (in the room's count);
-## never moves, pushed, grabbed, stunned or an elite. Its fall: `fell` (the
-## director drops the roof's enemies, counts the pass, the city goes dark).
-## Its amber links to the antennas show what shields it.
+## The Housekeeper's core on the roof (§8ф.3-4, §8ф.7): three terminals and a red eye. Shielded while a RoofAntenna
+## stands («НЕТ УРОНА»); calls tier 2 waves every `roof/wave_sec`, sweeps a RoofBeam every `roof/beam_sec`; fallen
+## antennas rise after `roof/rebuild_sec`. An enemy for the drum; never moves or elite; its fall: `fell`.
 class_name HouseCore
 extends Enemy
 
@@ -20,6 +8,11 @@ signal fell(core: HouseCore)
 signal antennas_changed(standing: int)
 
 const ROLE := &"house_core"
+## Its traits (Traits): what the rules of the fight read of its body.
+const TRAITS: Array[StringName] = [
+	Traits.BOSS_BODY, Traits.SLOWTIME_BOSS, Traits.DAZE_PROOF, Traits.STANDS_FIRM, Traits.NO_PULL, Traits.DECOY_PROOF, Traits.TROPHY_BOSS, Traits.METAL,
+	Traits.MARK_PROOF, Traits.FIXED_BODY,
+]
 const SCENE := "res://enemies/house_core.tscn"
 const TUNING: Dictionary[StringName, float] = {
 	&"roof/core_hp": 1200.0,
@@ -38,6 +31,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"roof/rebuild_count": 2.0,
 	&"roof/rebuild_share": 0.5,
 }
+## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
+const DEALT: Array[StringName] = [&"roof/beam_damage"]
 ## The tag of the blow its fall drops the roof's enemies with.
 const FALL_TAG := &"core_fall"
 const NO_DAMAGE_WORD := &"WORD_NO_DAMAGE"
@@ -80,12 +75,14 @@ var _eye: MeshInstance3D
 var _shell: MeshInstance3D
 var _word: Label3D
 var _links: Node3D
-var _hud: Node
+## True once in the tree (_ready): before it, and freed without one, the bar is not its to tell.
+var _bar_told: bool = false
 var _down: bool = false
 
 
 func _init() -> void:
 	role = ROLE
+	traits.assign(TRAITS)
 
 
 func _ready() -> void:
@@ -98,13 +95,17 @@ func _ready() -> void:
 	_wave_left = tune(&"roof/wave_sec")
 	_beam_left = tune(&"roof/beam_sec") * 0.5
 	_dress()
-	_hud = get_tree().get_first_node_in_group(GameHud.GROUP)
+	_bar_told = true
 	_tell_bar()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", "", -1.0)
+	if what == NOTIFICATION_PREDELETE and _bar_told:
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
+
+
+func deals(key: StringName) -> bool:
+	return DEALT.has(key)
 
 
 func _tuning() -> Dictionary[StringName, float]:
@@ -115,7 +116,7 @@ func _max_hp() -> float:
 	return tune(&"roof/core_hp")
 
 
-func _knockback_scale() -> float:
+func push_scale() -> float:
 	return 0.0
 
 
@@ -123,16 +124,8 @@ func _strike_knockback_scale() -> float:
 	return 0.0
 
 
-func apply_knockback(_impulse: Vector3) -> void:
-	pass
-
-
 func stun(_seconds: float) -> void:
 	pass
-
-
-func can_be_grabbed() -> bool:
-	return false
 
 
 func make_elite() -> void:
@@ -177,11 +170,11 @@ func rebuild_left() -> float:
 	return _rebuild_left
 
 
-func _pre_hit(_hit: HitInfo) -> bool:
+func _pre_hit(hit: HitInfo) -> bool:
 	if _down:
 		return false
 	if shielded():
-		_no_damage()
+		_no_damage(hit)
 		return false
 	return true
 
@@ -219,12 +212,12 @@ func _process(delta: float) -> void:
 			_word.visible = _word_left > 0.0
 
 
-## §8ф.3: the grey flash «НЕТ УРОНА» over it.
-func _no_damage() -> void:
-	Events.sfx.emit(&"core_no_damage", global_position)  # Task 47.7, No. 128.
+## §8ф.3: the grey flash «НЕТ УРОНА» over it, no oftener than a body may light up; a bite over time has the word alone.
+func _no_damage(hit: HitInfo) -> void:
+	Events.sfx.emit(&"core_no_damage", global_position)
 	blocked += 1
-	_shell_left = SHELL_SEC
-	if _shell != null:
+	if _shell != null and hit.lights_up() and flash_pace.begins():
+		_shell_left = SHELL_SEC
 		_shell.visible = true
 	var text := Strings.of(NO_DAMAGE_FIRST if blocked == 1 else NO_DAMAGE_WORD)
 	if not is_instance_valid(_word):
@@ -238,10 +231,10 @@ func _no_damage() -> void:
 ## §8ф.3: the beam - its sweep across the hero (from his side of it), the
 ## other way each time.
 func _fire_beam() -> void:
-	Events.sfx.emit(&"core_beam_charge", global_position)  # Task 47.7, No. 125.
+	Events.sfx.emit(&"core_beam_charge", global_position)
 	var beam := RoofBeam.new()
 	var centre := Vector3(global_position.x, 0.0, global_position.z)
-	var to_hero := Enemy.flat(target.global_position - centre) if has_live_target() else Vector3.BACK
+	var to_hero := Flat.of(target.global_position - centre) if has_live_target() else Vector3.BACK
 	if to_hero.length_squared() < 0.0001:
 		to_hero = Vector3.BACK
 	var arc := deg_to_rad(tune(&"roof/beam_arc"))
@@ -249,6 +242,7 @@ func _fire_beam() -> void:
 	var aim := atan2(to_hero.x, to_hero.z)
 	beam.setup(self, centre, aim - turn * arc * 0.5, turn * arc)
 	get_parent().add_child(beam)
+	WorldTime.follow(beam, self)
 	beams += 1
 
 
@@ -258,14 +252,14 @@ func _rebuild() -> void:
 	_rebuild_left = -1.0
 	if _down or not raise_antenna.is_valid():
 		return
-	Events.sfx.emit(&"antenna_rise", global_position)  # Task 47.7, No. 130.
+	Events.sfx.emit(&"antenna_rise", global_position)
 	var spots := antenna_spots.duplicate()
 	var hero := target.global_position if has_live_target() else global_position
-	spots.sort_custom(func(a: Vector3, b: Vector3) -> bool: return Enemy.flat_distance(a, hero) > Enemy.flat_distance(b, hero))
+	spots.sort_custom(func(a: Vector3, b: Vector3) -> bool: return Flat.distance(a, hero) > Flat.distance(b, hero))
 	for index in mini(roundi(tune(&"roof/rebuild_count")), spots.size()):
 		# The wreck at its spot cleared away for it.
 		for antenna in antennas:
-			if is_instance_valid(antenna) and antenna.broken and Enemy.flat_distance(antenna.global_position, spots[index]) < 0.5:
+			if is_instance_valid(antenna) and antenna.broken and Flat.distance(antenna.global_position, spots[index]) < 0.5:
 				antenna.queue_free()
 		var risen: Variant = raise_antenna.call(spots[index], tune(&"roof/rebuild_share"))
 		if risen is RoofAntenna:
@@ -302,8 +296,8 @@ func _die(_hit: HitInfo) -> void:
 	if _eye != null:
 		_eye.visible = false
 	_draw_links([] as Array[RoofAntenna])
-	if is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", "", -1.0)
+	if _bar_told:
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 	fell.emit(self)
 
 
@@ -311,25 +305,24 @@ func is_fallen() -> bool:
 	return _down
 
 
-## The HUD's bar: while an antenna stands, grey «Управдом · щит» - the standing
-## antennas' health over their full (§8ф.9, the critic: half the fight it sat
-## full); open, red, its own health; hidden once it is down.
+## The HUD's bar: while an antenna stands, grey «Управдом · щит» - the standing antennas' health over their
+## full (§8ф.9: it must not sit full half the fight); open, red, its own health; hidden once it is down.
 func _tell_bar() -> void:
-	if not is_instance_valid(_hud) or health == null:
+	if not _bar_told or health == null:
 		return
 	if _down:
-		_hud.call(&"set_boss_bar", "", -1.0)
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 		return
 	var up := standing()
 	if up.is_empty():
-		_hud.call(&"set_boss_bar", Strings.of(BAR_TITLE), health.hp / maxf(health.max_hp, 1.0), false)
+		Events.boss_bar_changed.emit(Strings.of(BAR_TITLE), health.hp / maxf(health.max_hp, 1.0), false, PackedFloat32Array())
 		return
 	var hp := 0.0
 	var full := 0.0
 	for antenna in up:
 		hp += antenna.health.hp
 		full += antenna.health.max_hp
-	_hud.call(&"set_boss_bar", Strings.of(BAR_SHIELD) % Strings.of(BAR_TITLE), hp / maxf(full, 1.0), true)
+	Events.boss_bar_changed.emit(Strings.of(BAR_SHIELD) % Strings.of(BAR_TITLE), hp / maxf(full, 1.0), true, PackedFloat32Array())
 
 
 ## Its look: the red eye on the kit's housing, the grey shell of its flash, the

@@ -1,0 +1,92 @@
+# The 3D pictures imported in their full size (docs/engineering.md s11.5; tools/code_rules.py, texture-raw): what the
+# player sees close - the hero, the bosses, the residents, the basement, the prologue. Every other prop and enemy is
+# imported at 1024 at most: from the game's camera a metre is about 90 pixels of a 3440x1440 screen.
+# folder of game/art | where it is seen close
+characters/boss_triple | a boss
+characters/brigade_worker | a boss's crew
+characters/brigadier | a boss
+characters/chip_keeper | a resident
+characters/conductor | a boss
+characters/delivery_man | a resident
+characters/deputy | a resident
+characters/doctor | the basement
+characters/engineer | the basement
+characters/fifth_left | a resident
+characters/fixer | a resident
+characters/foreman | a resident
+characters/granny | a resident
+characters/granny_cat | a resident
+characters/guest | a resident
+characters/hero | the hero; the Host's copies
+characters/lecturer | a resident
+characters/lightman | a resident
+characters/moonshiner | a resident
+characters/nomenklatura | two bosses wear it: the Kadrovik, the chief
+characters/overtime_sleeper | a resident
+characters/prompter | a resident
+characters/queue_man | a resident
+characters/queue_oldman | a resident
+characters/queue_woman | a resident
+characters/radio_ham | a resident
+characters/snitch | a resident
+characters/storekeeper | a resident
+characters/teacher | the basement
+characters/tuner | a resident
+characters/window_seven | a resident
+props/ai_module_small | a resident's room
+props/antenna_mast | a resident's room
+props/aug_scrap_crate | the basement
+props/aug_workbench | the basement
+props/autoinjector_rack | the basement
+props/avatar_window | a resident's room
+props/battery_bank | the basement
+props/battery_pack | a resident's room
+props/bed | a resident's room
+props/bicycle | a resident's room
+props/car_seat_bench | the basement
+props/chalkboard | the basement
+props/charge_station | the basement
+props/clamp_bracket | a resident's room
+props/clerk_chair | a resident's room
+props/clerk_desk | a resident's room
+props/cot | the basement
+props/drip_stand | the basement
+props/drone_wreck | the basement
+props/engine_generator | the basement
+props/foreman_tribune | a resident's room
+props/held_briefcase | a resident's room
+props/held_jug | a resident's room
+props/held_milk_can | a resident's room
+props/held_radio_set | a resident's room
+props/held_string_bag | a resident's room
+props/honor_empty | a resident's room
+props/issue_window | a resident's room
+props/locker_bench | a resident's room
+props/lockers | a resident's room
+props/loudspeaker | a resident's room
+props/manipulator_arm | the basement
+props/med_monitor | the basement
+props/moonshine_still | a resident's room
+props/oscilloscope | the basement
+props/overall_rack | a resident's room
+props/parcel_locker | a resident's room
+props/parts_bin | a resident's room
+props/pass_reader | a resident's room
+props/pickup_cassette | a resident's room
+props/radiator | a resident's room
+props/radio_desk | a resident's room
+props/radio_dish | the basement
+props/red_corner_stand | a resident's room
+props/relay_antenna | a resident's room
+props/robot_wreck | the basement
+props/server_heater | the basement
+props/sleep_pods | a resident's room
+props/stairs_down | a resident's room
+props/store_counter | a resident's room
+props/teacher_cabinet | the basement
+props/teacher_desk | the basement
+props/van_half | the basement, the prologue
+props/wall_monitor | the basement
+props/wardrobe | a resident's room
+props/workbench | a resident's room
+props/worker_port | a resident's room

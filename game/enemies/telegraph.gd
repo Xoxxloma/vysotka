@@ -1,9 +1,5 @@
-## Floor decal that shows where an enemy attack will land. Every telegraph uses
-## the one danger colour, is fixed in the world (top_level) and is a child of
-## its enemy, so it disappears with it.
-##
-## The shapes drawn here are the real damage zones: enemies build the zone once
-## (sweep_outline, the slam circle, the aim line) and use the same numbers to hit.
+## Floor decal that shows where an enemy attack will land: one danger colour, fixed in the world, a child of its
+## enemy. The shapes are the real damage zones: enemies build a zone once and hit with the same numbers.
 class_name Telegraph
 extends MeshInstance3D
 
@@ -15,17 +11,15 @@ const ARC_SEGMENTS := 10
 const RING_WIDTH := 0.1
 const ALPHA_ZONE := 0.5
 const ALPHA_STRONG := 0.85
-## Task 5 (rules §10.8, D-042): a zone of an attack is its outline (RING_WIDTH,
-## ALPHA_STRONG) and a see-through fill, `telegraph/fill_alpha` (0.3): the floor,
-## the enemies and the hero show under it. A caller's alpha is the zone's
-## strength: ALPHA_ZONE and more draws the full outline and fill, less draws
-## them fainter in proportion (a timer growing, a strip under another).
+## §10.8: a zone is its outline (RING_WIDTH, ALPHA_STRONG) and a see-through fill, `telegraph/fill_alpha`:
+## the floor and the bodies show under it. A caller's alpha is the zone's strength: ALPHA_ZONE and more draws the
+## full outline and fill, less draws them fainter in proportion (a timer growing, a strip under another).
 const TUNING: Dictionary[StringName, float] = {&"telegraph/fill_alpha": 0.3}
 ## A strip this narrow or narrower is a line (an aim line, an edge): drawn
 ## solid at its alpha, no outline.
 const LINE_MAX_WIDTH := 0.4
-## The timer over a path (Q-18): its front a white line across, this thick. White
-## is no signal: it is the clock, the red is the danger.
+## The timer over a path: its front a white line across, this thick. White is no signal: it is the clock, the
+## red is the danger.
 const TIMER_EDGE := 0.12
 const TIMER_EDGE_COLOR := Color(1.0, 1.0, 1.0, 0.85)
 ## A hazard on a path (rules §2а.8): a ring round it, this wide.
@@ -39,13 +33,10 @@ var clip_rect: Rect2 = Rect2()
 var ring_width: float = RING_WIDTH
 
 var _shape: ImmediateMesh
-## The polish tail (engineering §7; the first enemy of each wave 8-10 ms of its
-## spawn): one material for every telegraph, kept for the game. Each its own before,
-## the shader of their kind went with a wave's last and was compiled anew by the
-## next wave's first creep (its telegraph built in its _ready).
+## One material for every telegraph, kept for the game: a per-telegraph one let its shader go with a wave's
+## last enemy and recompile on the next wave's first spawn (engineering §11.1).
 static var _material: StandardMaterial3D
-## The same for an enemy's spawn mark (Enemy.spawn_in): its material by its colour,
-## made once - each spawn's own before, its kind's shader went with a wave's last.
+## The same for an enemy's spawn mark (Enemy.spawn_in): its material by its colour, made once.
 static var _marks: Dictionary[Color, StandardMaterial3D] = {}
 
 
@@ -111,6 +102,16 @@ func show_polygon(points: PackedVector3Array, alpha: float = ALPHA_ZONE) -> void
 	visible = true
 
 
+## A zone that can no longer be stopped: its outline as ever, its fill lit to `fill` (0..1; the plain zone's
+## `telegraph/fill_alpha`). The red stays the red.
+func show_polygon_lit(points: PackedVector3Array, fill: float) -> void:
+	_shape.clear_surfaces()
+	_add_fan(points, clampf(fill, 0.0, 1.0))
+	for piece in _cut_to_room(points):
+		_add_rim(piece, ALPHA_STRONG)
+	visible = true
+
+
 ## Straight strip from `from` to `to`.
 func show_line(from: Vector3, to: Vector3, width: float, alpha: float) -> void:
 	show_lines(PackedVector3Array([from]), PackedVector3Array([to]), width, alpha)
@@ -132,10 +133,9 @@ func show_lines(starts: PackedVector3Array, ends: PackedVector3Array, width: flo
 	visible = true
 
 
-## A path and its timer (the brute's piston and charge, Q-18): the path from
-## `from` to `to` a full zone; the part grown so far, to `grown`, filled once
-## more over it, its front a white line across. A ring round each of `rings`
-## ([centre, radius]): a hazard on the path (rules §2а.8).
+## A path and its timer (the brute's piston and charge): the path from `from` to `to` a full zone; the part
+## grown so far, to `grown`, filled once more over it, its front a white line across. A ring round each of
+## `rings` ([centre, radius]): a hazard on the path (§2а.8).
 func show_path(from: Vector3, to: Vector3, grown: Vector3, width: float, rings: Array = []) -> void:
 	_shape.clear_surfaces()
 	_add_zone(strip(from, to, width), ALPHA_ZONE)
@@ -161,45 +161,65 @@ static func strip(from: Vector3, to: Vector3, width: float) -> PackedVector3Arra
 
 ## A ring round `centre`, `radius` out, HAZARD_RING_WIDTH wide, at ALPHA_STRONG.
 func _add_ring(centre: Vector3, radius: float) -> void:
-	var outer := circle_points(centre, radius)
-	var inner := circle_points(centre, maxf(radius - HAZARD_RING_WIDTH, 0.0))
-	var ring := PackedVector3Array()
-	for i in outer.size():
-		var next := (i + 1) % outer.size()
-		if not (_in_room(outer[i]) and _in_room(outer[next])):
-			continue
-		ring.append_array([outer[i], outer[next], inner[next], outer[i], inner[next], inner[i]])
-	if ring.is_empty():
-		return
-	_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	_shape.surface_set_color(Color(DANGER, ALPHA_STRONG))
-	for point in ring:
-		_vertex(point)
-	_shape.surface_end()
+	_add_band(_circle_at.bind(centre), maxf(radius - HAZARD_RING_WIDTH, 0.0), radius, ALPHA_STRONG)
 
 
 ## Full-size ring (the zone) and a disc that grows with `fill` 0..1 (the timer).
 func show_circle(centre: Vector3, radius: float, fill: float) -> void:
 	_shape.clear_surfaces()
-	var outer := circle_points(centre, radius)
-	var inner := circle_points(centre, maxf(radius - ring_width, 0.0))
-	# The ring is many short pieces: a piece that leaves the room is simply skipped.
-	var ring := PackedVector3Array()
-	for i in outer.size():
-		var next := (i + 1) % outer.size()
-		if not (_in_room(outer[i]) and _in_room(outer[next])):
-			continue
-		ring.append_array([outer[i], outer[next], inner[next], outer[i], inner[next], inner[i]])
-	if not ring.is_empty():
-		_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-		_shape.surface_set_color(Color(DANGER, ALPHA_STRONG))
-		for point in ring:
-			_vertex(point)
-		_shape.surface_end()
+	_add_band(_circle_at.bind(centre), maxf(radius - ring_width, 0.0), radius, ALPHA_STRONG)
 	var grown := radius * clampf(fill, 0.0, 1.0)
 	if grown > 0.01:
 		_add_fan(circle_points(centre, grown), fill_alpha())
 	visible = true
+
+
+## A ring from `inner` to `outer` m out: both its edges (0 - its inner one is no edge); its part grown outwards so far
+## (`fill` 0..1) filled. `edge_at` (m) -> its line so far out: round a point or round a block.
+func show_ring(edge_at: Callable, inner: float, outer: float, fill: float) -> void:
+	_shape.clear_surfaces()
+	_add_band(edge_at, maxf(outer - ring_width, inner), outer, ALPHA_STRONG)
+	if inner > 0.0:
+		_add_band(edge_at, inner, minf(inner + ring_width, outer), ALPHA_STRONG)
+	_add_band(edge_at, inner, lerpf(inner, outer, clampf(fill, 0.0, 1.0)), fill_alpha())
+	visible = true
+
+
+## One more line round `points` (convex) over what is shown: how far a zone will come.
+func add_rim(points: PackedVector3Array, alpha: float) -> void:
+	for piece in _cut_to_room(points):
+		_add_rim(piece, alpha)
+
+
+func _circle_at(radius: float, centre: Vector3) -> PackedVector3Array:
+	return circle_points(centre, radius)
+
+
+## A band of the danger's red between two lines of `edge_at` (show_ring), cut to the room.
+func _add_band(edge_at: Callable, from_m: float, to_m: float, alpha: float) -> void:
+	if to_m - from_m < 0.01:
+		return
+	var outer := _in_room_all(edge_at.call(to_m) as PackedVector3Array)
+	var inner := _in_room_all(edge_at.call(from_m) as PackedVector3Array)
+	var band := PackedVector3Array()
+	for i in outer.size():
+		var next := (i + 1) % outer.size()
+		band.append_array([outer[i], outer[next], inner[next], outer[i], inner[next], inner[i]])
+	_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_shape.surface_set_color(Color(DANGER, alpha))
+	for point in band:
+		_vertex(point)
+	_shape.surface_end()
+
+
+## `line` of a round zone brought to the room's walls where it goes past them.
+func _in_room_all(line: PackedVector3Array) -> PackedVector3Array:
+	if not clip_rect.has_area():
+		return line
+	var out := PackedVector3Array()
+	for point in line:
+		out.append(Vector3(clampf(point.x, clip_rect.position.x, clip_rect.end.x), 0.0, clampf(point.z, clip_rect.position.y, clip_rect.end.y)))
+	return out
 
 
 ## A zone seen from `centre`, such as a blast cut by walls: `outline` holds where

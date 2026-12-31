@@ -1,42 +1,30 @@
-## Acceptance, task 47.5 (the author of 11 December: «некоторые пятна, которые она кастует…
-## просто белые круги; плюс у нас есть же структура воды - почему бы не сделать из неё
-## круги, которые делает уборщица?»; game-developer's eb792b13, the lead's acceptance): the
-## Trio's water.
-## - Her cook's boiling puddles and her cleaner's wet zones are the game's water - the flood's
-##   (rules §8ям.9; art/water.gdshader, its ripples and glints), not plain discs.
-## - No signal colour on them (§7а.2, §10.8: steam and bubbling, not red; red is what is about
-##   to strike), and no white disc: the water's colour, its rings and its steam.
-## - The red circle before the splash as it was (§7а.12): the boiling water's spot red for
-##   boss/cook/boil_warn, the puddle after it.
-## The steam's number and spread by the puddle's size (§8ян.8) stay test_qa_trio33's.
-## Read by game-developer's names: WaterPuddle.all(boss), its children Water (a cylinder,
-## material_override a ShaderMaterial), Glint and Ripple (rings, StandardMaterial3D), Steam
-## (CPUParticles3D, its color_ramp); the boiling water's drops (boss_boil.gd BoilDrop, its
-## «spot») with their Telegraph; Boss.perform(BOIL / MOP), become(who).
+## Acceptance: the Trio's water - her wet zones are the flood's water (§8ям.9), her boiling puddles their own, no signal colour
+## and no white disc (§7а.2, §10.8), the red circle before the splash (§7а.12); the water's warm-up once under the
+## floor and gone. The steam by the puddle's size (§8ян.8) is test_qa_trio33's.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const WATER_SHADER := "res://art/water.gdshader"
+const BOIL_SHADER := "res://enemies/fx/boil.gdshader"
 const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {
-	&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
+	&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
 	&"boss/cook/speed": 0.0,
 }
 const WHITE_SAT := 0.1
 const WHITE_VALUE := 0.75
 
 
-func _boss(run_seed: int, ahead: float) -> Enemy:
+func _boss(run_seed: int, ahead: float) -> Boss:
 	await start_main(run_seed, CALM)
 	no_hit_stop()
 	await stage()
 	place_player(HERO)
-	var boss: Enemy = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
+	var boss: Boss = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
 	boss.setup(player, arena.nav)
 	boss.position = HERO + Vector3(ahead, 0.0, 0.0)
 	waves.add_child(boss)
-	if waves.has_method(&"_track"):
-		waves.call(&"_track", boss)
+	waves.track(boss)
 	var until := clock.now + 3.0
 	while clock.now < until and not boss.is_active():
 		await physics_frames(1)
@@ -53,16 +41,17 @@ static func _wrong(color: Color) -> String:
 	return ""
 
 
-## The checks of one puddle: the flood's water, its colours.
+## The checks of one puddle: the water of its kind, its colours.
 func _check_puddle(puddle: WaterPuddle, kind: String) -> void:
 	var water := puddle.get_node_or_null(^"Water") as MeshInstance3D
 	check(water != null and water.mesh is CylinderMesh, "control: the %s puddle's water disc" % kind)
 	if water == null:
 		return
 	var material := water.material_override as ShaderMaterial
-	check(material != null and material.shader != null and material.shader.resource_path == WATER_SHADER, "47.5 the %s puddle is the game's water (the flood's %s): %s" % [kind, WATER_SHADER, material.shader.resource_path if material != null and material.shader != null else material])
+	var own := WATER_SHADER if puddle.is_wet() else BOIL_SHADER
+	check(material != null and material.shader != null and material.shader.resource_path == own, "47.5 the %s puddle is the game's water (%s): %s" % [kind, own, material.shader.resource_path if material != null and material.shader != null else material])
 	if material != null:
-		var tint: Variant = material.get_shader_parameter(&"water_color")
+		var tint: Variant = material.get_shader_parameter(&"water_color" if puddle.is_wet() else &"body_color")
 		check(tint is Color, "control: the %s water's colour" % kind)
 		if tint is Color:
 			check_eq(_wrong(tint), "", "§7а.2, §10.8 (47.5) the %s water no signal, no white disc: %s" % [kind, (tint as Color).to_html()])
@@ -89,13 +78,13 @@ func _drops() -> Array[Array]:
 	return out
 
 
-## The cook's boiling water: its red circle for boil_warn first, then a puddle of the
-## flood's water with no signal and no white; her cleaner's wet zones the same water.
-func test_the_trio_s_puddles_are_the_flood_s_water() -> bool:
+## The cook's boiling water: its red circle for boil_warn first, then a puddle with no
+## signal and no white; her cleaner's wet zones the flood's water.
+func test_the_trio_s_puddles_are_the_games_water() -> bool:
 	var boss := await _boss(47501, 4.0)
-	boss.call(&"become", Boss.COOK)
+	boss.become(Boss.COOK)
 	await physics_frames(2)
-	boss.call(&"perform", Boss.BOIL)
+	boss.perform(Boss.BOIL)
 	var red_at := -1.0
 	var shown := false
 	var puddles: Array[WaterPuddle] = []
@@ -117,10 +106,10 @@ func test_the_trio_s_puddles_are_the_flood_s_water() -> bool:
 	for puddle in puddles:
 		_check_puddle(puddle, "boiling")
 	# Her cleaner: the mop's sweep lays her wet zones.
-	boss.call(&"become", Boss.CLEANER)
+	boss.become(Boss.CLEANER)
 	await physics_frames(2)
 	var before := WaterPuddle.all(boss).size()
-	boss.call(&"perform", Boss.MOP)
+	boss.perform(Boss.MOP)
 	var wet: Array[WaterPuddle] = []
 	until = clock.now + 5.0
 	while wet.is_empty() and clock.now < until:
@@ -133,16 +122,14 @@ func test_the_trio_s_puddles_are_the_flood_s_water() -> bool:
 	return true
 
 
-## Task 47 (game-developer's 77e88a18; the lead: «прогрев не оставляет видимых узлов, и под
-## полом в бою ничего лишнего нет»): a fighting room's build draws the water and the steam
-## once a game (WaterPuddle.warm) - its holder «WaterWarmup» under the floor, 4 m below the
-## hero, gone in 0.2 s; never again in the next fighting room; and in the fight no water stands
-## anywhere but in a puddle or the flood, no steam under the floor.
+## A fighting room's build draws the water and the steam once a game (WaterPuddle.warm) - its holder
+## «WaterWarmup» under the floor, 4 m below the hero, gone in 0.2 s; never again in the next fighting room; and in
+## the fight no water stands anywhere but in a puddle or the flood, no steam under the floor.
 func test_the_water_warm_up_once_under_the_floor_and_gone() -> bool:
 	await start_main(47502, {&"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 1000.0})
 	no_hit_stop()
 	# The game's once, anew for this test (the tests share one process).
-	WaterPuddle._warmed = false
+	WaterPuddle.reset_warm()
 	var seen: Array[Array] = []
 	var on_added := func(node: Node) -> void:
 		if String(node.name) == "WaterWarmup":
@@ -150,22 +137,28 @@ func test_the_water_warm_up_once_under_the_floor_and_gone() -> bool:
 			seen.append(row)
 			node.tree_exited.connect(func() -> void: row[3] = clock.now)
 	tree.node_added.connect(on_added)
-	for room in 2:
+	# On through the tier's rooms to its next two fighting ones (a rest between them passed).
+	var room := 0
+	for _step: int in 6:
+		if room >= 2:
+			break
 		await clear_room(60.0)
 		await physics_frames(5)
-		var kind := Door.KIND_FIGHT if door_of(Door.KIND_FIGHT) != null else Door.KIND_NEXT
-		check(await walk_through(kind), "control: on to fighting room %d" % (room + 2))
+		check(await walk_through(next_door()), "control: on from %s" % room_label())
 		await physics_frames(3)
-		check_eq(int(director.state), int(RunDirector.State.FIGHT), "control: room %d a fighting one" % (room + 2))
+		if int(director.state) != int(RunDirector.State.FIGHT):
+			continue
+		room += 1
 		for i in 3:
 			await physics_frames(1)
 			for row: Array in seen:
 				if is_instance_valid(row[0]) and (row[0] as Node3D).is_inside_tree() and is_inf(float(row[2])):
 					row[2] = (row[0] as Node3D).global_position.y
 		await game_seconds(1.0)
-		if room == 0:
+		if room == 1:
 			check_eq(seen.size(), 1, "77e88a18 the first fighting room's build warms the water once: %d holders" % seen.size())
 	tree.node_added.disconnect(on_added)
+	check_eq(room, 2, "control: two fighting rooms after the first")
 	check_eq(seen.size(), 1, "77e88a18 once a game: no warm-up in the next fighting room (%d in all)" % seen.size())
 	for row: Array in seen:
 		check(not is_inf(float(row[2])) and float(row[2]) <= float(row[4]) - 3.5, "77e88a18 the warm-up under the floor, 4 m below the hero: y %.2f, the hero %.2f" % [row[2], row[4]])
@@ -182,7 +175,7 @@ func test_the_water_warm_up_once_under_the_floor_and_gone() -> bool:
 		if inside:
 			continue
 		var mesh := node as MeshInstance3D
-		if mesh != null and mesh.material_override is ShaderMaterial and (mesh.material_override as ShaderMaterial).shader != null and (mesh.material_override as ShaderMaterial).shader.resource_path == WATER_SHADER:
+		if mesh != null and mesh.material_override is ShaderMaterial and (mesh.material_override as ShaderMaterial).shader != null and (mesh.material_override as ShaderMaterial).shader.resource_path in [WATER_SHADER, BOIL_SHADER]:
 			stray.append(String(mesh.get_path()))
 		# A steam under the floor (a brute's piston steams over it, its own).
 		if node is CPUParticles3D and String(node.name) == "Steam" and (node as CPUParticles3D).global_position.y < player.global_position.y - 1.0:

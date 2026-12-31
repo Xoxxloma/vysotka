@@ -1,0 +1,16 @@
+{
+  "id": "01a299e9-a946-7305-8594-c0ea6d4a384a",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A violinist, hunched and long-limbed, a ranged enemy, a resident of a Soviet megablock in the year 2091, a performer of the endless gala evening in the palace on the top level. Narrow face, red glowing eyes. A black tailcoat with very long tails. The violin is grown in between his chin and shoulder. His right arm is a long mechanical manipulator holding the bow like a long blade with a glowing red string, held out in a long diagonal. Keep the figure closer to a real person, elegant and restrained, the augmentations compact. Elite augmentations: neat, expensive, heavy Soviet engineering of the AI era, dark steel and graphite with muted antique gilt trim, never bright gold, never brass yellow. Clothes black, graphite and cold grey; no burgundy, no purple, no blue. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no logos, no state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797878557263,
+  "started_at": 1797878557273,
+  "finished_at": 1797878583541,
+  "expires_at": 1798137783541,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299e9-a946-7305-8594-c0ea6d4a384a_0.png?Expires=1798137783&Signature=QQ-6kbAcY0oCUN~m9O9Nxz4fQqGGKmZh4hl5~mjfAXWVKEldRwDjS4CfnO4jq04pEwMUV-84TRl0BJrha-ip4zIWoCa8S7KocHjjszScnMd9ygLbS-fO0IKDDbJwhCUSZmdz~t3hnLm9BylomgeEnz7bKZyz6Fh35O4Vn9X6eGnAkKisWwuqsfdnyIJT3SCXo31w0KkvVC1-23CWQyjf1rnwC6DJgTRURnbZEnK0VES9K4tCFymb93efL2K1ulZFTkMckjRN7USN6bgJ3tfJxBngdUSZGVULx1PecBU038ZqEjcyUhqA55-StACO9FWFQI2m~2jxGm5YqesXAZk1uw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,186 @@
+## «Заслон», «Колючка», «Встречный» by level (levels.csv, drum/module_levels.gd): every third shot
+## of the drum arms «Заслон», «Колючка» returns a close blow and throws off, «Встречный» stuns an enemy in
+## its windup that the dash passes. «Уклон» lives in test_shared_mechanics81.
+extends TestCase
+
+const PLAYER_SCENE := preload("res://player/player.tscn")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const LEVELS := preload("res://drum/module_levels.gd")
+const AHEAD := Vector3(0.0, 0.0, -1.0)
+const SOURCE := &"test_dead_cards67"
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
+
+var _player: Player
+var _controller: DrumController
+var _augments: Augments
+
+
+func cleanup() -> void:
+	super.cleanup()
+	Tuning.remove_modifiers(SOURCE)
+	Tuning.remove_modifiers(LEVELS.SOURCE)
+	Upgrades.clear()
+
+
+func _stage(ids: Array[StringName]) -> void:
+	Tuning.set_value(&"drum/enabled", 1.0)
+	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.SET, 6.0)
+	_player = PLAYER_SCENE.instantiate() as Player
+	add_node(_player)
+	_player.set_aim_override(AHEAD)
+	_player.health.set_max_hp(1000.0)
+	var holder := Node.new()
+	add_node(holder)
+	var rig := Stage.add_drum(holder, _player)
+	_controller = rig.drum
+	_augments = rig.augments
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6702
+	_controller.setup(rng)
+	_controller.combat_active = true
+	for i in ids.size():
+		_controller.install(i + 1, ids[i])
+
+
+func _creep(at: Vector3, windup: bool = false) -> Creep:
+	var enemy := CREEP_SCENE.instantiate() as Creep
+	enemy.setup(_player, null)
+	enemy.position = at
+	add_node(enemy)
+	enemy.health.max_hp = 1000.0
+	enemy.health.reset()
+	if windup:
+		enemy.call(&"_enter", Creep.State.WINDUP)
+	return enemy
+
+
+func _raise(id: StringName, level: int) -> void:
+	while _controller.drum.level_of(id) < level:
+		_controller.drum.raise_level(id, LEVELS.TOP)
+	Events.drum_changed.emit()
+
+
+func _blow(from: Enemy, amount: float = 10.0) -> float:
+	var hp := _player.health.hp
+	_player.health.apply_hit(HitInfo.make(amount, HitInfo.KIND_MELEE, from, (_player.global_position - from.global_position).normalized(), 0.0))
+	return hp - _player.health.hp
+
+
+func _shot_of_f() -> void:
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "via": DrumController.VIA_F}))
+
+
+func _fire() -> void:
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"wave", "via": DrumController.VIA_F}))
+
+
+# --- «Заслон» --------------------------------------------------------------------------
+
+func test_screen_by_every_third_shot_its_levels() -> bool:
+	_stage([&"screen"])
+	var creep := _creep(Vector3(0.0, 0.0, -1.2))
+	await physics_frames(2)
+	for shot in 3:
+		_shot_of_f()
+	check(not _player.has_screen(), "misfires arm nothing")
+	for shot in 2:
+		_fire()
+	check(not _player.has_screen(), "nor two shots")
+	_fire()
+	check(_player.has_screen(), "the third shot arms it")
+	_raise(&"screen", 2)
+	check_near(_blow(creep), 0.0, "taken whole")
+	check(creep.knockback_velocity().length() > 5.0, "67.2 level 2: its striker thrown off (%.1f m/s)" % creep.knockback_velocity().length())
+	await seconds(0.7)
+	check(not _player.has_screen(), "level 2: still one blow")
+	_raise(&"screen", 3)
+	for shot in 3:
+		_fire()
+	check_near(_blow(creep), 0.0, "level 3: the first taken")
+	await seconds(0.7)
+	check(_player.has_screen(), "67.2 level 3: armed again for the second")
+	check_near(_blow(creep), 0.0, "the second taken")
+	await seconds(0.7)
+	check(not _player.has_screen(), "two - spent")
+	return true
+
+
+# --- «Колючка» -------------------------------------------------------------------------
+
+func test_thorns_a_share_back_and_thrown_off() -> bool:
+	_stage([&"thorns"])
+	var creep := _creep(Vector3(0.0, 0.0, -1.2))
+	await physics_frames(2)
+	var hp := creep.health.hp
+	var lost := _blow(creep)
+	check_near(hp - creep.health.hp, lost * 0.3, "67.2 level 1: 30 % back", 0.01)
+	check_near(creep.knockback_velocity().length(), 8.0, "level 1: thrown off 8 m/s", 1.0)
+	check(creep.knockback_velocity().normalized().dot(AHEAD) > 0.5, "away from the hero")
+	await seconds(1.0)
+	_raise(&"thorns", 3)
+	var far := _creep(Vector3(1.2, 0.0, 0.0))
+	await physics_frames(2)
+	hp = far.health.hp
+	lost = _blow(far)
+	check_near(hp - far.health.hp, lost * 0.5, "67.2 level 3: 50 % back", 0.01)
+	check(far.knockback_velocity().length() > 12.0, "level 3: thrown off 16 m/s (%.1f)" % far.knockback_velocity().length())
+	return true
+
+
+# --- «Встречный» -----------------------------------------------------------------------
+
+func test_counter_a_dash_past_one_in_its_windup() -> bool:
+	_stage([&"counter"])
+	var winding := _creep(Vector3(0.9, 0.0, 0.0), true)
+	var calm := _creep(Vector3(-0.9, 0.0, 0.0))
+	var far := _creep(Vector3(0.0, 0.0, 6.0), true)
+	await physics_frames(1)
+	check(Augments.winding(winding) and not Augments.winding(calm), "control: one winds up, one not")
+	Events.player_dashed.emit()
+	_augments.advance(1.0 / 60.0)
+	Events.player_dash_ended.emit()
+	check(winding.is_stunned(), "67.2 a dash past one in its windup - stunned")
+	check(not calm.is_stunned(), "one not winding up - nothing")
+	check(not far.is_stunned(), "one 6 m off - nothing")
+	await seconds(0.9)
+	check(winding.is_stunned(), "still at 0.9 s")
+	await seconds(0.2)
+	check(not winding.is_stunned(), "level 1: 1 s")
+	return true
+
+
+func test_counter_its_levels() -> bool:
+	_stage([&"counter"])
+	# 1.7 m off its middle - past level 1's 1 m of its body (0.4 + 1), within level 2's 1.5.
+	var wide := _creep(Vector3(1.7, 0.0, 0.0), true)
+	await physics_frames(1)
+	Events.player_dashed.emit()
+	_augments.advance(1.0 / 60.0)
+	Events.player_dash_ended.emit()
+	check(not wide.is_stunned(), "81.3 level 1: 1.3 m past its body - not caught")
+	wide.free()
+	_raise(&"counter", 2)
+	var winding := _creep(Vector3(1.7, 0.0, 0.0), true)
+	await physics_frames(1)
+	Events.player_dashed.emit()
+	_augments.advance(1.0 / 60.0)
+	check(winding.is_stunned(), "81.3 level 2: caught 1.5 m from its body")
+	var hit := HitInfo.make(10.0, HitInfo.KIND_MELEE, _player, AHEAD, 0.0)
+	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, 0.0)
+	Crit.apply(hit, winding.hurtbox)
+	check(not hit.crit, "81.3 level 2: no crit of its own any more (it is «Уклон»'s)")
+	await seconds(1.4)
+	check(winding.is_stunned(), "level 2: 1.5 s")
+	Events.player_dash_ended.emit()
+	_raise(&"counter", 3)
+	winding.free()
+	await seconds(0.5)
+	var second := _creep(Vector3(-0.9, 0.0, 0.0), true)
+	var beside := _creep(Vector3(-2.4, 0.0, 0.0))
+	await physics_frames(1)
+	Events.player_dashed.emit()
+	_augments.advance(1.0 / 60.0)
+	check(second.is_stunned(), "67.2 level 3: the one passed stunned")
+	check(beside.is_stunned(), "67.2 level 3: one within 2 m of it stunned too")
+	return true

@@ -1,15 +1,6 @@
-## Acceptance, rules 8yal.2-3 (task 31, the author on build task-30: «дальник с горелкой вообще непонятно что
-## стреляет», «что делает длинный высокий крип, вообще непонятно»; his answers «луч, но читаемый», «метка
-## + сам бьёт»). Over 8ya-v.1 (the old numbers till game-developer's code holds the new ones - each part
-## switched by its own default in the code):
-## 8yal.2, the welder: the rest between beams 2 s (was 3; the knob welder/cooldown - game-developer keeps
-##   its name, the rule calls it welder/rest); the rest as before - the warning 0.6 s, the beam 2 s.
-## 8yal.3, the inspector: a mark every 4 s (inspector/period, was 6); he keeps 5-6 m (inspector/keep_min,
-##   keep_max; was 8-10); the first mark of the run brings the hint HINT_INSPECTOR, once; his own stamp's
-##   blow close up - 15 damage and a knock-back, the rest 2 s after a blow (with its warning 0.6 s: a blow
-##   every 2.6 s while the hero stands by him), nothing past 2.2 m.
-## In the game (main.tscn), an open room 28 x 20 m laid by hand; the hero standing still (no key held),
-## his health out of reach of the beam and the blows.
+## Acceptance, rules §8yal.2-3: the welder rests 2 s between beams (welder/cooldown, the warning 0.6 s, the beam
+## 2 s); the inspector marks every 4 s, keeps 5-6 m, his first mark brings HINT_INSPECTOR once, his stamp's blow close
+## up 15 and a knock-back every 2.6 s, nothing past 2.2 m. In main.tscn, an open room 28 x 20 m laid by hand.
 extends "res://tests/qa/qa_base.gd"
 
 const WELDER := "res://enemies/welder.tscn"
@@ -17,15 +8,10 @@ const INSPECTOR := "res://enemies/inspector.tscn"
 const BLOW_TAG := &"stamp_blow"
 const WARN := 0.6
 const BEAM := 2.0
-const REST_OLD := 3.0
 const REST := 2.0
-const PERIOD_OLD := 6.0
 const PERIOD := 4.0
-## 8yal.3 «метка раз в 4 с» - from a mark to the next, 4.0 s, his wind-up 0.5 s inside them (the lead, 9 Dec).
-## Before it, 8ya-v.1's reading in the code: the mark right after the wind-up, the period counted after it -
-## stamp to stamp the period + 0.5 s.
+## §8yal.3 «метка раз в 4 с» - from a mark to the next, 4.0 s, his wind-up 0.5 s inside them.
 const STAMP_WINDUP := 0.5
-const KEEP_OLD := Vector2(8.0, 10.0)
 const KEEP := Vector2(5.0, 6.0)
 const BLOW_DAMAGE := 15.0
 const BLOW_REACH := 2.2
@@ -33,7 +19,7 @@ const BLOW_REST := 2.0
 const BLOW_WARN := 0.6
 const HERO := Vector3(0.0, 0.0, 3.0)
 const KNOBS := {
-	&"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 	&"player/hurt_invuln": 0.0,
 }
 
@@ -44,7 +30,7 @@ func test_the_welder_rests_2_s_between_beams() -> bool:
 	var rest := REST
 	var tag := "§8ял.2"
 	await _start(31201)
-	var welder := _enemy(WELDER, HERO + Vector3(0.0, 0.0, -5.0))
+	var welder := _enemy(WELDER, HERO + Vector3(0.0, 0.0, -5.0)) as Welder
 	var warned: Array[float] = []
 	var beamed: Array[float] = []
 	var ended: Array[float] = []
@@ -53,8 +39,8 @@ func test_the_welder_rests_2_s_between_beams() -> bool:
 	var until := clock.now + 20.0
 	while clock.now < until and ended.size() < 3 and is_instance_valid(welder):
 		await physics_frames(1)
-		var warning := bool(welder.call(&"is_warning"))
-		var beaming := bool(welder.call(&"is_beaming"))
+		var warning := welder.is_warning()
+		var beaming := welder.is_beaming()
 		if warning and not was_warning:
 			warned.append(clock.now)
 		if beaming and not was_beaming:
@@ -130,10 +116,9 @@ func test_the_inspector_marks_every_4_s_from_5_6_m() -> bool:
 	return true
 
 
-## 8yal.3: his own blow close up - the hero standing 1.6 m in front of him (his marks off, the first one too:
-## a marked hero takes every worker's blow in 8 m x1.25, his own as well - game-developer: blow 3 was 18.75):
-## 15 damage and a knock-back; put back after each, the next blow 2.6 s after (the rest 2 s and the warning
-## 0.6 s); the hero 2.6 m off - no blow.
+## §8yal.3: his own blow close up - the hero standing 1.6 m in front of him (his marks off, the first one too:
+## a marked hero takes every worker's blow in 8 m x1.25, his own as well): 15 damage and a knock-back; put back
+## after each, the next blow 2.6 s after (the rest 2 s and the warning 0.6 s); the hero 2.6 m off - no blow.
 func test_the_inspector_strikes_with_his_stamp_close_up() -> bool:
 	await _start(31203, {&"inspector/period": 1000.0, &"inspector/first": 1000.0})
 	var inspector := _enemy(INSPECTOR, HERO + Vector3(0.0, 0.0, -1.6))
@@ -147,7 +132,7 @@ func test_the_inspector_strikes_with_his_stamp_close_up() -> bool:
 		if player_hits.size() > from_hits:
 			var hit: HitInfo = player_hits[-1]
 			from_hits = player_hits.size()
-			# His blow's hits only (game-developer: the tag stamp_blow).
+			# His blow's hits only (the tag stamp_blow).
 			if hit.tag != BLOW_TAG:
 				continue
 			hits.append(clock.now)
@@ -198,8 +183,7 @@ func _enemy(path: String, at: Vector3) -> Enemy:
 	enemy.setup(player, arena.nav)
 	enemy.position = arena.to_global(at)
 	waves.add_child(enemy)
-	if waves.has_method(&"_track"):
-		waves.call(&"_track", enemy)
+	waves.track(enemy)
 	return enemy
 
 

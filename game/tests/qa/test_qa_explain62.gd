@@ -1,23 +1,16 @@
-## Acceptance, rules §8яч.4-6 (task 62.3, cd8864f8, fd101711; the author: «кажется всю эту механику должны
-## рассказывать в убежище и где то в настройках еще раз объясняться»):
-## - §8яч.6: «Как это работает» - a button of the pause right after «Управление» and the sixth tab of the
-##   settings; 23 sections in the rule's order (бой … смерть), the titles on the left, the picked one's text
-##   on the right, another title picked - its text;
-## - §8яч.4: each of the three - four explanations (teacher: drum, chambers, cards, the ladder; engineer:
-##   modules, reflash, armour, trophies after the Trio; doctor: implant psychosis, cobalt, the ampoule, the
-##   breakdown), opening by returns 1-4, right after the meeting, before the other talks; each said once - not
-##   in the round again, its mark kept as a round begins anew;
-## - §8яч.5: «Напомни» in his menu once one is heard - his question, an answer of the hero's for each heard and
-##   «Ничего.»; a choice says it again, no answers of the hero's in it.
-## The talks by the game's own file (dialogues.json) through ShelterTalks, the save a QA file of its own; the
-## menu in the real shelter (main.tscn, the basement).
+## Acceptance, rules §8яч.4-6: «Как это работает» in the pause and the settings (the sections, §8яч.6); each of the
+## three explains four topics by returns 1-4, once (§8яч.4); «Напомни» says the heard ones again (§8яч.5). The talks
+## by dialogues.json through ShelterTalks, the save a QA file of its own; the menu in the real shelter.
 extends "res://tests/qa/qa_base.gd"
 
-## §8яч.6: the sections' order, by the words of each title.
+const HelpView := preload("res://ui/help_view.gd")
+
+## §8яч.6: the sections' order, by the words of each title. The 15th, «редкость» in §8яч.6, is the cards' levels
+## (§8яь.1: the rarity gone, its place the levels); «случайный выстрел» gone with Q's shot (the wheel's drum).
 const SECTIONS: Array[Array] = [
-	["бой"], ["барабан"], ["случайн", "выстрел"], ["камор", "осечк"], ["модул"], ["перепрош"], ["психоз"],
+	["бой"], ["барабан"], ["камор", "осечк"], ["модул"], ["прошит"], ["психоз"],
 	["ступен"], ["кобальт"], ["ампул"], ["срыв"], ["фантом"], ["брон", "враг"], ["брон", "геро"], ["улучшен"],
-	["редкост"], ["стил"], ["трофе"], ["комнат"], ["норм"], ["лом"], ["убежищ"], ["смерт"],
+	["уровн"], ["ослаблен"], ["стил"], ["босс", "элит"], ["трофе"], ["комнат"], ["норм"], ["лом"], ["подвал"], ["смерт"],
 ]
 const THREE: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 var META_PATH: String = qa_meta_path("explain62")
@@ -45,14 +38,14 @@ static func _titles(view: Node) -> Array[String]:
 
 func _check_sections(view: Node, where: String) -> void:
 	var titles := _titles(view)
-	check_eq(titles.size(), SECTIONS.size(), "§8яч.6 %s: 23 sections: %s" % [where, titles])
+	check_eq(titles.size(), SECTIONS.size(), "§8яч.6 %s: the sections: %s" % [where, titles])
 	for i in mini(titles.size(), SECTIONS.size()):
 		var words: Array = SECTIONS[i]
 		check(words.all(func(w: String) -> bool: return titles[i].contains(w)), "§8яч.6 %s: section %d «%s» is the rule's %s" % [where, i + 1, titles[i], words])
 
 
 func test_how_it_works_in_the_pause_and_the_settings() -> bool:
-	await start_main(62301, {&"run/structure": 1.0})
+	await start_main(62301)
 	await stage()
 	await press_key(KEY_ESCAPE)
 	await frames(2)
@@ -68,18 +61,19 @@ func test_how_it_works_in_the_pause_and_the_settings() -> bool:
 		await click(help)
 		await frames(3)
 	check(pause.is_help_open(), "§8яч.6 a click opens «Как это работает»")
-	var view := pause.help_screen().find_child("HelpView", true, false)
+	var view := pause.help_screen().find_child("HelpView", true, false) as HelpView
 	check(view != null, "control: the sections' view")
 	if view != null:
 		_check_sections(view, "the pause")
-		var first := String(view.call(&"text"))
+		var first := view.text()
 		var titles := view.find_child("Titles", true, false)
-		var cobalt := titles.get_child(8) as Button if titles != null and titles.get_child_count() > 8 else null
+		var cobalt := titles.get_node_or_null(^"Section_FLOOR") as Button if titles != null else null
+		check(cobalt != null, "control: the section «Кобальт в крови»")
 		check(not first.is_empty(), "§8яч.6 the first section's text on the right")
 		if cobalt != null:
 			await click(cobalt)
 			await frames(2)
-			var said := String(view.call(&"text"))
+			var said := view.text()
 			check(not said.is_empty() and said != first, "§8яч.6 «Кобальт в крови» picked: its own text")
 			check(said.to_lower().contains("кобальт"), "§8яч.1 its text speaks of cobalt: «%s»" % said.left(80))
 	await press_key(KEY_ESCAPE)
@@ -92,14 +86,14 @@ func test_how_it_works_in_the_pause_and_the_settings() -> bool:
 	if settings != null:
 		await click(settings)
 		await frames(3)
-	var screen := main.find_child("SettingsScreen", true, false)
-	check(screen != null and bool(screen.get(&"visible")), "control: the settings open from the pause")
+	var screen := main.find_child("SettingsScreen", true, false) as SettingsScreen
+	check(screen != null and screen.visible, "control: the settings open from the pause")
 	if screen != null:
-		var tab: Button = screen.call(&"tab", &"help")
+		var tab: Button = screen.tab(&"help")
 		check(tab != null and tab.text.to_lower().contains("как это работает"), "§8яч.6 the settings' tab «Как это работает»: «%s»" % (tab.text if tab != null else "none"))
 		var tabs: Array[Button] = []
 		for id: StringName in [&"audio", &"screen", &"controls", &"access", &"language", &"help"]:
-			tabs.append(screen.call(&"tab", id))
+			tabs.append(screen.tab(id))
 		check(tab != null and tabs.find(tab) == 5, "§8яч.6 it is the sixth tab")
 		if tab != null:
 			await click(tab)
@@ -116,8 +110,10 @@ func test_how_it_works_in_the_pause_and_the_settings() -> bool:
 func test_the_three_explain_once_each_by_their_returns() -> bool:
 	_meta_fresh()
 	Dialogues.reload()
-	var topics := {
-		&"teacher": 4, &"engineer": 4, &"doctor": 4,
+	# The returns that open one: the engineer's trophies wait for the Trio, the doctor's ampoule (the 3rd) for a run
+	# that gives one.
+	var opening: Dictionary[StringName, Array] = {
+		&"teacher": [1, 2, 3, 4], &"engineer": [1, 2, 3], &"doctor": [1, 2, 3, 4] if PsychosisLoop.gives_ampoules() else [1, 2, 4],
 	}
 	for who: StringName in THREE:
 		var heard: Array[String] = []
@@ -138,12 +134,12 @@ func test_the_three_explain_once_each_by_their_returns() -> bool:
 				if id.begins_with("how_"):
 					heard.append(id)
 		var explained := after_meet.filter(func(id: String) -> bool: return id.begins_with("how_"))
-		check_eq(explained.size(), int(topics[who]) - (1 if who == &"engineer" else 0), "§8яч.4 %s: his explanations by returns 1-4 (the engineer's trophies after the Trio): %s" % [who, after_meet])
+		check_eq(explained.size(), opening[who].size(), "§8яч.4 %s: his explanations by returns 1-4: %s" % [who, after_meet])
 		check_eq(explained, _unique(explained), "§8яч.4 %s: each once, never in the round again: %s" % [who, after_meet])
 		# Each return that opens one: it comes first, before the round's talks.
-		var opening := int(topics[who]) - (1 if who == &"engineer" else 0)
-		for r in mini(opening, firsts.size()):
-			check(firsts[r].begins_with("how_"), "§8яч.4 %s: on return %d his new explanation first: %s" % [who, r + 1, firsts])
+		check_eq(firsts.size(), 4, "control: %s speaks on each return" % who)
+		for r: int in opening[who]:
+			check(r <= firsts.size() and firsts[r - 1].begins_with("how_"), "§8яч.4 %s: on return %d his new explanation first: %s" % [who, r, firsts])
 		for id: String in heard:
 			check(ShelterTalks.heard_conv(who, id), "§8яч.4 %s: «%s» marked heard" % [who, id])
 		_meta_fresh()
@@ -184,8 +180,8 @@ func test_remind_the_heard_ones() -> bool:
 		check(not again.is_empty() and again.all(func(line: Dictionary) -> bool: return (line.get("answers", []) as Array).is_empty()), "§8яч.5 said again whole, no answers in it (%d lines)" % again.size())
 	# The shelter's menu: «Напомни» there for the teacher.
 	MetaStore.set_talk_value(&"teacher", Dialogues.HEARD_MEET, 1)
-	await start_main(62302, {&"run/basement": 1.0, &"run/structure": 1.0, &"meta/perks": 1.0})
-	var teacher: Node3D = null
+	await start_shelter(62302, {&"run/basement": 1.0})
+	var teacher: BasementAlly = null
 	for wait in 120:
 		await physics_frames(1)
 		for ally in director.get_allies():
@@ -195,7 +191,7 @@ func test_remind_the_heard_ones() -> bool:
 			break
 	check(teacher != null, "control: the teacher in the shelter (%d of the three there)" % director.get_allies().size())
 	if teacher != null:
-		player.call(&"teleport", teacher.call(&"talk_from") + Vector3(0.0, 0.0, 0.3))
+		player.teleport(teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
 		await physics_frames(3)
 		await frames(1)
 		var items: Array = overlay.ally_menu.shown().get("items", [])

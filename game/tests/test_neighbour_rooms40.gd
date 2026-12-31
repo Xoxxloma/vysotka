@@ -1,14 +1,6 @@
-## Task 40 (docs/tasks/40_playtest_tour2.md, the author on the second tour of the
-## neighbours, word for word there; rules §8яр.1):
-## 40.1 «все без исключения комнаты пересвечены» - in a neighbour's room RoomLook's
-## centre lamps and the LED board's pool at room/event_light of theirs, its own lamp
-## of room/event_lamp; a fighting room's at full.
-## 40.13 «внизу серая полоса, которая прячет половину двери» - an event room's near
-## curb low and dark (RoomLook.LOW_CURB, the house's cut); a fighting room's as ever.
-## 40.7 the snitch's flight down in a well: the floor's look cut round it (FloorWell),
-## its body whole, the well his kit's obstacle (nobody walks in).
-## 40.2-40.6 each boxed kit on the lead's Meshy prop (7a10351e); 40.14 no white
-## left in the honour board's frames.
+## §8яр.1 neighbour rooms' look: lamps and the LED board's pool at room/event_light, its own lamp at
+## room/event_lamp; a low dark near curb (RoomLook.LOW_CURB); the snitch's well cut in the floor's look and
+## solid; each boxed kit on its prop; no white left in the honour board's frames.
 extends TestCase
 
 const SOURCE := &"test_neighbour_rooms40"
@@ -32,7 +24,7 @@ func _arena(id: StringName) -> Arena:
 
 
 func _look(arena: Arena) -> Node3D:
-	return arena.get_node_or_null(NodePath("Geometry/" + RoomLook.LOOK_NAME)) as Node3D
+	return arena.get_node_or_null(NodePath("Geometry/" + RoomKit.LOOK_NAME)) as Node3D
 
 
 func test_a_neighbour_s_room_lit_at_its_share() -> bool:
@@ -44,7 +36,7 @@ func test_a_neighbour_s_room_lit_at_its_share() -> bool:
 	for id: StringName in [&"event_snitch", &"t2_event_foreman", &"corridor_t"]:
 		var arena := _arena(id)
 		await physics_frames(2)
-		var own := EventRoom.IDS.has(id)
+		var own := EventRoom.is_small(id)
 		var share := 0.25 if own else 1.0
 		var look := _look(arena)
 		var lamps := look.find_children("CentreLamp*", "SpotLight3D", false, false)
@@ -83,8 +75,8 @@ func test_an_event_room_s_near_curb_low_and_dark() -> bool:
 		var high := (mesh.mesh as BoxMesh).size.y
 		var top := mesh.position.y + high * 0.5 + Arena.WALL_HEIGHT * 0.5
 		var material := mesh.material_override as StandardMaterial3D
-		if EventRoom.IDS.has(id):
-			check_near(top, RoomLook.LOW_CURB, "40.13 %s: its near curb %.2f m high (the door whole over it)" % [id, RoomLook.LOW_CURB])
+		if EventRoom.is_small(id):
+			check_near(top, RoomLook.LOW_CURB, "40.13 %s: its near curb %.2f m high (the way in's foot over it)" % [id, RoomLook.LOW_CURB])
 			check(material.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED and material.albedo_color.get_luminance() < 0.1, "40.13 %s: and dark as the house's cut: %s" % [id, material.albedo_color])
 		else:
 			check_near(top, Arena.NEAR_WALL_VISUAL_HEIGHT, "40.13 control: %s's curb as ever" % id)
@@ -143,7 +135,7 @@ func test_each_boxed_kit_on_its_model() -> bool:
 				props.append((item as KitItem).prop)
 		node.free()
 		check(props.has(KITS[kit]), "40.2-40.7 %s on the lead's %s: %s" % [kit, KITS[kit], props])
-		check(ObstacleLook.scene_of(KITS[kit]) != null, "40.2-40.7 its model loads: %s" % ObstacleLook.model_path(KITS[kit]))
+		check(PropModels.scene_of(KITS[kit]) != null, "40.2-40.7 its model loads: %s" % PropModels.model_path(KITS[kit]))
 		check(PropScale.KITS.has(kit), "%s in PropScale.KITS" % kit)
 	return true
 
@@ -164,6 +156,6 @@ func test_the_honour_board_s_frames_hold_no_white() -> bool:
 			seen += 1
 			if colour.get_luminance() > 0.75 and colour.s < 0.1:
 				white += 1
-	# Before: 12 % of it white cards (0.84), x1.8 by PropLight - they burnt like windows.
+	# White cards x1.8 by PropLight burn like windows.
 	check(float(white) / float(seen) < 0.01, "40.14 no white cards left in the honour board: %.2f %%" % (100.0 * white / seen))
 	return true

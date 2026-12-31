@@ -1,27 +1,16 @@
-## Acceptance, rules 8a.4 «Состав волн по типу, ярус 1» (D-043) with R-35 (ccfd70f)
-## and R-36 (f6c06a3). Skirmish: 7c (in the second half 6c + S). Fight: 6c | 5c + 2S,
-## in the second half 5c + B. Horde: 8c | 7c + 2S | 8c + B + H. Elite: E + 4c | 3c + S.
-## The brute in a plain wave not before the second elite or the second fight. A
-## path scales the creeps of a wave only (stairs x1.3, vents x0.7), to the nearest
-## whole, half up, at least 1 (R-35); a borrowed room keeps the chosen path's
-## numbers, only the place is borrowed (R-36).
-##
-## The code (game-developer): TierPlan.waves_of(type, second_half, brute_ok, path,
-## elite_role) - waves of {role, elite}; RunDirector.room_info(), run.path. Read
-## by name at run time; until the code holds `run/structure`, PENDING.
+## Acceptance, rules §8a.4, §8ж.1-3, §8yam.12b: the waves of tier 1 by room type, the brute's place, a path
+## scaling the creeps of a wave only (half up, at least 1), a borrowed room keeping the chosen path's numbers.
+## Read by name at run time; PENDING until the code holds `run/structure`.
 extends "res://tests/qa/qa_base.gd"
 
 const C := &"creep"
 const S := &"shooter"
 const B := &"brute"
 const H := &"support"
-## Task 14 (§8ж.1-3, D-050; R-78): the author's table replaces 8a.4's, one for the whole
-## tier - skirmish 8c | 6c + S; fight 8c | 6c + 2S | 6c + B; horde 10c | 8c + 2S |
-## 8c + B + H | 10c + B; elite E + 6c | 5c + S, its third wave 6c + B in the second
-## half only. The brute from the first fight (the «second elite or fight» rule gone);
-## the healer only in the horde (R-78). The kamikaze and the jumper of the second half
-## and the phantoms come over the table (not counted here). The paths scale the creeps
-## (R-35). [type, second_half] -> the waves.
+## §8ж.1-3: one table for the whole tier - skirmish 8c | 6c + S; fight 8c | 6c + 2S | 6c + B; horde 10c | 8c + 2S |
+## 8c + B + H | 10c + B; elite E + 6c | 5c + S, its third wave 6c + B in the second half only. The brute from the
+## first fight; the healer only in the horde. The kamikaze and the jumper of the second half and the phantoms come
+## over the table (not counted here). The paths scale the creeps. [type, second_half] -> the waves.
 const TABLE_14: Array[Array] = [
 	[&"skirmish", false, [{C: 8}, {C: 6, S: 1}]],
 	[&"skirmish", true, [{C: 8}, {C: 6, S: 1}]],
@@ -31,11 +20,20 @@ const TABLE_14: Array[Array] = [
 	[&"elite", false, [{C: 6}, {C: 5, S: 1}]],
 	[&"elite", true, [{C: 6}, {C: 5, S: 1}, {C: 6, B: 1}]],
 ]
-## Rules 8yam.12b (57042578, game-developer's e05ac393): in tier 1's waves roles/brute_share 2 times the table's
-## brutes, each more in a creep's place (the wave's count the same) - the table read through _with_share().
+## Rules §8yam.12b: in tier 1's waves roles/brute_share 2 times the table's brutes, each more in a creep's place
+## (the wave's count the same) - the table read through _with_share().
 ## The roles of the table (the ones over it - kamikaze, jumper - not counted).
 const TABLE_ROLES: Array[StringName] = [C, S, B, H]
 const SHARE_ROLES: Array[StringName] = [H, &"jumper", &"kamikaze"]
+
+
+## The subject is §8ж.1's table as written: no «Волна яруса» (the ambush, the full elite room, the ramp -
+## test_qa_wave68), no cut of §8ян.9 (test_qa_count33: ±2 % on seeds only, no count a room).
+func pinned() -> Dictionary:
+	return super().merged({
+		&"tier/ambush": 0.0, &"tier/elite_full": 0.0,
+		&"tier/ramp_from": 1.0, &"tier/ramp_to": 1.0, &"wave/count_scale": 1.0,
+	})
 
 
 ## TABLE_14 as the code holds it: with the shares the horde's third wave 9c + B.
@@ -53,8 +51,7 @@ func _table_14() -> Array[Array]:
 	return out
 
 
-## Whether TierPlan.waves_of is task 14's: its brute_ok no longer read, named
-## `_brute_ok` (game-developer2).
+## Whether TierPlan.waves_of is the §8ж table's: its brute_ok no longer read, named `_brute_ok`.
 static func _waves_14(tier: Script) -> bool:
 	for method: Dictionary in tier.get_script_method_list():
 		if method["name"] == "waves_of":
@@ -62,13 +59,13 @@ static func _waves_14(tier: Script) -> bool:
 	return false
 
 
-## 8yam.12b: the game's roles/brute_share; 1 (the table as it was) before the game has it.
+## §8yam.12b: the game's roles/brute_share; 1 (the table as it is) before the game has it.
 static func _brute_share() -> float:
 	var share := game_knob(&"roles/brute_share")
 	return 1.0 if is_nan(share) else share
 
 
-## A wave of the table on tier 1 with its brutes by `share` (8yam.12b): round(brutes x share), the creeps as
+## A wave of the table on tier 1 with its brutes by `share` (§8yam.12b): round(brutes x share), the creeps as
 ## many fewer.
 static func _with_share(want: Dictionary, share: float) -> Dictionary:
 	var brutes := int(want.get(B, 0))
@@ -81,8 +78,8 @@ static func _with_share(want: Dictionary, share: float) -> Dictionary:
 
 
 ## The waves of `type` by the code (its brute_ok given as true, read or not).
-static func _waves_of(tier: Script, type: StringName, second_half: bool, path: StringName) -> Array:
-	return tier.call(&"waves_of", type, second_half, true, path, C)
+static func _waves_of(_tier: Script, type: StringName, second_half: bool, path: StringName) -> Array:
+	return TierPlan.waves_of(type, second_half, true, path, C)
 
 
 ## [type, second_half, brute_ok] -> the waves the rules give, without a path.
@@ -103,7 +100,7 @@ static func global_script(name: StringName) -> Script:
 	return null
 
 
-## R-35: the creeps of a wave on a path of `scale`: half up, at least 1.
+## The creeps of a wave on a path of `scale`: half up, at least 1.
 static func scaled(creeps: int, scale: float) -> int:
 	return maxi(floori(float(creeps) * scale + 0.5), 1) if creeps > 0 else 0
 
@@ -147,7 +144,7 @@ func test_the_waves_by_type_and_the_paths_numbers() -> bool:
 		return true
 	for row in TABLE:
 		for path: StringName in paths:
-			var waves: Array = tier.call(&"waves_of", row[0], row[1], row[2], path, C)
+			var waves: Array = TierPlan.waves_of(StringName(row[0]), bool(row[1]), bool(row[2]), path, C)
 			var wanted: Array = row[3]
 			check_eq(waves.size(), wanted.size(), "§8a.4 a %s has %d waves" % [row[0], wanted.size()])
 			for i in mini(waves.size(), wanted.size()):
@@ -160,7 +157,7 @@ func test_the_waves_by_type_and_the_paths_numbers() -> bool:
 	return true
 
 
-## R-36: room by room through a tier, the creeps that come are the chosen path's,
+## Room by room through a tier, the creeps that come are the chosen path's,
 ## a borrowed room too. Tiers are walked seed after seed till one meets a room
 ## borrowed from another path's pool.
 func test_a_room_s_creeps_follow_the_chosen_path_a_borrowed_one_too() -> bool:
@@ -173,17 +170,27 @@ func test_a_room_s_creeps_follow_the_chosen_path_a_borrowed_one_too() -> bool:
 	return true
 
 
+## A run of `run_seed` with no harm. Its stairs' places spent from the start (the pools grew past what
+## a walk spends) - a room of the stairs borrows its place from the flats; the doors take the stairs first
+## (next_door).
+func _start_spent(run_seed: int, _tier: Script) -> void:
+	await start_main(run_seed, {
+		&"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
+		&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
+	})
+	no_hit_stop()
+	for template: StringName in TierPlan.pool(&"stairs"):
+		for mirrored: bool in [false, true]:
+			director.run.tier_used[TierPlan.room_key(template, mirrored)] = true
+
+
 ## One tier walked; every fighting room's creeps against the chosen path's waves.
 ## How many rooms were borrowed.
 func _walk(run_seed: int) -> int:
 	var tier := global_script(&"TierPlan")
-	# The path's creeps by its table and the shares (tier/late_specials 0: its 1-2 specials on top in the second
-	# half, 1 the default since task 32 T1, are not the path's creeps' case).
-	await start_main(run_seed, {
-		&"run/structure": 1.0, &"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
-		&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"tier/late_specials": 0.0,
-	})
-	no_hit_stop()
+	# The path's creeps by its table and the shares; a fight or a horde past the middle has 1-2 specials on top
+	# (§8в.15).
+	await _start_spent(run_seed, tier)
 	var known: Dictionary = {}
 	var creeps := [0]
 	var shares := [0]
@@ -215,18 +222,20 @@ func _walk(run_seed: int) -> int:
 		brutes[0] = 0
 		elite_brutes[0] = 0
 		await physics_frames(3)
-		var info: Dictionary = director.call(&"room_info")
-		var type: StringName = info.get("type", &"")
+		var info: RoomInfo = director.room_info()
+		var type: StringName = info.type
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(90.0)
 		await physics_frames(3)
-		if [&"skirmish", &"fight", &"horde", &"elite"].has(type):
+		# §8ям: a decree changes its room's waves (and §8ям.7 its room); §8ят.2 a soft room has creeps in the
+		# brute's places - the tables are the plain rooms'.
+		if [&"skirmish", &"fight", &"horde", &"elite"].has(type) and info.decree == &"" and not info.soft:
 			var chosen: StringName = director.get(&"run").get(&"path")
 			var wanted := 0
-			for wave: Array in _waves_of(tier, type, info.get("second_half", false), chosen):
+			for wave: Array in _waves_of(tier, type, info.second_half, chosen):
 				wanted += int(roles_of(wave).get(C, 0))
 			if _waves_14(tier):
-				var second := bool(info.get("second_half", false))
+				var second := bool(info.second_half)
 				# §8ж.3: the brute from the first fight - a fight's third wave, the
 				# horde's, the elite room's third in the second half.
 				# §8ям.12б: tier 1's brutes x roles/brute_share.
@@ -243,13 +252,13 @@ func _walk(run_seed: int) -> int:
 				if not second:
 					check_eq(elite_brutes[0], 0, "§8ж.3 seed %d, %s: no elite brute in the first half" % [run_seed, room_label()])
 			# Borrowed: its template is not of the chosen path's pool.
-			var borrowed := not (tier.call(&"pool", chosen) as Array).has(info.get("template", &""))
+			var borrowed := not TierPlan.pool(chosen).has(info.template)
 			if borrowed:
 				borrowed_seen += 1
 			# §8як.17: the shares take creeps' places - the creeps and the shares' roles together the table's.
-			var got_creeps: int = creeps[0] + shares[0]
-			check_eq(got_creeps, wanted, "§8a.4/R-36 (+ §8як.17's shares) seed %d, %s, a %s on the %s path%s: its creeps" % [run_seed, room_label(), type, chosen, " (%s, borrowed)" % info.get("template") if borrowed else ""])
-		var kind := _a_door()
+			var got: int = creeps[0] + shares[0]
+			_check_creeps(got, wanted, type, info, "seed %d, %s, a %s on the %s path%s" % [run_seed, room_label(), type, chosen, " (%s, borrowed)" % info.template if borrowed else ""])
+		var kind := next_door()
 		if kind == &"" or not await walk_through(kind):
 			break
 	tree.physics_frame.disconnect(watch)
@@ -257,9 +266,11 @@ func _walk(run_seed: int) -> int:
 	return borrowed_seen
 
 
-func _a_door() -> StringName:
-	var names := (Door as Script).get_script_constant_map()
-	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_VENT", "KIND_FLATS", "KIND_REST"]:
-		if names.has(key) and door_of(names[key]) != null:
-			return names[key]
-	return &""
+## A room's creeps and shares' roles against its table's creeps (§8a.4, §8як.17); a fight or a horde past the
+## middle has 1-2 jumpers or kamikazes on top (§8в.15).
+func _check_creeps(got: int, wanted: int, type: StringName, info: RoomInfo, what: String) -> void:
+	var second: bool = info.second_half
+	if second and (type == &"fight" or type == &"horde"):
+		check(got >= wanted + 1 and got <= wanted + 2, "§8a.4/R-36 (+ §8як.17's shares, R-52's 1-2 on top) %s: its creeps %d, the table's %d" % [what, got, wanted])
+	else:
+		check_eq(got, wanted, "§8a.4/R-36 (+ §8як.17's shares) %s: its creeps" % what)

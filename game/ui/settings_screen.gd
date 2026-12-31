@@ -1,23 +1,13 @@
-## The settings (rules §8н.4, task 19): opened from the main menu and from the
-## pause, every change put on at once and written by the autoload Settings.
-## Six sections by the tabs on top - «Звук», «Экран», «Управление»,
-## «Доступность», «Язык», «Как это работает» (task 62.3: HelpView, the mechanics
-## explained) - one shown at a time.
-##
-## Mouse, keyboard and gamepad: the arrows, W/S or the stick from row to row, ←/→
-## change a slider or a choice, Enter or A presses; LB/RB the section; Esc, B or
-## Start back (closed). Controls: a cell of a row pressed listens for the next key
-## or mouse button (the left column) or the gamepad's button or stick (the right
-## one); a key another action held changes places with it, and that action's row
-## is lit. Esc while listening gives up (on the pause's own key cell it binds).
-##
-## Works on pause (another screen may have paused the tree; the settings leave it
-## as it is).
+## The settings (§8н.4), from the main menu and the pause: each change applied at once and saved by Settings.
+## Six tabbed sections, one shown at a time; mouse, keyboard and gamepad; a controls cell listens for the next key,
+## swapping with an action that held it. Works on pause and leaves the tree's pause as found.
 class_name SettingsScreen
 extends CanvasLayer
 
 signal closed
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const GROUP := &"settings_screen"
 const AUDIO := &"audio"
 const SCREEN := &"screen"
@@ -31,9 +21,9 @@ const SECTION_TITLES: Dictionary[StringName, StringName] = {
 	ACCESS: &"SET_TAB_ACCESS", LANGUAGE: &"SET_TAB_LANGUAGE", HELP: &"SET_TAB_HELP",
 }
 const HelpView := preload("res://ui/help_view.gd")
-## Task 62.3: the help's view this tall (the page as the tallest of the others).
+## The help's view this tall (the page as the tallest of the others).
 const HELP_HEIGHT := 470.0
-## Task 62.3: six tabs in the panel's width (were 200 px for five).
+## Six tabs in the panel's width.
 const TAB_WIDTH := 180.0
 const BUS_TITLES: Dictionary[StringName, StringName] = {
 	&"Master": &"SET_VOL_MASTER", &"Music": &"SET_VOL_MUSIC", &"SFX": &"SET_VOL_SFX",
@@ -42,14 +32,14 @@ const BUS_TITLES: Dictionary[StringName, StringName] = {
 const ACTION_TITLES: Dictionary[StringName, StringName] = {
 	&"move_up": &"ACT_MOVE_UP", &"move_down": &"ACT_MOVE_DOWN", &"move_left": &"ACT_MOVE_LEFT",
 	&"move_right": &"ACT_MOVE_RIGHT", &"aim": &"ACT_AIM", &"punch": &"ACT_PUNCH",
-	&"grab": &"ACT_GRAB", &"dash": &"ACT_DASH", &"drum_click": &"ACT_DRUM_CLICK",
+	&"grab": &"ACT_GRAB", &"drum_fire": &"ACT_DRUM_FIRE", &"dash": &"ACT_DASH", &"drum_click": &"ACT_DRUM_CLICK",
 	&"interact": &"ACT_INTERACT", &"pause": &"ACT_PAUSE", &"ampoule": &"ACT_AMPOULE",
 }
 ## The rows of «Управление» (§8н.15б): every action of the player's, those that
-## keep their keys (the stick's moving, the aim, the pause) shown, not pressable.
+## keep their keys (the stick's moving, the aim, the shot, the pause) shown, not pressable.
 const BIND_ROWS: Array[StringName] = [
 	&"move_up", &"move_down", &"move_left", &"move_right", &"aim",
-	&"punch", &"grab", &"dash", &"drum_click", &"interact", &"ampoule", &"pause",
+	&"punch", &"grab", &"drum_fire", &"dash", &"drum_click", &"interact", &"ampoule", &"pause",
 ]
 const LAYER := 95
 const WIDTH := 1180.0
@@ -60,9 +50,6 @@ const BIND_ROW_HEIGHT := 34.0
 const BIND_WIDTH := 270.0
 ## A stick pushed this far binds (a resting stick's drift never does).
 const STICK_BIND := 0.6
-## The pad's shoulder buttons switch the section.
-const PREV_TAB_BUTTON := JOY_BUTTON_LEFT_SHOULDER
-const NEXT_TAB_BUTTON := JOY_BUTTON_RIGHT_SHOULDER
 const COLOR_LIT := Palette.ORANGE
 
 var _root: Control
@@ -71,7 +58,6 @@ var _pages: Dictionary[StringName, Control] = {}
 var _section: StringName = AUDIO
 var _keys: Label
 var _note: Label
-var _gamepad: bool = false
 ## The control of each row by its id (a bus, "Mode", "Shake"...).
 var _controls: Dictionary[String, Control] = {}
 var _bind_rows: Dictionary[StringName, HBoxContainer] = {}
@@ -92,6 +78,7 @@ func _ready() -> void:
 	_build_ui()
 	_root.visible = false
 	Settings.controls_changed.connect(_refresh_binds)
+	Settings.device_changed.connect(_refresh_keys.unbind(1))
 
 
 func _notification(what: int) -> void:
@@ -104,18 +91,13 @@ func _input(event: InputEvent) -> void:
 		return
 	if _warning != null and _warning.is_open():
 		return
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
-		_refresh_keys()
 	if is_listening():
 		_listen_input(event)
 		return
 	var language := _controls.get("Language") as OptionButton
 	if language != null and language.get_popup().visible:
 		return
-	# Rules §8э.2 (task 21): the tabs by LB/RB or Tab/Shift+Tab (the actions;
-	# Shift+Tab first - a Tab with Shift is a Tab too).
+	# §8э.2: the tabs by LB/RB or Tab/Shift+Tab (Shift+Tab first - a Tab with Shift is a Tab too).
 	var back := event.is_action_pressed(&"ui_tab_left")
 	if back or event.is_action_pressed(&"ui_tab_right"):
 		get_viewport().set_input_as_handled()
@@ -136,7 +118,7 @@ func _input(event: InputEvent) -> void:
 				next.grab_focus()
 
 
-## Task 47.8: the dim under the panel this dark (the main menu's art through it).
+## The dim under the panel this dark (the main menu's art through it).
 func set_dim(alpha: float) -> void:
 	(_root.get_node(^"Dim") as ColorRect).color.a = alpha
 
@@ -183,10 +165,9 @@ func show_section(id: StringName) -> void:
 		first.grab_focus()
 
 
-## The control of row `id`: a bus's slider ("Master", "Music", "SFX", "Ambience",
-## "UI"), "Mode", "Resolution", "Vsync", "FpsCap", "Shake", "Flicker",
-## "Glitches", "HitStop", "HealthBars" (§8яд, task 25), "CursorSize" (§8яд.5г), "ShowWarning",
-## "Language", "ResetControls", "Back".
+## The control of row `id`: a bus's slider ("Master", "Music", "SFX", "Ambience", "UI"), "Mode", "Resolution",
+## "Vsync", "FpsCap", "Shake", "Flicker", "Glitches", "HitStop", "Vibration", "HealthBars" (§8яд), "CursorSize" (§8яд.5г),
+## "ShowWarning", "Language", "ResetControls", "Back".
 func control(id: String) -> Control:
 	return _controls.get(id)
 
@@ -264,9 +245,11 @@ func _listen_input(event: InputEvent) -> void:
 	if key != null and (not key.pressed or key.echo):
 		get_viewport().set_input_as_handled()
 		return
-	if key != null and key.physical_keycode == KEY_ESCAPE:
+	# Esc and Start are nobody's to take (the pause's): either lets the cell go as it was.
+	if event.is_action(&"pause"):
 		get_viewport().set_input_as_handled()
-		_stop_listening()
+		if event.is_pressed():
+			_stop_listening()
 		return
 	var take := false
 	if _listen_pad:
@@ -327,14 +310,15 @@ func _refresh_all() -> void:
 	(control("Flicker") as Choice).set_options(_on_off(), 0 if Settings.flicker() else 1)
 	(control("Glitches") as Choice).set_options(PackedStringArray([tr(&"SET_GLITCH_FULL"), tr(&"SET_GLITCH_WEAK"), tr(&"SET_GLITCH_OFF")]), Settings.glitches())
 	(control("HitStop") as Choice).set_options(_on_off(), 0 if Settings.hit_stop() else 1)
+	(control("Vibration") as Choice).set_options(_on_off(), 0 if Settings.vibration() else 1)
 	(control("HealthBars") as Choice).set_options(PackedStringArray([tr(&"SET_HEALTH_BARS_ALWAYS"), tr(&"SET_HEALTH_BARS_HURT"), tr(&"SET_HEALTH_BARS_OFF")]), Settings.health_bars())
 	(control("CursorSize") as Choice).set_options(PackedStringArray([tr(&"SET_CURSOR_SMALL"), tr(&"SET_CURSOR_MEDIUM"), tr(&"SET_CURSOR_LARGE")]), Settings.cursor_size())
 	(control("Hints") as Choice).set_options(_on_off(), 0 if Settings.hints() else 1)
 	var language := control("Language") as OptionButton
 	language.clear()
-	for code in Settings.LOCALES:
-		language.add_item(tr(StringName("LANG_" + code.to_upper())))
-	language.select(maxi(Settings.LOCALES.find(Settings.locale()), 0))
+	for code in Settings.LANGUAGES.offered():
+		language.add_item(Settings.LANGUAGES.text_in(code, Settings.LANGUAGES.NAME))
+	language.select(maxi(Settings.LANGUAGES.offered().find(Settings.locale()), 0))
 	_refresh_binds()
 
 
@@ -344,7 +328,7 @@ func _refresh_binds() -> void:
 	for action: StringName in _bind_rows:
 		var row := _bind_rows[action]
 		var lit := action == _lit
-		(row.get_node(^"Title") as Label).add_theme_color_override(&"font_color", COLOR_LIT if lit else PauseOverlay.PAPER)
+		(row.get_node(^"Title") as Label).add_theme_color_override(&"font_color", COLOR_LIT if lit else PAUSE_KIT.PAPER)
 		for gamepad: bool in [false, true]:
 			var cell := bind_button(action, gamepad)
 			if action == _listen_action and gamepad == _listen_pad:
@@ -357,9 +341,9 @@ func _refresh_binds() -> void:
 
 
 func _refresh_keys() -> void:
-	_keys.text = UiFocus.keys_for(&"SET_KEYS", _gamepad)
-	if _section == CONTROLS and not _gamepad:
-		_keys.text += "   ·   " + UiFocus.keys_for(&"SET_CONTROLS_KEYS", _gamepad)
+	_keys.text = UiFocus.keys(&"SET_KEYS")
+	if _section == CONTROLS:
+		_keys.text += "   ·   " + UiFocus.keys(&"SET_CONTROLS_KEYS")
 
 
 func _retext() -> void:
@@ -392,21 +376,11 @@ func _build_ui() -> void:
 	_root.name = "Root"
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
-	var dim := ColorRect.new()
-	dim.name = "Dim"
-	dim.color = Color(0.0, 0.0, 0.02, 0.93)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.add_child(dim)
-	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(centre)
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
-	panel.add_theme_stylebox_override(&"panel", PauseOverlay.panel_box())
+	panel.add_theme_stylebox_override(&"panel", PAUSE_KIT.panel_box())
 	panel.custom_minimum_size.x = WIDTH
-	centre.add_child(panel)
+	UiStyle.modal_centre(_root, Color(0.0, 0.0, 0.02, 0.93)).add_child(panel)
 	var margin := UiStyle.margin(22)
 	panel.add_child(margin)
 	var column := VBoxContainer.new()
@@ -414,10 +388,19 @@ func _build_ui() -> void:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override(&"separation", 12)
 	margin.add_child(column)
-	var title := UiStyle.label(tr(&"SET_TITLE"), UiStyle.FONT_TITLE, PauseOverlay.INK_HEAD)
+	var title := UiStyle.label(tr(&"SET_TITLE"), UiStyle.FONT_TITLE, PAUSE_KIT.INK_HEAD)
 	title.name = "Title"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
+	_build_tabs(column)
+	_build_pages(column)
+	_build_footer(column)
+	_refresh_all()
+	_refresh_keys()
+
+
+## A tab per section in a row.
+func _build_tabs(column: VBoxContainer) -> void:
 	_tabs = HBoxContainer.new()
 	_tabs.name = "Tabs"
 	_tabs.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -429,9 +412,13 @@ func _build_ui() -> void:
 		tab_button.text = tr(SECTION_TITLES[id])
 		tab_button.toggle_mode = true
 		tab_button.custom_minimum_size = Vector2(TAB_WIDTH, ROW_HEIGHT)
-		style_button(tab_button, UiStyle.FONT_BODY)
+		PAUSE_KIT.style_button(tab_button, UiStyle.FONT_BODY)
 		tab_button.pressed.connect(show_section.bind(id))
 		_tabs.add_child(tab_button)
+
+
+## The sections' pages on one spot, as tall as the tallest of them.
+func _build_pages(column: VBoxContainer) -> void:
 	var pages := Control.new()
 	pages.name = "Pages"
 	pages.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -444,6 +431,10 @@ func _build_ui() -> void:
 		pages.add_child(page)
 		tallest = maxf(tallest, page.get_combined_minimum_size().y)
 	pages.custom_minimum_size = Vector2(WIDTH - 44.0, tallest)
+
+
+## The note, «Назад» and the keys under the pages.
+func _build_footer(column: VBoxContainer) -> void:
 	_note = UiStyle.label("", UiStyle.FONT_SMALL, COLOR_LIT)
 	_note.name = "Note"
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -453,18 +444,16 @@ func _build_ui() -> void:
 	back.text = tr(&"SET_BACK")
 	back.custom_minimum_size = Vector2(260.0, ROW_HEIGHT)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	style_button(back, UiStyle.FONT_BODY)
+	PAUSE_KIT.style_button(back, UiStyle.FONT_BODY)
 	back.pressed.connect(close)
 	column.add_child(back)
 	_controls["Back"] = back
-	_keys = UiStyle.label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
+	_keys = UiStyle.label("", UiStyle.FONT_SMALL, PAUSE_KIT.PAPER_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# Plan 26, А8: longer words wrap, never widen the panel past the screen.
+	# Longer words wrap, never widen the panel past the screen.
 	_keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_keys)
-	_refresh_all()
-	_refresh_keys()
 
 
 func _page() -> VBoxContainer:
@@ -482,7 +471,7 @@ func _row(page: Control, id: String, title_key: StringName, widget: Control, aft
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override(&"separation", 16)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var title := UiStyle.label(tr(title_key), UiStyle.FONT_BODY, PauseOverlay.PAPER)
+	var title := UiStyle.label(tr(title_key), UiStyle.FONT_BODY, PAUSE_KIT.PAPER)
 	title.name = "Title"
 	title.custom_minimum_size = Vector2(LABEL_WIDTH, ROW_HEIGHT)
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -508,13 +497,13 @@ func _slider(step: float) -> HSlider:
 	slider.max_value = 100.0
 	slider.step = step
 	slider.focus_mode = Control.FOCUS_ALL
-	slider.add_theme_stylebox_override(&"focus", UiStyle.panel_box(PauseOverlay.INK_HEAD, Color(0.0, 0.0, 0.0, 0.0), 2))
+	slider.add_theme_stylebox_override(&"focus", UiStyle.panel_box(PAUSE_KIT.INK_HEAD, Color(0.0, 0.0, 0.0, 0.0), 2))
 	return slider
 
 
 func _choice() -> Choice:
 	var choice := Choice.new()
-	style_button(choice, UiStyle.FONT_BODY)
+	PAUSE_KIT.style_button(choice, UiStyle.FONT_BODY)
 	return choice
 
 
@@ -522,7 +511,7 @@ func _audio_page() -> VBoxContainer:
 	var page := _page()
 	for bus in Settings.BUSES:
 		var slider := _slider(5.0)
-		var value := UiStyle.label("", UiStyle.FONT_BODY, PauseOverlay.PAPER_DIM)
+		var value := UiStyle.label("", UiStyle.FONT_BODY, PAUSE_KIT.PAPER_DIM)
 		value.name = "Value"
 		_volume_labels[bus] = value
 		slider.value_changed.connect(_on_volume.bind(bus))
@@ -556,7 +545,7 @@ func _controls_page() -> VBoxContainer:
 	head.add_theme_constant_override(&"separation", 16)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for each: Array in [[&"SET_COL_ACTION", LABEL_WIDTH], [&"SET_COL_KEYS", BIND_WIDTH], [&"SET_COL_PAD", BIND_WIDTH]]:
-		var label := UiStyle.label(tr(each[0]), UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
+		var label := UiStyle.label(tr(each[0]), UiStyle.FONT_SMALL, PAUSE_KIT.PAPER_DIM)
 		label.custom_minimum_size.x = each[1]
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if each[0] == &"SET_COL_ACTION" else HORIZONTAL_ALIGNMENT_CENTER
 		head.add_child(label)
@@ -567,7 +556,7 @@ func _controls_page() -> VBoxContainer:
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override(&"separation", 16)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var title := UiStyle.label(tr(ACTION_TITLES[action]), UiStyle.FONT_BODY, PauseOverlay.PAPER)
+		var title := UiStyle.label(tr(ACTION_TITLES[action]), UiStyle.FONT_BODY, PAUSE_KIT.PAPER)
 		title.name = "Title"
 		title.custom_minimum_size = Vector2(LABEL_WIDTH, BIND_ROW_HEIGHT)
 		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -576,7 +565,7 @@ func _controls_page() -> VBoxContainer:
 			var cell := Button.new()
 			cell.name = "Pad" if gamepad else "Keys"
 			cell.custom_minimum_size = Vector2(BIND_WIDTH, BIND_ROW_HEIGHT)
-			style_button(cell, UiStyle.FONT_BODY)
+			PAUSE_KIT.style_button(cell, UiStyle.FONT_BODY)
 			if not can_bind(action, gamepad):
 				# The sticks, the mouse's aim, the pause: shown, kept.
 				cell.disabled = true
@@ -594,7 +583,7 @@ func _controls_page() -> VBoxContainer:
 	reset.text = tr(&"SET_RESET_CONTROLS")
 	reset.custom_minimum_size = Vector2(360.0, BIND_ROW_HEIGHT)
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	style_button(reset, UiStyle.FONT_BODY)
+	PAUSE_KIT.style_button(reset, UiStyle.FONT_BODY)
 	reset.pressed.connect(_on_reset_controls)
 	UiFocus.hover(reset)
 	page.add_child(reset)
@@ -605,7 +594,7 @@ func _controls_page() -> VBoxContainer:
 func _access_page() -> VBoxContainer:
 	var page := _page()
 	var shake := _slider(10.0)
-	_shake_label = UiStyle.label("", UiStyle.FONT_BODY, PauseOverlay.PAPER_DIM)
+	_shake_label = UiStyle.label("", UiStyle.FONT_BODY, PAUSE_KIT.PAPER_DIM)
 	_shake_label.name = "Value"
 	shake.value_changed.connect(_on_shake)
 	_row(page, "Shake", &"SET_SHAKE", shake, _shake_label)
@@ -618,15 +607,19 @@ func _access_page() -> VBoxContainer:
 	var hit_stop := _choice()
 	hit_stop.picked.connect(func(index: int) -> void: Settings.set_hit_stop(index == 0))
 	_row(page, "HitStop", &"SET_HIT_STOP", hit_stop)
-	# §8яд (task 25, section 10): the enemies' bars - always, after a hit, off.
+	# §9: the gamepad's rumble - on, off.
+	var vibration := _choice()
+	vibration.picked.connect(func(index: int) -> void: Settings.set_vibration(index == 0))
+	_row(page, "Vibration", &"SET_VIBRATION", vibration)
+	# §8яд: the enemies' bars - always, after a hit, off.
 	var bars := _choice()
 	bars.picked.connect(func(index: int) -> void: Settings.set_health_bars(index))
 	_row(page, "HealthBars", &"SET_HEALTH_BARS", bars)
-	# §8яд.5г (task 25, section 11): the game's cursor - small, medium, large.
+	# §8яд.5г: the game's cursor - small, medium, large.
 	var cursor_size := _choice()
 	cursor_size.picked.connect(func(index: int) -> void: Settings.set_cursor_size(index))
 	_row(page, "CursorSize", &"SET_CURSOR_SIZE", cursor_size)
-	# Plan 26, А9: the first meeting's hints - on, off.
+	# The first meeting's hints - on, off.
 	var hints := _choice()
 	hints.picked.connect(func(index: int) -> void: Settings.set_hints(index == 0))
 	_row(page, "Hints", &"SET_FIRST_HINTS", hints)
@@ -635,7 +628,7 @@ func _access_page() -> VBoxContainer:
 	again.text = tr(&"SET_SHOW_WARNING")
 	again.custom_minimum_size = Vector2(520.0, ROW_HEIGHT)
 	again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	style_button(again, UiStyle.FONT_BODY)
+	PAUSE_KIT.style_button(again, UiStyle.FONT_BODY)
 	again.pressed.connect(show_warning)
 	UiFocus.hover(again)
 	page.add_child(again)
@@ -647,13 +640,16 @@ func _language_page() -> VBoxContainer:
 	var page := _page()
 	var list := OptionButton.new()
 	list.focus_mode = Control.FOCUS_ALL
-	style_button(list, UiStyle.FONT_BODY)
-	list.item_selected.connect(func(index: int) -> void: Settings.set_locale(Settings.LOCALES[index]))
+	PAUSE_KIT.style_button(list, UiStyle.FONT_BODY)
+	if Settings.LANGUAGES.offered().size() > 1:
+		list.add_theme_font_override(&"font", Settings.LANGUAGES.names_face())
+		list.get_popup().add_theme_font_override(&"font", Settings.LANGUAGES.names_face())
+	list.item_selected.connect(func(index: int) -> void: Settings.set_locale(Settings.LANGUAGES.offered()[index]))
 	_row(page, "Language", &"SET_LANGUAGE", list)
 	return page
 
 
-## Task 62.3: «Как это работает» - HelpView; its first title takes the focus.
+## «Как это работает» - HelpView; its first title takes the focus.
 func _help_page() -> VBoxContainer:
 	var page := _page()
 	var view := HelpView.new(HELP_HEIGHT)
@@ -665,7 +661,7 @@ func _help_page() -> VBoxContainer:
 func _on_volume(value: float, bus: StringName) -> void:
 	Settings.set_volume(bus, roundi(value))
 	_volume_labels[bus].text = "%d %%" % Settings.volume(bus)
-	# Task 47.7b (No. 87): the effects' level heard as it moves.
+	# The effects' level heard as it moves.
 	if bus == AudioBuses.SFX:
 		Events.sfx.emit(&"fist_hit", Vector3.INF)
 
@@ -686,33 +682,6 @@ func _on_reset_controls() -> void:
 	Settings.reset_controls()
 	_lit = &""
 	_note.text = ""
-
-
-## A button of the menus (the main menu, the pause, the warning, these
-## settings): a flat dark row, its words cream, a frame of the interface's muted
-## ochre when focused (task 47.8: the pause's inks, PauseOverlay) - none of the
-## signal colours.
-static func style_button(button: Button, font_size: int = UiStyle.FONT_HEADING) -> void:
-	var normal := UiStyle.panel_box(Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0, 0.05), 0)
-	var focus := UiStyle.panel_box(PauseOverlay.INK_HEAD, Color(PauseOverlay.INK_HEAD, 0.16), 2)
-	var pressed := UiStyle.panel_box(PauseOverlay.INK_HEAD, Color(PauseOverlay.INK_HEAD, 0.28), 2)
-	var off := UiStyle.panel_box(Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0, 0.02), 0)
-	for box: StyleBoxFlat in [normal, focus, pressed, off]:
-		box.content_margin_left = 14.0
-		box.content_margin_right = 14.0
-	button.add_theme_stylebox_override(&"normal", normal)
-	button.add_theme_stylebox_override(&"hover", normal)
-	button.add_theme_stylebox_override(&"focus", focus)
-	button.add_theme_stylebox_override(&"pressed", pressed)
-	button.add_theme_stylebox_override(&"hover_pressed", pressed)
-	button.add_theme_stylebox_override(&"disabled", off)
-	button.add_theme_font_size_override(&"font_size", font_size)
-	button.add_theme_color_override(&"font_color", PauseOverlay.PAPER)
-	button.add_theme_color_override(&"font_focus_color", PauseOverlay.PAPER)
-	button.add_theme_color_override(&"font_hover_color", PauseOverlay.PAPER)
-	button.add_theme_color_override(&"font_pressed_color", PauseOverlay.PAPER)
-	button.add_theme_color_override(&"font_disabled_color", PauseOverlay.PAPER_DIM)
-	button.focus_mode = Control.FOCUS_ALL
 
 
 ## A choice of a few (a window's mode, on/off): its value between ‹ ›; ←/→ or a

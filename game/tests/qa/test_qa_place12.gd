@@ -1,18 +1,6 @@
-## Acceptance, rules 8g.1-6 and 8g.20-21 (task 12, D-047; 78ea5df, 8585142, R-55..R-57
-## 6fe838d, c0da6ca): the places after the playtest. Built rooms are read as the game
-## builds them (arena.build), every template plain and mirrored.
-## 6: the washing on its lines out of the props for good, no replacement
-##    (game-developer2's d6a4267).
-## 20: the vents' places - the ducts, the vent box, the tech floor (R-57), plain and
-##    mirrored - hold only what could be in a vent: no flat's doors (the ways in and
-##    out are grates and hatches of a duct and breaches), no pipes but on the tech
-##    floor («техэтаж с трубами»), no tiles, linoleum or parquet (the ducts' floor sheet
-##    steel, the tech floor's concrete), no furniture or household of the flats
-##    (game-developer2's 4d45789). R-59 (e26e34e): the vent box is the floor's
-##    concrete vent chamber, not a duct - concrete, its barrel the guides' camp's; the
-##    dive seat, the mattress, the crates, the sack, the bucket are the guides' junk;
-##    no wall notice in the ducts or the vent box (game-developer2's d8dee9b), the
-##    Upravdom's terminal only on the tech floor, his eye anywhere.
+## Acceptance, rules 8g.1-6 and 8g.20-21 on rooms as arena.build makes them, plain and mirrored: no washing line
+## anywhere (6); the vents' places hold only what could be in a vent - no flat's doors, tiles, furniture or
+## household, pipes only on the tech floor and lying low (20).
 extends "res://tests/qa/qa_base.gd"
 
 const VENTS_8G: Array[StringName] = [&"vent_ducts", &"vent_box", &"tech_floor"]
@@ -76,20 +64,18 @@ func test_the_vents_hold_only_what_could_be_in_a_vent() -> bool:
 			for node in arena.find_children("*", "", true, false):
 				if node is DoorLook:
 					looks += 1
-					check(bool(node.call(&"is_grate")), "§8g.20 %s: the door %s looks a grate" % [label, node.get_parent().name])
+					check((node as DoorLook).is_grate(), "§8g.20 %s: the door %s looks a grate" % [label, node.get_parent().name])
 			check(looks > 0, "control: %s has its doors" % label)
-			for entry: EntryPoint in EntryPoints.of(arena):
-				check(not [EntryPoint.KIND_DOOR, EntryPoint.KIND_FRONT].has(entry.kind), "§8g.20 %s: no enemy comes by a flat's door: %s" % [label, entry.kind])
+			for entry: EntryPoint in EntryPoint.all_of(arena):
+				check(not [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_FRONT].has(entry.kind), "§8g.20 %s: no enemy comes by a flat's door: %s" % [label, entry.kind])
 	# The rule is the vents': a kitchen keeps its doors and tiles.
 	var kitchen := RoomTemplates.make(PlaceRooms.KITCHEN, false)
 	check_eq(kitchen.get(&"exit_look"), RoomLayout.EXIT_DOOR, "control: the kitchen's doors are doors")
 	await finish()
 	return true
 
-## 20 (8cb1c32, the lead after the author's playtest): the tech floor's mains lie low -
-## nothing of them above 0.8 m over the floor (rows of pipes on posts read from above as
-## a fence) - their body as before: the hero cannot walk through them. Plain and
-## mirrored.
+## 20: the tech floor's mains lie low - nothing of them above 0.8 m over the floor (rows of pipes on posts
+## read from above as a fence) - their body as before: the hero cannot walk through them. Plain and mirrored.
 func test_the_tech_floors_mains_lie_low() -> bool:
 	await start_main(12603)
 	no_hit_stop()

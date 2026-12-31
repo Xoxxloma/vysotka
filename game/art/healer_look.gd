@@ -1,34 +1,22 @@
-## The look of the healer (rules §7, the author's pest exterminator: assets/
-## characters/healer): it walks unsteadily and runs on its clips; while its beam
-## heals it sprays from the hip as the concept holds the sprayer - its walk and
-## stance go on, the lance turns at whom it heals (Meshy's Walk_Backward_While_
-## Shooting is a rifle's aim: the left hand lifts the canister to the face); a
-## stun, a throw and a hold are Hit_Reaction; death, dying_backwards.
-## In its hands the sprayer's two parts (art/props/healer_sprayer): the canister
-## hangs upright from the left palm, the brass lance lies along the right
-## forearm, its nozzle out - the beam comes from there (nozzle()). The hose
-## between them is a sagging curve, pale green as the liquid and the beam: the
-## only pale green on it (the lead).
+## The look of the healer (rules §7): an unsteady walk on its clips; while its beam heals it sprays from the hip, the lance
+## turning at whom it heals. The sprayer: a canister in the left palm, the brass lance along the right forearm, the beam from
+## its nozzle (nozzle()), the hose a sagging curve - pale green as the liquid and the beam, the only pale green on it.
 class_name HealerLook
 extends CharacterVisual
 
-enum Mode { MOVE, SPRAY, STUN, HELD, THROWN }
+enum Mode { MOVE, SPRAY, STUN }
 
 const WALK := "Unsteady_Walk"
 const RUN := "RunFast"
 const IDLE := "Idle"
-## Spraying, the lance points at the ally's chest this high.
-const AIM_HEIGHT := 0.9
 const HIT := "Hit_Reaction"
 const HIT_BY := 0.6
 const STUN_SEC := 0.35
-const THROWN_SEC := 0.45
 
 const PROP_PATH := "res://art/props/healer_sprayer/sprayer.glb"
 ## The parts in the prop's own measure (metres of its file), times PROP_SCALE.
 const PROP_SCALE := 0.9
-## Its picture darkened (§10.8: every character darker than the floor and the
-## walls; the file's picture is light, as the white props of 720e863 were).
+## Its picture darkened (§10.8: every character darker than the floor and the walls; the file's is light).
 const PROP_TINT := 0.62
 const CANISTER := "canister"
 const LANCE := "lance"
@@ -61,6 +49,9 @@ const HOSE_COLOR := Palette.HEAL
 const HOSE_GLOW := 0.35
 
 var mode: Mode = Mode.MOVE
+## A stun that did not knock it down - it stands and sways (art/stun_sway.gd).
+const STUN_SWAY := preload("res://art/stun_sway.gd")
+var sway: STUN_SWAY = STUN_SWAY.new(self)
 var canister: Node3D
 var lance: Node3D
 var hose: MeshInstance3D
@@ -139,6 +130,7 @@ func _process(delta: float) -> void:
 
 
 func _drive(delta: float) -> void:
+	sway.tick(delta)
 	var healer := host as Support
 	if healer != null:
 		var next := _mode_of(healer)
@@ -150,24 +142,17 @@ func _drive(delta: float) -> void:
 
 
 func _mode_of(healer: Support) -> Mode:
-	if healer.is_thrown():
-		return Mode.THROWN
-	if healer.is_held():
-		return Mode.HELD
 	if healer.is_stunned():
 		return Mode.STUN
-	# §8як.18: no beam - its sprayer as it walks and stands (the lead: the stance as it was).
+	# §8як.18: no beam - its sprayer as it walks and stands.
 	return Mode.MOVE
 
 
 func _enter(_was: Mode) -> void:
 	match mode:
 		Mode.STUN:
-			play_action(HIT, STUN_SEC, 0.0, HIT_BY, INF)
-		Mode.THROWN:
-			play_action(HIT, THROWN_SEC, 0.0, HIT_BY, INF)
-		Mode.HELD:
-			hold_pose(HIT, HIT_BY * 0.5)
+			if not sway.begin():
+				play_action(HIT, STUN_SEC, 0.0, HIT_BY, INF)
 		_:
 			# The move and the spray: its walk and stance (the lance aims, _place_props).
 			end_action()

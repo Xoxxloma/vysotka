@@ -1,16 +1,13 @@
-## Acceptance, rules 2.13 (D-040; code 4c40e78): nobody walks into the shaft -
-## the rim holds; the hero falls when a dash or a push carries his centre over
-## the edge of the shaft, a hatch, a pit or a gallery's edge and ends there (task
-## 41, df33de95: one that ends on the floor past it carries him over - its own
-## test, test_qa_fall41) or stops at a wall over it: 25 and back to the last safe
-## point by the edge. He never falls walking. Each dash and push here ends over
-## the pit: the shaft and the hatches stand at a wall.
-## Room 1·1: the shaft x 7.5..10.5, z -7..-4 (its south edge at z -4).
+## Acceptance, rules 2.13 (D-040): nobody walks into the shaft; a dash or a push that ends with his centre over a pit
+## or stops at a wall over it costs 25 and puts him back by the edge (one landing past it: test_qa_fall41). Each dash
+## and push here ends over the pit. The grey room: the shaft x 7.5..10.5, z -7..-4 (its south edge at z -4).
 extends "res://tests/qa/qa_base.gd"
 
 const RIM_Z := -4.0
 const RIM_X := 9.0
-const EXACT := {&"psychosis/bonus_max": 0.0, &"env/count_max": 0.0}
+const EXACT := {&"env/count_max": 0.0}
+const FALL := 25.0
+const SOFT_FALL := 10.0
 
 var falls: Array = []
 
@@ -19,10 +16,18 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, EXACT.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	falls = []
 	if not Events.player_fell.is_connected(_on_fell):
 		Events.player_fell.connect(_on_fell)
 	await physics_frames(2)
+
+
+## Rules §2.13: a fall costs 25; §8ят.2: 10 in a soft room of tier 1 (`tier/soft_fall`) - the run's first rooms,
+## so the grey room staged over room 1 is one by the game's defaults.
+func _fall_cost() -> float:
+	return SOFT_FALL if director.room_info().soft else FALL
 
 
 func _on_fell(at: Vector3) -> void:
@@ -74,7 +79,7 @@ func test_a_dash_over_the_edge_costs_25_and_puts_him_back_by_it() -> bool:
 	var hp := player.health.hp
 	await _dash_north()
 	check_eq(falls.size(), 1, "§2.13 a dash over the edge: the hero falls")
-	check_near(hp - player.health.hp, 25.0, "§2.13 for 25", 0.001)
+	check_near(hp - player.health.hp, _fall_cost(), "§2.13 for 25 (§8ят.2 10 in a soft room)", 0.001)
 	check(not arena.shaft_at(player.global_position), "§2.13 he is back on the floor")
 	check(player.global_position.z > RIM_Z and player.global_position.z < RIM_Z + 1.6, "§2.13 by the edge: z %.2f" % player.global_position.z)
 	check(absf(player.global_position.x - RIM_X) < 0.5, "§2.13 where he went over: x %.2f" % player.global_position.x)
@@ -104,7 +109,7 @@ func test_a_push_over_the_edge_costs_25() -> bool:
 	player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, null, Vector3.FORWARD, 14.0))
 	await game_seconds(1.0)
 	check_eq(falls.size(), 1, "§2.13 pushed over the edge at 14 m/s: the hero falls")
-	check_near(hp - player.health.hp, 1.0 + 25.0, "§2.13 for 25 (and the blow's 1)", 0.001)
+	check_near(hp - player.health.hp, 1.0 + _fall_cost(), "§2.13 for 25, §8ят.2 10 in a soft room (and the blow's 1)", 0.001)
 	check(not arena.shaft_at(player.global_position), "§2.13 he is back on the floor")
 	await _teardown()
 	return true
@@ -141,7 +146,7 @@ func test_a_dash_over_a_hatch_costs_25() -> bool:
 		await physics_frames(1)
 	await physics_frames(3)
 	check_eq(falls.size(), 1, "§2.13 a dash over the hatch: the hero falls")
-	check_near(hp - player.health.hp, 25.0, "§2.13 for 25", 0.001)
+	check_near(hp - player.health.hp, _fall_cost(), "§2.13 for 25 (§8ят.2 10 in a soft room)", 0.001)
 	check(not EnvTargets.hatch_at(arena, player.global_position), "§2.13 he is back on the floor")
 	await _teardown()
 	return true

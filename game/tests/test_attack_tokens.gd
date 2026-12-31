@@ -1,7 +1,6 @@
 extends TestCase
-## Attack tokens (rules 7.3, task 2 step 4): no more than three creeps attack the
-## hero at once; the rest circle 3-4 m away, work round to his back and feint;
-## the brute takes none.
+## Attack tokens (rules 7.3): no more than three creeps attack the hero at once; the rest circle
+## 3-4 m away, work round to his back and feint; the brute takes none.
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
@@ -11,7 +10,6 @@ const SOURCE := &"test_attack_tokens"
 
 
 func cleanup() -> void:
-	Tuning.remove_modifiers(SLAM_SOURCE)
 	Tuning.remove_modifiers(SOURCE)
 	AttackTokens.clear()
 	super.cleanup()
@@ -47,12 +45,10 @@ func test_numbers_come_from_the_rules() -> bool:
 	var hero := _hero()
 	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -8.0), hero)
 	await physics_frames(1)
-	var expected: Dictionary[StringName, float] = {
-		&"ai/melee_tokens": 3.0, &"ai/shot_tokens": 2.0, &"ai/leap_tokens": 1.0, &"ai/circle_min": 3.0, &"ai/circle_max": 4.0,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"ai/melee_tokens", &"ai/shot_tokens", &"ai/leap_tokens", &"ai/circle_min", &"ai/circle_max"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
 	return true
 
 
@@ -124,15 +120,15 @@ func test_without_a_token_it_circles_to_the_back_and_feints_harmlessly() -> bool
 		for creep in creeps:
 			if creep.state != Creep.State.CIRCLE:
 				continue
-			var offset := Enemy.flat(creep.global_position - hero.global_position)
+			var offset := Flat.of(creep.global_position - hero.global_position)
 			distances.append(offset.length())
 			fronts.append(offset.normalized().dot(Vector3.FORWARD))
 	distances.sort()
 	fronts.sort()
 	check(not distances.is_empty(), "control: the creeps circle")
 	if not distances.is_empty():
-		# The lead's measure (O-1, as QA's 69c69b9): the median 2.8 m or more, and
-		# 80 % of the circling within 2.5-4.5 m (the ring's 3-4 m and a step about it).
+		# The measure: the median 2.8 m or more, and 80 % of the circling within
+		# 2.5-4.5 m (the ring's 3-4 m and a step about it).
 		var median := distances[distances.size() / 2]
 		check(median >= 2.8 and median <= 4.0, "§7.3 it circles 3-4 m away: the median %.2f m" % median)
 		var within := distances.filter(func(d: float) -> bool: return d >= 2.5 and d <= 4.5).size()
@@ -175,7 +171,6 @@ func test_a_cut_attack_gives_its_token_back() -> bool:
 
 
 func test_the_brute_takes_no_token() -> bool:
-	_slam_close()
 	Tuning.add_modifier(SOURCE, &"ai/melee_tokens", Tuning.Op.SET, 0.0)
 	var hero := _hero()
 	var brute := _enemy(BRUTE_SCENE, Vector3(0.0, 0.0, -2.5), hero) as Brute
@@ -188,7 +183,7 @@ func test_the_brute_takes_no_token() -> bool:
 
 
 func test_one_burst_at_a_time() -> bool:
-	# The limit itself, at one (the rules' default is two since the author's demo).
+	# The limit itself, at one (the rules' default is two).
 	Tuning.add_modifier(SOURCE, &"ai/shot_tokens", Tuning.Op.SET, 1.0)
 	var hero := _hero()
 	var shooters: Array[Shooter] = [
@@ -225,8 +220,8 @@ func test_the_token_goes_back_after_the_attack() -> bool:
 	return true
 
 
-## The author's demo (30 Nov): without a token a creep works round to the hero's
-## back; with the hero by a wall that was a spot behind the wall or off the floor.
+## Without a token a creep works round to the hero's back; with the hero by a wall
+## that put it behind the wall or off the floor.
 ## Round a hero in a corner, every circling creep stands on the walkable floor and
 ## the game's camera sees it over the walls.
 func test_round_a_hero_in_a_corner_the_circling_stay_on_the_floor_and_in_sight() -> bool:
@@ -273,12 +268,3 @@ func test_round_a_hero_in_a_corner_the_circling_stay_on_the_floor_and_in_sight()
 		var query := PhysicsRayQueryParameters3D.create(camera.global_position, spot + Vector3(0.0, Creep.SEEN_HEIGHT, 0.0), Layers.WORLD)
 		check(space.intersect_ray(query).is_empty(), "angle %.2f: the camera sees it: %s" % [angle, spot])
 	return true
-
-
-## The brute's slam round itself is off since task 4 (`brute/slam_close` 0):
-## the tests of it switch it on for themselves.
-const SLAM_SOURCE := &"legacy_slam"
-
-
-func _slam_close() -> void:
-	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)

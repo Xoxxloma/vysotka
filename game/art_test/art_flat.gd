@@ -1,24 +1,6 @@
-## The gutted communal flat of the workers' tier (art bible, "Где что стоит";
-## the concept assets/props/tier1_workers/_rooms/room_gutted_flat_1.png): a
-## flat whose partitions were knocked down into one hall the size of a fight
-## room. The kitchen is its far left corner; the stubs of the walls stand about
-## with their rebar sticking out; a dark window to the city on the right.
-##
-## Walls are a modular kit of boxes in two tones (the texture probe
-## _decals/wall_corridor_1.png: dark oil paint below, whitewash above), the floor
-## is tiles. Light: a cold white neon tube over the kitchen and one over the
-## middle, cold light through the window, dull amber of the screens and the
-## indicators, one small red lamp (the eye of the house's terminal).
-## The tube over the kitchen is the ceiling lamp of the table; the second, on
-## the far wall, is plain geometry, for the middle of the hall to be lit.
-##
-## Where every prop stands is the table PROPS: move a row to move a prop.
-##
-## The variant with a hole (art bible, "Комната — арена для толпы": the middle
-## of a room need not be the middle of the fight): the floor has fallen in in
-## the middle of the hall, a pit of about 6 x 4 m onto the dark floor below,
-## its edge broken concrete and rebar, rubble beside it. Nobody walks into it;
-## the fight goes round it.
+## The gutted communal flat of the workers' tier (art bible, "Где что стоит"): partitions knocked down into one
+## hall the size of a fight room, the kitchen in the far left corner, wall stubs with rebar, a window to the city.
+## Every prop stands by the table PROPS; the variant with a hole has a fallen floor the fight goes round.
 extends RefCounted
 
 const ArtGlb := preload("res://art_test/art_glb.gd")
@@ -40,7 +22,8 @@ const ART_FOLDER := "assets/props/tier1_workers"
 const WINDOW := {"from": -5.6, "to": -0.6, "sill": 0.9, "top": 2.55}
 const TILE := 0.6
 const TILES_PER_TEXTURE := 8
-## The hole of the variant: its rectangle on the floor (x, z); its edge is
+## The hole of the variant (art bible, "Комната — арена для толпы": the middle of a room need not be the middle
+## of the fight): its rectangle on the floor (x, z); its edge is
 ## broken up by slabs that hang over it and by the rubble round it.
 const HOLE := Rect2(-3.2, -2.4, 6.0, 4.0)
 const HOLE_DEPTH := 2.8
@@ -56,7 +39,6 @@ const COLOR_AMBER := Color(1.0, 0.62, 0.2)
 const COLOR_RED := Color(1.0, 0.12, 0.08)
 const COLOR_GROUT := Color(0.2, 0.21, 0.24)
 const COLOR_TILE := Color(0.3, 0.315, 0.35)
-const COLOR_STUB := Color(0.42, 0.43, 0.45)
 const COLOR_REBAR := Color(0.24, 0.23, 0.22)
 const COLOR_FRAME := Color(0.1, 0.11, 0.13)
 
@@ -451,16 +433,18 @@ static func _hole(parent: Node3D, rng: RandomNumberGenerator, floor_material: St
 	hole.name = "Hole"
 	parent.add_child(hole)
 	var centre := Vector3(HOLE.get_center().x, 0.0, HOLE.get_center().y)
-	var pit := StandardMaterial3D.new()
-	pit.albedo_color = COLOR_PIT
-	pit.roughness = 0.9
-	var concrete := StandardMaterial3D.new()
-	concrete.albedo_color = COLOR_CONCRETE
-	concrete.roughness = 0.95
-	var debris := StandardMaterial3D.new()
-	debris.albedo_color = COLOR_DEBRIS
-	debris.roughness = 0.95
-	# The floor below and the sides of the drop.
+	_hole_drop(hole, centre)
+	var perimeter := (HOLE.size.x + HOLE.size.y) * 2.0
+	_hanging_slabs(hole, rng, centre, perimeter, floor_material)
+	_hole_debris(hole, rng, perimeter)
+	_hole_rebar(hole, rng, perimeter)
+	_hole_walls(hole, centre)
+
+
+## The hole's drop: the floor below and the sides of the drop, the cut of the slab, the light down there.
+static func _hole_drop(hole: Node3D, centre: Vector3) -> void:
+	var pit := _rough(COLOR_PIT, 0.9)
+	var concrete := _rough(COLOR_CONCRETE, 0.95)
 	_box(hole, "FloorBelow", centre + Vector3(0.0, -HOLE_DEPTH - 0.05, 0.0), Vector3(HOLE.size.x + 2.0, 0.1, HOLE.size.y + 2.0), pit, false)
 	var depth := HOLE_DEPTH - SLAB_THICKNESS
 	var side_y := -SLAB_THICKNESS - depth * 0.5
@@ -468,7 +452,6 @@ static func _hole(parent: Node3D, rng: RandomNumberGenerator, floor_material: St
 	_box(hole, "SideSouth", Vector3(centre.x, side_y, HOLE.end.y + 0.1), Vector3(HOLE.size.x, depth, 0.2), pit, false)
 	_box(hole, "SideWest", Vector3(HOLE.position.x - 0.1, side_y, centre.z), Vector3(0.2, depth, HOLE.size.y), pit, false)
 	_box(hole, "SideEast", Vector3(HOLE.end.x + 0.1, side_y, centre.z), Vector3(0.2, depth, HOLE.size.y), pit, false)
-	# The cut of the slab.
 	var cut_y := -SLAB_THICKNESS * 0.5 - 0.005
 	_box(hole, "CutNorth", Vector3(centre.x, cut_y, HOLE.position.y + 0.05), Vector3(HOLE.size.x, SLAB_THICKNESS, 0.1), concrete, false)
 	_box(hole, "CutSouth", Vector3(centre.x, cut_y, HOLE.end.y - 0.05), Vector3(HOLE.size.x, SLAB_THICKNESS, 0.1), concrete, false)
@@ -481,9 +464,11 @@ static func _hole(parent: Node3D, rng: RandomNumberGenerator, floor_material: St
 	below.light_energy = 0.35
 	below.omni_range = 4.5
 	hole.add_child(below)
-	var perimeter := (HOLE.size.x + HOLE.size.y) * 2.0
-	# Slabs that broke off but still hang over the drop: the outline is no rectangle.
-	# One over each corner, the rest anywhere along the edge.
+
+
+## Slabs that broke off but still hang over the drop, the floor's own: the outline is no rectangle.
+## One over each corner, the rest anywhere along the edge.
+static func _hanging_slabs(hole: Node3D, rng: RandomNumberGenerator, centre: Vector3, perimeter: float, floor_material: StandardMaterial3D) -> void:
 	var corners := [Vector3(HOLE.position.x, 0.0, HOLE.position.y), Vector3(HOLE.end.x, 0.0, HOLE.position.y),
 		Vector3(HOLE.end.x, 0.0, HOLE.end.y), Vector3(HOLE.position.x, 0.0, HOLE.end.y)]
 	for index in 14:
@@ -496,14 +481,22 @@ static func _hole(parent: Node3D, rng: RandomNumberGenerator, floor_material: St
 		var size := Vector3(rng.randf_range(0.8, 1.8), SLAB_THICKNESS, rng.randf_range(0.5, 1.1))
 		var slab := _box(hole, "HangingSlab", at + Vector3(0.0, -SLAB_THICKNESS * 0.5 - rng.randf_range(0.0, 0.12), 0.0), size, floor_material, false)
 		slab.rotation = Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.6, 0.6), rng.randf_range(-0.15, 0.15))
-	# Light broken concrete along the edge, mostly on the floor round it.
+
+
+## Light broken concrete along the hole's edge, mostly on the floor round it (from above the edge
+## reads by it).
+static func _hole_debris(hole: Node3D, rng: RandomNumberGenerator, perimeter: float) -> void:
+	var debris := _rough(COLOR_DEBRIS, 0.95)
 	for index in 34:
 		var edge := _edge_point(perimeter * (index + rng.randf()) / 34.0)
 		var size := Vector3(rng.randf_range(0.15, 0.5), rng.randf_range(0.1, 0.3), rng.randf_range(0.15, 0.45))
 		var out := rng.randf_range(-0.25, 0.7)
 		var chunk := _box(hole, "Debris", edge["point"] - (edge["inward"] as Vector3) * out + Vector3(0.0, size.y * 0.4, 0.0), size, debris, false)
 		chunk.rotation = Vector3(rng.randf_range(-0.4, 0.4), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))
-	# Rebar out of the cut, over the drop.
+
+
+## Rebar out of the cut, over the drop: each rod along its edge's inward, bent a little down or up.
+static func _hole_rebar(hole: Node3D, rng: RandomNumberGenerator, perimeter: float) -> void:
 	var steel := StandardMaterial3D.new()
 	steel.albedo_color = COLOR_REBAR
 	for index in 16:
@@ -519,10 +512,12 @@ static func _hole(parent: Node3D, rng: RandomNumberGenerator, floor_material: St
 		bar.mesh = rod
 		bar.material_override = steel
 		var tip := (edge["point"] as Vector3) + inward * length * 0.5 + Vector3(0.0, -SLAB_THICKNESS * 0.5, 0.0)
-		# A rod lies along `inward`, bent a little down or up.
 		bar.transform = Transform3D(Basis(Vector3.UP.cross(inward).normalized(), deg_to_rad(90.0 + rng.randf_range(-25.0, 15.0))), tip)
 		hole.add_child(bar)
-	# Nobody walks in.
+
+
+## The invisible walls round the hole: nobody walks in.
+static func _hole_walls(hole: Node3D, centre: Vector3) -> void:
 	var walls := StaticBody3D.new()
 	walls.name = "HoleEdge"
 	hole.add_child(walls)
@@ -538,6 +533,14 @@ static func _hole(parent: Node3D, rng: RandomNumberGenerator, floor_material: St
 		shape.shape = box
 		shape.position = side[0]
 		walls.add_child(shape)
+
+
+## A matt material of `color`, `roughness` rough.
+static func _rough(color: Color, roughness: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	return material
 
 
 ## A point `along` the edge of the hole (from its north-west corner, clockwise)
@@ -594,16 +597,12 @@ static func _walls(parent: Node3D, material: StandardMaterial3D) -> void:
 	_box(walls, "OverWindow", Vector3(x, (top + WALL_HEIGHT) * 0.5, (from + to) * 0.5), Vector3(t, WALL_HEIGHT - top, to - from), material, true)
 	# The cut of the walls is dark, as in the concept: the whitewash on their
 	# tops would draw a light frame around the room.
-	var cut := StandardMaterial3D.new()
-	cut.albedo_color = Color(0.06, 0.065, 0.08)
-	cut.roughness = 0.9
+	var cut := _rough(Color(0.06, 0.065, 0.08), 0.9)
 	var cap := 0.03
 	_box(walls, "NorthCap", Vector3(0.0, WALL_HEIGHT + cap * 0.5, -half.y - t * 0.5), Vector3(SIZE.x + 2.0 * t, cap, t), cut, false)
 	_box(walls, "WestCap", Vector3(-half.x - t * 0.5, WALL_HEIGHT + cap * 0.5, 0.0), Vector3(t, cap, SIZE.y), cut, false)
 	_box(walls, "EastCap", Vector3(half.x + t * 0.5, WALL_HEIGHT + cap * 0.5, 0.0), Vector3(t, cap, SIZE.y), cut, false)
-	var low := StandardMaterial3D.new()
-	low.albedo_color = Color(0.16, 0.17, 0.2)
-	low.roughness = 0.6
+	var low := _rough(Color(0.16, 0.17, 0.2), 0.6)
 	_box(walls, "South", Vector3(0.0, NEAR_WALL_HEIGHT * 0.5, half.y + t * 0.5), Vector3(SIZE.x + 2.0 * t, NEAR_WALL_HEIGHT, t), low, true)
 
 

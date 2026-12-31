@@ -17,6 +17,11 @@ var _respawn_left: float = 0.0
 @onready var _label: Label3D = $HpLabel
 
 
+func _init() -> void:
+	# Its traits (Traits): the range set it where it stands.
+	traits.append(Traits.FIXED_BODY)
+
+
 func _ready() -> void:
 	separation_enabled = false
 	super._ready()

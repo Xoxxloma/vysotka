@@ -1,7 +1,6 @@
-## Task 5 (rules §10.8, D-042): a zone of an enemy's attack is its outline and a
-## see-through fill (`telegraph/fill_alpha`, 0.3), so the floor, the enemies and
-## the hero show under it; a thin line (an aim line, an edge) stays solid. A
-## fainter zone (a strip under another, a timer growing) is fainter in both.
+## Rules §10.8: an enemy's attack zone is its outline and a see-through fill (`telegraph/fill_alpha`), so
+## the floor and the bodies show under it; a thin line (an aim line, an edge) stays solid; a fainter zone
+## (a strip under another, a growing timer) is fainter in both.
 extends TestCase
 
 const KEY := &"telegraph/fill_alpha"

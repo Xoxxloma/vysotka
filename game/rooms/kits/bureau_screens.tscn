@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BureauScreens" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0, 0)
+break_class = &"bearing"
+
+[node name="Screens" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0.35, 0.17)
+prop = "surveillance_wall"
+size = Vector3(2.4, 1.86, 0.34)
+glow_map = 1.4
+color = Color(0.92, 0.94, 0.95, 1)
+light_energy = 0.5
+light_reach = 2.4

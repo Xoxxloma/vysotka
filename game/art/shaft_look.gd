@@ -1,16 +1,6 @@
-## The lift shaft in the look of the gutted flat (D-037): a dark well going down
-## through a hole in the floor instead of a black sheet on it. The floor is drawn
-## round the hole in four thin slabs of its own material (the Floor's box is hidden;
-## its body stays whole); the well's walls go PIT_DEPTH down, dark at the top
-## and black below, onto a black bottom. Task 4 (rule 5, the lead after
-## 6120618): no white and black edge - the shaft is a thing. Task 29 (the
-## author): the freight lift's shaft on tiers 1-2 - the angle iron round the
-## hole, a yellow-black band and a low tube railing on its sides that face the
-## room, guide rails and cables down the well, the lift's amber lamp in it, a
-## faint cold light from below (_steel); but in the ventilation (rules §8г.20,
-## no railings there; kept by the lead on task 29): a hole torn in the sheet
-## steel, dark inside (_torn). It only draws: the shaft's body, the edge that
-## keeps walkers out and the fall stay the Arena's.
+## The lift shaft's look (D-037): a dark well down through a hole in the floor, the floor drawn round it in
+## thin slabs; the freight lift's frame, band, railing and lamp (_steel) or the tier's own lift (LiftLook), in
+## the ventilation a torn hole with no railings (§8г.20, _torn). It only draws: the body, the edge and the fall are the Arena's.
 class_name ShaftLook
 extends RefCounted
 
@@ -29,7 +19,7 @@ const ANGLE_HEIGHT := 0.07
 const COLOR_GLOW := Color(0.55, 0.62, 0.75)
 const GLOW_ENERGY := 0.8
 const GLOW_REACH := 4.5
-## Rules §8г.20 (the author: no railings in the ventilation, RoomLayout.railings
+## Rules §8г.20 (no railings in the ventilation, RoomLayout.railings
 ## false): the hole torn in the sheet steel - a tongue every TORN_STEP along each
 ## side (TORN_GAP of them torn off), TORN_REACH long, bent TORN_BEND degrees
 ## down into the dark.
@@ -41,7 +31,7 @@ const TORN_THICK := 0.02
 const COLOR_TORN := Color(0.36, 0.38, 0.41)
 ## The four sides of a hole, outward.
 const SIDES: Array[Vector2] = [Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]
-## Task 29, §1: a side faces the room when the floor goes on this far past it.
+## A side faces the room when the floor goes on this far past it.
 const OPEN_PAST := 0.4
 ## The band of yellow-black stripes outside the angle iron, its stripes this long.
 const LIFT_BAND := 0.16
@@ -59,16 +49,16 @@ const CABLES := 3
 const CABLE_APART := 0.12
 ## The lift's lamp: its housing, how far under the floor, its lens dark till a lift comes.
 const LAMP_NAME := "LiftLamp"
-## (The lead after 339a377: a spot from the camera, not a dot.)
+## A spot from the camera, not a dot.
 const LAMP_SIZE := Vector3(0.36, 0.26, 0.14)
 const LAMP_DROP := 0.35
 const LAMP_OFF := Color(0.3, 0.17, 0.04)
 
 
 ## Dresses the shaft of `layout` in `geometry` (with its Floor and Shaft
-## bodies): the floor gets its hole, `look` the well. Task 27, §6: the floor
-## gets the chute hatches' holes too, their black sheets give way to their
-## wells (EnvTargets._hatch). Nothing without a shaft or a hatch.
+## bodies): the floor gets its hole, `look` the well. The floor gets the chute
+## hatches' holes too, their black sheets give way to their wells
+## (EnvTargets._hatch). Nothing without a shaft or a hatch.
 static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> bool:
 	if not layout.has_shaft() and layout.hatches.is_empty():
 		return false
@@ -110,7 +100,7 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> bool:
 		around.add_child(mesh)
 	floor_mesh.visible = false
 	for index in layout.hatches.size():
-		var hatch := geometry.get_node_or_null(NodePath(EnvTargets.HATCH_NAME % index))
+		var hatch := geometry.get_node_or_null(NodePath(ArenaFrame.HATCH_NAME % index))
 		if hatch != null and hatch.get_node_or_null(^"Pit") is MeshInstance3D:
 			(hatch.get_node(^"Pit") as MeshInstance3D).visible = false
 	if not layout.has_shaft():
@@ -122,7 +112,7 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> bool:
 		pit.visible = false
 	var furnace := layout.pit_look == RoomLayout.PIT_FURNACE
 	look.add_child(_well(hole, top, FURNACE_DEPTH if furnace else PIT_DEPTH, FURNACE_LOW if furnace else COLOR_DEEP))
-	# Task 4: the striped edge gives way to the steel one, the fence, the cable, the light.
+	# The striped edge gives way to the steel one, the fence, the cable, the light.
 	var stripes := shaft_body.get_node_or_null(^"Rail") as Node3D
 	if stripes != null:
 		stripes.visible = false
@@ -130,7 +120,7 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> bool:
 	return true
 
 
-## Rules §8яв.5 (task 24): the foundry's furnace pit - its edge read from above
+## Rules §8яв.5: the foundry's furnace pit - its edge read from above
 ## (yellow-black, muted: the workshops' markings, never the elite's glowing
 ## gold), the molten metal at its bottom amber, not red, its glow on the floor
 ## round it; a low steel railing on three sides, the near one open (the glow
@@ -142,36 +132,45 @@ const FURNACE_MOLTEN := Color(0.85, 0.45, 0.12)
 const FURNACE_GLOW := Color(1.0, 0.6, 0.25)
 const FURNACE_GLOW_ENERGY := 3.0
 const FURNACE_GLOW_REACH := 6.5
-## Task 27, §4: the molten's crust, its glow's strength; its sparks.
+## The molten's crust, its glow's strength; its sparks.
 const FURNACE_CRUST := Color(0.16, 0.08, 0.03)
 const FURNACE_MOLTEN_ENERGY := 2.6
 const FURNACE_SPARK := Color(1.0, 0.62, 0.25)
 const SPARKS := 36
 static var _molten_map: ImageTexture
-## The edge: its stripes, how wide and high round the hole.
-const MARK_YELLOW := Color(0.55, 0.47, 0.16)
-const MARK_BLACK := Color(0.08, 0.08, 0.09)
 const MARK_STRIPE := 0.5
 const MARK_WIDTH := 0.28
 const MARK_HEIGHT := 0.1
 const RAIL_HEIGHT := 0.95
-## QA's colours (§8яв.6): the workshops' yellow of their markings, in this group.
+## The workshops' yellow of their markings (§8яв.6), in this group for the colour checks.
 const MARKINGS_GROUP := &"t2_markings"
 
 
 static func _furnace(hole: Rect2, top: float) -> Node3D:
 	var edge := Node3D.new()
 	edge.name = FURNACE_NAME
-	var yellow := StandardMaterial3D.new()
-	yellow.albedo_color = MARK_YELLOW
-	yellow.roughness = 0.9
-	var black := StandardMaterial3D.new()
-	black.albedo_color = MARK_BLACK
-	black.roughness = 0.9
+	_furnace_curb(edge, hole, top)
+	_furnace_railing(edge, hole, top)
+	_molten(edge, hole, top)
+	var centre := hole.get_center()
+	var glow := OmniLight3D.new()
+	glow.name = "Glow"
+	glow.position = Vector3(centre.x, top + 0.4, centre.y)
+	glow.light_color = FURNACE_GLOW
+	glow.light_energy = FURNACE_GLOW_ENERGY
+	glow.omni_range = FURNACE_GLOW_REACH
+	glow.shadow_enabled = false
+	edge.add_child(glow)
+	return edge
+
+
+## The furnace's curb of yellow-black stripes round the hole, outside it.
+static func _furnace_curb(edge: Node3D, hole: Rect2, top: float) -> void:
+	var yellow := _mark_paint(RoomKit.MARK_YELLOW)
+	var black := _mark_paint(RoomKit.MARK_BLACK)
 	var half := hole.size * 0.5
 	var centre := hole.get_center()
-	# The curb of stripes round the hole, outside it.
-	for side: Vector2 in [Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]:
+	for side: Vector2 in SIDES:
 		var along_x := side.y != 0.0
 		var length := (hole.size.x if along_x else hole.size.y) + MARK_WIDTH * 2.0
 		var count := maxi(roundi(length / MARK_STRIPE), 2)
@@ -188,11 +187,13 @@ static func _furnace(hole: Rect2, top: float) -> Node3D:
 			var at := centre + side * (half + Vector2(MARK_WIDTH, MARK_WIDTH) * 0.5) + (Vector2(t, 0.0) if along_x else Vector2(0.0, t))
 			piece.position = Vector3(at.x, top + MARK_HEIGHT * 0.5, at.y)
 			edge.add_child(piece)
-	# The railing on the far and the side ones: posts and a top rail of dark steel.
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = COLOR_STEEL
-	steel.metallic = 0.6
-	steel.roughness = 0.45
+
+
+## The furnace's railing on the far and the side ones: posts and a top rail of dark steel.
+static func _furnace_railing(edge: Node3D, hole: Rect2, top: float) -> void:
+	var steel := _steel_material()
+	var half := hole.size * 0.5
+	var centre := hole.get_center()
 	for side: Vector2 in [Vector2(0.0, -1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]:
 		var along_x := side.y != 0.0
 		var length := (hole.size.x if along_x else hole.size.y) + MARK_WIDTH * 2.0
@@ -216,11 +217,14 @@ static func _furnace(hole: Rect2, top: float) -> Node3D:
 			var spot := at + (Vector2(t, 0.0) if along_x else Vector2(0.0, t))
 			mesh.position = Vector3(spot.x, top + RAIL_HEIGHT * 0.5, spot.y)
 			edge.add_child(mesh)
-	# The molten metal: a glowing sheet at the bottom, the flame on noise over it.
+
+
+## The molten metal at the furnace's bottom: a glowing sheet (its glow from the middle to the edge in its
+## emission, a map of its own; its paint a dark crust), the flame on noise over it, its sparks.
+static func _molten(edge: Node3D, hole: Rect2, top: float) -> void:
+	var centre := hole.get_center()
 	var molten := PlaneMesh.new()
 	molten.size = hole.size * 0.96
-	# Task 27, §4 (the critic after a09953c): its glow from the middle to the
-	# edge in its emission (a map of its own), its paint a dark crust.
 	var hot := StandardMaterial3D.new()
 	hot.albedo_color = FURNACE_CRUST
 	hot.roughness = 0.6
@@ -240,15 +244,23 @@ static func _furnace(hole: Rect2, top: float) -> Node3D:
 	flame.position = Vector3(centre.x, top - FURNACE_DEPTH + 0.06, centre.y)
 	edge.add_child(flame)
 	edge.add_child(_sparks(hole, top - FURNACE_DEPTH + 0.1))
-	var glow := OmniLight3D.new()
-	glow.name = "Glow"
-	glow.position = Vector3(centre.x, top + 0.4, centre.y)
-	glow.light_color = FURNACE_GLOW
-	glow.light_energy = FURNACE_GLOW_ENERGY
-	glow.omni_range = FURNACE_GLOW_REACH
-	glow.shadow_enabled = false
-	edge.add_child(glow)
-	return edge
+
+
+## The dark steel of a frame, its pieces sharing it.
+static func _steel_material() -> StandardMaterial3D:
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = COLOR_STEEL
+	steel.metallic = 0.6
+	steel.roughness = 0.45
+	return steel
+
+
+## The markings' matt paint of `color` (the yellow, the black).
+static func _mark_paint(color: Color) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = color
+	paint.roughness = 0.9
+	return paint
 
 
 ## The molten's glow: white in the middle to a dim edge, mottled (made once).
@@ -303,27 +315,64 @@ static func _sparks(hole: Rect2, low: float) -> GPUParticles3D:
 	return sparks
 
 
-## Task 29, §1 (the author: the holes «как шахта» become the freight lift's
-## shafts): a square well with a frame - the angle iron round the hole, a muted
-## yellow-black band outside it on the sides that face the room (the workshops'
-## markings, MARK_YELLOW: never the allies' gold), a low tube railing past the
-## band on those sides (none against a wall), the guide rails down the well's
+## The freight lift's shaft: a square well with a frame - the angle iron round the
+## hole, a muted yellow-black band outside it on the sides that face the room (the
+## workshops' markings, MARK_YELLOW: never the allies' gold), a low tube railing past
+## the band on those sides (none against a wall), the guide rails down the well's
 ## side walls, the lift's cables into the dark, its amber lamp on the well's far
 ## wall under the floor (dark till a lift comes: FreightLift), the cold light
-## from below. It only draws: its body and fall stay the Arena's (the author on
-## task 29: «пусть пока умирают» - a body knocked over shaft/min_speed goes
-## over the railing, a walker is held by the edge).
+## from below. It only draws: a body knocked over shaft/min_speed goes over the
+## railing and falls by the Arena's rules, a walker is held by the edge. A tier with a
+## lift of its own (TierDress.lift_look) has its edge and landing in place of the frame,
+## the band, the railing, the cables and the lamp.
 static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
-	if not layout.railings:
+	var own := TierDress.of(layout).lift_look()
+	if own == null and not layout.railings:
 		return _torn(hole, top)
 	var edge := Node3D.new()
 	edge.name = EDGE_NAME
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = COLOR_STEEL
-	steel.metallic = 0.6
-	steel.roughness = 0.45
-	var half := hole.size * 0.5
+	var steel := _steel_material()
 	var centre := hole.get_center()
+	var open := open_sides(layout, hole)
+	if own != null:
+		own.rim(edge, hole, top, open, layout.railings)
+	else:
+		_freight_frame(edge, hole, top, open, steel)
+	for guide in _guides(hole, top, steel):
+		edge.add_child(guide)
+	# (Its cables hang in sight over the floor: a freight lift's.)
+	for index in (0 if own != null else CABLES):
+		var cable := _cable(hole, top, steel)
+		if index > 0:
+			cable.name = "Cable%d" % (index + 1)
+			cable.position.x += CABLE_APART * float(index)
+			cable.rotation.z = -0.02 * float(index)
+		edge.add_child(cable)
+	# (No lift runs where there are no railings: no landing tells of one.)
+	var landing: Node3D = null
+	if layout.railings:
+		landing = own.landing(layout, hole, top, open) if own != null else _lamp(layout, hole, top, open)
+	if landing != null:
+		edge.add_child(landing)
+	var glow := OmniLight3D.new()
+	glow.name = "Glow"
+	glow.position = Vector3(centre.x, top - PIT_DEPTH * 0.6, centre.y)
+	glow.light_color = own.light() if own != null else COLOR_GLOW
+	glow.light_energy = GLOW_ENERGY
+	glow.omni_range = GLOW_REACH
+	glow.shadow_enabled = false
+	edge.add_child(glow)
+	# The freight lift through it now and then (not the shaft room's, whose cabin
+	# hangs still).
+	if FreightLift.runs_in(layout):
+		edge.add_child(FreightLift.make(layout, hole, top, landing))
+	return edge
+
+
+## The freight lift's frame under `edge`: the angle iron round the whole hole, the band and the railing on its
+## `open` sides.
+static func _freight_frame(edge: Node3D, hole: Rect2, top: float, open: Array[Vector2], steel: Material) -> void:
+	var half := hole.size * 0.5
 	for side: Vector2 in SIDES:
 		var along_x := side.y != 0.0
 		var length := hole.size.x if along_x else hole.size.y
@@ -332,37 +381,13 @@ static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
 		angle.material = steel
 		var bar := MeshInstance3D.new()
 		bar.mesh = angle
-		var at := centre + side * (half + Vector2(ANGLE_WIDTH, ANGLE_WIDTH) * 0.5)
+		var at := hole.get_center() + side * (half + Vector2(ANGLE_WIDTH, ANGLE_WIDTH) * 0.5)
 		bar.position = Vector3(at.x, top + ANGLE_HEIGHT * 0.5, at.y)
 		edge.add_child(bar)
-	var open := open_sides(layout, hole)
 	_band(edge, hole, top, open)
 	var railing := _railing(hole, top, open, steel)
 	if railing.get_child_count() > 0:
 		edge.add_child(railing)
-	for guide in _guides(hole, top, steel):
-		edge.add_child(guide)
-	edge.add_child(_cable(hole, top, steel))
-	for index in range(1, CABLES):
-		var more := _cable(hole, top, steel)
-		more.name = "Cable%d" % (index + 1)
-		more.position.x += CABLE_APART * float(index)
-		more.rotation.z = -0.02 * float(index)
-		edge.add_child(more)
-	edge.add_child(_lamp(layout, hole, top, open))
-	var glow := OmniLight3D.new()
-	glow.name = "Glow"
-	glow.position = Vector3(centre.x, top - PIT_DEPTH * 0.6, centre.y)
-	glow.light_color = COLOR_GLOW
-	glow.light_energy = GLOW_ENERGY
-	glow.omni_range = GLOW_REACH
-	glow.shadow_enabled = false
-	edge.add_child(glow)
-	# Task 29, §2: the freight lift through it now and then (not the shaft room's,
-	# whose cabin hangs still).
-	if FreightLift.runs_in(layout):
-		edge.add_child(FreightLift.make(layout, hole, top))
-	return edge
 
 
 ## The sides of `hole` (of SIDES) that face the room: past them is floor, not a
@@ -377,14 +402,11 @@ static func open_sides(layout: RoomLayout, hole: Rect2) -> Array[Vector2]:
 	return out
 
 
-## Task 31.9b (art/pit_edge.gd, tier 2's holes as the lift's): the angle iron
+## Shared with art/pit_edge.gd (tier 2's holes as the lift's): the angle iron
 ## round `hole` on its `open` sides, its yellow-black band and (`railings`)
 ## its low tube railing under `edge`, `top` the floor's height.
 static func frame(edge: Node3D, hole: Rect2, top: float, open: Array[Vector2], railings: bool) -> void:
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = COLOR_STEEL
-	steel.metallic = 0.6
-	steel.roughness = 0.45
+	var steel := _steel_material()
 	var half := hole.size * 0.5
 	var centre := hole.get_center()
 	for side in open:
@@ -408,15 +430,11 @@ static func frame(edge: Node3D, hole: Rect2, top: float, open: Array[Vector2], r
 			railing.free()
 
 
-## Task 29: the yellow-black band round the frame on its `open` sides - stripes
+## The yellow-black band round the frame on its `open` sides - stripes
 ## LIFT_STRIPE long across it, the workshops' markings (MARKINGS_GROUP).
 static func _band(edge: Node3D, hole: Rect2, top: float, open: Array[Vector2]) -> void:
-	var yellow := StandardMaterial3D.new()
-	yellow.albedo_color = MARK_YELLOW
-	yellow.roughness = 0.9
-	var black := StandardMaterial3D.new()
-	black.albedo_color = MARK_BLACK
-	black.roughness = 0.9
+	var yellow := _mark_paint(RoomKit.MARK_YELLOW)
+	var black := _mark_paint(RoomKit.MARK_BLACK)
 	var half := hole.size * 0.5
 	var out := ANGLE_WIDTH + LIFT_BAND
 	for side in open:
@@ -440,7 +458,7 @@ static func _band(edge: Node3D, hole: Rect2, top: float, open: Array[Vector2]) -
 			edge.add_child(piece)
 
 
-## Task 29: the low railing of steel tubes past the band on the `open` sides -
+## The low railing of steel tubes past the band on the `open` sides -
 ## posts about LIFT_POST_STEP apart, a top rail and a middle one.
 static func _railing(hole: Rect2, top: float, open: Array[Vector2], steel: Material) -> Node3D:
 	var railing := Node3D.new()
@@ -486,7 +504,7 @@ static func _railing(hole: Rect2, top: float, open: Array[Vector2], steel: Mater
 	return railing
 
 
-## Task 29: the lift's guide rails down the well's two side walls (across the
+## The lift's guide rails down the well's two side walls (across the
 ## far one: the cabin runs between them).
 static func _guides(hole: Rect2, top: float, steel: Material) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
@@ -504,7 +522,7 @@ static func _guides(hole: Rect2, top: float, steel: Material) -> Array[MeshInsta
 	return out
 
 
-## Task 29: the lift's amber lamp on the well's far wall just under the floor -
+## The lift's amber lamp on the well's far wall just under the floor -
 ## seen from the camera inside the well; its lens dark till a lift comes
 ## (FreightLift lights and blinks it).
 static func _lamp(layout: RoomLayout, hole: Rect2, top: float, open: Array[Vector2]) -> Node3D:
@@ -539,7 +557,7 @@ static func _lamp(layout: RoomLayout, hole: Rect2, top: float, open: Array[Vecto
 	return lamp
 
 
-## Rules §8г.20 (the author: «перил в вентиляции нет совсем»): the shaft of
+## Rules §8г.20 (no railings in the ventilation at all): the shaft of
 ## a vent place is a hole torn through the sheet steel of its floor - jagged
 ## tongues of it bent down into the dark along every side; no angle iron, no
 ## fence, no light from below; the lift's cable still hangs in it.

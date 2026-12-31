@@ -1,7 +1,5 @@
-## Rules §8г.22 (the author: «крипы бегают все одинаково»): each creep runs a
-## run of its own - its model's or one of the author's six Mixamo runs - by its
-## seed, with a phase of its own and its clip's pace within ±10 %; its speed on
-## the floor is the same.
+## Rules §8г.22: each creep runs a run of its own (its model's or one of six Mixamo runs) by
+## its seed, with its own phase and a clip pace within ±10 %; its floor speed is the same.
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
@@ -54,7 +52,7 @@ func test_the_same_creep_the_same_run_and_its_speed_on_the_floor() -> bool:
 	await frames(2)
 	var name_was := first[0].run_name if not first.is_empty() else ""
 	var pace_was := first[0].run_pace if not first.is_empty() else 1.0
-	for node in (Engine.get_main_loop() as SceneTree).get_nodes_in_group(Enemy.GROUP):
+	for node in (Engine.get_main_loop() as SceneTree).get_nodes_in_group(Groups.ENEMIES):
 		node.queue_free()
 	await frames(2)
 	var again := _creeps(1)

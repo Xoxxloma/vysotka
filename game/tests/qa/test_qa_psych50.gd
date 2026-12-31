@@ -1,24 +1,11 @@
-## Acceptance, rules §8яу.18 (task 50, slice 2): the cards of the fourth style («Любитель хрома»,
-## `psych`) in a fight of the real game (main.tscn, the drum's loop, the upgrades' power 1.5 - the
-## table's numbers are «в игре при силе 1.5»). The psychosis over the floor comes as the rules bring
-## it: by shots of a reflashed chamber (+10 each, §8яу.4), fired with RMB.
-## - «Без тормозов»: the fists +3 % for every 4 units over the floor; «Нейроблок»: the damage taken
-##   -3 % for every 4 units, never past -60 %; «Амплитуда»: the fists' reach +1 % a unit;
-## - «Замыкание»: a breakdown strikes every enemy on screen for 100, no push; «Аварийный режим»: 6 s
-##   after a breakdown the fists +100 %, the damage taken -50 %;
-## - «Под напряжением»: at psychosis 40 and over an enemy that hit the hero is stunned 1 s, no more
-##   often than once in 3 s;
-## - «Перепрошивка»: taken, the chamber under the hammer is reflashed - its shot x1.5 and +10.
-## The cards' rows as numbers (at 0 and 30 over the floor, «Резонанс», the pauses' knobs) are
-## game-developer's test_psych50; here what the hero's fists, his health and the enemies show.
-## Read by the code's names: Upgrades.apply(), DrumController (psychosis_over_floor(), psychosis_total(),
-## add_psychosis()), PsychosisLoop.breaking(), the hits' tag `on_demand`, Enemy.is_stunned().
+## Acceptance, rules §8яу.18: the fourth style's cards («Любитель хрома», `psych`) in a fight of the real game at
+## the upgrades' power 1.5 - the fists, the skin and the reach growing with psychosis over the floor, «Замыкание»
+## and «Аварийный режим» at a breakdown, «Под напряжением», «Перепрошивка». Their rows as numbers: test_psych50.
 extends "res://tests/qa/qa_fight51.gd"
 
 const POWER := 1.5
 const PSY := {
-	&"upgrade/power": POWER, &"psychosis/floor_mode": 1.0, &"psychosis/base_normal": 0.0,
-	&"psychosis/base_handmade": 0.0,
+	&"upgrade/power": POWER,
 }
 const FIST := 10.0
 const FIST_RANGE := 2.2
@@ -28,6 +15,8 @@ const SHOT := 10.0
 ## §8яу.18's table, in the game.
 const PER_4_UNITS := 0.03
 const NUMB_MAX := 0.6
+## The psychosis adds the fists +60 % at the most (psy/fists_max).
+const FISTS_MAX := 0.6
 const REACH_PER_UNIT := 0.01
 const ON_DEMAND := 100.0
 const COMEDOWN_SEC := 6.0
@@ -35,8 +24,13 @@ const HAZE_FROM := 40.0
 const HAZE_STUN := 1.0
 const HAZE_EVERY := 3.0
 ## §8яу.3: an overclocked shot's damage x1.5; «Импульс Гарина» 25 (§3а's table).
-const WAVE := 25.0
+const WAVE := 23.0
 const OVERCLOCK := 1.5
+
+
+## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
+func pinned() -> Dictionary:
+	return {&"psychosis/ladder": 0.0}
 
 
 func _done() -> void:
@@ -70,7 +64,7 @@ func _taken_of_100(by: Enemy) -> float:
 	return lost
 
 
-## The reflashed «Импульс Гарина» fired by RMB (charged first): the psychosis it added.
+## The reflashed «Импульс Гарина» fired by F (§8ящ; charged first): the psychosis it added.
 func _reflashed_shot(way: Vector3) -> float:
 	check(await _to(&"wave"), "control: the reflashed «Импульс Гарина» under the hammer, charged")
 	place_player(_centre)
@@ -78,9 +72,9 @@ func _reflashed_shot(way: Vector3) -> float:
 	await physics_frames(2)
 	var before := drum.psychosis_total()
 	var shots := fired.size()
-	await tap(&"grab")
+	await tap(&"drum_fire")  # §8ящ: F shoots
 	await game_seconds(STRIKE_OUT)
-	check_eq(_shots_of(&"wave", shots).size(), 1, "control: the reflashed chamber fired by RMB")
+	check_eq(_shots_of(&"wave", shots).size(), 1, "control: the reflashed chamber fired by F")
 	return drum.psychosis_total() - before
 
 
@@ -96,7 +90,7 @@ func test_the_fists_and_the_skin_grow_with_the_psychosis_over_the_floor() -> boo
 		return true
 	var near := await _enemy(&"creep", _centre + way * 1.6)
 	var far := await _enemy(&"creep", _centre - way * 3.0)
-	check(await _put(0, &"wave", true), "control: «Импульс Гарина» reflashed in its chamber")
+	check(await _put(Drum.OWN, &"wave", true), "control: «Импульс Гарина» reflashed in its chamber")
 	Upgrades.apply({&"nobrakes": 1, &"numb": 1, &"sweep": 1})
 	await physics_frames(3)
 	check_near(drum.psychosis_over_floor(), 0.0, "control: the psychosis at its floor", 0.01)
@@ -131,8 +125,8 @@ func test_the_fists_and_the_skin_grow_with_the_psychosis_over_the_floor() -> boo
 	check(over > 80.0 and over < 100.0, "control: far over the floor, no breakdown yet: %.1f" % over)
 	check_near(await _taken_of_100(near), 100.0 * (1.0 - NUMB_MAX), "§8яу.18 «Нейроблок» never past -60 %%: at %.0f over the floor a blow of 100 takes 40" % over, 0.01)
 	over = drum.psychosis_over_floor()
-	fist = FIST * (1.0 + over / 4.0 * PER_4_UNITS)
-	check_near(await _punch(near, way), fist, "§8яу.18 «Без тормозов» at %.0f over the floor: a blow of %.2f" % [over, fist], 0.02)
+	fist = FIST * (1.0 + minf(over / 4.0 * PER_4_UNITS, FISTS_MAX))
+	check_near(await _punch(near, way), fist, "§8яу.18 «Без тормозов» at %.0f over the floor, task 67 never past +60 %%: a blow of %.2f" % [over, fist], 0.02)
 	await _done()
 	return true
 
@@ -150,7 +144,7 @@ func test_a_breakdown_strikes_the_screen_and_arms_the_hero_for_six_seconds() -> 
 	var side := way.cross(Vector3.UP).normalized()
 	var near := await _enemy(&"creep", _centre + way * 1.6)
 	var others: Array[Enemy] = [await _enemy(&"creep", _centre - way * 3.0), await _enemy(&"creep", _centre + side * 3.5), await _enemy(&"creep", _centre - side * 3.5)]
-	check(await _put(0, &"wave", true), "control: «Импульс Гарина» reflashed in its chamber")
+	check(await _put(Drum.OWN, &"wave", true), "control: «Импульс Гарина» reflashed in its chamber")
 	Upgrades.apply({&"on_demand": 1, &"comedown": 1})
 	await physics_frames(3)
 	check_near(await _punch(near, way), FIST, "control: before the breakdown a blow of 10", 0.01)
@@ -244,25 +238,25 @@ func test_the_reflash_card_reflashes_the_chamber_under_the_hammer() -> bool:
 	await physics_frames(8)
 	check_eq(director.state, RunDirector.State.CLEARED, "control: the room cleared")
 	_centre = _open_spot(3.0)
-	drum.drum.hammer = 0
-	check(drum.drum.module_at(0) == &"wave" and not drum.drum.is_overclocked_chamber(0), "control: the plain «Импульс Гарина» under the hammer")
+	drum.drum.hammer = Drum.OWN
+	check(drum.drum.own_chamber() == &"wave" and not drum.drum.is_overclocked_chamber(Drum.OWN), "control: the plain «Импульс Гарина» under the hammer")
 	# E by a card of the room; «Перепрошивка» put among its three (the draw is the dice's, not this test's).
-	var part: Object = director.get(&"_rewards_part")
-	if (director.call(&"get_upgrade_pickups") as Array).is_empty():
-		part.call(&"_lay_upgrades", 1)
+	if director.get_upgrade_pickups().is_empty():
+		director.services.rewards.lay_upgrades(1)
 		await physics_frames(2)
-	var card := (director.call(&"get_upgrade_pickups") as Array)[0] as Node3D
+	var card := director.get_upgrade_pickups()[0] as Node3D
 	place_player(card.global_position + Vector3(0.6, 0.0, 0.0))
 	await physics_frames(2)
 	await tap(&"interact")
 	await physics_frames(2)
 	check_eq(director.state, RunDirector.State.CHOOSE, "control: a choice open")
-	director.set(&"_upgrade_offer", [&"overload"] as Array[StringName])
-	check(bool(director.call(&"take_upgrade", &"overload")), "control: «Перепрошивка» taken out of the choice")
+	director.services.rewards.offer_upgrades([&"overload"] as Array[StringName])
+	check(director.services.rewards.take_upgrade(&"overload"), "control: «Перепрошивка» taken out of the choice")
 	await physics_frames(3)
-	check(drum.drum.is_overclocked_chamber(0), "§8яу.18 «Перепрошивка»: the chamber under the hammer reflashed")
+	check(drum.drum.is_overclocked_chamber(Drum.OWN), "§8яу.18 «Перепрошивка»: the chamber under the hammer reflashed")
 	# Its shot in the next room's fight: a creep 3 m off takes the wave's 25 x1.5; +10 of psychosis.
 	var kind := &""
+	RunSteps.answer_finds(director)
 	for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_FLATS, Door.KIND_VENT, Door.KIND_REST]:
 		if kind == &"" and door_of(k) != null:
 			kind = k
@@ -276,12 +270,12 @@ func test_the_reflash_card_reflashes_the_chamber_under_the_hammer() -> bool:
 	for enemy in waves.get_enemies():
 		kill(enemy)
 	_centre = _open_spot(3.0)
-	check(drum.drum.is_overclocked_chamber(0), "control: the chamber reflashed in the next room still")
+	check(drum.drum.is_overclocked_chamber(Drum.OWN), "control: the chamber reflashed in the next room still")
 	var creep := await _enemy(&"creep", _centre + Vector3(3.0, 0.0, 0.0))
 	var from := enemy_hits.size()
 	var added := await _reflashed_shot(Vector3.RIGHT)
 	var waves_hits := hits_on(creep, from).filter(func(h: Dictionary) -> bool: return h["tag"] != &"strike")
-	check(waves_hits.size() == 1 and is_equal_approx(float(waves_hits[0]["amount"]), WAVE * OVERCLOCK), "§8яу.3 the reflashed chamber's shot x1.5: «Импульс Гарина» 37.5: %s" % [waves_hits.map(func(h: Dictionary) -> float: return h["amount"])])
+	check(waves_hits.size() == 1 and is_equal_approx(float(waves_hits[0]["amount"]), WAVE * OVERCLOCK), "§8яу.3 the reflashed chamber's shot x1.5: «Импульс Гарина» 34.5: %s" % [waves_hits.map(func(h: Dictionary) -> float: return h["amount"])])
 	check_near(added, SHOT, "§8яу.4 and +10 of psychosis", 0.01)
 	await _done()
 	return true

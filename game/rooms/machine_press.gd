@@ -1,25 +1,12 @@
-## Rules §8с.5 with §8с.12 (task 21, idea 3): the hydraulic press of the
-## workshops over a plate of the floor `rect` (2 x 2 m, the room's XZ). On its
-## own timer only: every t2/press_period (4 s) it strikes - t2/press_damage (40,
-## not scaled by t2/enemy_dmg) to everyone in its zone, the hero and the
-## enemies alike, as a barrel does; a brute's armour breaks under it (Guards,
-## as other hazards). t2/press_warn (0.8 s) before the blow its telegraph: the
-## plate's red outline (danger is red, §10.8) and a hiss. An enemy thrown or
-## knocked into the zone while the outline is lit lies there till the blow - a
-## window for a throw (§8с.12), its slide stopped on the plate (§8с.13). Paired
-## with a belt its plate is centred on the belt's end (Workshops). Of primitives
-## and valve_manifold: the plate, the head on its ram, the hydraulic block on the head.
-## Task 28 (batch A, No. 6; the lead's variant A): on its model when its file is
-## there (art/props/hydraulic_press: tools/models/props/press.py - its frame on
-## two sides of the plate, the plate seen whole between its posts, no bodies;
-## its head the die; its ram stretched from the head to the crown) - the plate,
-## its band and its outline the game's as ever; and on its crown the warning
-## beacon (No. 55, art/props/warning_beacon: its dome clear glass, red and its
-## light turning only while the outline is lit - one signal: no amber lamp).
+## The workshops' hydraulic press over a floor plate `rect` (§8с.5, §8с.12): on its own timer strikes every
+## t2/press_period for t2/press_damage to the enemies in its zone, after t2/press_warn of red outline and hiss;
+## an enemy knocked in while lit is held for the blow (§8с.12-13). Its model and red beacon when the file is there.
 class_name MachinePress
 extends Node3D
 
 const GROUP := &"machine_presses"
+## The room's sound it asks its stand-ins of (AudioDirector is it).
+const ROOM_SOUND := preload("res://core/room_sound.gd")
 ## The tag of its blows (EnvTarget.TAGS[KIND_PRESS]: a hazard's kill).
 const TAG := &"env_press"
 ## The head over the plate at rest, its fall, how long it stays down, its rise.
@@ -38,11 +25,10 @@ const RAM_TOP := 1.2
 const OUTLINE := 0.1
 const OUTLINE_LIFT := 0.2
 const MAX_VICTIMS := 32
-## The lead's look pass (slice C): the frame's posts at the plate's corners
-## (no bodies: the plate is walked over) up past the head, and an amber lamp
-## on the head blinking while the outline is lit (amber is the tech's).
+## Without the model: the frame's posts at the plate's corners (no bodies: the plate is walked over) up past
+## the head, and an amber lamp on the head blinking while the outline is lit (amber is the tech's).
 const POST := 0.1
-## Task 27, §4: the width of the striped band round its plate.
+## The width of the striped band round its plate.
 const BAND := 0.18
 const POST_TOP := HEAD_REST + HEAD_THICK + 0.5
 const LAMP_RADIUS := 0.09
@@ -52,9 +38,8 @@ const COLOR_LAMP_ON := Color(1.0, 0.62, 0.3)
 const COLOR_PLATE := Color(0.27, 0.28, 0.3)
 const COLOR_HEAD := Color(0.36, 0.37, 0.4)
 const COLOR_RAM := Color(0.5, 0.52, 0.55)
-## Task 28: its model and the beacon's (art/props/<name>/model.glb), the beacon's
-## height and its light's turns a second; its dome's glass idle and lit (red:
-## danger, §10.8 - only while the outline is lit).
+## Its model and the beacon's (art/props/<name>/model.glb), the beacon's height and its light's turns a
+## second; its dome's glass idle and lit (red: danger, §10.8 - only while the outline is lit).
 const MODEL := "hydraulic_press"
 const BEACON := "warning_beacon"
 const BEACON_HEIGHT := 0.5
@@ -71,13 +56,14 @@ var strikes: int = 0
 
 var _head: Node3D
 var _mark: Telegraph
-var _audio: Node
+var _audio: ROOM_SOUND
 ## Instance id -> true: an enemy held for the blow; a thrown one seen over the zone.
 var _held: Dictionary[int, bool] = {}
-var _flying: Dictionary[int, bool] = {}
 ## Seconds since the last blow (the head's fall and rise).
 var _since_blow: float = 99.0
 var _hissed: bool = false
+## The room's enemies, walked each tick of the lit outline (engineering §11.2).
+var _enemies: GroupList
 var _lamp: MeshInstance3D
 var _lamp_material: StandardMaterial3D
 var _lamp_light: OmniLight3D
@@ -110,6 +96,7 @@ static func damage() -> float:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
 	name = "Press%d" % get_index()
 	position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
 	_build()
@@ -181,27 +168,18 @@ func _physics_process(delta: float) -> void:
 	_blink()
 
 
-## §8с.12: an enemy thrown or knocked into the zone while the outline is lit
-## lies there till the blow (stunned to it).
+## §8с.12: an enemy knocked into the zone while the outline is lit lies there
+## till the blow (stunned to it).
 func _hold_the_thrown() -> void:
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
+	for node in _enemies.nodes():
+		var enemy := node as Actor
 		if enemy == null or enemy.health == null or enemy.health.is_dead():
 			continue
 		var id := enemy.get_instance_id()
-		var inside := covers(enemy.global_position)
-		if not inside:
-			_flying.erase(id)
+		if not covers(enemy.global_position) or _held.has(id):
 			continue
-		if enemy.is_thrown():
-			_flying[id] = true
-			continue
-		var landed := _flying.has(id)
-		_flying.erase(id)
-		if _held.has(id):
-			continue
-		# Rules §8яа.8а (task 22): knocked in by the strong strike (a series' blow, a shove - no).
-		if landed or enemy.is_knocked():
+		# Rules §8яа.8а: knocked in by the strong strike (a series' blow, a shove - no).
+		if enemy.is_knocked():
 			_held[id] = true
 			# §8с.13: its slide stops here - a shove of 16 m/s would carry it across
 			# the 2 m plate (a free stun instead of the kill).
@@ -209,24 +187,20 @@ func _hold_the_thrown() -> void:
 			enemy.stun(time_to_blow() + DOWN_SEC)
 
 
-## The blow: everyone in the zone t2/press_damage, the hero none (task 44, §2.17);
-## a brute's armour broken.
+## The blow: everyone in the zone t2/press_damage, the hero none (§2.17); a brute's armour broken.
 func _blow() -> void:
 	strikes += 1
 	_since_blow = 0.0
 	_hissed = false
 	_held.clear()
-	_flying.clear()
 	_sound(&"throw_hit", &"press_slam")
 	for box in _hurtboxes():
 		var owner := box.get_parent() as Node3D
-		if owner is Player:
+		if owner is Hero:
 			continue
-		var enemy := owner as Enemy
+		var enemy := owner as Actor
 		if enemy != null:
-			var armor: Variant = enemy.call(&"armor") if enemy.has_method(&"armor") else null
-			if armor is BruteArmor and (armor as BruteArmor).is_intact():
-				(armor as BruteArmor).break_now(Guards.CAUSE_HAZARD)
+			enemy.machine_blow.emit()
 		box.take_hit(HitInfo.make(damage(), HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, TAG))
 
 
@@ -250,7 +224,7 @@ func _hurtboxes() -> Array[Hurtbox]:
 		var owner := box.get_parent() as Node3D
 		if owner == null:
 			continue
-		var enemy := owner as Enemy
+		var enemy := owner as Actor
 		if enemy != null and not enemy.is_active():
 			continue
 		if covers(owner.global_position):
@@ -297,18 +271,14 @@ func _blink() -> void:
 		_lamp_light.visible = on
 
 
-## Task 47.7b (No. 63): `file`, the press's recorded sound with it, where it stands.
+## `file`, the press's recorded sound with it, where it stands.
 func _sound(sound: StringName, file: StringName = &"") -> void:
 	if file != &"" and is_inside_tree():
 		Events.sfx.emit(file, global_position)
 	if _audio == null or not is_instance_valid(_audio):
-		_audio = null
-		for node in get_tree().root.find_children("*", "Node", true, false):
-			if node is AudioDirector:
-				_audio = node
-				break
+		_audio = ROOM_SOUND.find_in(get_tree().root) as ROOM_SOUND
 	if _audio != null:
-		(_audio as AudioDirector).play(sound)
+		_audio.play(sound)
 
 
 func _build() -> void:
@@ -329,10 +299,10 @@ func _build() -> void:
 	_mark.position = Vector3(0.0, OUTLINE_LIFT, 0.0)
 
 
-## Task 28: its model - the frame still, the die its head, the ram stretched
-## (_move_head), the beacon on its crown; false without its file.
+## Its model - the frame still, the die its head, the ram stretched (_move_head), the beacon on its crown;
+## false without its file.
 func _build_model(size: Vector2) -> bool:
-	var scene := ObstacleLook.scene_of(MODEL)
+	var scene := PropModels.scene_of(MODEL)
 	if scene == null:
 		return false
 	var model := scene.instantiate() as Node3D
@@ -366,19 +336,18 @@ func _build_model(size: Vector2) -> bool:
 	if beacon_at != null:
 		_build_beacon(beacon_at.position * model.scale)
 	_move_head()
-	# Tier 2's overlays (the lead): its servo and module on its frame - the head
-	# and the ram have left the model node by now.
-	Overlays.dress_press(self, model)
+	# Tier 2's overlays: its servo and module on its frame - the head and the ram have left the model node by now.
+	Overlays.dress_press(self, rect, model)
 	return true
 
 
-## No. 55: the warning beacon at `at` - its dome clear glass (Cap), lit red and
-## its light turning while the outline is lit (_blink).
+## The warning beacon at `at` - its dome clear glass (Cap), lit red and its light turning while the outline is
+## lit (_blink).
 func _build_beacon(at: Vector3) -> void:
-	var scene := ObstacleLook.scene_of(BEACON)
+	var scene := PropModels.scene_of(BEACON)
 	if scene == null:
 		return
-	var box := ObstacleLook.bounds_of(BEACON)
+	var box := PropModels.bounds_of(BEACON)
 	var beacon := scene.instantiate() as Node3D
 	beacon.name = "Beacon"
 	var scale := BEACON_HEIGHT / maxf(box.size.y, 0.001)
@@ -458,8 +427,8 @@ func _build_primitives(size: Vector2) -> void:
 
 
 func _build_band(size: Vector2) -> void:
-	# Task 27, §4: the yellow-black band round the plate on the floor - the
-	# workshops' markings (muted, ShaftLook.MARKINGS_GROUP): what moves is striped.
+	# The yellow-black band round the plate on the floor - the workshops' markings (muted,
+	# ShaftLook.MARKINGS_GROUP): what moves is striped.
 	var band := Node3D.new()
 	band.name = "Band"
 	band.add_to_group(ShaftLook.MARKINGS_GROUP)

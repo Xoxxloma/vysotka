@@ -10,6 +10,7 @@
 class_name ShootingRange
 extends Node3D
 
+const CAMERA_VIEW := preload("res://core/camera_view.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
@@ -70,9 +71,20 @@ var _shot: Dictionary = {}
 var _totals: Dictionary = {}
 ## Seconds since the scene started (game time).
 var _time: float = 0.0
+## The world's slow of this scene (WorldClock, П2): WorldTime's while the scene is in the tree.
+var _clock := WorldClock.new()
+
+
+func _enter_tree() -> void:
+	_clock.enter()
+
+
+func _exit_tree() -> void:
+	_clock.leave()
 
 
 func _ready() -> void:
+	FightCursor.ensure(get_tree())  # §8яд.5г: the game's own cursor (made once, with a window).
 	Stage.add_lighting(self)
 	for key in TUNING:
 		Tuning.f(key, TUNING[key])
@@ -100,7 +112,7 @@ func _ready() -> void:
 	camera_rig = CAMERA_SCENE.instantiate()
 	camera_rig.target = player
 	add_child(camera_rig)
-	camera_rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
+	camera_rig.set_bounds(CAMERA_VIEW.bounds(arena.get_view_bounds()))
 	camera_rig.snap_to_target()
 
 	var feel := FeelDirector.new()
@@ -113,7 +125,7 @@ func _ready() -> void:
 	var rig := Stage.add_drum(self, player)
 	drum = rig.drum
 	effects = rig.effects
-	drum.setup(RunState.start(RunState.random_seed()).rng(RunDirector.STREAM_DRUM))
+	drum.setup(RunState.start(RunState.random_seed()).rng(RunState.STREAM_DRUM))
 	drum.combat_active = true
 	overlay.bind_player(player)
 	overlay.bind_drum(drum)
@@ -242,16 +254,16 @@ func _revive() -> void:
 	player.control_enabled = true
 
 
-func _on_drum_fired(result: Dictionary) -> void:
-	var module: StringName = result.get("module", ModuleDb.NONE)
-	var outcome: StringName = result.get("outcome", &"")
+func _on_drum_fired(result: ShotResult) -> void:
+	var module := result.module
+	var outcome := result.outcome
 	var name := String(module) if outcome == Drum.OUT_MODULE else String(outcome)
 	_shot = {"module": name, "t": _time, "hits": 0, "damage": 0.0, "targets": {}, "kills": 0}
 	_total(name)["shots"] += 1
 	_refresh_stats()
 
 
-func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	if hit.kind != HitInfo.KIND_DRUM:
 		return
 	var name := String(hit.tag)
@@ -265,7 +277,7 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	_refresh_stats()
 
 
-func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_died(_enemy: Actor, hit: HitInfo) -> void:
 	if hit == null or hit.kind != HitInfo.KIND_DRUM:
 		return
 	var name := String(hit.tag)

@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac95-2ec1-73af-883d-801c385d7b42",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The same person from the reference as a clean model sheet picture. Keep him exactly: about forty, long thick dark beard, messy dark hair, eyes CLOSED, sleeping face, white shirt with rolled sleeves, loosened grey tie lying flat on the chest, dark grey trousers with a belt, soft brown house slippers. Changes: remove the whole exoskeleton, all its straps, and the device on the temple, both ears are ordinary; the head is upright. Full body from head to feet, straight front view at eye level, standing straight in a relaxed A-pose, both arms straight and held well away from the body, both hands empty and open with well separated fingers, legs slightly apart with a clear gap between the feet. Nothing held, no furniture, no loose cables, no lights, no glow. Plain flat light grey background, even soft lighting, no dramatic shadows, no floor, no outline around the character, no text. Same face, same art style, same clean flat materials.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798191792969,
+  "started_at": 1798191792983,
+  "finished_at": 1798191809242,
+  "expires_at": 1798451009242,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac95-2ec1-73af-883d-801c385d7b42_0.png?Expires=1798451009&Signature=mr8c8DgRPVMd30ZIjmyyRGWsm4eCwZeq82ofHtctWleVJ49mmVsZNj7r6qv6W8QkqiuYyjJmIsgK~yy9HbrEBYOIEXZtHvryYlyZFkP5UMYQuPsL5UOR~hq1blFT8ZfyvkfLHOPKbMYzSoYwOnT0ySc19p49DdlNy-WfM~DJjvzHK6QCMRFBPkH35qCsobrkwWnjg9D3sXjScQn9ad1HXv559GoARUD8Ca8moh7X1-qiRSvlfaP45TeHt5k0seHrGmLI89dEqmIQMmntG~6ENI8FRkyEbBOepeH4AKKOmPjV2-FowXdcuXJMerhx5j4jaClxoO6DJ3qSasZ3R8tabw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

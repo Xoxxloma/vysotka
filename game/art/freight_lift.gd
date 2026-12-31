@@ -1,39 +1,12 @@
-## Task 29, §2 (the author's tasks/29_elevator.md): the freight lift through a
-## shaft on tiers 1-2. It is background with no mechanics: no body, it crushes
-## no one, nothing about it is explained.
-##
-## Every `lift/period_min`..`lift/period_max` s (its own RNG, never the run's)
-## a warning of `lift/warn` s comes first. The hum sounds (Events.lift_warned),
-## the shaft's cables tremble, its amber lamp blinks, and a light grows from the
-## side the cabin comes from. Then the pass of `lift/pass` s, up or down at
-## random (Events.lift_passed: the cage's clang); as the cabin's floor goes by
-## the room's floor, the thud of the joint (Events.lift_clanged).
-##
-## Everything over `lift/cut_from` m dissolves (lift_cut.gdshader), as the walls
-## are cut: the cabin leaves the shaft and goes up without hiding the fight.
-## The shaft room's cabin hangs still in its shaft (the lead: its image; the
-## lift_cage kit), so no lift runs there. A room has one shaft, so its lifts
-## never pass at once. Off in the tests (TestCase pins `lift/on` 0).
-##
-## Task 29, §3: its load is ready props of its tier, 1 to `lift/cargo_max` on
-## its platform (the flats': furniture, sacks, barrels, boxes, a cart; the
-## workshops': ingots on a pallet, overalls on a rack, totes, a bin of blanks,
-## a gearbox's housing); empty `lift/empty_chance` of the passes; on tier 2 a
-## still meat proxy, its cable up the shaft, `lift/meat_chance` of them (its
-## toon figure hides as it goes over the cut). The lead after 339a377: the
-## warning reads - the lamp a spot (its halo), the light a band on the well's
-## walls (the well is unshaded: a light alone lit nothing there).
-##
-## Task 29, §4: at psychosis `lift/reality_from` (70) and over, now and then
-## (`lift/reality_chance` of the passes, once a room at most) a thing of the
-## real world rides in it - the empty car seat, the drip stand with its bag, or
-## nothing but a warm light out of it as of headlights (docs/story.md «Кузов»,
-## «Крыша»; the author approves the list at the first showing). Reality's
-## palette: a warm lamp, warm light - no violet, no glow, no words; it goes by
-## as any load does, explains nothing, changes nothing.
+## The lift through a shaft: background, no body, no mechanics. A warning (hum, trembling cables, amber lamp, a
+## growing light), then the pass up or down with a load; over `lift/cut_from` it dissolves (lift_cut.gdshader).
+## The house's is a freight one; a tier's own (LiftLook) has its cabin, its landing's sign in the lamp's place, its
+## light, no cargo. High psychosis: now and then a real thing.
 class_name FreightLift
 extends Node3D
 
+const SHUFFLE := preload("res://core/shuffle.gd")
+const WARMING := preload("res://core/warming.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"lift/on": 1.0,
 	&"lift/period_min": 20.0,
@@ -91,7 +64,7 @@ const TREMBLE := 0.035
 const HALO_SIZE := 0.9
 const BAND_HEIGHT := 1.8
 const BAND_OFF := 0.03
-## Task 29, §3: the loads by tier - [prop, its size (as the kits lay it)].
+## The loads by tier - [prop, its size (as the kits lay it)].
 const CARGO_FLATS: Array = [
 	["chair", Vector3(0.45, 0.9, 0.5)],
 	["stool", Vector3(0.31, 0.45, 0.31)],
@@ -117,8 +90,8 @@ const MEAT := "meat_proxy"
 const PLATFORM := 0.08
 ## A meat proxy in it hides once its cabin's floor is this far under the cut.
 const FIGURE_UNDER := 1.0
-## Task 29, §4: the things of the real world - [what, its prop, its size];
-## "headlights" no prop: two warm beams out of the cabin.
+## The things of the real world - [what, its prop, its size]; "headlights" no prop: two warm beams
+## out of the cabin. Reality's palette: warm light, no glow, no words; it explains nothing.
 const REALITY: Array = [
 	["car_seat", "car_seat_bench", Vector3(1.149, 0.95, 0.58)],
 	["drip_stand", "drip_stand", Vector3(0.7, 1.8, 0.7)],
@@ -151,17 +124,21 @@ var _lamp_light: OmniLight3D
 var _glow: OmniLight3D
 var _clanged: bool = false
 var _cut_key: Vector2 = Vector2(-1.0, -1.0)
-## Tier 2's (a workshop's) loads, else the flats'.
-var tier2: bool = false
+## The workshops' loads (its place's tier's: TierDress.lift_works), else the flats'.
+var works: bool = false
+## Its tier's own look (TierDress.lift_look), null the freight lift's; what tells of it by the shaft (its landing()).
+var look: LiftLook
+var landing: Node3D
 ## What the cabin carries this pass (the props' names; empty: nothing).
 var loaded: Array[String] = []
+## The cabin's load (LOAD_NAME), made by load_cabin only: kept, not looked for in the tick (§11.2).
+var _load: Node3D
 var _halo: MeshInstance3D
 var _band: Node3D
 var _band_paint: StandardMaterial3D
-var _figure: MeatProxies.Figure
+var _figure: MeatProxyLook.Figure
 var _figure_cable: MeshInstance3D
-## Task 29, §4: this pass carries a thing of the real world; one has gone by
-## in this room already.
+## This pass carries a thing of the real world; one has gone by in this room already.
 var reality: bool = false
 var _reality_done: bool = false
 
@@ -183,17 +160,20 @@ static func runs_in(layout: RoomLayout) -> bool:
 	return not PARKED.any(func(id: String) -> bool: return String(layout.id).begins_with(id))
 
 
-## A lift for the shaft `hole` of `layout` whose floor is at `top`.
-static func make(layout: RoomLayout, shaft: Rect2, floor_top: float) -> FreightLift:
+## A lift for the shaft `shaft` of `layout` whose floor is at `floor_top`; `shaft_landing` what tells of it there.
+static func make(layout: RoomLayout, shaft: Rect2, floor_top: float, shaft_landing: Node3D = null) -> FreightLift:
 	var lift := FreightLift.new()
 	lift.name = NAME
 	lift.hole = shaft
 	lift.top = floor_top
-	# The lead after task 33's full check: its draws by the room (its dress seed),
-	# each pass's by its number (_warn) - not by the clock: a test, a bot's seed the same.
+	# Its draws by the room (its dress seed), each pass's by its number (_warn), never by the clock:
+	# a test and a bot's seed see the same lift.
 	lift._seed_base = hash([layout.dress_seed, String(layout.id), shaft])
 	lift._rng.seed = lift._seed_base
-	lift.tier2 = String(layout.id).begins_with(RoomTemplates.T2_PREFIX)
+	var dress := TierDress.of(layout)
+	lift.works = dress.lift_works()
+	lift.look = dress.lift_look()
+	lift.landing = shaft_landing
 	return lift
 
 
@@ -213,6 +193,32 @@ func _ready() -> void:
 	# tests' rooms keep their plain steel: TestCase pins lift/on 0).
 	if tuned(&"lift/on") >= 0.5:
 		_cut_cables()
+		if WARMING.has_use():
+			_warm()
+
+
+## Its cabin built with the room and each load once made in the room's dark, not at its first pass: their models read
+## and painted, the meat proxy's clips, took 25 and 115 ms of a fight. Draws nothing of the lift's chance. Not run
+## with no picture (WARMING): no pass is seen then.
+func _warm() -> void:
+	_make_cabin()
+	cabin.visible = false
+	if look != null:
+		return
+	for kind: Array in CARGO_WORKSHOPS if works else CARGO_FLATS:
+		var prop: String = kind[0]
+		var size: Vector3 = kind[1]
+		var thing := cargo_thing(prop, size)
+		if thing != null:
+			thing.free()
+	if works:
+		MeatProxyLook.warm(self, Vector3(hole.get_center().x, top + LOW, hole.get_center().y))
+
+
+func _make_cabin() -> void:
+	cabin = look.cabin(hole.size) if look != null else build_cabin(hole)
+	add_child(cabin)
+	cut(cabin)
 
 
 func _cut_cables() -> void:
@@ -248,6 +254,7 @@ func _process(delta: float) -> void:
 		Phase.WARN:
 			var t := 1.0 - clampf(_left / maxf(tuned(&"lift/warn"), 0.01), 0.0, 1.0)
 			_blink()
+			_tell(_left)
 			_tremble(t)
 			if _glow != null:
 				var from := GLOW_DEEP if up else GLOW_HIGH
@@ -274,6 +281,7 @@ func _process(delta: float) -> void:
 				_clanged = true
 				Events.lift_clanged.emit(floor_point())
 			_blink()
+			_tell(_left)
 			_tremble(1.0 - t)
 			if _left <= 0.0:
 				_end()
@@ -292,14 +300,12 @@ func _warn() -> void:
 	_lamp(true)
 	# Its cabin and load first: a thing of the real world brings warm light.
 	if cabin == null:
-		cabin = build_cabin(hole)
-		add_child(cabin)
-		cut(cabin)
+		_make_cabin()
 	cabin.visible = false
 	load_cabin()
 	_glow = OmniLight3D.new()
 	_glow.name = "LiftGlow"
-	_glow.light_color = REALITY_WARM if reality else GLOW_COLOR
+	_glow.light_color = _light_color()
 	_glow.light_energy = 0.0
 	_glow.omni_range = GLOW_REACH
 	_glow.shadow_enabled = false
@@ -327,6 +333,8 @@ func _end() -> void:
 	if cabin != null:
 		cabin.visible = false
 	_lamp(false)
+	if look != null:
+		look.calm(landing)
 	if _glow != null:
 		_glow.queue_free()
 		_glow = null
@@ -336,6 +344,25 @@ func _end() -> void:
 		_cables[index].rotation.z = _cable_turns[index]
 	passes += 1
 	_left = next_wait()
+
+
+## The landing's sign of its tier's own lift, `left` seconds before the end of this phase: half its way till the
+## cabin's floor passes this one (the middle of the pass), half after.
+func _tell(left: float) -> void:
+	if look == null:
+		return
+	var half := maxf(tuned(&"lift/pass"), 0.01) * 0.5
+	var ahead := left + (half if phase == Phase.WARN else -half)
+	var before := maxf(tuned(&"lift/warn"), 0.01) + half
+	var along := 0.5 - 0.5 * (ahead / before if ahead > 0.0 else ahead / half)
+	look.tell(landing, clampf(along, 0.0, 1.0), up)
+
+
+## The light of this pass: reality's warm one, the tier's own lift's, the freight lift's cold one.
+func _light_color() -> Color:
+	if reality:
+		return REALITY_WARM
+	return look.light() if look != null else GLOW_COLOR
 
 
 ## The lamp lit (its lens amber, its light) or dark.
@@ -392,7 +419,7 @@ func _tremble(amount: float) -> void:
 		_cables[index].rotation.z = _cable_turns[index] + sin(_clock * 37.0 + float(index) * 1.7) * TREMBLE * amount
 
 
-## The cabin for the shaft `shaft`: the model (lift_cabin, the author's C) fitted
+## The cabin for the shaft `shaft`: the model (lift_cabin) fitted
 ## inside it, or a stand-in of geometry; its cables up; the amber panel on its
 ## post. No body: nothing it meets is stopped. Its owner cuts it (cut()) once
 ## it is in the tree, so that all of it dissolves over the cut.
@@ -401,9 +428,9 @@ static func build_cabin(shaft: Rect2) -> Node3D:
 	root.name = CABIN_NAME
 	var inner := shaft.size - Vector2(MARGIN, MARGIN) * 2.0
 	var height := STAND_IN_HEIGHT
-	var scene := ObstacleLook.scene_of(CABIN_PROP)
+	var scene := PropModels.scene_of(CABIN_PROP)
 	if scene != null:
-		var box := ObstacleLook.bounds_of(CABIN_PROP)
+		var box := PropModels.bounds_of(CABIN_PROP)
 		var scale := minf(inner.x / maxf(box.size.x, 0.001), inner.y / maxf(box.size.z, 0.001))
 		var model := scene.instantiate() as Node3D
 		model.name = "Model"
@@ -439,9 +466,9 @@ static func build_cabin(shaft: Rect2) -> Node3D:
 	var corner := Vector3(-inner.x * 0.5 + 0.3, 0.0, inner.y * 0.5 - 0.3)
 	stand.position = corner + Vector3(0.0, PANEL_POST * 0.5, 0.0)
 	root.add_child(stand)
-	var panel_scene := ObstacleLook.scene_of(PANEL_PROP)
+	var panel_scene := PropModels.scene_of(PANEL_PROP)
 	if panel_scene != null:
-		var box := ObstacleLook.bounds_of(PANEL_PROP)
+		var box := PropModels.bounds_of(PANEL_PROP)
 		var scale := PANEL_SIZE / maxf(maxf(box.size.x, box.size.z), 0.001)
 		var panel := panel_scene.instantiate() as Node3D
 		panel.name = "Panel"
@@ -545,11 +572,11 @@ static func cut_material(source: Material, from: float, band: float) -> ShaderMa
 	return copy
 
 
-## Task 29, §3: the cabin's load for this pass - nothing (`lift/empty_chance`),
+## The cabin's load for this pass - nothing (`lift/empty_chance`),
 ## on tier 2 a still meat proxy (`lift/meat_chance`), else 1 to
 ## `lift/cargo_max` of its tier's props in the platform's slots.
 func load_cabin() -> void:
-	var old := cabin.get_node_or_null(NodePath(LOAD_NAME))
+	var old: Node3D = _load if is_instance_valid(_load) and _load.get_parent() == cabin else null
 	if old != null:
 		cabin.remove_child(old)
 		old.queue_free()
@@ -559,16 +586,20 @@ func load_cabin() -> void:
 	reality = false
 	var load := Node3D.new()
 	load.name = LOAD_NAME
-	load.position = Vector3(0.0, cabin_height(cabin) * PLATFORM, 0.0)
+	load.position = Vector3(0.0, look.cabin_floor(cabin) if look != null else cabin_height(cabin) * PLATFORM, 0.0)
 	cabin.add_child(load)
+	_load = load
 	if _reality_due():
 		_load_reality(load)
+		return
+	# A lift for people carries no cargo.
+	if look != null:
 		return
 	if _rng.randf() < tuned(&"lift/empty_chance"):
 		return
 	var inner := hole.size * 0.5 - Vector2(MARGIN, MARGIN)
-	if tier2 and _rng.randf() < tuned(&"lift/meat_chance"):
-		_figure = MeatProxies.Figure.new()
+	if works and _rng.randf() < tuned(&"lift/meat_chance"):
+		_figure = MeatProxyLook.Figure.new()
 		_figure.name = "Figure"
 		_figure.phase = _rng.randf()
 		_figure.twitch = _rng.randf_range(6.0, 10.0)
@@ -577,13 +608,9 @@ func load_cabin() -> void:
 		load.add_child(_figure)
 		loaded.append(MEAT)
 		return
-	var kinds: Array = CARGO_WORKSHOPS if tier2 else CARGO_FLATS
+	var kinds: Array = CARGO_WORKSHOPS if works else CARGO_FLATS
 	var slots: Array[Vector2] = SLOTS.duplicate()
-	for i in range(slots.size() - 1, 0, -1):
-		var j := _rng.randi_range(0, i)
-		var keep := slots[i]
-		slots[i] = slots[j]
-		slots[j] = keep
+	SHUFFLE.in_place(slots, _rng)
 	var count := _rng.randi_range(1, clampi(int(tuned(&"lift/cargo_max")), 1, SLOTS.size()))
 	for i in count:
 		var kind: Array = kinds[_rng.randi_range(0, kinds.size() - 1)]
@@ -600,10 +627,10 @@ func load_cabin() -> void:
 ## A prop `name` brought to `size` as a kit's thing (by its height, by its
 ## footprint when lying wider - KitItem's rule), its middle on the holder's.
 static func cargo_thing(name: String, size: Vector3) -> Node3D:
-	var scene := ObstacleLook.scene_of(name)
+	var scene := PropModels.scene_of(name)
 	if scene == null:
 		return null
-	var box := ObstacleLook.bounds_of(name)
+	var box := PropModels.bounds_of(name)
 	var scale := size.y / maxf(box.size.y, 0.001)
 	var footprint := maxf(box.size.x * scale / maxf(size.x, 0.001), box.size.z * scale / maxf(size.z, 0.001))
 	if footprint > KitItem.FOOTPRINT_SLACK:
@@ -622,12 +649,12 @@ static func cargo_thing(name: String, size: Vector3) -> Node3D:
 static func cabin_height(built: Node3D) -> float:
 	var model := built.get_node_or_null(^"Model") as Node3D
 	if model != null:
-		return ObstacleLook.bounds_of(CABIN_PROP).size.y * model.scale.y
+		return PropModels.bounds_of(CABIN_PROP).size.y * model.scale.y
 	return STAND_IN_HEIGHT
 
 
 ## A meat proxy's cable up the shaft instead of down to the floor, once its
-## figure has laid its own (MeatProxies.Figure: a couple of frames in).
+## figure has laid its own (MeatProxyLook.Figure: a couple of frames in).
 func _hang_figure() -> void:
 	if _figure == null or _figure_cable != null or _figure.cable == null:
 		return
@@ -640,14 +667,14 @@ func _hang_figure() -> void:
 	var points := PackedVector3Array([from, from + Vector3(0.0, 0.5, -0.15), from + Vector3(0.0, CABLE_RISE, -0.2)])
 	_figure_cable = MeshInstance3D.new()
 	_figure_cable.name = "FigureCable"
-	_figure_cable.mesh = MeatProxies.tube(points, 0.035)
+	_figure_cable.mesh = MeatProxyLook.tube(points, 0.035)
 	var rubber := StandardMaterial3D.new()
 	rubber.albedo_color = Color(0.08, 0.08, 0.09)
 	rubber.roughness = 0.6
 	_figure_cable.material_override = rubber
 	load.add_child(_figure_cable)
-	# Its figure (built by now: its port), the port's bits and this cable - all of
-	# the load dissolves over the cut (the lead: the meat proxy rose whole over it).
+	# Its figure (built by now: its port), the port's bits and this cable: all of the load
+	# dissolves over the cut, so the meat proxy never rises whole over it.
 	cut(load)
 
 
@@ -677,7 +704,7 @@ func _band_at(y: float, strength: float) -> void:
 			_band.add_child(wall)
 	_band.visible = strength > 0.01
 	_band.position = Vector3(0.0, top + y, 0.0)
-	var c := (REALITY_WARM if reality else GLOW_COLOR) * clampf(strength, 0.0, 1.0) * tuned(&"lift/band")
+	var c := _light_color() * clampf(strength, 0.0, 1.0) * tuned(&"lift/band")
 	_band_paint.albedo_color = Color(c.r, c.g, c.b, 1.0)
 
 
@@ -719,17 +746,12 @@ static func _glow_quad(size: Vector2, colour: Color, radial: bool) -> MeshInstan
 	return mesh
 
 
-## The psychosis now (the drum's, as the HUD shows it; 0 while it is hidden).
+## The psychosis now (the run's, as the HUD shows it; 0 while it is hidden).
 func psychosis() -> float:
-	var drum := get_tree().get_first_node_in_group(DrumController.GROUP) if is_inside_tree() else null
-	if drum == null or not drum.has_method(&"psychosis_total"):
-		return 0.0
-	if drum.has_method(&"psychosis_shown") and not bool(drum.call(&"psychosis_shown")):
-		return 0.0
-	return float(drum.call(&"psychosis_total"))
+	return PsychosisLive.shown_total_in(get_tree()) if is_inside_tree() else 0.0
 
 
-## Task 29, §4: a thing of the real world this pass - at `lift/reality_from` and
+## A thing of the real world this pass - at `lift/reality_from` and
 ## over, `lift/reality_chance` of the passes, once a room.
 func _reality_due() -> bool:
 	if _reality_done or psychosis() < tuned(&"lift/reality_from"):

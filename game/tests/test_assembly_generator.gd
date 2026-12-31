@@ -1,9 +1,6 @@
-## Task 13 (rules §8д.3-4, R-67, R-68): the generator of assemblies on a room
-## of its own making - one into each place, of the room's themes and the
-## place's size; none twice in a room; over a run first the unseen, then the
-## once set, then the least set in a variant not seen yet; the mirrored twin
-## never takes into a place what stood there; a cover in the room; a smaller
-## assembly flush to the sides of its place that touch something.
+## Rules §8д.3-4: the assemblies' generator on a room of its own - one into each place of its themes
+## and size, none twice a room, over a run the unseen first, the mirrored twin never repeating a
+## place, a cover in the room, a smaller one flush to its place's touching sides.
 extends TestCase
 
 const ID := &"kitchen_v2"
@@ -15,7 +12,7 @@ static func _room() -> RoomLayout:
 	var layout := RoomLayout.new()
 	layout.id = ID
 	layout.size = Vector2(26.0, 18.0)
-	layout.themes.assign([Assemblies.KITCHEN, Assemblies.FLATS, Assemblies.COMMON])
+	layout.themes.assign([Kit.KITCHEN, Kit.FLATS, Kit.COMMON])
 	layout.places.assign([
 		{"rect": Rect2(-2.9, -2.1, 5.8, 4.2), "size": Kit.SIZE_LARGE, "wall": Vector2.ZERO},
 		{"rect": Rect2(3.0, -9.0, 4.0, 2.7), "size": Kit.SIZE_MEDIUM, "wall": Vector2(0.0, 1.0)},
@@ -28,7 +25,7 @@ static func _room() -> RoomLayout:
 func test_one_into_each_place_by_its_size_and_the_rooms_themes() -> bool:
 	for seed in 12:
 		var layout := _room()
-		Assemblies.dress(layout, ID, null, seed)
+		Assemblies.dress(layout, ID, null, seed, RoomForms.is_fight_id(ID))
 		check_eq(layout.assemblies.size(), layout.places.size(), "every place set")
 		var names: Array[StringName] = []
 		for row: Dictionary in layout.assemblies:
@@ -46,7 +43,7 @@ func test_one_into_each_place_by_its_size_and_the_rooms_themes() -> bool:
 				check(place["wall"] == Vector2(0.0, 1.0), "R-68 %s: its wall in frame - the north one" % row["name"])
 			var obstacle: int = row["obstacle"]
 			check_eq(layout.obstacles[obstacle], rect, "its obstacle its spot")
-			check_eq(layout.obstacle_kind(obstacle), StringName(Assemblies.PREFIX + String(row["name"])), "its obstacle's kind")
+			check_eq(layout.obstacle_kind(obstacle), StringName(PropScale.KIT_PREFIX + String(row["name"])), "its obstacle's kind")
 			check(int(row["variant"]) >= 0 and int(row["variant"]) < int(info["variants"]), "a variant of its")
 		check(layout.assemblies.any(func(row: Dictionary) -> bool: return bool(Assemblies.info(String(row["name"]))["cover"])), "§8д.4 a cover in the room")
 		var islands := layout.assemblies.filter(func(row: Dictionary) -> bool: return Assemblies.info(String(row["name"]))["size"] != Kit.SIZE_SMALL).size()
@@ -54,7 +51,7 @@ func test_one_into_each_place_by_its_size_and_the_rooms_themes() -> bool:
 	return true
 
 
-## R-68: the run's order - unseen first, then those set once; the third time
+## The run's order - unseen first, then those set once; the third time
 ## only when no fitting one is left, and then in a variant the run has not seen.
 func test_the_runs_order() -> bool:
 	var picks := AssemblyPicks.new()
@@ -62,7 +59,7 @@ func test_the_runs_order() -> bool:
 	for seed in 9:
 		var layout := _room()
 		var before := picks.used.duplicate()
-		Assemblies.dress(layout, ID if seed % 2 == 0 else StringName(String(ID) + AssemblyPicks.MIRRORED), picks, seed)
+		Assemblies.dress(layout, ID if seed % 2 == 0 else StringName(String(ID) + AssemblyPicks.MIRRORED), picks, seed, RoomForms.is_fight_id(ID))
 		rooms += 1
 		for row: Dictionary in layout.assemblies:
 			var name: StringName = row["name"]
@@ -76,7 +73,7 @@ func test_the_runs_order() -> bool:
 				if other_times < times and not layout.assemblies.any(func(r: Dictionary) -> bool: return String(r["name"]) == other) and not picks.stood_in(ID, index).has(StringName(other)):
 					better.append(other)
 			# Only what the room must hold may pass a less set one by: its cover,
-			# one of its own theme, of the future, a cover that breaks (§8д.4, R-75).
+			# one of its own theme, of the future, a cover that breaks (§8д.4).
 			var info := Assemblies.info(String(name))
 			var must: bool = bool(info["cover"]) or info["theme"] == layout.themes[0] or Assemblies.FUTURE.has(String(name)) or Kit.break_class_of(String(name)) == RoomLayout.BREAK_COVER
 			check(better.is_empty() or must, "R-68 room %d: %s (set %d times) before %s" % [rooms, name, times, better])
@@ -86,27 +83,27 @@ func test_the_runs_order() -> bool:
 	return true
 
 
-## R-68: the mirrored twin never takes into a place what stood in it.
+## The mirrored twin never takes into a place what stood in it.
 func test_the_twin_takes_another_into_each_place() -> bool:
 	for seed in 10:
 		var picks := AssemblyPicks.new()
 		var plain := _room()
-		Assemblies.dress(plain, ID, picks, seed)
+		Assemblies.dress(plain, ID, picks, seed, RoomForms.is_fight_id(ID))
 		var twin := _room()
-		Assemblies.dress(twin, StringName(String(ID) + AssemblyPicks.MIRRORED), picks, seed)
+		Assemblies.dress(twin, StringName(String(ID) + AssemblyPicks.MIRRORED), picks, seed, RoomForms.is_fight_id(ID))
 		for row: Dictionary in twin.assemblies:
 			var first := plain.assemblies.filter(func(r: Dictionary) -> bool: return r["place"] == row["place"])
 			if first.is_empty() or first[0]["name"] != row["name"]:
 				check(true, "another")
 				continue
-			# R-74, R-75: again only what the room must hold, none other of its
+			# Again only what the room must hold, none other of its
 			# kind fitting there - and in a variant the run had not seen.
 			var name := String(row["name"])
 			var others := Assemblies.candidates(_room(), ID, int(row["place"])).filter(func(other: String) -> bool:
 				return other != name and not twin.assemblies.any(func(r: Dictionary) -> bool: return String(r["name"]) == other))
 			var kinds: Array[Callable] = [
 				func(n: String) -> bool: return bool(Assemblies.info(n)["cover"]),
-				func(n: String) -> bool: return Assemblies.info(n)["theme"] == Assemblies.KITCHEN,
+				func(n: String) -> bool: return Assemblies.info(n)["theme"] == Kit.KITCHEN,
 				func(n: String) -> bool: return Assemblies.FUTURE.has(n),
 				func(n: String) -> bool: return Kit.break_class_of(n) == RoomLayout.BREAK_COVER,
 			]
@@ -119,7 +116,7 @@ func test_the_twin_takes_another_into_each_place() -> bool:
 	return true
 
 
-## R-68 п. 27: a smaller one lies flush to a side of its place on each axis,
+## A smaller one lies flush to a side of its place on each axis,
 ## its back on the place's wall; and the place's slack never opens a gap of a
 ## trap: by a column at the place's east it stands flush to the column, a gap
 ## of 1.88 m there would be one.

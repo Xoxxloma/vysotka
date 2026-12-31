@@ -3,7 +3,7 @@ extends TestCase
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 
 const SETTLE_FRAMES := 3
-## Longer than the dummy/respawn_sec default (1.5).
+## Longer than the dummy/respawn_sec default.
 const RESPAWN_WAIT := 1.7
 
 
@@ -18,7 +18,7 @@ func _make_dummy(at: Vector3, respawn: bool) -> Dummy:
 func test_dummy_follows_enemy_contract() -> bool:
 	var dummy := _make_dummy(Vector3.ZERO, false)
 	await physics_frames(SETTLE_FRAMES)
-	check(dummy.is_in_group(&"enemies"), "in group `enemies`")
+	check(dummy.is_in_group(Groups.ENEMIES), "in group `enemies`")
 	check_eq(dummy.collision_layer, Layers.ENEMY_BODY, "body layer")
 	check_eq(
 		dummy.collision_mask,
@@ -31,7 +31,7 @@ func test_dummy_follows_enemy_contract() -> bool:
 	check_eq(dummy.hurtbox.collision_mask, 0, "hurtbox scans nothing")
 	check(dummy.hurtbox.health == dummy.health, "hurtbox points at the dummy's Health")
 	check_near(dummy.health.hp, 60.0, "starts with dummy/hp")
-	check(dummy.has_method(&"apply_knockback"), "has apply_knockback()")
+	check(dummy is Actor, "has apply_knockback()")
 	return true
 
 

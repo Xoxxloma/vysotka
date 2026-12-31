@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac95-2f92-7238-aabb-7c1dd5aa4ef8",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The same person from the reference as a clean model sheet picture. Keep him exactly: thin tall old man, long grey hair combed back, long lined face, black tailcoat with the sleeves cut off, bare thin arms, white shirt, brown trousers with a high waist, black shoes. Changes: remove both metal fans, the ears are ordinary; the collar on the neck becomes one plain smooth black band; remove the tuning forks, both hands are ordinary hands with five fingers; remove the roll of felt; the tails of the coat hang straight down close behind the legs. Full body from head to feet, straight front view at eye level, standing straight in a relaxed A-pose, both arms straight and held well away from the body, both hands empty and open with well separated fingers, legs slightly apart with a clear gap between the feet. Nothing held, no furniture, no loose cables, no lights, no glow. Plain flat light grey background, even soft lighting, no dramatic shadows, no floor, no outline around the character, no text. Same face, same art style, same clean flat materials.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798191794536,
+  "started_at": 1798191794547,
+  "finished_at": 1798191809576,
+  "expires_at": 1798451009576,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac95-2f92-7238-aabb-7c1dd5aa4ef8_0.png?Expires=1798451009&Signature=n7JG6xJ4tB6fbrMHeF1K-UJCW~NP2D~g3fmN~S9NIus-auQyBIaWehG1rVyQbKdp9cu3mGppoM-X5FiOWpmbnJlpRR-JWjC9wH~x32NjhT9YPLdYUkoue5AUyuyozV-rA8nAr-U2BFwK1W33jQQn45syyrchLI8lRqifHrqIczpTfhE7DjDdBoAhJ3KVMh7Q8h3PaDbkTyPDjhj3ekfmX6SrHKvLtLkxtK-OayhBsZeqSxPwjq2S~XvKlXypbg71xTUfYaWylMt4cg7xBRYF58M5ewy969kQiv~9bmrkwwVyvEwdAl6777MKzazIJVxio4h0nM3w30pOxrj59utvPA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

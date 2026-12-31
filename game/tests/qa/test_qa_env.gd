@@ -1,17 +1,12 @@
-## Acceptance, rules 2.10 and 2.16-2.19 (task 2, A2, d93adaf; code a34d52e,
-## 38e5628; D-040 hazards 53836a9: 2-4 a room, the switchboard shocks round it,
-## the pipe hurts and jets by itself, the barrel blows up once). 2.10: everyone a thrown enemy hits is knocked down for 1 s, the brute
-## is not. 2.16: 2-3 objects at the walls of a fight room (a switchboard, a chute
-## hatch, a steam pipe), the same in every run; safe for the hero, the hatch a
-## wall to him. 2.17: a thrown enemy whose flight touches a switchboard or a pipe
-## is out at once; so is one knocked back faster than 6 m/s; the hatch works like
-## the shaft; the brute is taken by none. 2.18: the switchboard and the pipe rest
-## 5 s after; the hatch always works; the kill is «the surroundings» with the
-## object's name. 2.19: no signal colours (the colour suite scans every room).
+## Acceptance, rules 2.10 and 2.16-2.19 (D-040): hazards at the walls of a fight room (switchboard, chute hatch,
+## steam pipe, barrel), the same every run, safe for the hero; a thrown or fast-knocked enemy is taken (the hatch
+## always, the others then rest 5 s), never the brute; the kill is «the surroundings». Colours: the colour suite.
 extends "res://tests/qa/qa_base.gd"
 
-## grab/cooldown 0: the tests throw again and again (the recharge of rules 2.9 is the grab suite's).
-const TOUGH := {&"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"psychosis/bonus_max": 0.0, &"grab/cooldown": 0.0}
+## The enemy the hazards take is knocked into them (§8яа.8: «отброшен» by the hero's strong strike,
+## the loop's solo blow 17 m/s, §8ящ.5): the thrown enemy of 2.17 went with the grab (§8д.21).
+const TOUGH := {&"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0}
+const KNOCK := 17.0
 
 var took: Array = []
 
@@ -55,7 +50,7 @@ static func inward_of(target: EnvTarget) -> Vector3:
 	return flat_in if basis_in.length() < 0.01 else flat_in
 
 
-## The hero `distance` m out from `target`, holding a creep, throws it at the target.
+## The hero `distance` m out from `target`, a creep before him knocked at the target.
 func _throw_at(target: EnvTarget, distance: float = 4.0) -> Enemy:
 	var inward := inward_of(target)
 	var at := spot_of(target) + inward * distance
@@ -63,13 +58,14 @@ func _throw_at(target: EnvTarget, distance: float = 4.0) -> Enemy:
 	aim(-inward)
 	var creep := spawn(&"creep", at - inward * 1.3)
 	await physics_frames(2)
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == creep, "control: the hero holds a creep")
-	await tap(&"grab")
+	_knock(creep, -inward)
 	await game_seconds(0.8)
 	return creep
+
+
+## `creep` knocked along `way` as by the hero's strong strike.
+func _knock(creep: Enemy, way: Vector3) -> void:
+	creep.strike_push(flat(way).normalized() * KNOCK, player)
 
 
 func _taken(enemy: Variant) -> StringName:
@@ -82,8 +78,8 @@ func _taken(enemy: Variant) -> StringName:
 func test_every_fight_room_has_2_to_4_hazards_the_same_each_run() -> bool:
 	var seen: Dictionary[String, String] = {}
 	for run in 2:
-		# A real run: the rooms come by their doors (no stage()).
-		await start_main(3801 + run, TOUGH.merged({&"wave/spawn_telegraph": 0.0}, true))
+		# A real run: the rooms come by their doors (no stage()); the same run twice - the tier's rooms by its seed.
+		await start_main(3801, TOUGH.merged({&"wave/spawn_telegraph": 0.0}, true))
 		no_hit_stop()
 		for room in 3:
 			var layout := arena.layout
@@ -97,7 +93,7 @@ func test_every_fight_room_has_2_to_4_hazards_the_same_each_run() -> bool:
 				check_eq(what, seen.get(key, ""), "§2.16 room %s has the same objects in another run" % key)
 			await clear_room()
 			if room < 2:
-				check(await walk_through(Door.KIND_NEXT if door_of(Door.KIND_NEXT) != null else Door.KIND_FIGHT), "control: on to the next room")
+				check(await walk_through(next_door()), "control: on to the next room")
 		await _teardown()
 	return true
 
@@ -114,10 +110,10 @@ func _room_with(kind: StringName, knobs: Dictionary = {}) -> EnvTarget:
 
 
 ## Rules 2.17-2.18: a creep thrown into the switchboard is out; the creeps within
-## 2 m of it are stunned 1.5 s; it rests 5 s. Task 44 (e2adc21b, the author: «убрать
-## урон от окружения по ГГ»): the hero right by it (0.8 m) unhurt (10 before).
+## 2 m of it are stunned 1.5 s; it rests 5 s. The hero right by it (0.8 m) unhurt: the
+## surroundings never harm him.
 func test_the_switchboard_takes_a_thrown_enemy_shocks_round_it_and_rests_5_s() -> bool:
-	var target := await _room_with(EnvTarget.KIND_PANEL, {&"env/pipe_period": 1000.0})
+	var target := await _room_with(RoomLayout.HAZARD_PANEL, {&"env/pipe_period": 1000.0})
 	if target == null:
 		return true
 	var inward := inward_of(target)
@@ -128,7 +124,7 @@ func test_the_switchboard_takes_a_thrown_enemy_shocks_round_it_and_rests_5_s() -
 	var hp := player.health.hp
 	var first := await _throw_at(target)
 	var took_at: float = took[-1][2] if not took.is_empty() else clock.now
-	check_eq(_taken(first), EnvTarget.KIND_PANEL, "§2.17 a creep thrown into the switchboard is taken")
+	check_eq(_taken(first), RoomLayout.HAZARD_PANEL, "§2.17 a creep thrown into the switchboard is taken")
 	check(not is_instance_valid(first) or first.health.is_dead(), "§2.17 and is out (500 health)")
 	check(near.is_stunned(), "§2.17 a creep within 2 m of the switchboard is stunned")
 	check(not far.is_stunned(), "§2.17 one 3 m off is not")
@@ -145,8 +141,8 @@ func test_the_switchboard_takes_a_thrown_enemy_shocks_round_it_and_rests_5_s() -
 	check_near(clock.now - took_at, 5.0, "§2.18 the switchboard rests 5 s", 3.0 * TICK)
 	kill(second)
 	await _teardown()
-	# The hero right by it (0.7 m) unhurt when it shocks (task 44); a creep by it stunned as ever.
-	target = await _room_with(EnvTarget.KIND_PANEL, {&"env/pipe_period": 1000.0})
+	# The hero right by it (0.7 m) unhurt when it shocks; a creep by it stunned as ever.
+	target = await _room_with(RoomLayout.HAZARD_PANEL, {&"env/pipe_period": 1000.0})
 	if target == null:
 		return true
 	inward = inward_of(target)
@@ -156,16 +152,9 @@ func test_the_switchboard_takes_a_thrown_enemy_shocks_round_it_and_rests_5_s() -
 	place_player(spot_of(target) + inward * 0.7 + Vector3(-inward.z, 0.0, inward.x) * 0.1)
 	await physics_frames(2)
 	hp = player.health.hp
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	aim((creep.global_position - player.global_position).normalized())
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == creep, "control: the hero holds a creep by the switchboard")
-	aim(-inward)
-	await physics_frames(1)
-	await tap(&"grab")
+	_knock(creep, -inward)
 	await game_seconds(0.6)
-	check(_taken(creep) == EnvTarget.KIND_PANEL, "control: the switchboard took it")
+	check(_taken(creep) == RoomLayout.HAZARD_PANEL, "control: the switchboard took it")
 	check(by.is_stunned(), "control: it shocked round it - the creep by it stunned")
 	check_near(player.health.hp, hp, "§2.17 (task 44) the hero right by the switchboard unhurt", 0.001)
 	await _teardown()
@@ -175,13 +164,13 @@ func test_the_switchboard_takes_a_thrown_enemy_shocks_round_it_and_rests_5_s() -
 ## Rule 2.17: a creep thrown into the pipe takes 30 and is stunned 1.5 s, not out;
 ## the pipe rests 5 s.
 func test_the_pipe_hurts_a_thrown_enemy_30_and_stuns_it_1_5_s() -> bool:
-	var target := await _room_with(EnvTarget.KIND_PIPE, {&"env/pipe_period": 1000.0})
+	var target := await _room_with(RoomLayout.HAZARD_PIPE, {&"env/pipe_period": 1000.0})
 	if target == null:
 		return true
 	var first := await _throw_at(target)
 	var took_at: float = took[-1][2] if not took.is_empty() else clock.now
-	check_eq(_taken(first), EnvTarget.KIND_PIPE, "§2.17 a creep thrown into the pipe is taken")
-	var hits := hits_on(first).filter(func(h: Dictionary) -> bool: return h["tag"] == EnvTarget.TAGS[EnvTarget.KIND_PIPE])
+	check_eq(_taken(first), RoomLayout.HAZARD_PIPE, "§2.17 a creep thrown into the pipe is taken")
+	var hits := hits_on(first).filter(func(h: Dictionary) -> bool: return h["tag"] == EnvTarget.TAGS[RoomLayout.HAZARD_PIPE])
 	check(hits.size() == 1 and is_equal_approx(hits[0]["amount"], 30.0), "§2.17 for 30: %s" % [hits.map(func(h: Dictionary) -> float: return h["amount"])])
 	check(is_instance_valid(first) and not first.health.is_dead(), "§2.17 and lives")
 	check(first.is_stunned(), "§2.17 stunned")
@@ -196,11 +185,10 @@ func test_the_pipe_hurts_a_thrown_enemy_30_and_stuns_it_1_5_s() -> bool:
 
 
 ## Rule 2.17: every 6 s the pipe jets by itself along 3 m in front of it - 1 s of
-## hiss, then 1.5 s of 10 every 0.5 s to every enemy in it. Task 44 (e2adc21b, the
-## author: «убрать урон от окружения по ГГ»): the hero in it unhurt. The blows timed by
-## a creep standing in the jet (by the hero's health before task 44).
+## hiss, then 1.5 s of 10 every 0.5 s to every enemy in it; the hero in it unhurt. The
+## blows timed by a creep standing in the jet.
 func test_the_pipe_jets_by_itself_every_6_s() -> bool:
-	var target := await _room_with(EnvTarget.KIND_PIPE)
+	var target := await _room_with(RoomLayout.HAZARD_PIPE)
 	if target == null:
 		return true
 	var inward := inward_of(target)
@@ -221,7 +209,7 @@ func test_the_pipe_jets_by_itself_every_6_s() -> bool:
 		hissing_seen = hissing_seen or target.is_hissing()
 	var times: Array[float] = []
 	for hit: Dictionary in hits_on(creep, hits_from):
-		if hit["tag"] == EnvTarget.TAGS[EnvTarget.KIND_PIPE]:
+		if hit["tag"] == EnvTarget.TAGS[RoomLayout.HAZARD_PIPE]:
 			times.append(float(hit["t"]) - started)
 	check(hissing_seen, "§2.17 the pipe hisses first")
 	check(times.size() >= 3, "control: the jet hit the creep in it: %s" % [times])
@@ -237,10 +225,10 @@ func test_the_pipe_jets_by_itself_every_6_s() -> bool:
 
 
 ## Rule 2.17: a creep thrown into a barrel blows it up - 40 and a push of 10 m/s to
-## everybody within 3 m; the barrel is gone. Task 44 (e2adc21b): the hero takes none
-## of it (40 before), the push still drives him off.
+## everybody within 3 m; the barrel is gone. The hero takes none of it, the push still
+## drives him off.
 func test_a_barrel_blows_up_once() -> bool:
-	var target := await _room_with(EnvTarget.KIND_BARREL, {&"env/pipe_period": 1000.0})
+	var target := await _room_with(RoomLayout.HAZARD_BARREL, {&"env/pipe_period": 1000.0})
 	if target == null:
 		return true
 	var spot := spot_of(target)
@@ -257,28 +245,30 @@ func test_a_barrel_blows_up_once() -> bool:
 	var hp := player.health.hp
 	var hits_from := player_hits.size()
 	var stood := player.global_position
-	await tap(&"grab")
-	await physics_frames(1)
-	await tap(&"grab")
+	_knock(thrown, -toward)
 	await game_seconds(0.6)
-	check_eq(_taken(thrown), EnvTarget.KIND_BARREL, "§2.17 the thrown creep sets the barrel off")
-	check_near(damage_on(by), 40.0, "§2.17 a creep 2 m off takes 40", 0.001)
+	check_eq(_taken(thrown), RoomLayout.HAZARD_BARREL, "§2.17 the knocked creep sets the barrel off")
+	# The blast's own blow (what it sends him into - a hatch, a wall - is the room's).
+	var blast := 0.0
+	for hit in hits_on(by):
+		if hit["tag"] == EnvTarget.TAGS[RoomLayout.HAZARD_BARREL]:
+			var amount: float = hit["amount"]
+			blast += amount
+	check_near(blast, 40.0, "§2.17 a creep 2 m off takes 40", 0.001)
 	check(hits_on(out).is_empty(), "§2.17 one 3.6 m off is untouched")
 	check_near(player.health.hp, hp, "§2.17 (task 44) the hero 2.5 m off unhurt by it", 0.001)
 	var driven := (player.global_position - stood).dot(toward)
 	check(driven > 0.4, "§2.17 (task 44) its push still drives him off: %.2f m" % driven)
 	if player_hits.size() > hits_from:
 		check_near(player_hits[hits_from].knockback, 10.0, "§2.17 pushed at 10 m/s")
-	# One-off: another throw at its place sets nothing off.
+	# One-off: another knock at its place sets nothing off.
 	took = []
 	await game_seconds(3.5)
 	place_player(spot + toward * 2.5)
 	aim(-toward)
 	var again := spawn(&"creep", player.global_position - toward * 1.3)
 	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	await tap(&"grab")
+	_knock(again, -toward)
 	await game_seconds(0.6)
 	check_eq(_taken(again), &"", "§2.17 the barrel is gone: nothing blows up again")
 	await _teardown()
@@ -291,14 +281,14 @@ func test_knocked_back_faster_than_6_mps_into_a_switchboard_is_out() -> bool:
 		var found := false
 		for run_seed in range(3810, 3830):
 			await _setup(run_seed, {&"env/count_min": 3.0, &"fists/knockback": row[0]})
-			if not _targets(EnvTarget.KIND_PANEL).is_empty():
+			if not _targets(RoomLayout.HAZARD_PANEL).is_empty():
 				found = true
 				break
 			await _teardown()
 		check(found, "control: a room with a switchboard")
 		if not found:
 			continue
-		var target := _targets(EnvTarget.KIND_PANEL)[0]
+		var target := _targets(RoomLayout.HAZARD_PANEL)[0]
 		var inward := inward_of(target)
 		var creep := spawn(&"creep", spot_of(target) + inward * 1.0)
 		place_player(creep.global_position + inward * 1.6)
@@ -307,44 +297,47 @@ func test_knocked_back_faster_than_6_mps_into_a_switchboard_is_out() -> bool:
 		await tap(&"punch")
 		await game_seconds(0.6)
 		check(not hits_on(creep).is_empty(), "control: the punch at %.0f m/s landed" % row[0])
-		check_eq(_taken(creep) == EnvTarget.KIND_PANEL, row[1], "§2.17 knocked at %.0f m/s into the switchboard, the creep is %s" % [row[0], "out" if row[1] else "not taken"])
+		check_eq(_taken(creep) == RoomLayout.HAZARD_PANEL, row[1], "§2.17 knocked at %.0f m/s into the switchboard, the creep is %s" % [row[0], "out" if row[1] else "not taken"])
 		await _teardown()
 	return true
 
 
 ## A room with a hatch: room 1 of seeds 3810-3819 and on through the run's next rooms (to the
-## 4th) - the hazards' places come by the room's template (EnvTargets.place: its id, size and
-## shaft), not the run's seed, and room 1's open has none since the gaps by the pits moved its
-## shaft (game-developer2, plan 26). Its waves stopped there (stage()). False for none.
+## 4th) - the hazards' places come by the room's template (EnvSpots.place: its id, size and
+## shaft), not the run's seed, and room 1's open has none. Its waves stopped there (stage()).
+## False for none.
+## A way from the room's first hatch with open floor along it - by it, at the creep's 2.7 m and the hero's
+## 4 m: the knocks across it come back along it. ZERO when none of 16 ways has it.
+func _hatch_way() -> Vector3:
+	var rect: Rect2 = arena.layout.hatches[0]
+	for step: int in 16:
+		var way := Vector2.RIGHT.rotated(TAU * step / 16.0)
+		var open := true
+		for off: float in [maxf(rect.size.x, rect.size.y) * 0.5 + 0.8, 2.7, 4.0]:
+			open = open and arena.layout.is_free(rect.get_center() + way * off, 0.45)
+		if open:
+			return Vector3(way.x, 0.0, way.y)
+	return Vector3.ZERO
+
+
 func _room_with_hatch() -> bool:
-	for run_seed in range(3810, 3820):
+	for run_seed in range(3810, 3840):
 		await start_main(run_seed, TOUGH.merged({&"env/count_min": 3.0, &"wave/spawn_telegraph": 0.0}, true))
 		no_hit_stop()
 		took = []
 		if not Events.env_took.is_connected(_on_took):
 			Events.env_took.connect(_on_took)
 		for room in 4:
-			if not arena.layout.hatches.is_empty():
+			if not arena.layout.hatches.is_empty() and _hatch_way() != Vector3.ZERO:
 				await stage()
 				await physics_frames(2)
 				return true
 			await clear_room()
-			var kind := _open_door_kind()
+			var kind := next_door()
 			if room == 3 or kind == &"" or not await walk_through(kind):
 				break
 		await _teardown()
 	return false
-
-
-## The kind of an open door of the room (the next fight's first, as the rooms go); &"" for none.
-func _open_door_kind() -> StringName:
-	for wanted: StringName in [Door.KIND_NEXT, Door.KIND_FIGHT]:
-		if door_of(wanted) != null:
-			return wanted
-	for door in arena.get_doors():
-		if door.is_open():
-			return door.kind
-	return &""
 
 
 ## The hatch works like the shaft, always; it is a wall to the hero.
@@ -356,19 +349,17 @@ func test_the_hatch_takes_a_thrown_enemy_every_time_and_is_a_wall_to_the_hero() 
 	var rect: Rect2 = arena.layout.hatches[0]
 	var centre := arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y))
 	centre.y = 0.0
-	# Into the room from the hatch: away from the nearest wall, towards the room's middle.
-	var inward := flat(arena.to_global(Vector3.ZERO) - centre).normalized()
+	# Into the room from the hatch along a way of open floor.
+	var inward := _hatch_way()
 	for i in 2:
 		var at := centre + inward * 4.0
 		place_player(at)
 		aim(-inward)
 		var creep := spawn(&"creep", at - inward * 1.3)
 		await physics_frames(2)
-		await tap(&"grab")
-		await physics_frames(1)
-		await tap(&"grab")
+		_knock(creep, -inward)
 		await game_seconds(1.0)
-		check(fell.has(creep) or _taken(creep) == EnvTarget.KIND_HATCH, "§2.17/§2.18 throw %d across the hatch: the creep falls" % (i + 1))
+		check(fell.has(creep) or _taken(creep) == RoomLayout.HAZARD_HATCH, "§2.17/§2.18 knock %d across the hatch: the creep falls" % (i + 1))
 	# The hero walks at it and stops at its edge.
 	place_player(centre + inward * 2.5)
 	hold(move_action(-inward))
@@ -385,7 +376,7 @@ func test_the_switchboard_and_the_pipe_are_safe_for_the_hero() -> bool:
 	for run_seed in range(3810, 3830):
 		# The pipe's own jet (rule 2.17) is a blow of its own: kept away here.
 		await _setup(run_seed, {&"env/count_min": 3.0, &"env/pipe_period": 1000.0})
-		if not EnvTargets.targets(arena).filter(func(t: EnvTarget) -> bool: return t.kind == EnvTarget.KIND_PANEL or t.kind == EnvTarget.KIND_PIPE).is_empty():
+		if not EnvTargets.targets(arena).filter(func(t: EnvTarget) -> bool: return t.kind == RoomLayout.HAZARD_PANEL or t.kind == RoomLayout.HAZARD_PIPE).is_empty():
 			found = true
 			break
 		await _teardown()
@@ -393,7 +384,7 @@ func test_the_switchboard_and_the_pipe_are_safe_for_the_hero() -> bool:
 	if not found:
 		return true
 	for target in EnvTargets.targets(arena):
-		if target.kind != EnvTarget.KIND_PANEL and target.kind != EnvTarget.KIND_PIPE:
+		if target.kind != RoomLayout.HAZARD_PANEL and target.kind != RoomLayout.HAZARD_PIPE:
 			continue
 		var inward := inward_of(target)
 		var along := Vector3(-inward.z, 0.0, inward.x)
@@ -414,14 +405,14 @@ func test_the_brute_is_taken_by_none() -> bool:
 	var found := false
 	for run_seed in range(3810, 3830):
 		await _setup(run_seed, {&"env/count_min": 3.0, &"brute/hp": 5000.0, &"fists/knockback": 40.0})
-		if not _targets(EnvTarget.KIND_PANEL).is_empty():
+		if not _targets(RoomLayout.HAZARD_PANEL).is_empty():
 			found = true
 			break
 		await _teardown()
 	check(found, "control: a room with a switchboard")
 	if not found:
 		return true
-	var target := _targets(EnvTarget.KIND_PANEL)[0]
+	var target := _targets(RoomLayout.HAZARD_PANEL)[0]
 	var inward := inward_of(target)
 	var brute := spawn(&"brute", spot_of(target) + inward * 1.2)
 	place_player(brute.global_position + inward * 2.0)
@@ -435,50 +426,3 @@ func test_the_brute_is_taken_by_none() -> bool:
 	await _teardown()
 	return true
 
-
-## Rule 2.10: everyone a thrown creep flies through is knocked down for 1 s; a
-## brute in the way stops it, takes 25 and stays on its feet.
-func test_a_thrown_enemy_knocks_down_whoever_it_hits_but_the_brute() -> bool:
-	await _setup(3840, {&"env/count_max": 0.0})
-	var hero := Vector3(-8.0, 0.0, 2.0)
-	place_player(hero)
-	aim(Vector3.RIGHT)
-	var thrown := spawn(&"creep", hero + Vector3(1.3, 0.0, 0.0))
-	var first := spawn(&"creep", hero + Vector3(3.5, 0.0, 0.0))
-	var second := spawn(&"creep", hero + Vector3(5.0, 0.0, 0.3))
-	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	await tap(&"grab")
-	var down_at := -1.0
-	for i in 60:
-		await physics_frames(1)
-		if throw_hits.has(first) and down_at < 0.0:
-			down_at = clock.now
-		if throw_hits.has(second):
-			break
-	check(throw_hits.has(first) and throw_hits.has(second), "control: the thrown creep went through both")
-	for victim: Enemy in [first, second]:
-		check(victim.is_stunned(), "§2.10 a creep the thrown one hits is knocked down")
-		check_near(damage_on(victim), 25.0, "§2.10 and takes 25", 0.001)
-	while first.is_stunned() and down_at >= 0.0 and clock.now - down_at < 2.0:
-		await physics_frames(1)
-	if down_at >= 0.0:
-		check_near(clock.now - down_at, 1.0, "§2.10 down for 1 s", 3.0 * TICK)
-	await _teardown()
-	await _setup(3841, {&"env/count_max": 0.0, &"brute/hp": 5000.0})
-	place_player(hero)
-	aim(Vector3.RIGHT)
-	var thrown2 := spawn(&"creep", hero + Vector3(1.3, 0.0, 0.0))
-	var brute := spawn(&"brute", hero + Vector3(4.0, 0.0, 0.0))
-	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	await tap(&"grab")
-	await game_seconds(0.5)
-	check(throw_hits.has(brute), "control: the thrown creep hit the brute")
-	check_near(damage_on(brute), 25.0, "§2.10 the brute takes 25", 0.001)
-	check(not brute.is_stunned(), "§2.10 the brute is not knocked down")
-	check(flat_distance(thrown2.global_position, hero) < 4.0, "§2.10 the thrown creep stops at the brute")
-	await _teardown()
-	return true

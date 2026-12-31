@@ -1,21 +1,18 @@
-## The author's plan 26, А2: the breakthroughs as comics - ComicBook (the
-## format: its defaults, what is wrong told, the page's slots, the camera's
-## views, the length), ComicPlayer (the panels one by one, the lines, the
-## camera, skipped by holding E, Esc or the gamepad's Y / Start / B, the game
-## standing under it, ending dark) and StoryDirector (story/comics 1: a
-## breakthrough's comic where its file is; 0: the scene of task 19). The comics
-## of game/story/comics (scriptwriter's) read clean.
+## The breakthroughs as comics: ComicBook (the format, its defaults, what is wrong told, slots, camera views, length),
+## ComicPlayer (panels one by one, lines, camera, skipped by holding E, Esc or the gamepad's Y / Start / B, the game
+## standing under it, ending dark), StoryDirector (story/comics); the game's comics in game/story/comics read clean.
 extends TestCase
 
 const BREAKTHROUGHS: Array[StringName] = [&"before_the_job", &"the_job", &"the_van", &"the_time"]
 const ASPECT := ComicPlayer.PAGE.x / ComicPlayer.PAGE.y
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _dir_was: String = ""
 var _fixtures: String = ""
 
 
 func pinned() -> Dictionary:
-	return {&"run/end_screen": 0.0, &"story/comics": 1.0}
+	return {&"story/comics": 1.0}
 
 
 func _fixture_dir() -> String:
@@ -230,7 +227,7 @@ func test_held_e_skips_it_a_tap_does_not() -> bool:
 func test_the_gamepad_skips_it() -> bool:
 	for button: int in [JOY_BUTTON_Y, JOY_BUTTON_START, JOY_BUTTON_B]:
 		var player := add_node(ComicPlayer.new()) as ComicPlayer
-		var keyboard := player.skip_label.text
+		var keyboard := Settings.hint(Strings.of(Cutscene.SKIP_KEY), false)
 		player.play(ComicBook.from_data(_short(3, 10.0)))
 		await frames(2)
 		var press := InputEventJoypadButton.new()
@@ -269,7 +266,7 @@ func test_its_glitch_first_and_a_skip_in_it() -> bool:
 func _story_director() -> Array:
 	var arena := Arena.new()
 	add_node(arena)
-	var player := CharacterBody3D.new()
+	var player := HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0
@@ -280,7 +277,11 @@ func _story_director() -> Array:
 	var director := RunDirector.new()
 	add_node(director)
 	director.setup(arena, player, waves)
-	return [director, director.story()]
+	# The story beside the director, as the scene's root makes it.
+	var story := StoryDirector.new()
+	add_node(story)
+	story.setup(director)
+	return [director, story]
 
 
 func _skip_while(running: Callable) -> void:
@@ -330,7 +331,7 @@ func test_no_file_or_the_knob_off_plays_the_old_scene() -> bool:
 	check(story.cutscene != null and story.comic == null, "story/comics 0: the scene of task 19")
 	await _skip_while(func() -> bool: return not done[0])
 	Tuning.set_value(&"story/comics", 1.0)
-	# No file of «Кузов» among the fixtures: its scene of task 19.
+	# No file of «Кузов» among the fixtures: its scene instead.
 	story = _story_director()[1]
 	await physics_frames(2)
 	done[0] = false
@@ -367,9 +368,8 @@ func test_the_wake_s_comic_out_of_the_roof_s_white() -> bool:
 	return true
 
 
-## The comics of game/story/comics (scriptwriter's) as they are: clean, their
-## words in the table, a line at most, panels 2.5-4 s; the four breakthroughs
-## out of the violet break-up, the wake out of white without it.
+## The comics of game/story/comics as they are: clean, their words in the table, a line at most, panels 2.5-4 s; the
+## four breakthroughs out of the violet break-up, the wake out of white without it.
 func test_the_game_s_comics_read_clean() -> bool:
 	var ids: Array[StringName] = BREAKTHROUGHS.duplicate()
 	ids.append_array([WakeScene.WAKE_ID, StoryDirector.STAY_ID])
@@ -399,9 +399,8 @@ func test_the_game_s_comics_read_clean() -> bool:
 	return true
 
 
-## The lead and the critic on 22dd5d0: no move of the camera cuts a stand-in's
-## words - in every panel of the game's comics (a stand-in's) they lie in what the
-## camera sees at its nearest on it and fit their box at their size.
+## No move of the camera cuts a stand-in's words - in every panel of the game's comics (a stand-in's) they lie in what
+## the camera sees at its nearest on it and fit their box at their size.
 func test_the_stand_in_s_words_fit_what_the_camera_sees() -> bool:
 	var checked := 0
 	# Every panel a stand-in (their pictures of the engine left out).

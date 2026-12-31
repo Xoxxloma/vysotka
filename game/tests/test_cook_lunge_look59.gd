@@ -1,12 +1,6 @@
-## Task 59 polish (rules §8яц.6; the lead: «Выпад» had no clip of its own - the
-## cleaner's run played - and sounded as the ladle's series, `cook_ladle`). The look and
-## the sounds of the cook's «Выпад» and of the ladle's yank, from the files there are:
-## - «Выпад» plays a clip of its own (BossLook.LUNGE_CLIP), not the cleaner's run (her
-##   charge keeps it): drawn back over its windup, the ladle's hand thrust out before
-##   her in the flight, the blow held as she lands;
-## - it sounds a whoosh as she flies (`cook_lunge`) and a ram on whom she hits
-##   (`cook_lunge_hit`); the yank its own (`cook_yank`); neither the ladle's series' sound;
-## - each of the three has its files and a level.
+## Rules §8яц.6: the cook's «Выпад» plays its own clip (BossLook.LUNGE_CLIP, not the cleaner's run) - drawn back over
+## the windup, the ladle's hand thrust out in the flight, the blow held as she lands; it sounds `cook_lunge` and
+## `cook_lunge_hit`, the yank `cook_yank`, neither the ladle's series; each of the three has its files and a level.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -32,7 +26,7 @@ func _begin(at: Vector3, hero: Vector3) -> Boss:
 	layout.size = Vector2(24.0, 18.0)
 	layout.player_spawn = Vector2(hero.x, hero.z)
 	layout.entry_points = PackedVector2Array([Vector2(-12.0, 0.0), Vector2(12.0, 0.0)])
-	layout.entry_kinds = [EntryPoint.KIND_DOOR, EntryPoint.KIND_DOOR] as Array[StringName]
+	layout.entry_kinds = [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_DOOR] as Array[StringName]
 	_arena = Arena.new()
 	_arena.layout = layout
 	add_node(_arena)
@@ -130,7 +124,7 @@ func test_the_lunge_and_the_yank_sound_their_own() -> bool:
 	await physics_frames(int(boss.tune(&"boss/cook/lunge_open") / FRAME) + 10)
 	_heard.clear()
 	boss.global_position = Vector3(0.0, 0.0, -2.0)
-	var front := Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, boss.body_radius + 1.2)
+	var front := Flat.of(boss.global_position) + Vector3(0.0, 0.0, boss.body_radius + 1.2)
 	_player.global_position = front
 	boss.perform(Boss.SLAM)
 	waited = 0.0

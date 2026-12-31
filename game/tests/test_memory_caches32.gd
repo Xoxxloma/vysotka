@@ -1,14 +1,6 @@
-## Tech pass T5b (docs/tasks/32_tech_pass.md; the lead): the game's caches of
-## materials kept every model they ever met. PropLight's lifted and dimmed copies
-## were kept by the source material's id - a prop's model read again (its scene
-## let go) made a new copy each time, the old one holding its pictures for the
-## run; Toon kept every toon it made (for the knobs) and with it the mipmapped
-## pictures. Now PropLight keys a copy by the material's slot (the model's file,
-## the mesh's path in it, the surface) while the surface wears its model's own,
-## and ArtToon holds its toons weakly; EnemyLine (polish backlog 26) its lined
-## toons too, each one's copy in its metadata. The look the same: the lifted and the
-## dimmed apart, a material put on at run time its own copy, the knobs reach
-## every toon still worn.
+## The material caches let go of what they no longer wear: PropLight keys a copy by the material's
+## slot, ArtToon and EnemyLine hold their toons weakly; the look stays the same (lifted and dimmed
+## apart, a run-time material its own copy, the knobs reach every toon still worn).
 extends TestCase
 
 const SOURCE := &"test_memory_caches32"
@@ -148,7 +140,7 @@ func test_toons_go_with_their_models_and_the_knobs_reach_the_rest() -> bool:
 	return true
 
 
-## Polish backlog 26: an enemy's lined copy one a toon, kept on the toon; the
+## An enemy's lined copy one a toon, kept on the toon; the
 ## toon and its copy go with the model's material that keeps them.
 func test_the_enemy_line_keeps_no_model_gone() -> bool:
 	var source := StandardMaterial3D.new()

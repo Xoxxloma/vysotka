@@ -1,13 +1,10 @@
-## The ways into a room from the world (rules §8, A4): ENTRIES_MIN–ENTRIES_MAX
-## of them at the walls of every template — doors of communal flats or chute
-## hatches in the side walls, a ventilation grate high in the far wall, the
-## front door in the near one — laid by the room's own seed, the same in every
-## run, clear of the doors out, the shaft, the obstacles, the surroundings and
-## each other; one in each side wall and in the far wall first where they fit. place() writes them into the
+## The ways into a room from the world (§8, A4): ENTRIES_MIN–ENTRIES_MAX per template, laid by the room's own
+## seed clear of the doors out, the shaft, the obstacles and each other. place() writes them into the
 ## RoomLayout; build() makes EntryPoint nodes in an Arena.
 class_name EntryPoints
 extends RefCounted
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 const ENTRIES_MIN := 4
 const ENTRIES_MAX := 6
 const STEP := 0.5
@@ -21,22 +18,30 @@ const BETWEEN := 4.0
 const CHUTE_SHARE := 0.3
 ## The floor in front of an entry must be free for a body this wide.
 const CLEAR_RADIUS := 0.5
-## Rules §8яи (plan 26, the lead; QA's seed 5, room 1.11: a brute stood at the end of its way
-## in with no way on, the next in by the same way pressed it into the wall - 50
-## put-backs in 9 s): the way in's walk (from EntryPoint.DEPTH, Enemy.ENTRY_WALK
-## on) is clear for the widest body of the waves as it is in the game - grown
-## (§8ж.4: the brute 0.65 x brute/scale 1.2; QA: the scene's 0.65 was too
-## narrow; an elite's wider still goes by the best there is, WaveDirector) - its
-## floor looked at every WALK_STEP.
+## §8яи: the way in's walk (from EntryPoints.DEPTH, EntryPoints.WALK on) is clear for the widest body of the
+## waves as grown in the game (§8ж.4: the brute's radius × brute/scale), its floor looked at every WALK_STEP:
+## a brute stuck at the end of a blocked way had the next one pressing it into the wall.
 const WIDE_BODY := 0.78
 const WALK_STEP := 0.25
-## Its line on to here (m off the wall) clear too: the walk's end free is not
-## enough - corridor_l's west way in met a pillar 3.5 m in, the next one in
-## pressing the first into it (QA's seeds 5, 9; QA's audit's LINE_REACH).
+## Its line on to here (m off the wall) is clear too: the walk's end free is not enough - a pillar a few
+## metres in let the next body press the first one into it.
 const LINE_REACH := 4.0
-## Plan 26, §8яи (the lead): a body this wide or wider comes only by a way in
-## whose line is clear (WaveDirector); the narrower ones by any.
+## §8яи: a body this wide or wider comes only by a way in whose line is clear (WaveDirector); the narrower
+## ones by any.
 const WIDE_FROM := 0.55
+## The enemy appears this far in front of the wall.
+const DEPTH := 0.7
+## Coming in by it (Enemy.enter_from): how far an enemy walks in, how high a vent is that it drops from, the
+## spread round the way it keeps (across the way, not into the wall), and how far a wider body clears the
+## wall at least - the rooms lay their ways by them too.
+const WALK := 1.2
+const VENT_HEIGHT := 2.0
+const SPREAD_MAX := 1.5
+const CLEAR := 0.05
+## Each wall's one across the room (a way in's "wall").
+const OPPOSITE_WALLS: Dictionary[StringName, StringName] = {
+	&"north": &"south", &"south": &"north", &"east": &"west", &"west": &"east",
+}
 
 
 ## Lays the entries into `layout` (entry_points, entry_kinds) by its seed.
@@ -55,21 +60,13 @@ static func place(layout: RoomLayout) -> void:
 		(by_wall[key] as Array).append(spot)
 	for key in by_wall:
 		var spots: Array = by_wall[key]
-		for i in range(spots.size() - 1, 0, -1):
-			var j := rng.randi_range(0, i)
-			var swap: Array = spots[i]
-			spots[i] = spots[j]
-			spots[j] = swap
+		SHUFFLE.in_place(spots, rng)
 	# One on each side wall and one in the far wall first; then any wall.
 	var order: Array[String] = [str(Vector2(1.0, 0.0)), str(Vector2(-1.0, 0.0)), str(Vector2(0.0, 1.0))]
 	var rest: Array = []
 	for key in by_wall:
 		rest.append_array(by_wall[key])
-	for i in range(rest.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap: Array = rest[i]
-		rest[i] = rest[j]
-		rest[j] = swap
+	SHUFFLE.in_place(rest, rng)
 	var taken: Array[Vector2] = []
 	for key in order:
 		for spot: Array in by_wall.get(key, []):
@@ -81,37 +78,21 @@ static func place(layout: RoomLayout) -> void:
 		_take(layout, spot, taken, rng)
 
 
-## Builds the entries of `arena`'s layout under its geometry.
-## One on a mass of the ducts stays under its cut (§8д.8, Q-30).
-static func build(arena: Arena, geometry: Node3D) -> void:
-	var layout := arena.layout
-	# Task 31.9: tier 2's ways in are workshops' doors (its ducts' as they were).
-	var shop := RoomLook.enabled and not ClassicHall.door_text(layout, 0).is_empty()
-	for index in layout.entry_points.size():
-		var at := layout.entry_points[index]
-		var entry := EntryPoint.new().setup(layout.entry_kinds[index], at, layout.inward_normal(at), top_at(layout, at))
-		entry.shop = shop
-		geometry.add_child(entry)
+## A tier with no refuse chute in its walls (TierDress.takes_chutes): each chute of `layout` is a door in its place,
+## as many ways in as before.
+static func chutes_to_doors(layout: RoomLayout) -> void:
+	for index in layout.entry_kinds.size():
+		if layout.entry_kinds[index] == RoomLayout.ENTRY_CHUTE:
+			layout.entry_kinds[index] = RoomLayout.ENTRY_DOOR
 
 
 ## How high the wall under `at` goes: a mass's cut, INF a room's wall or another.
 static func top_at(layout: RoomLayout, at: Vector2) -> float:
 	for index in layout.obstacles.size():
 		var kind := layout.obstacle_kind(index)
-		if (kind == PlaceRooms.DUCT or kind == PlaceRooms.DUCT_WALL) and layout.obstacles[index].grow(RoomLayout.EDGE_EPS).has_point(at):
-			return ObstacleLook.mass_height()
+		if (kind == PlaceKit.DUCT or kind == PlaceKit.DUCT_WALL) and layout.obstacles[index].grow(RoomLayout.EDGE_EPS).has_point(at):
+			return PlaceKit.mass_height()
 	return INF
-
-
-## The entries of the room `node` is in, in the order of the layout.
-static func of(node: Node) -> Array[EntryPoint]:
-	var out: Array[EntryPoint] = []
-	if node == null or not node.is_inside_tree():
-		return out
-	for found in node.get_tree().get_nodes_in_group(EntryPoint.GROUP):
-		if found is EntryPoint and not found.is_queued_for_deletion():
-			out.append(found as EntryPoint)
-	return out
 
 
 static func _take(layout: RoomLayout, spot: Array, taken: Array[Vector2], rng: RandomNumberGenerator) -> bool:
@@ -120,13 +101,13 @@ static func _take(layout: RoomLayout, spot: Array, taken: Array[Vector2], rng: R
 	for other in taken:
 		if other.distance_to(at) < BETWEEN:
 			return false
-	var kind := EntryPoint.KIND_DOOR
+	var kind := RoomLayout.ENTRY_DOOR
 	if inward.y > 0.5:
-		kind = EntryPoint.KIND_VENT
+		kind = RoomLayout.ENTRY_VENT
 	elif inward.y < -0.5:
-		kind = EntryPoint.KIND_FRONT
+		kind = RoomLayout.ENTRY_FRONT
 	elif rng.randf() < CHUTE_SHARE:
-		kind = EntryPoint.KIND_CHUTE
+		kind = RoomLayout.ENTRY_CHUTE
 	layout.entry_points.append(at)
 	layout.entry_kinds.append(kind)
 	taken.append(at)
@@ -161,7 +142,7 @@ static func _clear(layout: RoomLayout, at: Vector2, inward: Vector2) -> bool:
 	for door in layout.doors:
 		if door.distance_to(at) < FROM_DOOR:
 			return false
-	var front := at + inward * (EntryPoint.DEPTH + 0.3)
+	var front := at + inward * (EntryPoints.DEPTH + 0.3)
 	if layout.has_shaft() and layout.shaft.grow(FROM_SHAFT).has_point(front):
 		return false
 	for obstacle in layout.obstacles:
@@ -173,25 +154,23 @@ static func _clear(layout: RoomLayout, at: Vector2, inward: Vector2) -> bool:
 	for hatch in layout.hatches:
 		if hatch.grow(FROM_ENV).has_point(at):
 			return false
-	if not layout.is_free(at + inward * EntryPoint.DEPTH, CLEAR_RADIUS):
+	if not layout.is_free(at + inward * EntryPoints.DEPTH, CLEAR_RADIUS):
 		return false
 	return walk_clear(layout, at, inward)
 
 
-## Plan 26: the way in at `at` (its wall's point, `inward` into the room) -
-## its walk clear for WIDE_BODY: from where such a body starts (its radius and
-## Enemy.ENTRY_CLEAR off the wall, EntryPoint.DEPTH at least) past the walk's
-## end to LINE_REACH.
+## The way in at `at` (its wall's point, `inward` into the room) - its walk clear for WIDE_BODY: from where
+## such a body starts (its radius and EntryPoints.CLEAR off the wall, EntryPoints.DEPTH at least) past the
+## walk's end to LINE_REACH.
 static func walk_clear(layout: RoomLayout, at: Vector2, inward: Vector2, radius: float = WIDE_BODY) -> bool:
 	return clear_reach(layout, at, inward, radius) >= line_end() - 0.001
 
 
-## Plan 26, §8яи: how far (m off the wall) the way in at `at` is clear for a
-## body of `radius` from where such a body starts, to line_end() at most; 0 when
-## not even its start is.
+## §8яи: how far (m off the wall) the way in at `at` is clear for a body of `radius` from where such a body
+## starts, to line_end() at most; 0 when not even its start is.
 static func clear_reach(layout: RoomLayout, at: Vector2, inward: Vector2, radius: float = WIDE_BODY) -> float:
 	var end := line_end()
-	var along := maxf(EntryPoint.DEPTH, radius + Enemy.ENTRY_CLEAR)
+	var along := maxf(EntryPoints.DEPTH, radius + EntryPoints.CLEAR)
 	var reach := 0.0
 	while along <= end + 0.001:
 		if not layout.is_free(at + inward * along, radius):
@@ -201,11 +180,45 @@ static func clear_reach(layout: RoomLayout, at: Vector2, inward: Vector2, radius
 	return end if layout.is_free(at + inward * end, radius) else reach
 
 
-## Plan 26, §8яи: where a way in's line ends for the check (m off the wall).
+## §8яи: where a way in's line ends for the check (m off the wall).
 static func line_end() -> float:
-	return maxf(EntryPoint.DEPTH + Enemy.ENTRY_WALK, LINE_REACH)
+	return maxf(EntryPoints.DEPTH + EntryPoints.WALK, LINE_REACH)
 
 
-## Plan 26: where the walk of the way in at `at` ends.
+## Where the walk of the way in at `at` ends.
 static func walk_end(at: Vector2, inward: Vector2) -> Vector2:
-	return at + inward * (EntryPoint.DEPTH + Enemy.ENTRY_WALK)
+	return at + inward * (EntryPoints.DEPTH + EntryPoints.WALK)
+
+
+## Two ways in on opposite walls, as far apart as there are; with no such pair,
+## the two farthest apart (the one twice when alone).
+static func opposite_pair(ways: Array[Dictionary]) -> Array[Dictionary]:
+	var best: Array[Dictionary] = [ways[0], ways[0]]
+	var best_distance := -1.0
+	var any_opposite := false
+	for a in ways.size():
+		for b in range(a + 1, ways.size()):
+			var opposite: bool = OPPOSITE_WALLS.get(ways[a].get("wall", &""), &"-") == ways[b].get("wall", &"")
+			if any_opposite and not opposite:
+				continue
+			var from: Vector3 = ways[a]["at"]
+			var to: Vector3 = ways[b]["at"]
+			var distance := from.distance_squared_to(to)
+			if (opposite and not any_opposite) or distance > best_distance:
+				any_opposite = any_opposite or opposite
+				best_distance = distance
+				best = [ways[a], ways[b]]
+	return best
+
+
+## The two of `points` farthest from each other (the one point twice when alone).
+static func farthest_pair(points: Array[Vector3]) -> Array[Vector3]:
+	var best: Array[Vector3] = [points[0], points[0]]
+	var best_distance := -1.0
+	for a in points.size():
+		for b in range(a + 1, points.size()):
+			var distance := points[a].distance_squared_to(points[b])
+			if distance > best_distance:
+				best_distance = distance
+				best = [points[a], points[b]]
+	return best

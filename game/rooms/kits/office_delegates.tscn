@@ -1,0 +1,96 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="OfficeDelegates" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(4.4, 2.2)
+break_class = &"cover"
+
+[node name="Chair" type="Node3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -1.7, 0, -0.7)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+color = Color(0.92, 0.94, 0.95, 1)
+light_energy = 1.1
+light_reach = 3.2
+
+[node name="Chair2" type="Node3D" parent="."]
+transform = Transform3D(-0.99756, 0, 0.06976, 0, 1, 0, -0.06976, 0, -0.99756, -1.2, 0, -0.7)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair3" type="Node3D" parent="."]
+transform = Transform3D(-0.99452, 0, -0.10453, 0, 1, 0, 0.10453, 0, -0.99452, -0.65, 0, -0.72)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair4" type="Node3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 0.3, 0, -0.7)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair5" type="Node3D" parent="."]
+transform = Transform3D(-0.99027, 0, 0.13917, 0, 1, 0, -0.13917, 0, -0.99027, 0.8, 0, -0.68)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair6" type="Node3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -1.55, 0, 0.25)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair7" type="Node3D" parent="."]
+transform = Transform3D(-0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, -0.86603, -0.95, 0, 0.4)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair8" type="Node3D" parent="."]
+transform = Transform3D(-0.99939, 0, -0.0349, 0, 1, 0, 0.0349, 0, -0.99939, 0.45, 0, 0.25)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair9" type="Node3D" parent="."]
+transform = Transform3D(-0.99939, 0, 0.0349, 0, 1, 0, -0.0349, 0, -0.99939, 0.95, 0, 0.25)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair10" type="Node3D" parent="."]
+transform = Transform3D(-0.57358, 0, -0.81915, 0, 1, 0, 0.81915, 0, -0.57358, 1.75, 0, 0.6)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Brief" type="Node3D" parent="."]
+transform = Transform3D(0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, 0.34202, -0.2, 0, 0.3)
+script = ExtResource("2_item")
+prop = "held_briefcase"
+size = Vector3(0.42, 0.36, 0.13)
+
+[node name="Box" type="Node3D" parent="."]
+transform = Transform3D(0.97815, 0, 0.20791, 0, 1, 0, -0.20791, 0, 0.97815, 1.7, 0, -0.65)
+script = ExtResource("2_item")
+prop = "cardboard_stack"
+size = Vector3(0.64, 0.68, 0.496)
+
+[node name="Bag" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.1, 0, 0.8)
+script = ExtResource("2_item")
+prop = "held_string_bag"
+size = Vector3(0.22, 0.4, 0.22)
+
+[node name="Chair11" type="Node3D" parent="."]
+transform = Transform3D(-0.90631, 0, -0.42262, 0, 1, 0, 0.42262, 0, -0.90631, -0.35, 0, 0.778)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)

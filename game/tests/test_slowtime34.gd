@@ -1,14 +1,6 @@
-## Rules §8яо.2 (task 34.2, «Четвёртое измерение»; docs/tasks/34_plan.md): the
-## active chamber's shot slows the world `slowtime/slow` 95 % for `slowtime/sec`
-## 3 s - an enemy, a shot, a beam, a hazard, a lift x0.05, a boss its first
-## `slowtime/boss_sec` 1.5 s - task 64.8: with a boss in the room all of it 1.5 s
-## (her escort, the grey, the muffle); the hero as ever; the
-## kamikaze's wreck falls slower (its speeds, gravity, settle timer), the
-## world's particles too; the world grey (a quad over the screen, the hero's
-## stencil mark kept in colour), the sound muffled; all as it was after. A
-## decree's tick the world's too: «Капремонт»'s crack x0.05 (the lead after
-## dev1's bot on task-34, seed 32, room 2.3). Its node warm before its first
-## shot (task 35, the author's drop on task-34).
+## Rules §8яо.2 «Четвёртое измерение»: the chamber's shot slows the world (enemies, shots, beams, hazards,
+## lifts, decrees, particles) for `slowtime/sec`, with a boss in the room `slowtime/boss_share` of it; the hero
+## as ever; the world grey but the hero, the sound muffled; its node warm before the first shot. At level 3.
 extends TestCase
 
 const SOURCE := &"test_slowtime34"
@@ -20,6 +12,8 @@ const CORE_SCENE := preload("res://enemies/house_core.tscn")
 const SLOWTIME := preload("res://drum/slowtime.gd")
 const BLAST := preload("res://enemies/kamikaze_blast.gd")
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const LEVELS := preload("res://drum/module_levels.gd")
 ## The world's share in the slow and how near a measure of it must come.
 const SHARE := 0.05
 const SLACK := 0.02
@@ -52,8 +46,15 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
+## The chamber's level 3 - 95 % slower, 1.5 s (its knobs' values there).
+func _level_3() -> void:
+	_knob(&"slowtime/sec", LEVELS.tuned(&"slowtime/sec_l3"))
+	_knob(&"slowtime/slow", LEVELS.tuned(&"slowtime/slow_l3"))
+
+
 ## A room of 24 x 18 (test_boss's), the hero at `hero`, a camera over it.
 func _room(hero: Vector3 = Vector3(0.0, 0.0, 6.0)) -> void:
+	_level_3()
 	var layout := RoomLayout.new()
 	layout.id = &"slowtime_room"
 	layout.size = Vector2(24.0, 18.0)
@@ -71,26 +72,31 @@ func _room(hero: Vector3 = Vector3(0.0, 0.0, 6.0)) -> void:
 	camera.current = true
 
 
-func _slow() -> Node:
-	var node: Node = SLOWTIME.start(_player)
+func _slow() -> SLOWTIME:
+	var node := SLOWTIME.start(_player) as SLOWTIME
 	await physics_frames(2)
 	return node
 
 
 func test_the_numbers_and_the_chamber() -> bool:
-	check_near(WorldTime.TUNING[&"slowtime/sec"], 3.0, "§8яо.2 3 s")
-	check_near(WorldTime.TUNING[&"slowtime/slow"], 0.95, "95 % slower")
-	check_near(WorldTime.TUNING[&"slowtime/boss_sec"], 1.5, "a boss 1.5 s")
+	# levels.csv: level 1 at 80 %, level 2 at 90 %, level 3 §8яо.2's 95 %; 1 s, 1.25 s, 1.5 s; with a boss half.
+	check_near(WorldTime.TUNING[&"slowtime/sec"], 1.0, "70.2 level 1: 1 s")
+	check_near(WorldTime.TUNING[&"slowtime/slow"], 0.8, "level 1: 80 % slower")
+	check_near(LEVELS.tuned(&"slowtime/sec_l2"), 1.25, "70.2 level 2: 1.25 s")
+	check_near(LEVELS.tuned(&"slowtime/slow_l2"), 0.9, "level 2: 90 %")
+	check_near(LEVELS.tuned(&"slowtime/sec_l3"), 1.5, "70.2 level 3: 1.5 s")
+	check_near(LEVELS.tuned(&"slowtime/slow_l3"), 0.95, "level 3: 95 % slower")
+	check_near(WorldTime.TUNING[&"slowtime/boss_share"], 0.5, "70.2 a boss: half")
 	var def := ModuleDb.get_def(&"slowtime")
 	check(def != null and def.title == "Четвёртое измерение", "its chamber «Четвёртое измерение»")
 	check(ModuleDb.augment_actives().has(&"slowtime"), "an active augment")
-	check(MetaPerks.POOL_START.has(&"slowtime"), "§8яо: in the choice from tier 1")
+	check(ModuleDb.get_def(&"slowtime").starts_open, "§8яо: in the choice from tier 1")
 	check(ResourceLoader.exists("res://art/ui/chambers/slowtime.png") and ResourceLoader.exists("res://art/ui/chambers/slowtime_small.png"), "its icon (tools/art/chamber_icons.py, the author's card)")
 	return true
 
 
-## The clock: a world node x0.05, the hero x1, a boss x0.05 her first 1.5 s - and
-## with her in the room (task 64.8) the whole world's slow 1.5 s, 3 s with none; a
+## The clock: a world node x0.05, the hero x1, a boss x0.05 her first half - and
+## with her in the room the whole world's slow 0.75 s, 1.5 s with none; a
 ## step asked twice in a tick the same (a subclass and its base); none without
 ## its owner.
 func test_the_world_s_clock() -> bool:
@@ -114,19 +120,19 @@ func test_the_world_s_clock() -> bool:
 	var first := WorldTime.delta(creep, 1.0 / 60.0)
 	check_near(first, SHARE / 60.0, "its step", 0.00001)
 	check_near(WorldTime.delta(creep, first), first, "the same step twice in a tick (never slowed twice)", 0.000001)
-	check_near(WorldTime.left(), 1.5, "64.8 a boss in the room: the slow 1.5 s in all", 0.0001)
-	WorldTime.tick(1.6)
-	check_near(WorldTime.of(boss), 1.0, "§8яо.2 a boss after 1.5 s as ever")
+	check_near(WorldTime.left(), 0.75, "64.8, 70.2 a boss in the room: the slow half its 1.5 s in all", 0.0001)
+	WorldTime.tick(0.8)
+	check_near(WorldTime.of(boss), 1.0, "§8яо.2 a boss after 0.75 s as ever")
 	check(not WorldTime.active(), "64.8 the world's slow over with hers")
 	check_near(WorldTime.of(creep), 1.0, "64.8 her escort as ever too")
 	boss.free()
 	await physics_frames(1)
 	WorldTime.begin(owner)
-	check_near(WorldTime.left(), 3.0, "no boss: 3 s", 0.0001)
-	WorldTime.tick(1.6)
-	check_near(WorldTime.of(creep), SHARE, "an enemy still slow at 1.6 s")
-	WorldTime.tick(1.5)
-	check(not WorldTime.active(), "3 s - over")
+	check_near(WorldTime.left(), 1.5, "no boss: 1.5 s", 0.0001)
+	WorldTime.tick(0.8)
+	check_near(WorldTime.of(creep), SHARE, "an enemy still slow at 0.8 s")
+	WorldTime.tick(0.75)
+	check(not WorldTime.active(), "1.5 s - over")
 	check_near(WorldTime.of(creep), 1.0, "the world as ever")
 	WorldTime.begin(owner)
 	owner.free()
@@ -169,7 +175,7 @@ func test_an_enemy_slow_the_hero_as_ever() -> bool:
 	return true
 
 
-## The lead (QA's acceptance of 34.2; §8яо.2 «его удары»): a push of the hero's
+## §8яо.2 (his blows as ever): a push of the hero's
 ## blow is his - x1, fading in his time: the same way in the same time in the
 ## slow as out of it (the one pushed slowed again where it stops).
 func test_a_push_of_his_blow_as_ever() -> bool:
@@ -259,6 +265,7 @@ func test_a_shot_a_hazard_a_lift() -> bool:
 
 ## A beam (the roof's): its sweep's age x0.05.
 func test_a_beam() -> bool:
+	_level_3()
 	_arena = Arena.new()
 	_arena.layout = RoomTemplates.make(RoomTemplates.ROOF)
 	add_node(_arena)
@@ -287,11 +294,9 @@ func test_a_beam() -> bool:
 	return true
 
 
-## A boss (the Trio) slowed her first 1.5 s; task 64.8 (the author: «боссы выходят из
-## него за половину действия … но серый экран и остальное остаются на полный тайминг -
-## в боссах все должно быть половиной»): an enemy of hers (a creep), the grey and the
-## muffle end with her. Red on the old code: the grey and the creep held 3 s.
-func test_with_a_boss_all_of_it_1_5_s() -> bool:
+## A boss (the Trio) slowed half the time (level 3's 1.5 s - 0.75 s), and with her all of it: an enemy of
+## hers (a creep), the grey and the muffle end with her.
+func test_with_a_boss_all_of_it_half() -> bool:
 	_room()
 	var boss := BOSS_SCENE.instantiate() as Boss
 	boss.setup(_player, _arena.nav)
@@ -304,17 +309,17 @@ func test_with_a_boss_all_of_it_1_5_s() -> bool:
 	await physics_frames(3)
 	await _slow()
 	check_near(WorldTime.of(boss), SHARE, "§8яо.2 the boss slowed")
-	var node: Node = tree.get_first_node_in_group(SLOWTIME.GROUP)
-	await seconds(1.0)
-	check_near(WorldTime.of(boss), SHARE, "at 1 s still")
+	var node := tree.get_first_node_in_group(SLOWTIME.GROUP) as SLOWTIME
+	await seconds(0.5)
+	check_near(WorldTime.of(boss), SHARE, "at 0.5 s still")
 	check_near(WorldTime.of(creep), SHARE, "her escort too")
-	check(node != null and bool((node.call(&"shown") as Dictionary)["quad"]) and AudioBuses.slowtime_muffled(), "control: grey and muffled at 1 s")
-	await seconds(0.7)
-	check_near(WorldTime.of(boss), 1.0, "§8яо.2 after 1.5 s the boss as ever")
+	check(node != null and bool(node.shown()["quad"]) and AudioBuses.slowtime_muffled(), "control: grey and muffled at 0.5 s")
+	await seconds(0.4)
+	check_near(WorldTime.of(boss), 1.0, "§8яо.2, 70.2 after 0.75 s the boss as ever")
 	check_near(WorldTime.of(creep), 1.0, "64.8 her escort as ever with her")
 	check(not AudioBuses.slowtime_muffled(), "64.8 the sound back with her")
 	await seconds(SLOWTIME.FADE_SEC + 0.1)
-	var shown: Dictionary = node.call(&"shown") if node != null else {}
+	var shown: Dictionary = node.shown() if node != null else {}
 	check(not bool(shown.get("on", true)) and not bool(shown.get("quad", true)), "64.8 the grey gone with her: %s" % [shown])
 	return true
 
@@ -374,29 +379,28 @@ func test_the_world_grey_the_hero_in_colour() -> bool:
 		check_eq(material.render_priority, -128, "the first of the transparent pass: the red telegraphs, the x-rays after it in colour")
 		check(material.shader.code.contains("hint_screen_texture") and not material.shader.code.contains("0.55, 0.3"), "a grey of the screen, no violet")
 		check_near(float(material.get_shader_parameter(&"amount")), 1.0, "faded in", 0.01)
-	var marked := int((node.call(&"shown") as Dictionary).get("marked", 0))
+	var marked := int(node.shown().get("marked", 0))
 	check(marked > 0, "§8яо.2 his toon marks his pixels: %d materials" % marked)
-	check(SLOWTIME.marking_shader().code.contains("stencil_mode write, compare_always, %d;" % HeroLook.MASK_REF), "his marking toon writes the mark")
+	check(ArtToon.marking_shader(HeroLook.MASK_REF).code.contains("stencil_mode write, compare_always, %d;" % HeroLook.MASK_REF), "his marking toon writes the mark")
 	check(AudioBuses.slowtime_muffled(), "§8яо.2 the sound muffled")
 	WorldTime.tick(10.0)
 	await seconds(0.4)
-	check(is_instance_valid(node) and not bool((node.call(&"shown") as Dictionary)["on"]), "over: dormant (the room's, for its next shot)")
-	check(not bool((node.call(&"shown") as Dictionary)["quad"]), "the grey hidden")
+	check(is_instance_valid(node) and not bool(node.shown()["on"]), "over: dormant (the room's, for its next shot)")
+	check(not bool(node.shown()["quad"]), "the grey hidden")
 	check(not AudioBuses.slowtime_muffled(), "the sound back")
 	for mesh_node in _player.find_children("*", "MeshInstance3D", true, false):
 		var mesh := mesh_node as MeshInstance3D
 		for surface in mesh.mesh.get_surface_count() if mesh.mesh != null else 0:
-			check(mesh.get_active_material(surface) == null or (mesh.get_active_material(surface) as ShaderMaterial) == null or (mesh.get_active_material(surface) as ShaderMaterial).shader != SLOWTIME.marking_shader(), "his toon back: %s" % mesh.name)
+			check(mesh.get_active_material(surface) == null or (mesh.get_active_material(surface) as ShaderMaterial) == null or (mesh.get_active_material(surface) as ShaderMaterial).shader != ArtToon.marking_shader(HeroLook.MASK_REF), "his toon back: %s" % mesh.name)
 	return true
 
 
-## The lead after dev1's bot on task-34 (seed 32, room 2.3: a crowd in a fallen
-## section): the decrees tick in the director's step, their world's time through
+## The decrees tick in the director's step, their world's time through
 ## WorldTime - «Капремонт»'s crack runs out x0.05 in the slow (its enemies walk
 ## off it x0.05) and falls in the time it had left after. («Уплотнение»'s
 ## tenants: test_world_time_coverage34.)
 func test_the_capital_s_crack() -> bool:
-	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CAPITAL) + 1))
+	_knob(&"decree/force", float(Decree.in_order().find(&"capital") + 1))
 	for knob: StringName in [&"run/tiers", &"run/start_tier", &"decree/capital_group", &"decree/capital_gap"]:
 		_knob(knob, 1.0)
 	for knob: StringName in [&"wave/spawn_telegraph", &"decree/capital_start", &"decree/capital_period_spread"]:
@@ -404,6 +408,7 @@ func test_the_capital_s_crack() -> bool:
 	_knob(&"decree/capital_first", -1.0)
 	_knob(&"decree/capital_period", 2.0)
 	_knob(&"decree/capital_warn", 0.6)
+	_level_3()
 	_knob(&"slowtime/sec", 10.0)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 31110)
 	_scene = MAIN_SCENE.instantiate()
@@ -411,15 +416,17 @@ func test_the_capital_s_crack() -> bool:
 	await physics_frames(4)
 	var director: RunDirector = _scene.get(&"director")
 	var decree: Decree = null
-	for room in director.run.tier.size():
-		if Decree.fits(director.run.tier.type_of(room + 1)):
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(director)
+	for room in director.plan().size():
+		if Decree.fits(director.plan().type_of(room + 1)):
 			director.run.room = room + 1
-			director.call(&"_start_tier_room")
+			director.start_room()
 			await physics_frames(3)
 			decree = director.decree()
 			break
-	check(decree != null and decree.id == Decree.CAPITAL, "control: «Капремонт» in the fight")
-	if decree == null or decree.id != Decree.CAPITAL:
+	check(decree != null and decree.id == &"capital", "control: «Капремонт» in the fight")
+	if decree == null or decree.id != &"capital":
 		return true
 	_player = _scene.get(&"player") as Player
 	_player.health.invulnerable = true
@@ -448,8 +455,7 @@ func test_the_capital_s_crack() -> bool:
 	return true
 
 
-## Task 35 (the author's drop on task-34: its shot compiled its shaders - the
-## first 58-117 ms, each 16-27 ms): the room's node warm before the first shot -
+## No shader compiled at the shot (§11.1): the room's node warm before the first shot -
 ## dormant, its shaders drawn once unseen (the hero's marking toon, the grey at
 ## amount 0), the world not slowed; the shot switches that one on - no node, no
 ## grey, no shader made at it; after it dormant again, the next shot the same.
@@ -457,42 +463,41 @@ func test_the_capital_s_crack() -> bool:
 func test_warm_before_its_first_shot() -> bool:
 	_room()
 	await physics_frames(3)
-	var node: Node = SLOWTIME.warm(_player)
+	var node := SLOWTIME.warm(_player) as SLOWTIME
 	check(node != null and node.is_inside_tree(), "control: the room's node made")
 	if node == null:
 		return true
 	check(not WorldTime.active(), "warm: the world as ever")
-	var shown: Dictionary = node.call(&"shown")
+	var shown: Dictionary = node.shown()
 	check(int(shown["marked"]) > 0 and bool(shown["quad"]), "warm: his marking toon and the grey drawn (%s)" % [shown])
 	var quad := get_viewport_camera().get_node_or_null(^"SlowtimeGrey") as MeshInstance3D
 	check(quad != null and (quad.material_override as ShaderMaterial).shader == SLOWTIME.quad_shader(), "the grey's one shader")
 	check_near(float((quad.material_override as ShaderMaterial).get_shader_parameter(&"amount")) if quad != null else -1.0, 0.0, "warm: the grey at amount 0 (unseen)")
 	check(SLOWTIME.QUAD_SHADER.contains("hint_screen_texture, filter_linear;"), "the screen's copy without its mip chain")
 	await frames(SLOWTIME.WARM_FRAMES + 1)
-	shown = node.call(&"shown")
+	shown = node.shown()
 	check(int(shown["marked"]) == 0 and not bool(shown["quad"]), "warm done: his toon his own, the grey hidden (%s)" % [shown])
 	check(SLOWTIME.warm(_player) == node, "warm twice: the one node")
 	for shot in 2:
 		check(SLOWTIME.start(_player) == node, "§8яо.2 shot %d: the warm node on" % (shot + 1))
 		check(WorldTime.active() and get_viewport_camera().get_node_or_null(^"SlowtimeGrey") == quad, "shot %d: the world slow, the same grey" % (shot + 1))
-		check(int((node.call(&"shown") as Dictionary)["marked"]) > 0 and AudioBuses.slowtime_muffled(), "shot %d: marked, muffled" % (shot + 1))
+		check(int(node.shown()["marked"]) > 0 and AudioBuses.slowtime_muffled(), "shot %d: marked, muffled" % (shot + 1))
 		WorldTime.tick(10.0)
 		await seconds(0.4)
-		shown = node.call(&"shown")
+		shown = node.shown()
 		check(is_instance_valid(node) and not bool(shown["on"]) and not bool(shown["quad"]) and int(shown["marked"]) == 0, "after shot %d: dormant (%s)" % [shot + 1, shown])
 	check_eq(tree.get_nodes_in_group(SLOWTIME.GROUP).size(), 1, "one node a room")
 	return true
 
 
-## Task 35 (dev1's bot on task-34b, 3d49cfaa, seed 691527: 27 SCRIPT ERRORs at
-## the shots - a listed spark freed before them): a particle system listed and
+## A particle system listed and
 ## freed between the warm-up and the shot - the shot whole (its grey on), the
 ## live one slowed; one added and freed before its deferred listing - nothing;
 ## the live one back after.
 func test_a_particle_freed_between_warm_and_shot() -> bool:
 	_room()
 	await physics_frames(3)
-	var node: Node = SLOWTIME.warm(_player)
+	var node := SLOWTIME.warm(_player) as SLOWTIME
 	var live := GPUParticles3D.new()
 	var gone := CPUParticles3D.new()
 	_arena.add_child(live)
@@ -500,21 +505,21 @@ func test_a_particle_freed_between_warm_and_shot() -> bool:
 	await frames(SLOWTIME.WARM_FRAMES + 1)
 	gone.free()
 	SLOWTIME.start(_player)
-	var shown: Dictionary = node.call(&"shown")
+	var shown: Dictionary = node.shown()
 	check(bool(shown["on"]) and bool(shown["quad"]), "the shot whole, its grey shown - not cut short by the freed one (%s)" % [shown])
 	check_near(live.speed_scale, SHARE, "the live one slowed")
 	var spark := GPUParticles3D.new()
 	_arena.add_child(spark)
 	spark.free()
 	await frames(2)
-	check(bool((node.call(&"shown") as Dictionary)["on"]), "a spark gone before its listing: still on")
+	check(bool(node.shown()["on"]), "a spark gone before its listing: still on")
 	WorldTime.tick(10.0)
 	await seconds(0.4)
 	check_near(live.speed_scale, 1.0, "the live one back after")
 	return true
 
 
-## Task 35: the watch (ModuleEffects.setup's) warms the room's node at its start
+## The watch (ModuleEffects.setup's) warms the room's node at its start
 ## with the chamber in the drum - before any shot; none without it.
 func test_the_watch_warms_the_room() -> bool:
 	_knob(&"decree/enabled", 0.0)
@@ -535,9 +540,9 @@ func test_the_watch_warms_the_room() -> bool:
 			if free_chamber >= 0:
 				drum.install(free_chamber, &"slowtime")
 		director.run.room = 1
-		director.call(&"_start_tier_room")
+		director.start_room()
 		await frames(3)
-		var arena := tree.get_first_node_in_group(Arena.GROUP)
+		var arena := tree.get_first_node_in_group(Groups.ARENA)
 		var warm: Node = null
 		for node in tree.get_nodes_in_group(SLOWTIME.GROUP):
 			if node.get_parent() == arena:

@@ -1,36 +1,15 @@
-## Rules §8н.14-15 (task 19), §8о.1-4 (task 20): the talks as data -
-## game/text/dialogues.json, its texts keys of the strings table (the author's
-## draft of docs/characters.md, word for word: he edits them in the table).
-##
-## Per ally its groups (GROUPS) - which one opens a talk (opening()): one line of
-## the ally by seniority - the meeting (once, the whole group in order) →
-## «after the breakthrough N» (§8п.3, task 21: once, in the first talk after
-## breakthrough N, the whole group; of several reached only the highest) →
-## «the return» (the first talk with him after a return to the shelter: one at
-## random, never the same twice running) → the next of «house / tries /
-## shelter» in turn (house 1, tries 1, shelter 1, house 2...; §8п.2 from the 3rd
-## return the lore the fourth, in order), each once, a line whose `when` is
-## false kept for later (§8п.4, the lines of recognition after breakthrough 3);
-## when they are out, the talk opens at its choice (§8н.14). What was heard is the
-## save's (MetaStore's [talks]): «Новая игра» wipes it with the rest. «Задания
-## и покупки» (shop) over the list of the shop and the teacher's notebook, at
-## random each time it opens (shop_line()). The boss's heads: their lines and
-## the one chosen (boss_line(), §8о.4).
-##
-## The portraits: res://art/portraits/<who>/portrait_<expression>.png (512 px
-## copies of assets/characters/<who>/portrait/) - another file of that name is
-## another face, nothing else changes. Expressions: calm, talk, surprised and
-## each one's own second (SECOND); a line with none shows talk while it types,
-## calm after; a missing file shows calm (the hero has calm and hard only).
+## The talks as data (rules §8н.14-15, §8о.1-4, §8п.2-4): game/text/dialogues.json, its texts keys of
+## the strings table. Picks an ally's opening lines (opening()), the shop's and the boss's lines and the
+## portraits; what was heard is the save's (MetaStore [talks]), wiped by a new game.
 class_name Dialogues
 extends RefCounted
 
 const PATH := "res://text/dialogues.json"
+## A portrait per expression (calm, talk, surprised, each one's SECOND); a missing file shows calm.
 const PORTRAIT := "res://art/portraits/%s/portrait_%s.png"
 const HERO := &"hero"
 const CALM := &"calm"
 const TALK := &"talk"
-const SURPRISED := &"surprised"
 ## Each one's second expression (§8н.15), «second» in the data means it.
 const SECOND: Dictionary[StringName, StringName] = {
 	&"hero": &"hard", &"doctor": &"focused", &"engineer": &"displeased", &"teacher": &"ironic",
@@ -38,7 +17,7 @@ const SECOND: Dictionary[StringName, StringName] = {
 ## §8о.1: the groups of an ally's lines.
 const MEET := "meet"
 const AFTER1 := "after1"
-## Rules §8п.3 (task 21): after the breakthroughs 2-4, as after1.
+## §8п.3: after the breakthroughs 2-4, as after1.
 const AFTER2 := "after2"
 const AFTER3 := "after3"
 const AFTER4 := "after4"
@@ -46,9 +25,9 @@ const RETURN := "return"
 const HOUSE := "house"
 const TRIES := "tries"
 const SHELTER := "shelter"
-## Rules §8п.2 (task 21): the three's lives before the house, in order.
+## §8п.2: the three's lives before the house, in order.
 const LORE := "lore"
-## Rules §8х.6 (task 21, idea 7): after «остаться» each one's first talk, once.
+## §8х.6: after «остаться» each one's first talk, once.
 const STAY := "stay"
 const SHOP := "shop"
 const GROUPS: Array[String] = [MEET, AFTER1, AFTER2, AFTER3, AFTER4, RETURN, HOUSE, TRIES, SHELTER, LORE, STAY, SHOP]
@@ -68,11 +47,9 @@ const HEADS: Array[StringName] = [COOK, CLEANER, WARDEN]
 ## the breakthrough N» heard (its group's name), the returns it last opened a
 ## talk at, the return line last said; the round's lines heard - a bit a line,
 ## by group (HEARD_PREFIX + group: a line skipped by its `when` is not heard and
-## waits) - and the group of CYCLE next (ROUND_NEXT). ROUND_AT: the round as
-## task 20 kept it (how many of house 1, tries 1, shelter 1, house 2... said),
-## read once into the marks (_migrate_round).
+## waits) - and the group of CYCLE next (ROUND_NEXT). ROUND_AT: an older save's count of the round's
+## lines said, read once into the marks (_migrate_round).
 const HEARD_MEET := "meet"
-const HEARD_AFTER1 := "after1"
 const RETURN_AT := "return_at"
 const RETURN_LAST := "return_last"
 const ROUND_AT := "round"
@@ -119,7 +96,7 @@ static func true_of(lines: Array[Dictionary], story: Dictionary) -> Array[Dictio
 	return out
 
 
-## §8о.2 (the critic's review): a line's `when` - every fact it names as it is:
+## §8о.2: a line's `when` - every fact it names as it is:
 ## "end" (death, victory), "more_rooms" and "task_done" (true or false),
 ## "scrap" ([min, max], max -1 no top), "on" (the shop's open or bought; a line
 ## naming none counts as open); §8п.4 "breakthroughs" ([min, max]).
@@ -144,8 +121,8 @@ static func fits(when: Variant, story: Dictionary) -> bool:
 
 
 ## The house / tries / shelter lines in their turn, all of them (`when` not
-## asked): house 1, tries 1, shelter 1, house 2... (a group out of lines skipped)
-## - the round as task 20 kept it (_migrate_round).
+## asked): house 1, tries 1, shelter 1, house 2... (a group out of lines skipped) - the older saves'
+## round (_migrate_round).
 static func round_of(who: StringName) -> Array[Dictionary]:
 	var lists: Array = []
 	var longest := 0
@@ -189,8 +166,8 @@ static func heard(who: StringName, group: String, index: int) -> bool:
 	return MetaStore.talk_value(who, HEARD_PREFIX + group) & (1 << index) != 0
 
 
-## A save of task 20 (ROUND_AT lines of round_of() said): its lines marked heard
-## by group, the next group the one after the last said; once.
+## An older save (ROUND_AT lines of round_of() said): its lines marked heard by group, the next group
+## the one after the last said; once.
 static func _migrate_round(who: StringName) -> void:
 	var said := MetaStore.talk_value(who, ROUND_AT)
 	if said <= 0:
@@ -299,8 +276,7 @@ static func shop_line(who: StringName, on: String = OPEN) -> String:
 	return String(TranslationServer.translate(pool[_rng.randi_range(0, pool.size() - 1)]["text"]))
 
 
-## §8о.4: the lines of the boss's `head` (keys) and the one chosen (its key; the
-## first when the data names none or one past the list).
+## §8о.4: the lines (keys) of the boss's `head`.
 static func boss_lines(head: StringName) -> Array[StringName]:
 	_load()
 	var out: Array[StringName] = []
@@ -312,9 +288,8 @@ static func boss_lines(head: StringName) -> Array[StringName]:
 	return out
 
 
-## The author's 7а (7 December; was §8о.4's «the one chosen», the first): a line
-## of the boss's `head` at random of its five, never the one it said last (the
-## save's [talks] boss/<head>_last); the data's "chosen" no longer read.
+## A line of the boss's `head` at random, never the one it said last (the save's [talks]
+## boss/<head>_last); the data's "chosen" is not read.
 static func boss_line(head: StringName) -> StringName:
 	var lines := boss_lines(head)
 	if lines.is_empty():
@@ -377,7 +352,7 @@ static func facts() -> Dictionary:
 	var run := MetaStore.last_run()
 	return {
 		"returns": MetaStore.story_returns(), "breakthroughs": MetaStore.breakthroughs(),
-		# §8о.2 (the critic's review): the run that ended last.
+		# §8о.2: the run that ended last.
 		"end": run.get("end", ""), "scrap": int(run.get("scrap", 0)),
 		"more_rooms": int(run.get("rooms", 0)) > int(run.get("rooms_before", 0)),
 		"task_done": MetaStore.tasks_done().size() > MetaStore.talk_value(TEACHER, TASKS_SEEN),
@@ -390,23 +365,22 @@ static func reload() -> void:
 	_load()
 
 
-## Task 27 §3: the data a test plays with in place of the file (reload() puts
-## the file back); the scriptwriter's lines live in the file only.
+## The data a test plays with in place of the file (reload() puts the file back).
 static func use_data(data: Dictionary) -> void:
 	_loaded = true
 	_data = data
 	_rng.randomize()
 
 
-## Task 27 §3 (ShelterTalks): `who`'s group `group` as the file has it (the new
-## groups: in, conv, after_conv - lists and dictionaries); null with none.
+## `who`'s group `group` as the file has it (ShelterTalks' in, conv, after_conv - lists and
+## dictionaries); null with none.
 static func raw(who: String, group: String) -> Variant:
 	_load()
 	var groups: Variant = _data.get(who, {})
 	return (groups as Dictionary).get(group) if groups is Dictionary else null
 
 
-## Task 27 §3: the scenes of the three among themselves (the file's root "scenes").
+## The scenes of the three among themselves (the file's root "scenes").
 static func scenes() -> Array:
 	_load()
 	var list: Variant = _data.get("scenes", [])

@@ -1,15 +1,10 @@
-## Rules §8яр.1, task 39 (the author on the neighbours' tour, build task-35e-tour):
-## «у каждого своё место» - each neighbour in a room of his own sense (39.6: the
-## communal kitchen, the corridor to the issue window, the landing, the radio
-## ham's room, the granny's; tier 2 the honour board, the storeroom, the red
-## corner, the locker room, the bare back room), the old size; his things against
-## the walls and no running through them (39.4); the way on drawn as the way in,
-## no dark in its doorway, no third door boarded (39.5).
+## §8яр.1: each neighbour in a room of his own, the old size, his things solid against the walls;
+## the way on drawn as the way in, no dark in its doorway, no third door.
 extends TestCase
 
 const SOURCE := &"test_neighbour_rooms39"
 const MAIN_SCENE := preload("res://main.tscn")
-## R-55: a thing flush with its wall - under this far.
+## A thing flush with its wall - under this far.
 const FLUSH := 0.5
 ## The bot's trap (room layout lessons): a way between two things this narrow or
 ## wider is no way and no wall - none in his room but the one he stands in.
@@ -36,11 +31,15 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## Every neighbour's event and his tier: [tier, event].
+## Every neighbour's event and his tier, those not in a run yet too; the stray thing's on every tier: [tier, event].
 static func _neighbours() -> Array:
 	var out: Array = []
-	for tier: int in NeighbourTour.STOPS:
-		for event: StringName in NeighbourTour.STOPS[tier]:
+	for event in ResidentEvents.ids():
+		var one := ResidentEvents.def(event)
+		if one.tier > 0:
+			out.append([one.tier, event])
+			continue
+		for tier in range(1, Tiers.MOST + 1):
 			out.append([tier, event])
 	return out
 
@@ -71,13 +70,13 @@ static func _his(layout: RoomLayout) -> Array[Rect2]:
 	for meta: StringName in [EventRoom.THING_META, EventRoom.BESIDE_META]:
 		if layout.has_meta(meta):
 			var at: Vector2 = layout.get_meta(meta)
-			for rect in layout.obstacles:
+			for rect: Rect2 in layout.obstacles:
 				if rect.has_point(at):
 					out.append(rect)
 	return out
 
 
-## 39.6: each his own room, the old size, of his tier; his room's things his own.
+## Each his own room, the old size, of his tier; his room's things his own.
 func test_each_neighbour_his_own_room() -> bool:
 	var rooms: Array[StringName] = []
 	for row: Array in _neighbours():
@@ -88,16 +87,25 @@ func test_each_neighbour_his_own_room() -> bool:
 		check_eq(layout.id, id, "control: %s made" % id)
 		check(layout.size.x <= 7.0 and layout.size.y <= 5.5 and layout.size.x * layout.size.y >= 25.0, "§8яр.1 %s: the old size: %s" % [id, layout.size])
 		check(not _his(layout).is_empty() or row[1] == ResidentEvents.STRAY_THING, "§8яр.1 %s: things of his sense in it: %d" % [id, _his(layout).size()])
-		check(String(id).begins_with(RoomTemplates.T2_PREFIX) == (int(row[0]) >= 2), "%s: tier %d's" % [id, row[0]])
-	# The stray thing's room on either tier.
-	check(EventRoom.template(1, ResidentEvents.STRAY_THING) != EventRoom.template(2, ResidentEvents.STRAY_THING), "the stray thing: tier 1's back room and tier 2's")
-	# No event (every one met): the tier's old room.
-	check_eq(EventRoom.template(1, &""), EventRoom.VESTIBULE, "control: no event, tier 1's old room")
+		var tier: int = row[0]
+		check_eq(PlaceKit.prefix_of(id), Tiers.def(tier).prefix, "%s: tier %d's" % [id, tier])
+		check_eq(layout.dress, Tiers.def(tier).dress, "%s: in its tier's dress" % id)
 	return true
 
 
-## 39.4: his things against a wall (flush, R-55), each a body; none of his room's
-## things leaves a trap between them (0.5-1.6 m).
+## §8яр.1: no event (every one met), or a neighbour from another tier: a room of the tier he is met on, its own look.
+func test_a_tier_s_common_room_is_its_own() -> bool:
+	for tier in range(1, Tiers.MOST + 1):
+		var none := EventRoom.template(tier, &"")
+		check_eq(PlaceKit.prefix_of(none), Tiers.def(tier).prefix, "tier %d: no event, a room of its own: %s" % [tier, none])
+		var guest := ResidentEvents.FOREMAN if tier != 2 else ResidentEvents.MOONSHINE
+		check_eq(EventRoom.template(tier, guest), none, "tier %d: %s met there, the same room" % [tier, guest])
+		check_eq(RoomTemplates.make(none).dress, Tiers.def(tier).dress, "tier %d: in its dress" % tier)
+	return true
+
+
+## His things against a wall (flush), each a body; none of his room's things leaves a trap
+## between them (0.5-1.6 m).
 func test_his_things_by_the_walls_and_solid() -> bool:
 	for row: Array in _neighbours():
 		var id := EventRoom.template(row[0], row[1])
@@ -108,6 +116,8 @@ func test_his_things_by_the_walls_and_solid() -> bool:
 		for meta: StringName in [EventRoom.THING_META, EventRoom.BESIDE_META]:
 			if layout.has_meta(meta):
 				var at: Vector2 = layout.get_meta(meta)
+				if not at.is_finite():
+					continue  # the room's kits are his things: no other of his.
 				check(not layout.is_free(at, 0.05), "39.4 %s: a body under his thing at %s" % [id, at])
 		var spot: Vector2 = layout.get_meta(EventRoom.RESIDENT_META, Vector2.INF)
 		if row[1] == ResidentEvents.STRAY_THING:
@@ -139,7 +149,7 @@ static func _between(spot: Vector2, a: Rect2, b: Rect2) -> bool:
 	return a.merge(b).has_point(spot) and not a.has_point(spot) and not b.has_point(spot)
 
 
-## 39.4 in a built room: a body where his thing stands - the hero stops at it.
+## In a built room: a body where his thing stands - the hero stops at it.
 func test_the_hero_stops_at_his_thing() -> bool:
 	for id: StringName in [&"event_moonshine", &"t2_event_red_corner"]:
 		var arena := Arena.new()
@@ -157,9 +167,8 @@ func test_the_hero_stops_at_his_thing() -> bool:
 	return true
 
 
-## 39.5: in a run his room's way on drawn as its way in (the same leaf and
-## doorway), no dark mesh in either doorway once it is open; one way on (no
-## third door), two only before a fork.
+## In a run his room's way on drawn as its way in (the same leaf and doorway), no dark mesh in
+## either doorway once it is open; one way on (no third door), two only before a fork.
 func test_the_way_on_as_the_way_in() -> bool:
 	_knob(&"event/tour", 1.0)
 	_knob(&"tier/event_rooms", 1.0)
@@ -171,10 +180,10 @@ func test_the_way_on_as_the_way_in() -> bool:
 	var director := _scene.get(&"director") as RunDirector
 	for tier: int in [1, 2]:
 		if tier == 2:
-			(director.get(&"_f1_part") as Node).call(&"start_tour", 2, 1)
+			director.services.f1.start_tour(2, 1)
 			await physics_frames(4)
 		var arena := _scene.get(&"arena") as Arena
-		check_eq(arena.layout.id, EventRoom.room_of(tier, director.room_info().get("event", &"")), "control: tier %d, his own room" % tier)
+		check_eq(arena.layout.id, EventRoom.room_of(tier, director.room_info().event), "control: tier %d, his own room" % tier)
 		var doors := arena.get_doors()
 		check_eq(doors.size(), 1, "39.5 tier %d: one way on, no third door" % tier)
 		var ways := arena.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node is EntryPoint)

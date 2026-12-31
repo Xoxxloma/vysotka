@@ -1,8 +1,5 @@
-## Task 30.4, the lead after 0b98992: the loader's forks shot out on its thrust
-## (up to ~4 m along the strip) read as loose pieces with nothing to its body - a
-## telescopic rod for each fork (LoaderLook.rods: three nested steel tubes) from
-## its carriage at home by the hand to the fork, out with ForkHold's reach,
-## hidden at home; grey steel (no red, no teal).
+## The loader's thrust: a telescopic rod for each fork (LoaderLook.rods, three nested steel tubes)
+## from its carriage to the fork, out with ForkHold's reach, hidden at home; grey steel, no red or teal.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

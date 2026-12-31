@@ -26,7 +26,6 @@ script = ExtResource("1_script")
 flash_mesh = NodePath("Visual/Mesh")
 visual = NodePath("Visual")
 body_radius = 0.6
-display_name = "Ведущий"
 
 [node name="Visual" type="Node3D" parent="."]
 

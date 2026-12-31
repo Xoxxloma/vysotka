@@ -29,13 +29,18 @@ func _init(layout: RoomLayout, p_agent_radius: float = 0.45) -> void:
 	for y in _grid.region.size.y:
 		for x in _grid.region.size.x:
 			var cell := Vector2i(x, y)
-			if not layout.is_free(_cell_centre(cell), agent_radius):
+			if not layout.is_free(cell_centre(cell), agent_radius):
 				_grid.set_point_solid(cell, true)
 
 
 ## Inner rectangle of the room on XZ (x = world X, y = world Z), same as RoomLayout.bounds().
 func bounds() -> Rect2:
 	return _layout.bounds()
+
+
+## Its grid of cells (solid where the agent does not fit): to read a route by cells over it (a room audit).
+func grid() -> AStarGrid2D:
+	return _grid
 
 
 ## The room's layout this nav is laid over.
@@ -59,12 +64,12 @@ func with_radius(radius: float) -> RoomNav:
 ## so) walkable again, for this nav and the ones of the other radii.
 func open(rect: Rect2) -> void:
 	var near := rect.grow(agent_radius + CELL)
-	var first := _to_cell(near.position)
-	var last := _to_cell(near.end)
+	var first := to_cell(near.position)
+	var last := to_cell(near.end)
 	for y in range(first.y, last.y + 1):
 		for x in range(first.x, last.x + 1):
 			var cell := Vector2i(x, y)
-			_grid.set_point_solid(cell, not _layout.is_free(_cell_centre(cell), agent_radius))
+			_grid.set_point_solid(cell, not _layout.is_free(cell_centre(cell), agent_radius))
 	for other: RoomNav in _by_radius.values():
 		other.open(rect)
 
@@ -72,8 +77,8 @@ func open(rect: Rect2) -> void:
 ## The walkable point nearest `point` (x = world X, y = world Z): the centre of
 ## the nearest open cell; `point` itself when there is none.
 func nearest_open(point: Vector2) -> Vector2:
-	var cell := _nearest_open_cell(_to_cell(point))
-	return _cell_centre(cell) if cell.x >= 0 else point
+	var cell := nearest_open_cell(to_cell(point))
+	return cell_centre(cell) if cell.x >= 0 else point
 
 
 ## True when an agent can walk the straight segment between two world points.
@@ -92,8 +97,8 @@ func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
 		out.append(Vector3(goal.x, 0.0, goal.y))
 		return out
 
-	var start_cell := _nearest_open_cell(_to_cell(start))
-	var goal_cell := _nearest_open_cell(_to_cell(goal))
+	var start_cell := nearest_open_cell(to_cell(start))
+	var goal_cell := nearest_open_cell(to_cell(goal))
 	if start_cell.x < 0 or goal_cell.x < 0:
 		return out
 	var raw := _grid.get_point_path(start_cell, goal_cell)
@@ -113,6 +118,47 @@ func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
 		out.append(Vector3(anchor.x, 0.0, anchor.y))
 		index = farthest + 1
 	return out
+
+
+## True when a route leads from `from` to within `reach` of `to` whose every step `passes` lets through (Callable:
+## two points of the room, y = 0 -> bool). A step it refuses is gone round while there is a way round: the caller may
+## know of a body the layout has no word of.
+func is_passable(from: Vector3, to: Vector3, reach: float, passes: Callable) -> bool:
+	var refused: Array[Vector2i] = []
+	var through := false
+	while not through:
+		# Asked anew each time: with the cell under one of the ends refused, the next nearest within reach serves.
+		var start := nearest_open_cell(to_cell(_flat(from)))
+		var goal := nearest_open_cell(to_cell(_flat(to)))
+		if not _is_by(start, from, reach) or not _is_by(goal, to, reach):
+			break
+		var cells := _grid.get_id_path(start, goal)
+		if cells.is_empty():
+			break
+		var stop := _first_refused(from, cells, passes)
+		through = stop.x < 0
+		if not through:
+			refused.append(stop)
+			_grid.set_point_solid(stop)
+	for cell in refused:
+		_grid.set_point_solid(cell, false)
+	return through
+
+
+## The first of `cells`, walked from `from`, that `passes` does not let into; (-1, -1) when it lets into all.
+func _first_refused(from: Vector3, cells: Array[Vector2i], passes: Callable) -> Vector2i:
+	var here := Vector3(from.x, 0.0, from.z)
+	for cell in cells:
+		var centre := cell_centre(cell)
+		var next := Vector3(centre.x, 0.0, centre.y)
+		if not passes.call(here, next):
+			return cell
+		here = next
+	return Vector2i(-1, -1)
+
+
+func _is_by(cell: Vector2i, point: Vector3, reach: float) -> bool:
+	return cell.x >= 0 and cell_centre(cell).distance_to(_flat(point)) <= reach
 
 
 ## A point of the route at or after `from` that `anchor` reaches in a straight
@@ -142,24 +188,22 @@ func _far_reachable(anchor: Vector2, points: Array[Vector2], from: int) -> int:
 
 
 func _segment_free(a: Vector2, b: Vector2) -> bool:
-	var steps := maxi(ceili(a.distance_to(b) / SAMPLE_STEP), 1)
-	for i in steps + 1:
-		if not _layout.is_free(a.lerp(b, float(i) / float(steps)), agent_radius):
-			return false
-	return true
+	return _layout.is_free_line(a, b, agent_radius, SAMPLE_STEP)
 
 
-func _to_cell(point: Vector2) -> Vector2i:
+## The cell under `point` (x = world X, y = world Z), clamped to the grid.
+func to_cell(point: Vector2) -> Vector2i:
 	var cell := Vector2i(((point - _origin) / CELL).floor())
 	return cell.clamp(Vector2i.ZERO, _grid.region.size - Vector2i.ONE)
 
 
-func _cell_centre(cell: Vector2i) -> Vector2:
+## The centre of `cell` (x = world X, y = world Z).
+func cell_centre(cell: Vector2i) -> Vector2:
 	return _origin + (Vector2(cell) + Vector2(0.5, 0.5)) * CELL
 
 
 ## Closest non-solid cell by rings around `cell`; (-1, -1) when the grid is full.
-func _nearest_open_cell(cell: Vector2i) -> Vector2i:
+func nearest_open_cell(cell: Vector2i) -> Vector2i:
 	if not _grid.is_point_solid(cell):
 		return cell
 	var max_ring := maxi(_grid.region.size.x, _grid.region.size.y)

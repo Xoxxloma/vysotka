@@ -1,0 +1,52 @@
+ballerina scaled=ballerina/damage,ballerina/hp
+ballerina scene=res://enemies/ballerina.tscn script=res://enemies/ballerina.gd tiers=[4] elite=0
+bell_singer scaled=bell/forte_damage,bell/hp,bell/piano_damage,support/hp
+bell_singer scene=res://enemies/bell_singer.tscn script=res://enemies/bell_singer.gd tiers=[4] elite=0
+brute scaled=brute/charge_damage,brute/damage,brute/grab_damage_frac,brute/hp,brute/piston_damage
+brute scene=res://enemies/brute.tscn script=res://enemies/brute.gd tiers=[1] elite=1
+chief scaled=brute/charge_damage,brute/damage,brute/grab_damage_frac,brute/hp,brute/piston_damage,loader/damage,loader/hp,loader/lift_damage,loader/thrust_damage,nomen/damage,nomen/hp,nomen/spin_damage
+chief scene=res://enemies/chief.tscn script=res://enemies/chief.gd tiers=[3] elite=0
+copier scaled=copier/hp,support/hp
+copier scene=res://enemies/copier.tscn script=res://enemies/copier.gd tiers=[3] elite=0
+corps_ballet scaled=corps/damage,corps/hp,creep/damage,creep/hp
+corps_ballet scene=res://enemies/corps_ballet.tscn script=res://enemies/corps_ballet.gd tiers=[4] elite=0
+courier scaled=courier/damage,courier/hp
+courier scene=res://enemies/courier.tscn script=res://enemies/courier.gd tiers=[3] elite=0
+creep scaled=creep/damage,creep/hp
+creep scene=res://enemies/creep.tscn script=res://enemies/creep.gd tiers=[1] elite=1
+department scaled=creep/damage,creep/hp,dept/damage,dept/hp
+department scene=res://enemies/department.tscn script=res://enemies/department.gd tiers=[3] elite=0
+fixer scaled=fixer/hp
+fixer scene=res://enemies/fixer.tscn script=res://enemies/fixer.gd tiers=[2] elite=1
+fused scaled=fused/damage,fused/hp
+fused scene=res://enemies/fused.tscn script=res://enemies/fused.gd tiers=[2] elite=0
+inspector scaled=inspector/blow_damage,inspector/hp,support/hp
+inspector scene=res://enemies/inspector.tscn script=res://enemies/inspector.gd tiers=[2] elite=0
+jumper scaled=jumper/damage,jumper/hp
+jumper scene=res://enemies/jumper.tscn script=res://enemies/jumper.gd tiers=[1] elite=0
+kamikaze scaled=kamikaze/blast_damage,kamikaze/hp
+kamikaze scene=res://enemies/kamikaze.tscn script=res://enemies/kamikaze.gd tiers=[1] elite=0
+loader scaled=brute/charge_damage,brute/damage,brute/grab_damage_frac,brute/hp,brute/piston_damage,loader/damage,loader/hp,loader/lift_damage,loader/thrust_damage
+loader scene=res://enemies/loader.tscn script=res://enemies/loader.gd tiers=[2] elite=1
+mannequin scaled=
+mannequin scene=res://enemies/mannequin.tscn script=res://enemies/mannequin.gd tiers=[] elite=0
+nomenklatura scaled=brute/charge_damage,brute/damage,brute/grab_damage_frac,brute/hp,brute/piston_damage,loader/damage,loader/hp,loader/lift_damage,loader/thrust_damage,nomen/damage,nomen/hp,nomen/spin_damage
+nomenklatura scene=res://enemies/nomenklatura.tscn script=res://enemies/nomenklatura.gd tiers=[3] elite=1
+piano scaled=brute/charge_damage,brute/damage,brute/grab_damage_frac,brute/hp,brute/piston_damage,piano/bite_damage,piano/hp
+piano scene=res://enemies/piano.tscn script=res://enemies/piano.gd tiers=[4] elite=1
+shock scaled=creep/damage,creep/hp,shock/damage,shock/hp
+shock scene=res://enemies/shock.tscn script=res://enemies/shock.gd tiers=[2] elite=1
+shooter scaled=shooter/bottle_damage,shooter/hp,shooter/puddle_damage,shooter/rivet_damage
+shooter scene=res://enemies/shooter.tscn script=res://enemies/shooter.gd tiers=[1] elite=1
+shredder scaled=shredder/chew_damage,shredder/hp
+shredder scene=res://enemies/shredder.tscn script=res://enemies/shredder.gd tiers=[3] elite=1
+support scaled=support/hp
+support scene=res://enemies/support.tscn script=res://enemies/support.gd tiers=[1] elite=1
+trumpeter scaled=trumpet/damage,trumpet/hp
+trumpeter scene=res://enemies/trumpeter.tscn script=res://enemies/trumpeter.gd tiers=[4] elite=1
+typist scaled=shooter/bottle_damage,shooter/hp,shooter/puddle_damage,shooter/rivet_damage,typist/hp,typist/letter_damage
+typist scene=res://enemies/typist.tscn script=res://enemies/typist.gd tiers=[3] elite=1
+violinist scaled=shooter/bottle_damage,shooter/hp,shooter/puddle_damage,shooter/rivet_damage,violin/arc_damage,violin/hp
+violinist scene=res://enemies/violinist.tscn script=res://enemies/violinist.gd tiers=[4] elite=1
+welder scaled=shooter/bottle_damage,shooter/hp,shooter/puddle_damage,shooter/rivet_damage,welder/damage,welder/hp
+welder scene=res://enemies/welder.tscn script=res://enemies/welder.gd tiers=[2] elite=1

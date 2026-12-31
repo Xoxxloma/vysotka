@@ -1,0 +1,16 @@
+{
+  "id": "01a299f0-6a4a-7272-ac21-11cc6c130c05",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character and design unchanged, but he has exactly two arms: the left arm is human in a tailcoat sleeve, open hand; the right arm is the long mechanical manipulator holding the long red blade bow pointing down. Remove any third arm. Straight front view, A-pose. Plain flat light grey background, even soft lighting.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797879001183,
+  "started_at": 1797879001191,
+  "finished_at": 1797879015747,
+  "expires_at": 1798138215747,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299f0-6a4a-7272-ac21-11cc6c130c05_0.png?Expires=1798138215&Signature=lSX7rUXVLVbKJHh1wyqC1~Af9C96sJBkOFXWt-gui72k7P2Qwz1PZMULSZnzpFc-IOi27XLMEU234O~VcI-gqfG9NNEnR1ZX3H5A~qaX3vXTfRvFqSPAHjx5rnByPs9H1mk3yP0C3H8pYzKeT2-h1XU9QqJgjYuSqzMmxVo3eIUmYA4jDFDizYaYvWsedTiZYe6aBeoY5iDr3npPkAbRKkyBJhFWP~RQ1sAkcLV8GFnS-oTUIJCZI7jq5M4xl7cOWOk8F-BYtWfJav-sc1IkbXVYhDpPfEdr5ew3QjQE6~RiGhg5KZ7tXycqiNhbtzeagygZzasrvMfou8klNCCPSw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

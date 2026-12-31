@@ -1,33 +1,6 @@
-## Task 57 (the author's pick, variant D, 14 December 2026: «возьмем Д»; put to
-## work with batch 58): the look of the glitch and psychosis - running
-## black-and-white static (white noise) in a steady thin white contour, instead
-## of violet. The contour never flickers and keeps the shape of an arc, of teeth,
-## of a mark; captions and numbers are a steady cold white (Palette.GLITCH_PALE).
-## Art bible §2: the static is the glitch's and psychosis' alone.
-##
-## The interface: a canvas that wears ui_material() (wear()) turns whatever it
-## draws in KEY into static - the share of its alpha (a modulate's fade, a
-## translucent fill) kept - and the anti-aliased edge of that drawing (an arc's,
-## a polyline's, a flat box's border) into the steady white line: the contour
-## needs no drawing of its own. A thin line (3 px and less) is all edge - a
-## white line. KEY is never seen: a canvas that draws it without the material is
-## a bug (StaticLook tests).
-##
-## The world: picture_material() - a picture's shape (its alpha) filled with
-## static, its edge the white line, a dark rim outside it (it reads on a light
-## tile, as the aim's white lines do); GLSL - the grain for every other shader of
-## a glitch (the phantom's body, the Housekeeper's noise, holograms, neon, the
-## monitors' ripple).
-##
-## The grain grows with psychosis (power: contrast and pace, 9 to 26 changes a
-## second); set_power() moves every shared material. The breakdown's static is a
-## calmer one (breakdown_material(): slower, softer, a band running down it), as
-## the author's sheet asked; the screen's glitches off (§8н.15б) it is a steady
-## white frame instead (PsychosisLoop).
-##
-## The materials are made once and shared: warm() draws each once at a run's
-## start (engineering.md §7: a shader compiled in a fight costs a frame).
-## No class_name: preload("res://art/static_look.gd").
+## The glitch's and psychosis' look (art bible §2): running black-and-white static in a steady thin white contour.
+## UI canvases turn KEY into static (wear()); the world uses picture_material(); shared materials, warmed at a run's
+## start (engineering §11.1). No class_name: preload("res://art/static_look.gd").
 extends RefCounted
 
 ## The colour a static material turns into static (pure green: worn by nothing
@@ -134,16 +107,12 @@ void fragment() {
 }
 """
 
-## A body (a mesh): static over it - full, or its white grains only over the
-## body's own dark (`white_only`: a phantom, its red spot and eyes seen through) -
-## and its silhouette the white line (where it turns away from the eye).
+## A body (a mesh): static over it and its silhouette the white line (where it turns away from the eye).
 const BODY_CODE := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled;
 uniform float power : hint_range(0.0, 1.0) = 0.25;
 uniform float cell = 2.0;
-uniform float fill = 1.0;
-uniform float white_only = 0.0;
 // How far the surface turns from the eye (1 - |N.V|) where the line begins.
 uniform float line = 0.62;
 uniform vec3 white : source_color = vec3(0.9, 0.93, 0.98);
@@ -155,16 +124,12 @@ void fragment() {
 	vec2 at = FRAGCOORD.xy * (900.0 / VIEWPORT_SIZE.y);
 	float w = static_world(static_grain(at / cell, TIME, power), power);
 	ALBEDO = mix(mix(black, white, w), white, contour);
-	ALPHA = clamp(max(contour, fill * mix(1.0, w, white_only)), 0.0, 1.0);
 }
 """
-## The phantom's body: its white grains over its own dark at this share.
-const PHANTOM_FILL := 0.75
-## «Рассинхрон» (rules §8яф.18, task 58): an enemy out of sync - torn bands of
-## static running over its body (as over the Trio's in her change, §8г.17) in its
-## silhouette's steady white line; `left` (an instance's: seconds it stays out)
-## fades it over its last second. Not a phantom's whole sprinkle: bands that come
-## and go, ten heights a metre, a new throw twelve times a second.
+## «Рассинхрон» (rules §8яф.18): an enemy out of sync - torn bands of static running over its body
+## (as over the Trio's in her change, §8г.17) in its silhouette's steady white line; `left` (an
+## instance's: seconds it stays out) fades it over its last second. Bands that come and go, a new
+## throw twelve times a second.
 const DESYNC_CODE := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled;
@@ -196,8 +161,6 @@ void fragment() {
 static var _ui: ShaderMaterial
 static var _breakdown: ShaderMaterial
 static var _body: ShaderMaterial
-static var _phantom: ShaderMaterial
-static var _body_shader: Shader
 static var _desync: ShaderMaterial
 static var _warmed: bool = false
 static var _pictures: Dictionary[Texture2D, ShaderMaterial] = {}
@@ -205,14 +168,17 @@ static var _picture_shader: Shader
 static var _power: float = POWER_FLOOR
 
 
-## The interface's static: one material, shared by every canvas that wears it.
+## The interface's static: one material, shared by every canvas that wears it. The canvas keeps its KEY drawing's
+## alpha and its anti-aliased edge turns into the white contour (a line of 3 px and less is all edge); KEY itself is
+## never seen. The grain grows with psychosis (set_power).
 static func ui_material() -> ShaderMaterial:
 	if _ui == null:
 		_ui = _canvas_material(false)
 	return _ui
 
 
-## The breakdown's calmer static (PsychosisLoop's fill over the world).
+## The breakdown's calmer static (PsychosisLoop's fill over the world); with the screen's glitches off (§8н.15б)
+## PsychosisLoop draws a steady white frame instead.
 static func breakdown_material() -> ShaderMaterial:
 	if _breakdown == null:
 		_breakdown = _canvas_material(true)
@@ -248,51 +214,40 @@ static func wears(canvas: CanvasItem) -> bool:
 static func picture_material(texture: Texture2D) -> ShaderMaterial:
 	if texture == null:
 		return null
-	if _pictures.has(texture):
-		return _pictures[texture]
+	if not _pictures.has(texture):
+		_pictures[texture] = own_picture_material(texture, _power)
+	return _pictures[texture]
+
+
+## The world's static of `texture`'s shape at a power of its own: psychosis never turns it (a neighbour's chip); the
+## caller keeps it.
+static func own_picture_material(texture: Texture2D, own_power: float) -> ShaderMaterial:
 	if _picture_shader == null:
 		_picture_shader = Shader.new()
 		_picture_shader.code = PICTURE_CODE
 	var made := ShaderMaterial.new()
 	made.shader = _picture_shader
 	made.set_shader_parameter(&"picture", texture)
-	made.set_shader_parameter(&"power", _power)
+	made.set_shader_parameter(&"power", own_power)
 	made.set_shader_parameter(&"cell", CELL)
 	made.set_shader_parameter(&"backing", BACKING)
 	made.set_shader_parameter(&"white", WHITE)
 	made.set_shader_parameter(&"black", BLACK)
-	_pictures[texture] = made
 	return made
 
 
 ## A body in static (the fists' ball of an overclocked chamber next).
 static func body_material() -> ShaderMaterial:
 	if _body == null:
-		_body = _body_made(1.0, false)
+		var shader := Shader.new()
+		shader.code = BODY_CODE
+		_body = ShaderMaterial.new()
+		_body.shader = shader
+		_body.set_shader_parameter(&"power", _power)
+		_body.set_shader_parameter(&"cell", CELL)
+		_body.set_shader_parameter(&"white", WHITE)
+		_body.set_shader_parameter(&"black", BLACK)
 	return _body
-
-
-## A phantom's body (rules §8в.12): its white grains over its own dark, its
-## silhouette the white line; its red spot, eyes and outline the enemy's.
-static func phantom_material() -> ShaderMaterial:
-	if _phantom == null:
-		_phantom = _body_made(PHANTOM_FILL, true)
-	return _phantom
-
-
-static func _body_made(fill: float, white_only: bool) -> ShaderMaterial:
-	if _body_shader == null:
-		_body_shader = Shader.new()
-		_body_shader.code = BODY_CODE
-	var made := ShaderMaterial.new()
-	made.shader = _body_shader
-	made.set_shader_parameter(&"power", _power)
-	made.set_shader_parameter(&"cell", CELL)
-	made.set_shader_parameter(&"fill", fill)
-	made.set_shader_parameter(&"white_only", 1.0 if white_only else 0.0)
-	made.set_shader_parameter(&"white", WHITE)
-	made.set_shader_parameter(&"black", BLACK)
-	return made
 
 
 ## «Рассинхрон»'s mark on an enemy's body (one material; its fade an instance's
@@ -320,7 +275,7 @@ static func set_power(psychosis: float) -> void:
 	if is_equal_approx(power, _power):
 		return
 	_power = power
-	for made: ShaderMaterial in [_ui, _body, _phantom] + _pictures.values():
+	for made: ShaderMaterial in [_ui, _body] + _pictures.values():
 		if made != null:
 			made.set_shader_parameter(&"power", power)
 
@@ -328,6 +283,12 @@ static func set_power(psychosis: float) -> void:
 ## The shared statics' power now.
 static func power() -> float:
 	return _power
+
+
+## The once-a-game draw (warm) forgotten: the next warm draws again (a test of the warm-up, sharing
+## one process with the tests before it).
+static func reset_warm() -> void:
+	_warmed = false
 
 
 ## A run's start: each shared static drawn once, nearly unseen, for WARM_FRAMES
@@ -350,7 +311,7 @@ static func warm(parent: Node, at: Vector3, pictures: Array[Texture2D] = []) -> 
 		dot.color = Color(KEY, 0.01)
 		dot.material = made
 		layer.add_child(dot)
-	for made: ShaderMaterial in [body_material(), phantom_material(), desync_material()]:
+	for made: ShaderMaterial in [body_material(), desync_material()]:
 		var ball := MeshInstance3D.new()
 		var sphere := SphereMesh.new()
 		sphere.radius = 0.005

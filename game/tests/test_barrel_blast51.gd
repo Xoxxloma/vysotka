@@ -1,9 +1,6 @@
-## Task 51.6 (the author on build task-50: «баллон (проп) взрывается тоже крайне
-## плохо + баг: после взрыва красная точка над ним остаётся»): a barrel or a gas
-## cylinder blown up leaves nothing of itself in the air - no red beacon over where
-## it stood, no fuse glow, no prop - and its blast is seen: a flash, a fireball
-## out fast and down fast, smoke, a mark and its torn bottom on the floor. Nothing
-## of its rules here (test_env_targets, test_qa_env hold the reach and the damage).
+## A barrel or gas cylinder blown up leaves nothing of itself in the air (no red beacon, no fuse glow,
+## no prop) and its blast is seen: a flash, a fast fireball, smoke, a mark and its torn bottom on the
+## floor. Its reach and damage are in test_env_targets and test_qa_env.
 extends TestCase
 
 ## Higher than this over the floor a thing is «in the air» (its remains lie lower).
@@ -21,7 +18,7 @@ func _kitchen() -> Arena:
 func _cylinders(arena: Arena) -> Array[EnvTarget]:
 	var out: Array[EnvTarget] = []
 	for target in EnvTargets.targets(arena):
-		if target.kind == EnvTarget.KIND_BARREL and arena.is_ancestor_of(target):
+		if target.kind == RoomLayout.HAZARD_BARREL and arena.is_ancestor_of(target):
 			out.append(target)
 	return out
 
@@ -43,7 +40,7 @@ func _in_the_air(at: Vector3) -> PackedStringArray:
 
 
 ## A tone of fire or of soot and steel: nearly no colour at all, or warm (red to
-## yellow-orange) - never the hero's teal, the glitch's violet or the three's gold
+## yellow-orange) - never the hero's teal, violet or the three's gold
 ## (an ochre: a fire's yellow is hot, at full brightness).
 func _fire_or_grey(color: Color) -> bool:
 	if color.s < 0.3 or color.v < 0.2:
@@ -52,9 +49,8 @@ func _fire_or_grey(color: Color) -> bool:
 	return (color.h <= 0.125 or color.h >= 0.97) and not gold
 
 
-## The bug. Red on the code before it at «no red beacon left over it»: NeonLook's
-## beacon on a gas cylinder was the room's look's own node and stayed, blinking,
-## 1.9 m up over the place.
+## No red beacon left over it: NeonLook's beacon on a gas cylinder is a node of the room's look and
+## would stay blinking 1.9 m up over the place.
 func test_a_blown_cylinder_leaves_no_beacon_and_nothing_in_the_air() -> bool:
 	var arena := _kitchen()
 	await physics_frames(3)
@@ -146,7 +142,7 @@ func test_its_blast_a_flash_a_fireball_out_fast_and_down_smoke_a_mark() -> bool:
 	return true
 
 
-## Engineering §7: its blast's materials are made as the room is built, not in the
+## Engineering §11.1: its blast's materials are made as the room is built, not in the
 ## fight - one of each kind kept for the game, drawn once under the floor.
 func test_its_materials_kept_from_the_room_s_build() -> bool:
 	var blast := EnvTarget.BLAST

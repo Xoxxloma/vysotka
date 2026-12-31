@@ -1,10 +1,6 @@
-## Task 40.12 (docs/tasks/40_playtest_tour2.md; the author on the second tour:
-## «обводка приемника очень черная и выделяется»): the radio ham's set on his table
-## is a prop of his room, as the scope beside it on his desk - its model's own
-## paint lifted as every prop's (PropLight.LIFT), its shadow on the table, no toon:
-## no ink line round it (the toon's next pass) and none on its edges; out of reach
-## of a mode's switch of the scene (ArtToon.set_mode: its group's roots and what is
-## under them).
+## The radio ham's set on his table is a prop of his room, as the scope beside it: its model's paint lifted as every
+## prop's (PropLight.LIFT), its shadow on the table, no toon and no ink line round it; out of reach of a mode's switch
+## of the scene (ArtToon.set_mode).
 extends TestCase
 
 const SOURCE := &"test_radio_set40"
@@ -32,8 +28,7 @@ func _close() -> void:
 	_director = null
 
 
-## The real scene on the neighbours' tour, in the radio ham's room (the author's
-## way there; test_neighbour_stance39's).
+## The real scene on the neighbours' tour, in the radio ham's room (test_neighbour_stance39's way there).
 func _in_his_room() -> Resident:
 	Tuning.add_modifier(SOURCE, &"event/tour", Tuning.Op.SET, 1.0)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 4012)
@@ -41,13 +36,13 @@ func _in_his_room() -> Resident:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
-	for tier in [1, 2]:
-		var stops: Array = NeighbourTour.STOPS[tier]
+	for tier: int in [1, 2]:
+		var stops := NeighbourTour.stops(tier)
 		if stops.has(ResidentEvents.RADIO):
-			(_director.get(&"_f1_part") as Node).call(&"start_tour", tier, 1)
+			_director.services.f1.start_tour(tier, 1)
 			await physics_frames(2)
 			_director.run.room = stops.find(ResidentEvents.RADIO) + 1
-			_director.call(&"_start_tier_room")
+			_director.start_room()
 			await physics_frames(4)
 	return _director.resident()
 

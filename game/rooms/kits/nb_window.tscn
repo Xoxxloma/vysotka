@@ -13,8 +13,7 @@ script = ExtResource("2_item")
 position = Vector3(0.0, 0.95, 0.0)
 prop = ""
 size = Vector3(1.1, 1.25, 0.02)
-glow = 0.35
-color = Color(0.52, 0.6, 0.7, 1)
+city = true
 
 [node name="Top" type="Node3D" parent="."]
 script = ExtResource("2_item")

@@ -1,10 +1,5 @@
-## Task 28, §5: the fused on his own model (FusedLook) - the model's file 1.7 m
-## with its cart, his body the author's table's (§3: radius 0.55, the cart 1.05 m
-## wide); his clips move only his arms, neck and head (the cart rigid: its root
-## Cart and his hips untouched by any clip); the cart as he was put (§8як.9
-## since question 41: no rail) and his torso turned to the hero in its socket; the claw drawn back over the telegraph
-## and through its blow; switched off, his torso bowed on the cart (not the whole
-## look tilted); none of the old primitives on the model.
+## The fused's own model (FusedLook): his cart rigid, clips on arms, neck and head only; the cart as put
+## (§8як.9: no rail), his torso turning to the hero, the claw over its telegraph and blow, bowed as he dies.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -119,7 +114,7 @@ func test_the_claw_drawn_back_then_through() -> bool:
 	return true
 
 
-func test_switched_off_his_torso_bows() -> bool:
+func test_dying_his_torso_bows() -> bool:
 	_room()
 	var player := _player_at(Vector3(0.0, 0.0, -1.0))
 	var fused := _fused(Vector3(0.0, 0.0, -5.0), player)
@@ -127,9 +122,9 @@ func test_switched_off_his_torso_bows() -> bool:
 	var look := _look(fused)
 	if look == null or not look.has_model():
 		return true
-	fused.power_off()
+	var torso := look.torso
+	check(is_zero_approx(torso.slump), "alive: upright")
+	fused.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE))
 	await physics_frames(int(FusedLook.SLUMP_SEC * 60.0) + 10)
-	check_eq(look.mode, FusedLook.Mode.LIMP, "§8т.7 switched off: limp")
-	check(look.torso.slump > 0.99, "his torso bowed: %.2f" % look.torso.slump)
-	check(is_zero_approx(fused.visual.rotation.x), "the cart on the floor: the look not tilted whole")
+	check(is_instance_valid(torso) and torso.slump > 0.99, "§8т.7 killed: his torso bowed")
 	return true

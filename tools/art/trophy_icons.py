@@ -1,5 +1,6 @@
 """Task 55 (rules §8яф.6): the icons of the bosses' trophies (task 58: the fourth
-ones too, «Рассинхрон» and «Горячий цех», §8яф.18), drawn by hand in
+ones too, «Рассинхрон» and «Горячий цех», §8яф.18; task 101: the Kadrovik's four,
+§8яф.22; task 115: the Conductor's four, §8яф.24), drawn by hand in
 the vector of tools/art/chamber_icons.py (its fitted / svg_of / png_of, as
 tools/art/new_icons.py draws the chambers' new ones): white lines on transparent,
 the colour the engine's (the trophies' cold white). For each trophy <id>.svg,
@@ -116,6 +117,14 @@ def smoke_break():
     return {"lines": lines, "dots": []}
 
 
+def rush_work():
+    """«Штурмовщина» (the Brigade's end-of-the-month rush): a sledgehammer coming down, three bursts round its blow -
+    one for each of the crowd."""
+    lines = turned([[(50, 40), (50, 96)], [(26, 14), (74, 14), (74, 40), (26, 40), (26, 14)]], -35)
+    lines += [[(4, 60), (4, 84)], [(14, 66), (22, 86)], [(90, 42), (96, 62)]]
+    return {"lines": lines, "dots": []}
+
+
 def desync():
     """«Рассинхрон» (the Trio's: her faces switched, the click of the change): a face
     cut across - its lower half thrown aside out of step with the upper, a torn line
@@ -146,9 +155,93 @@ def hot_shop():
     return {"lines": lines, "dots": []}
 
 
+def flourish():
+    """«Росчерк» (the Kadrovik's «Подпишите здесь»): a signature's scrawl, its long
+    flourish swept back under it like a dash."""
+    lines = [
+        curve([(6, 60), (16, 28), (26, 18), (30, 34), (20, 56), (32, 50), (42, 32), (46, 52), (56, 38), (62, 54), (74, 36), (90, 22)]),
+        curve([(8, 78), (40, 86), (72, 80), (94, 62)]),
+    ]
+    return {"lines": lines, "dots": []}
+
+
+def rubber_stamp():
+    """«Штемпель» (his paw of the stamp): a stamp - its knob, its neck, its block,
+    the line of its print under it."""
+    lines = [
+        arc(50, 16, 11, 0, 360, 32),
+        [(44, 27), (44, 44), (56, 44), (56, 27)],
+        [(20, 44), (80, 44), (80, 66), (20, 66), (20, 44)],
+        [(10, 86), (90, 86)],
+    ]
+    return {"lines": lines, "dots": []}
+
+
+def penalty():
+    """«Взыскание» (his section «Взыскания»): a tally - two strokes and the third one
+    struck across them."""
+    lines = [
+        [(30, 14), (30, 86)],
+        [(50, 14), (50, 86)],
+        [(70, 14), (70, 86)],
+        [(12, 70), (88, 30)],
+    ]
+    return {"lines": lines, "dots": []}
+
+
+def personal_file():
+    """«Личное дело» (his reading of the file): a folder, two sheets flying out of it."""
+    folder = [(8, 46), (8, 90), (78, 90), (78, 46), (44, 46), (38, 38), (8, 38), (8, 46)]
+    sheet_a = [(30, 40), (46, 8), (72, 20), (56, 52)]
+    sheet_b = [(62, 44), (88, 28), (98, 50), (78, 64)]
+    return {"lines": [sheet_a, sheet_b, folder], "dots": []}
+
+
+def extra_arms():
+    """«Лишние руки» (the Conductor's four machine arms): a back, two bent arms rising from behind it, fists on them."""
+    half = [curve([(38, 62), (20, 56), (10, 40), (22, 20)]), arc(26, 14, 9, 0, 360, 24)]
+    other = [[(100 - x, y) for x, y in line] for line in half]
+    body = [arc(50, 42, 10, 0, 360, 28), curve([(22, 92), (28, 70), (50, 62), (72, 70), (78, 92)])]
+    return {"lines": body + half + other, "dots": []}
+
+
+def kettledrums():
+    """«Литавры» (his timpani): the kettle, its skin, two beaters over it."""
+    lines = [
+        arc(50, 42, 36, 0, 360, 48, 11),
+        arc(50, 42, 36, 0, 180, 40, 42),
+        [(30, 94), (70, 94)],
+        [(20, 6), (42, 30)],
+        [(80, 6), (58, 30)],
+    ]
+    return {"lines": lines, "dots": []}
+
+
+def mark():
+    """«Метка» (his lit baton pointing one out): a figure in a ring on the floor, the ring run down by a part."""
+    lines = [
+        arc(50, 20, 11, 0, 360, 28),
+        curve([(34, 66), (36, 44), (50, 37), (64, 44), (66, 66)]),
+        arc(50, 70, 42, -40, 220, 44, 20),
+    ]
+    return {"lines": lines, "dots": []}
+
+
+def six_batons():
+    """«Шесть палочек» (his six batons): a fan of six over a shoulder's line."""
+    lines = [arc(50, 96, 22, 200, 340, 20)]
+    for i in range(6):
+        a = math.radians(-168 + i * 31.2)
+        lines.append([(50 + math.cos(a) * r, 92 + math.sin(a) * r) for r in (34, 84)])
+    return {"lines": lines, "dots": []}
+
+
 ICONS = (("thermo_loop", thermo_loop), ("ram_drive", ram_drive), ("watch_code", watch_code),
          ("coupling", coupling), ("counter_plan", counter_plan), ("smoke_break", smoke_break),
-         ("desync", desync), ("hot_shop", hot_shop))
+         ("rush_work", rush_work),
+         ("desync", desync), ("hot_shop", hot_shop),
+         ("flourish", flourish), ("rubber_stamp", rubber_stamp), ("penalty", penalty), ("personal_file", personal_file),
+         ("extra_arms", extra_arms), ("kettledrums", kettledrums), ("mark", mark), ("six_batons", six_batons))
 
 
 def main():

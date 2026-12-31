@@ -1,23 +1,6 @@
-## Rules §8с.5 with §8с.12 (task 21, idea 3): the belt of the workshops - a
-## strip of the floor `rect` (the room's XZ) that carries along `along`
-## whatever stands on it at t2/belt_speed (4 m/s): the hero, the enemies, a
-## creep thrown down on it. It hurts nobody. The hero's dash over it is a dash
-## as on the floor (not carried); a body in the air (thrown) or held is not
-## carried; the things lying in a room never lie on it (RoomLayout.on_machine).
-## Of primitives: a flat box, rollers at its ends and slats that run along it,
-## rails along its sides - the house's grey, no signal colour; §8яв.6а (task 24,
-## the author's art bible): its rails yellow and black in stripes, muted, never
-## glowing (the workshops' markings, ShaftLook.MARKINGS_GROUP).
-## Task 28 (the lead after batch A, the author: «конвейер — опасность, лента тащит
-## героя; детали — отдельные пропы, которые едут по ней»): when their files are
-## there, its look the assembly line's sections laid on the floor (art/props/
-## conveyor_floor, conveyor_floor_end: tools/models/props/conveyor_floor.py - the
-## legs cut, the belt's top FLOOR_TOP over the floor, apart as Belt) - straight
-## ones as many as its length takes, the end with its drive where it carries to;
-## across as wide as it is; ribs running over its belt at its speed (RIB_SHADER);
-## the parts K1 and K2 (conveyor_part_housing, conveyor_part_tote) riding it at
-## its speed, sinking into the drive at its end and coming up again at its start.
-## Its body (none: it is walked over) and its carrying as before.
+## The workshops' belt (§8с.5, §8с.12): a floor strip carrying whatever stands on it at t2/belt_speed, hurting
+## nobody; not a dashing hero, a thrown or held body. Drawn by the assembly line's floor sections with running
+## ribs and riding parts when their files are there, else primitives; rails muted yellow-black stripes (§8яв.6а).
 class_name Conveyor
 extends Node3D
 
@@ -82,6 +65,9 @@ var _parts: Array[Node3D] = []
 var _part_from: PackedFloat32Array = PackedFloat32Array()
 var _travel: float = 0.0
 var _run := Vector2.ZERO
+## Whom it carries: the hero and the enemies (their groups, kept: engineering §11.2).
+var _heroes: GroupList
+var _enemies: GroupList
 
 
 func setup(p_rect: Rect2, p_along: Vector2) -> Conveyor:
@@ -96,6 +82,8 @@ static func speed() -> float:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
+	_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
 	name = "Conveyor%d" % get_index()
 	position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
 	_build()
@@ -135,9 +123,9 @@ func _physics_process(delta: float) -> void:
 	if not is_inside_tree():
 		return
 	var step := direction() * speed() * delta
-	for node in get_tree().get_nodes_in_group(&"player"):
+	for node: Node in _heroes.nodes():
 		_carry(node as CharacterBody3D, step)
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node: Node in _enemies.nodes():
 		_carry(node as CharacterBody3D, step)
 
 
@@ -147,13 +135,11 @@ func _physics_process(delta: float) -> void:
 func _carry(body: CharacterBody3D, step: Vector3) -> void:
 	if body == null or not body.is_inside_tree() or not carries_at(body.global_position):
 		return
-	if body.has_method(&"is_dashing") and body.call(&"is_dashing"):
+	if body is Hero and (body as Hero).is_dashing():
 		return
-	var enemy := body as Enemy
-	if enemy != null and (enemy.is_thrown() or enemy.is_held() or enemy.health == null or enemy.health.is_dead()):
-		return
-	var health := body.get_node_or_null(^"Health") as Health
-	if health != null and health.is_dead():
+	# Nobody dead, nor an enemy not set up yet (no health): the body's own `health` field (§11.2: no search).
+	var actor := body as Actor
+	if actor != null and (actor.health.is_dead() if actor.health != null else body is not Hero):
 		return
 	body.move_and_collide(step)
 
@@ -174,7 +160,7 @@ func _build() -> void:
 		for index in stripes:
 			var rail_size := way.abs() * piece + across.abs() * RAIL + Vector3(0.0, TOP + 0.06, 0.0)
 			var at := way * (-half_length + (float(index) + 0.5) * piece) + across * side * (half_width - RAIL * 0.5) + Vector3(0.0, (TOP + 0.06) * 0.5, 0.0)
-			var rail := _box("Rail", rail_size, at, ShaftLook.MARK_YELLOW if index % 2 == 0 else ShaftLook.MARK_BLACK)
+			var rail := _box("Rail", rail_size, at, RoomKit.MARK_YELLOW if index % 2 == 0 else RoomKit.MARK_BLACK)
 			rail.add_to_group(ShaftLook.MARKINGS_GROUP)
 			add_child(rail)
 	# The rollers at its two ends, across it.
@@ -202,11 +188,11 @@ func _build() -> void:
 	_move_slats()
 
 
-## Task 28: its look of the sections on the floor (LINE_MODEL, END_MODEL), its
-## belts' ribs running (RIB_SHADER), its riding parts; false without their files.
+## Its look of the sections on the floor (LINE_MODEL, END_MODEL), its belts' ribs running (RIB_SHADER), its
+## riding parts; false without their files.
 func _build_model() -> bool:
-	var line := ObstacleLook.scene_of(LINE_MODEL)
-	var end := ObstacleLook.scene_of(END_MODEL)
+	var line := PropModels.scene_of(LINE_MODEL)
+	var end := PropModels.scene_of(END_MODEL)
 	if line == null or end == null:
 		return false
 	var way := Vector3(along.x, 0.0, along.y)
@@ -262,8 +248,8 @@ func _section(look: Node3D, scene: PackedScene, at: Vector3, scale: Vector3) -> 
 ## by its rect's hash.
 func _add_parts(look: Node3D) -> void:
 	var scenes: Array[PackedScene] = []
-	for name in PARTS:
-		var scene := ObstacleLook.scene_of(name)
+	for name: String in PARTS:
+		var scene := PropModels.scene_of(name)
 		if scene != null:
 			scenes.append(scene)
 	if scenes.is_empty():
@@ -274,11 +260,11 @@ func _add_parts(look: Node3D) -> void:
 	var count := maxi(floori(run / PART_EVERY), 1)
 	for index in count:
 		var name: String = PARTS[index % PARTS.size()] if scenes.size() == PARTS.size() else PARTS[0]
-		var scene := ObstacleLook.scene_of(name)
+		var scene := PropModels.scene_of(name)
 		if scene == null:
 			scene = scenes[0]
 			name = PARTS[0]
-		var box := ObstacleLook.bounds_of(name)
+		var box := PropModels.bounds_of(name)
 		var size := PART_SIZE / maxf(maxf(box.size.x, box.size.z), 0.001)
 		var holder := Node3D.new()
 		holder.name = "Part%d" % index
@@ -302,7 +288,7 @@ func _move_parts() -> void:
 	var run := _run.y - _run.x
 	if _parts.is_empty() or run <= 0.0:
 		return
-	for index in _parts.size():
+	for index: int in _parts.size():
 		var along_run := fposmod(_part_from[index] + _travel, run)
 		var holder := _parts[index]
 		holder.position.x = _run.x + along_run
@@ -316,7 +302,7 @@ func _move_parts() -> void:
 func _move_slats() -> void:
 	var way := Vector3(along.x, 0.0, along.y)
 	var half_length := length() * 0.5
-	for index in _slats.size():
+	for index: int in _slats.size():
 		var at := fposmod(float(index) * SLAT_STEP + _shift, length() - SLAT_DEPTH) - half_length + SLAT_DEPTH * 0.5
 		_slats[index].position = way * at + Vector3(0.0, TOP + 0.006, 0.0)
 

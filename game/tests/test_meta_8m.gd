@@ -1,12 +1,11 @@
-## Rules §8м (task 18): «Броня» in the core - Health takes the armour first,
-## after pre_hit, true damage too; a hit all into it still a hit; healing never
-## fills it; the hero's bar full as he leaves the shelter and as a rest starts (59.6) -
-## the effects of «Броня», «Сервопривод», «Пневмоудар», «Серия» on their knobs,
-## «Подпитка» every 15th enemy down a run (phantoms not counted).
+## Rules §8м: «Броня» in the core - Health takes the armour first, after pre_hit, true damage too;
+## healing never fills it; the hero's bar full as he leaves the shelter and as a rest starts; the
+## bought perks' effects on their knobs; «Подпитка» every 15th enemy down (phantoms not counted).
 extends TestCase
 
 const SOURCE := &"test_meta_8m"
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 
 var _director: RunDirector
@@ -23,7 +22,6 @@ func cleanup() -> void:
 	MetaPerks.clear()
 	Tuning.remove_modifiers(SOURCE)
 	# The knobs' own defaults: default_of() of a key nobody has read yet is 0.
-	Tuning.set_value(&"meta/perks", MetaPerks.TUNING[&"meta/perks"])
 	Tuning.set_value(&"meta/enabled", MetaPerks.TUNING[&"meta/enabled"])
 
 
@@ -149,9 +147,8 @@ func test_the_effects_of_8m() -> bool:
 	check_near(Tuning.f(&"fists/finisher_recovery", recovery), recovery / 1.18, "and the finisher's recovery")
 	Tuning.add_modifier(SOURCE, &"fists/interval", Tuning.Op.MUL, 1.0 / 1.2)
 	check_near(Tuning.f(&"fists/interval", interval), interval / 1.18 / 1.2, "times «Палов»'s knob")
-	check_near(Tuning.f(&"strike/uncharged_cooldown", Strike.TUNING[&"strike/uncharged_cooldown"]), 0.8, "«Пневмоудар» 2: the pause 1.2 → 0.8")
-	check_near(Tuning.f(&"strike/uncharged_damage_scale", 1.0), 1.3, "its damage ×1.30: 12 → 15.6")
-	check_near(Tuning.f(&"strike/uncharged_scale", Strike.TUNING[&"strike/uncharged_scale"]), 0.6, "the push's scale as it was")
+	check_near(Tuning.f(&"strike/solo_cooldown", Strike.TUNING[&"strike/solo_cooldown"]), Strike.TUNING[&"strike/solo_cooldown"] / 1.18, "§8ящ.7 «Сервопривод» 3 on the strike's pause, «Пневмоудар» 2 leaves it alone")
+	check_near(Tuning.f(&"strike/solo_damage", Strike.TUNING[&"strike/solo_damage"]), 42.0, "«Пневмоудар» 2: the strike's damage +40 %, 30 → 42")
 	check_near(Tuning.f(&"fists/finisher_arc_deg", 110.0), 180.0, "«Серия»: the third punch 180°")
 	check_near(Tuning.f(&"fists/arc_deg", 110.0), 110.0, "the others 110°")
 	var factors := MetaPerks.fists_factors()
@@ -163,16 +160,16 @@ func test_the_effects_of_8m() -> bool:
 	MetaPerks.apply()
 	check_near(Tuning.f(&"player/max_armor", 0.0), 0.0, "meta/enabled 0: no armour")
 	check_near(Tuning.f(&"fists/finisher_arc_deg", 110.0), 110.0, "nor the arc")
-	check_near(Tuning.f(&"strike/uncharged_damage_scale", 1.0), 1.0, "nor the strike")
+	check_near(Tuning.f(&"strike/solo_damage", Strike.TUNING[&"strike/solo_damage"]), 30.0, "nor the strike")
+	check_near(Tuning.f(&"strike/solo_cooldown", Strike.TUNING[&"strike/solo_cooldown"]), Strike.TUNING[&"strike/solo_cooldown"], "nor its pause")
 	return true
 
 
 ## A run with the real hero: the armour full at the shelter's door (lay_meta)
-## and as a rest starts (59.6); «Подпитка» heals every 15th enemy down, phantoms not counted.
+## and as a rest starts; «Подпитка» heals every 15th enemy down, phantoms not counted.
 func _run(steps: Dictionary) -> void:
 	for id: StringName in steps:
 		MetaStore.set_steps(id, int(steps[id]))
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	var arena := Arena.new()
 	add_node(arena)
@@ -194,16 +191,15 @@ func _run(steps: Dictionary) -> void:
 	Events.player_healed.connect(_on_healed)
 	_director.begin(4242)
 	await physics_frames(2)
+	await RunSteps.out_of_basement(_director)
 
 
 func _on_healed(amount: float) -> void:
 	_healed.append(amount)
 
 
-## Task 59.6 (the author on build task-58: «восстанавливается в каждой комнате и дает
-## СЛИШКОМ МНОГО, наверное надо восстанавливать только в комнатах отдыха»): full at
-## the shelter's door and as a rest starts; a fighting room, the event, the boss's
-## take it as it is. Red on 4376aab2: rooms.gd's _start_room refilled every room.
+## The armour fills at the shelter's door and as a rest starts; a fighting room, the event and
+## the boss's take it as it is.
 func test_the_armour_full_as_a_rest_starts_only() -> bool:
 	await _run({&"armor": 1})
 	check_eq([_player.armor(), _player.max_armor()], [8.0, 8.0], "«Броня» 1 (§8яц.5: 8): full at the shelter's door")
@@ -211,7 +207,7 @@ func test_the_armour_full_as_a_rest_starts_only() -> bool:
 	check_near(_player.armor(), 3.0, "5 off it")
 	await physics_frames(2)
 	check_near(_player.armor(), 3.0, "it does not grow in the room")
-	var tier := _director.run.tier
+	var tier := _director.plan()
 	check(tier != null, "control: a run of tiers")
 	if tier == null:
 		return true
@@ -220,20 +216,20 @@ func test_the_armour_full_as_a_rest_starts_only() -> bool:
 		var type := tier.type_of(index + 1)
 		if not rooms.has(type):
 			rooms[type] = index + 1
-	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE, TierPlan.ELITE, TierPlan.EVENT, TierPlan.BOSS]:
+	for type: StringName in [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE, Tiers.ELITE, Tiers.EVENT, Tiers.BOSS]:
 		if not rooms.has(type):
 			continue
 		_director.run.room = rooms[type]
-		_director.call(&"_start_room", true)
+		_director.enter_room(true)
 		await physics_frames(2)
 		check_near(_player.armor(), 3.0, "59.6 not refilled as a room «%s» starts" % type)
-	check(rooms.has(TierPlan.REST) and rooms.has(TierPlan.REST_BOSS), "control: the tier's rest and the one before the boss: %s" % [rooms.keys()])
-	for type: StringName in [TierPlan.REST, TierPlan.REST_BOSS]:
+	check(rooms.has(Tiers.REST) and rooms.has(Tiers.REST_BOSS), "control: the tier's rest and the one before the boss: %s" % [rooms.keys()])
+	for type: StringName in [Tiers.REST, Tiers.REST_BOSS]:
 		if not rooms.has(type):
 			continue
 		_player.health.armor = 3.0
 		_director.run.room = rooms[type]
-		_director.call(&"_start_room", true)
+		_director.enter_room(true)
 		await physics_frames(2)
 		check_near(_player.armor(), 8.0, "59.6 full as a rest «%s» starts" % type)
 	return true
@@ -242,10 +238,10 @@ func test_the_armour_full_as_a_rest_starts_only() -> bool:
 func test_the_feed_every_15th_enemy() -> bool:
 	await _run({&"feed": 1})
 	_player.health.hp = 50.0
-	var phantom := Node3D.new()
+	var phantom := Actor.new()
 	phantom.set_meta(Phantom.META, true)
 	add_node(phantom)
-	var enemy := Node3D.new()
+	var enemy := Actor.new()
 	add_node(enemy)
 	for i in 14:
 		Events.enemy_died.emit(enemy, _hit(1.0))

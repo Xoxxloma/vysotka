@@ -1,0 +1,67 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="OfficeRadio" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3, 1.45)
+break_class = &"cover"
+
+[node name="Radio" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -0.75, 0, -0.4)
+script = ExtResource("2_item")
+prop = "radio_desk"
+size = Vector3(1.148, 0.902, 0.607)
+
+[node name="Rset" type="Node3D" parent="."]
+transform = Transform3D(0.99027, 0, 0.13917, 0, 1, 0, -0.13917, 0, 0.99027, -0.9, 0.84, -0.42)
+script = ExtResource("2_item")
+prop = "held_radio_set"
+size = Vector3(0.42, 0.34, 0.3)
+
+[node name="Osc" type="Node3D" parent="."]
+transform = Transform3D(0.97815, 0, -0.20791, 0, 1, 0, 0.20791, 0, 0.97815, -0.45, 0.84, -0.42)
+script = ExtResource("2_item")
+prop = "oscilloscope"
+size = Vector3(0.392, 0.28, 0.32)
+
+[node name="Cchair" type="Node3D" parent="."]
+transform = Transform3D(-0.81915, 0, -0.57358, 0, 1, 0, 0.57358, 0, -0.81915, -0.45, 0, 0.315)
+script = ExtResource("2_item")
+prop = "clerk_chair"
+size = Vector3(0.6, 1, 0.58)
+
+[node name="Bank" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.85, 0, -0.555)
+script = ExtResource("2_item")
+prop = "memory_bank"
+size = Vector3(1.2, 1.8, 0.34)
+glow_map = 1.5
+color = Color(0.92, 0.94, 0.95, 1)
+light_energy = 1.1
+light_reach = 3.2
+
+[node name="Server" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.35, 0, -0.477)
+script = ExtResource("2_item")
+prop = "server_cabinet"
+size = Vector3(0.702, 1.8, 0.495)
+
+[node name="Stool" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.75, 0, 0.3)
+script = ExtResource("2_item")
+prop = "stool"
+size = Vector3(0.35, 0.45, 0.35)
+
+[node name="Cans" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.75, 0.45, 0.3)
+script = ExtResource("2_item")
+prop = "cans"
+size = Vector3(0.3, 0.16, 0.24)
+
+[node name="Trunk" type="Node3D" parent="."]
+transform = Transform3D(0.93969, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.93969, 1.2, 0, 0.3)
+script = ExtResource("2_item")
+prop = "cable_trunk"
+size = Vector3(0.44, 0.448, 0.48)

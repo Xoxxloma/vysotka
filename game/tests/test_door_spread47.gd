@@ -1,11 +1,6 @@
-## Rules §8б.19 (task 47.4, the author: «можно их время от времени разносить по
-## разным стенам»): a fork's doors on different walls. Every room of the tiers'
-## pools that may spread (a flat's doors, not the ventilation) knows its side
-## places: on a side wall, not the way in's nor the south one, in its half nearer
-## the far wall, DOOR_STEP off the other doors, the door's front free and no body
-## or hole nearer DoorSpread.TRAP to it; spread, doors 1 and 2 stand there and door
-## 0 stays. The forks of a tier take turns, the first by the run's seed; `fork/spread`
-## 0 keeps them together.
+## Rules §8б.19, a fork's doors on different walls: every room that may spread knows its side
+## places (a side wall's far half, DOOR_STEP apart, front free, nothing within DoorSpread.TRAP);
+## a tier's forks take turns by the run's seed; `fork/spread` 0 keeps them together.
 extends TestCase
 
 const SPREAD := preload("res://rooms/door_spread.gd")
@@ -19,7 +14,7 @@ func cleanup() -> void:
 func _pool() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	for tier in [1, 2]:
-		for path: StringName in RoomTemplates.TIER_POOL:
+		for path: StringName in Tiers.def(1).pools:
 			for id in RoomTemplates.tier_pool(path, tier):
 				if not ids.has(id):
 					ids.append(id)
@@ -46,7 +41,7 @@ func test_the_side_places_of_the_pools_rooms() -> bool:
 				check(not normal.is_equal_approx(Vector2(0.0, -1.0)), "%s %s: not the south wall" % [name, at])
 				check(at.dot(-far) >= -0.01, "%s %s: in the half nearer the far wall" % [name, at])
 				check(not SPREAD.traps(layout, at, normal), "%s %s: no trap before it" % [name, at])
-				check(layout.doors[0].distance_to(at) >= RoomTemplates.DOOR_STEP - 0.01, "%s %s: off door 0" % [name, at])
+				check(layout.doors[0].distance_to(at) >= PlaceKit.DOOR_STEP - 0.01, "%s %s: off door 0" % [name, at])
 	print("SIDE PLACES ", counts)
 	check(counts[2] + counts[1] > 0, "some rooms of the pools can spread their forks")
 	return true
@@ -96,7 +91,7 @@ func test_the_rooms_that_keep_their_doors() -> bool:
 	for id: StringName in [RoomTemplates.BASEMENT, RoomTemplates.LOBBY, RoomTemplates.STAIRWAY, StudioRoom.ID]:
 		var layout := RoomTemplates.make(id, false, null, 0, true)
 		check(layout.side_doors.is_empty(), "%s keeps its doors" % id)
-	for id: StringName in RoomTemplates.tier_pool(TierPlan.VENT):
+	for id: StringName in RoomTemplates.tier_pool(Tiers.VENT):
 		var layout := RoomTemplates.make(id, false, null, 0, true)
 		check(layout.side_doors.is_empty(), "the ventilation's %s keeps its doors" % id)
 	return true

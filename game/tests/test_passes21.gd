@@ -1,19 +1,20 @@
-## Rules §8х (task 21, idea 7), slices A and C: the passes - each shows the next
-## breakthrough (2 «Дело», 3 «Кузов», 4 «Время»; +1), after the fourth the
-## choice, nothing once an ending is chosen; «остаться» - the three's `stay` once,
-## no leaks; «очнуться» - the menu's «Пройдено», no «Продолжить»; F1's passes.
+## §8х the passes: each shows the next breakthrough (2 «Дело», 3 «Кузов», 4 «Время»; +1), after the fourth the
+## choice, nothing once an ending is chosen; «остаться» - the three's `stay` once, no leaks; «очнуться» - the
+## menu's «Пройдено», no «Продолжить»; F1's passes.
 extends TestCase
+
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 
 ## The story's run ends (TestCase pins the end screen of before).
 func pinned() -> Dictionary:
-	return {&"run/end_screen": 0.0}
+	return {}
 
 
 func _story_director() -> Array:
 	var arena := Arena.new()
 	add_node(arena)
-	var player := CharacterBody3D.new()
+	var player := HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0
@@ -24,7 +25,11 @@ func _story_director() -> Array:
 	var director := RunDirector.new()
 	add_node(director)
 	director.setup(arena, player, waves)
-	return [director, director.story()]
+	# The story beside the director, as the scene's root makes it.
+	var story := StoryDirector.new()
+	add_node(story)
+	story.setup(director)
+	return [director, story]
 
 
 func _skip_while(running: Callable) -> void:
@@ -39,7 +44,7 @@ func _skip_while(running: Callable) -> void:
 
 func test_what_the_next_pass_brings() -> bool:
 	MetaStore.set_breakthroughs(0)
-	# §8яг.1 (225a740): the first pass is breakthrough 1 («Перед делом»).
+	# §8яг.1: the first pass is breakthrough 1 («Перед делом»).
 	check_eq(StoryDirector.next_pass(), StoryDirector.PASS_SCENE, "§8яг.1 the first pass: a breakthrough's scene")
 	for n in [1, 2, 3]:
 		MetaStore.set_breakthroughs(n)
@@ -82,15 +87,15 @@ func test_the_core_fell_holds_the_roof_for_its_scene() -> bool:
 	await physics_frames(2)
 	var started: Array[StringName] = []
 	story.scene_started.connect(func(id: StringName) -> void: started.append(id))
-	director.core_fell.emit({"passes": 1, "breakthroughs": 2})
-	check(bool(director.get(&"_roof_held")), "§8х.10 held in the signal itself (the roof's time does not win the run)")
+	director.core_fell.emit(1, 2, Vector3.ZERO, Vector3.ZERO)
+	check(bool(director.services.bosses.roof_held), "§8х.10 held in the signal itself (the roof's time does not win the run)")
 	await _skip_while(func() -> bool: return MetaStore.breakthroughs() < 3)
 	check_eq(started, [BreakthroughScenes.VAN] as Array[StringName], "§8х.2 with 2: «Кузов»")
 	check_eq(MetaStore.breakthroughs(), 3, "§8х.3 +1")
 	return true
 
 
-## §8яг.1, §8яг.3 (225a740): the first pass - held, «Перед делом», breakthrough 1.
+## §8яг.1, §8яг.3: the first pass - held, «Перед делом», breakthrough 1.
 func test_the_first_pass_plays_before_the_job_the_choice_after_four() -> bool:
 	var made := _story_director()
 	var director: RunDirector = made[0]
@@ -99,17 +104,17 @@ func test_the_first_pass_plays_before_the_job_the_choice_after_four() -> bool:
 	MetaStore.set_breakthroughs(0)
 	var started: Array[StringName] = []
 	story.scene_started.connect(func(id: StringName) -> void: started.append(id))
-	director.core_fell.emit({})
+	director.core_fell.emit(0, 0, Vector3.ZERO, Vector3.ZERO)
 	await physics_frames(1)
-	check(bool(director.get(&"_roof_held")), "§8яг.1 the first pass: held for its scene")
+	check(bool(director.services.bosses.roof_held), "§8яг.1 the first pass: held for its scene")
 	await _skip_while(func() -> bool: return MetaStore.breakthroughs() < 1)
 	check_eq(started, [BeforeTheJob.ID] as Array[StringName], "§8яг.3 «Перед делом» after the first pass")
 	check_eq(MetaStore.breakthroughs(), 1, "§8яг.1 breakthrough 1")
 	MetaStore.set_breakthroughs(4)
 	var due := [0]
 	story.choice_due.connect(func() -> void: due[0] += 1)
-	director.core_fell.emit({})
-	check(bool(director.get(&"_roof_held")) and due[0] == 1, "§8х.4 with 4: held, choice_due")
+	director.core_fell.emit(0, 0, Vector3.ZERO, Vector3.ZERO)
+	check(bool(director.services.bosses.roof_held) and due[0] == 1, "§8х.4 with 4: held, choice_due")
 	check(story.roof_choice.is_open(), "§8х.4 the roof's two ways open (slice C)")
 	check_eq(MetaStore.breakthroughs(), 4, "no scene, no count")
 	return true

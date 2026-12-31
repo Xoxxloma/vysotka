@@ -1,11 +1,6 @@
-## Models of the art folder (`assets/` of the repository) loaded while the game
-## runs, with GLTFDocument: no copies under res://, nothing for the importer, one
-## source of truth. A file that is not there, or is only a Git LFS pointer, is
-## no model: null and a warning, never an error.
-##
-## Nothing is ever written into `assets/`: it is the source of truth under Git
-## LFS, only the asset skill writes there. GLTFDocument by itself extracts the
-## embedded images next to the file; here they stay in memory.
+## Models of the art folder (`assets/` of the repository) loaded at run time with GLTFDocument: no copies under
+## res://, one source of truth. A missing file or a Git LFS pointer is no model: null and a warning, never an error.
+## Nothing is written into `assets/` (only the asset skill writes there): the embedded images stay in memory.
 extends RefCounted
 
 const GLB_MAGIC := "glTF"

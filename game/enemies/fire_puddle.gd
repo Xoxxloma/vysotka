@@ -1,12 +1,6 @@
-## The fire of the shooter's bottle (rules §7, D-040): a puddle on the floor for
-## `shooter/puddle_sec`; every `shooter/puddle_tick` it deals
-## `shooter/puddle_damage` to everyone in it: the player and, while
-## `enemy/friendly_fire` is on, the enemies too, its own shooter as well. The
-## puddle is the circle of the bottle's mark, cut where walls stand; it goes out
-## with the room it burns in (outside a room, with its shooter).
-## Task 51.6: how it looks is FireLook's (fire_look.gd). Its time over, it burns
-## no more and is no puddle (out of GROUP, covers() false, its loop silent); its
-## node stays the moment its look dies out (embers, smoke), then goes.
+## The fire of the shooter's bottle (§7, D-040): a puddle cut by walls, burning the player alone (§7.4) every
+## shooter/puddle_tick for shooter/puddle_sec, going out with its room. Its look is FireLook's; its time over it
+## is no puddle (out of GROUP, covers() false, silent) and its node stays while the look dies out.
 class_name FirePuddle
 extends Node3D
 
@@ -32,7 +26,7 @@ var source: Node
 var _elapsed: float = 0.0
 var _next_tick: float = 0.0
 var _room: WeakRef
-var _look: Node3D
+var _look: FIRE_LOOK
 var _heard: Node3D
 var _out: bool = false
 
@@ -54,7 +48,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	top_level = true
 	global_transform = Transform3D.IDENTITY
-	# Task 47.7 (No. 57): its fire's loop where it burns (gone with it).
+	# Its fire's loop where it burns (gone with it).
 	_heard = Node3D.new()
 	_heard.name = "Heard"
 	add_child(_heard)
@@ -62,10 +56,9 @@ func _ready() -> void:
 	Events.sfx_loop.emit(&"fire_loop", _heard, true)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_next_tick = Shooter.tuned(&"shooter/puddle_tick")
-	# §7а (the lead on 35.6's frames): a lying zone in its material, not a red
-	# fill; task 51.6: burning fuel over the zone's own shape, tongues standing
-	# over it, embers and smoke (FireLook) - all its time, then dying out.
-	_look = FIRE_LOOK.new().setup(centre, outline, radius, FLOOR_Y)
+	# §7а: a lying zone in its material, not a red fill - burning fuel over the zone's shape, tongues, embers
+	# and smoke (FireLook), then dying out.
+	_look = FIRE_LOOK.new().setup(centre, outline, radius, FLOOR_Y) as FIRE_LOOK
 	add_child(_look)
 
 
@@ -80,7 +73,7 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 		return
 	_elapsed += delta
-	var duration := Shooter.tuned(&"shooter/puddle_sec")
+	var duration := burn_sec()
 	var tick := maxf(Shooter.tuned(&"shooter/puddle_tick"), 0.05)
 	while _next_tick <= _elapsed + TIME_EPSILON and _next_tick <= duration + TIME_EPSILON:
 		burn()
@@ -89,7 +82,12 @@ func _physics_process(delta: float) -> void:
 		_go_out()
 		return
 	if is_instance_valid(_look):
-		_look.call(&"burn_left", duration - _elapsed)
+		_look.burn_left(duration - _elapsed)
+
+
+## How long it burns: `shooter/puddle_sec` (the Brigade's fire its own, BrigadeFire).
+func burn_sec() -> float:
+	return Shooter.tuned(&"shooter/puddle_sec")
 
 
 ## Seconds the puddle has burned.
@@ -116,7 +114,7 @@ func _go_out() -> void:
 	if is_instance_valid(_heard):
 		Events.sfx_loop.emit(&"fire_loop", _heard, false)
 	if is_instance_valid(_look):
-		_look.call(&"go_out")
+		_look.go_out()
 	else:
 		queue_free()
 
@@ -137,12 +135,11 @@ func burn() -> void:
 		return
 	var by: Node = source if is_instance_valid(source) else null
 	for box in victims(get_world_3d(), centre, radius, outline):
-		box.take_hit(HitInfo.make(Shooter.tuned(&"shooter/puddle_damage") * Enemy.damage_scale_of(by), HitInfo.KIND_AREA, by, Vector3.ZERO, 0.0, FIRE_TAG))
+		box.take_hit(HitInfo.make(Shooter.tuned(&"shooter/puddle_damage") * Enemy.damage_scale_of(by), HitInfo.KIND_AREA, by, Vector3.ZERO, 0.0, FIRE_TAG).afar())
 
 
-## The hurtboxes a fire of `radius` at `centre` reaches: the player's and, while
-## `enemy/friendly_fire` is on, those of enemies that act (past the spawn mark,
-## not in flight; one held still burns), whose owner stands inside `outline`.
+## The hurtboxes a fire of `radius` at `centre` reaches: the player's (never an
+## enemy's, rules §7.4), whose owner stands inside `outline`.
 static func victims(world: World3D, at: Vector3, reach: float, zone: PackedVector3Array) -> Array[Hurtbox]:
 	var out: Array[Hurtbox] = []
 	if world == null or zone.size() < 3:
@@ -150,15 +147,12 @@ static func victims(world: World3D, at: Vector3, reach: float, zone: PackedVecto
 	var polygon := PackedVector2Array()
 	for point in zone:
 		polygon.append(Vector2(point.x, point.z))
-	var mask := Layers.PLAYER_HURTBOX
-	if Tuning.f(&"enemy/friendly_fire", Enemy.BASE_TUNING[&"enemy/friendly_fire"]) > 0.0:
-		mask |= Layers.ENEMY_HURTBOX
 	var shape := SphereShape3D.new()
 	shape.radius = reach + 1.0
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
 	query.transform = Transform3D(Basis.IDENTITY, Vector3(at.x, EYE_HEIGHT, at.z))
-	query.collision_mask = mask
+	query.collision_mask = Layers.PLAYER_HURTBOX
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
 	for result: Dictionary in world.direct_space_state.intersect_shape(query, MAX_VICTIMS):
@@ -171,10 +165,6 @@ static func victims(world: World3D, at: Vector3, reach: float, zone: PackedVecto
 		var owner := box.get_parent() as Node3D
 		if owner == null:
 			continue
-		if owner is Enemy:
-			var enemy: Enemy = owner
-			if not enemy.is_active() or enemy.is_thrown():
-				continue
 		var stands := owner.global_position
 		if Geometry2D.is_point_in_polygon(Vector2(stands.x, stands.z), polygon):
 			out.append(box)
@@ -185,7 +175,7 @@ static func victims(world: World3D, at: Vector3, reach: float, zone: PackedVecto
 static func room_of(node: Node) -> Node:
 	if node == null or not node.is_inside_tree():
 		return null
-	var arena := node.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP)
+	var arena := node.get_tree().get_first_node_in_group(Groups.ARENA)
 	return arena.get_node_or_null(^"Geometry") if arena != null else null
 
 

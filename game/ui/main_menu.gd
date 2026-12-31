@@ -1,14 +1,6 @@
-## The main menu (rules §8н.2, task 19): Продолжить · Новая игра · Настройки ·
-## Выход over the key art (task 47.8: Boot's MenuBackdrop, alive), «ВЫСОТКА» on
-## top (the LED board under it gone: the author found it garish). In the pause's
-## inks (PauseOverlay: cream words, the muted ochre's focus, no white), a soft
-## shade under the buttons (they read over the art).
-##
-## «Продолжить» only with a save (MetaStore.has_progress()); «Новая игра» with a
-## save asks first («Начать заново? …») and wipes it (MetaStore.new_game()), the
-## settings kept; both lead into the game (play_requested: Boot loads main.tscn,
-## the run starts in the basement). Mouse, keyboard (↑/↓, W/S, Enter) and
-## gamepad (the stick, A; B takes the question back).
+## The main menu (§8н.2): Продолжить · Новая игра · Настройки · Выход over Boot's live key art, in the
+## pause's inks. «Продолжить» only with a save; «Новая игра» over a save asks first and wipes it (settings
+## kept). «Открыть всё» in the top left only with `meta/test_unlock_all` 1 (a test build).
 class_name MainMenu
 extends CanvasLayer
 
@@ -17,10 +9,11 @@ signal play_requested
 signal settings_requested
 signal quit_requested
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const GROUP := &"main_menu"
 const TITLE_SIZE := 120
-## The name's top and the buttons' column (base 1600 x 900): the key art's city
-## between them (task 47.8; the LED board stood there before).
+## The name's top and the buttons' column (base 1600 x 900): the key art's city between them.
 const TITLE_TOP := 96.0
 const BUTTONS_TOP := 470.0
 const BUTTON_SIZE := Vector2(420.0, 56.0)
@@ -28,23 +21,26 @@ const BUTTON_SIZE := Vector2(420.0, 56.0)
 const SAVE_RESTORED := &"SAVE_RESTORED"
 const SAVE_NEWER := &"SAVE_NEWER"
 const NOTE_MARGIN := 64.0
-## Task 47.8: the shade under the buttons - its box (base px) over BUTTONS_TOP, its dark.
+## The shade under the buttons: its box (base px) over BUTTONS_TOP, its dark.
 const SHADE_SIZE := Vector2(980.0, 520.0)
 const SHADE_ABOVE := 70.0
 const SHADE := Color(0.0, 0.0, 0.02, 0.62)
-## §8яс.17 (task 63.2): «Стиль забега» in the top right corner (not one of buttons()).
+## §8яс.17: «Стиль забега» in the top right corner (not one of buttons()).
 const RunStyleButton := preload("res://ui/run_style_button.gd")
 const STYLE_MARGIN := 24.0
+## The test build's «Открыть всё» and its note.
+const MetaUnlock := preload("res://run/meta_unlock.gd")
+const UNLOCK_DONE := &"MENU_UNLOCK_DONE"
 
 var _root: Control
 var _list: VBoxContainer
 var _question: VBoxContainer
 var _keys: Label
-var _gamepad: bool = false
-## Rules §8ы.2-3 (task 21): the save's line under the buttons and its key.
+## §8ы.2-3: the save's line under the buttons and its key.
 var _note: Label
 var _note_key: StringName = &""
 var _style: RunStyleButton
+var _unlock: Button
 
 
 func _ready() -> void:
@@ -53,6 +49,8 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
+	_unlock = _unlock_corner()
+	Settings.device_changed.connect(_refresh_keys.unbind(1))
 	show_menu()
 
 
@@ -64,10 +62,6 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_shown():
 		return
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
-		_keys.text = UiFocus.keys_for(&"MENU_KEYS", _gamepad)
 	if is_confirming() and (event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"pause")):
 		get_viewport().set_input_as_handled()
 		cancel_new_game()
@@ -88,8 +82,9 @@ func show_menu() -> void:
 	_root.visible = true
 	_show_question(false)
 	(_list.get_node(^"Continue") as Button).visible = can_continue()
-	# Task 27 §3: the intro again, while there is one to play.
+	# The intro again, while there is one to play.
 	(_list.get_node(^"Intro") as Button).visible = StoryDirector.intro_playable()
+	_unlock.visible = MetaUnlock.shown()
 	var done := _root.get_node_or_null(^"Done") as Label
 	if done != null:
 		done.visible = MetaStore.ending() == MetaStore.ENDING_WAKE
@@ -107,6 +102,8 @@ func _show_save_note() -> void:
 		_note_key = SAVE_NEWER
 	elif SaveFile.take_restored():
 		_note_key = SAVE_RESTORED
+	elif MetaUnlock.shown() and MetaUnlock.is_done():
+		_note_key = UNLOCK_DONE
 	else:
 		_note_key = &""
 	_place_note()
@@ -150,7 +147,12 @@ func run_style_button() -> Button:
 	return _style
 
 
-## The buttons shown, in order (of "Continue", "NewGame", "Intro", "Settings", "Quit").
+## The test build's «Открыть всё» (tests).
+func unlock_button() -> Button:
+	return _unlock
+
+
+## The buttons shown, in order.
 func buttons() -> Array[Button]:
 	var out: Array[Button] = []
 	for button: Button in _list.get_children():
@@ -176,6 +178,23 @@ func press_new_game() -> void:
 	play_requested.emit()
 
 
+## «Открыть всё» (only with `meta/test_unlock_all` 1): everything the meta gives laid in the save as it is;
+## the menu redrawn as the save is now, the note under the buttons.
+func press_unlock_all() -> void:
+	if not is_shown() or not MetaUnlock.shown() or is_confirming():
+		return
+	MetaUnlock.apply()
+	show_menu()
+	# The focus on «Продолжить» (show_menu): the next press goes into the game.
+	_note_key = UNLOCK_DONE
+	_place_note()
+
+
+## The test build's note is shown.
+func unlock_note_shown() -> bool:
+	return _note != null and _note.visible and _note_key == UNLOCK_DONE
+
+
 func is_confirming() -> bool:
 	return is_shown() and _question.visible
 
@@ -196,8 +215,7 @@ func cancel_new_game() -> void:
 	(_list.get_node(^"NewGame") as Button).grab_focus()
 
 
-## Task 27 §3: «Вступление» - the intro comic again over the menu (its own
-## ComicPlayer: no game under it), the menu back after it.
+## «Вступление»: the intro comic again over the menu (its own ComicPlayer, no game under it).
 var intro: ComicPlayer
 
 
@@ -242,12 +260,19 @@ func _retext() -> void:
 	(_root.get_node(^"Done") as Label).text = tr(&"MENU_DONE")
 	for pair: Array in [["Continue", &"MENU_CONTINUE"], ["NewGame", &"MENU_NEW_GAME"], ["Intro", &"MENU_INTRO"], ["Settings", &"MENU_SETTINGS"], ["Quit", &"MENU_QUIT"]]:
 		(_list.get_node(NodePath(pair[0])) as Button).text = tr(pair[1])
+	if _unlock != null:
+		_unlock.text = tr(&"MENU_UNLOCK_ALL")
 	(_question.get_node(^"Ask") as Label).text = tr(&"MENU_NEW_GAME_ASK")
 	(_question.get_node(^"Answers/Yes") as Button).text = tr(&"MENU_NEW_GAME_YES")
 	(_question.get_node(^"Answers/No") as Button).text = tr(&"MENU_NEW_GAME_NO")
-	_keys.text = UiFocus.keys_for(&"MENU_KEYS", _gamepad)
+	_refresh_keys()
 	if _note != null and _note_key != &"":
 		_place_note()
+
+
+## §8э.3: the keys' line by the device of the last input.
+func _refresh_keys() -> void:
+	_keys.text = UiFocus.keys(&"MENU_KEYS")
 
 
 func _build_ui() -> void:
@@ -257,43 +282,47 @@ func _build_ui() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	_root.add_child(_shade())
-	var title := UiStyle.label("", TITLE_SIZE, PauseOverlay.PAPER)
-	title.name = "Title"
-	title.add_theme_constant_override(&"outline_size", 0)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	title.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	title.offset_top = TITLE_TOP
-	_root.add_child(title)
-	# Rules §8х.5: «Пройдено», small, under the title after «очнуться».
-	var done := UiStyle.label(tr(&"MENU_DONE"), UiStyle.FONT_BODY, PauseOverlay.PAPER)
-	done.name = "Done"
-	done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	done.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	done.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	done.offset_top = TITLE_TOP + TITLE_SIZE * 1.25
-	done.visible = false
-	_root.add_child(done)
+	_build_title()
 	_list = VBoxContainer.new()
 	_list.name = "Buttons"
 	_list.add_theme_constant_override(&"separation", 10)
-	_list.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_list.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_list.offset_top = BUTTONS_TOP
+	_top_centre(_list, BUTTONS_TOP)
 	_list.offset_left = -BUTTON_SIZE.x * 0.5
 	_list.offset_right = BUTTON_SIZE.x * 0.5
 	_root.add_child(_list)
 	for pair: Array in [["Continue", press_continue], ["NewGame", press_new_game], ["Intro", press_intro], ["Settings", press_settings], ["Quit", press_quit]]:
 		_list.add_child(_button(pair[0], pair[1]))
+	_build_question()
+	_build_corners()
+	_retext()
+
+
+## The game's title and «Пройдено» under it.
+func _build_title() -> void:
+	var title := UiStyle.label("", TITLE_SIZE, PAUSE_KIT.PAPER)
+	title.name = "Title"
+	title.add_theme_constant_override(&"outline_size", 0)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_top_centre(title, TITLE_TOP)
+	_root.add_child(title)
+	# Rules §8х.5: «Пройдено», small, under the title after «очнуться».
+	var done := UiStyle.label(tr(&"MENU_DONE"), UiStyle.FONT_BODY, PAUSE_KIT.PAPER)
+	done.name = "Done"
+	done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_top_centre(done, TITLE_TOP + TITLE_SIZE * 1.25)
+	done.visible = false
+	_root.add_child(done)
+
+
+## The question before a new game, its yes and no; hidden.
+func _build_question() -> void:
 	_question = VBoxContainer.new()
 	_question.name = "Question"
 	_question.add_theme_constant_override(&"separation", 24)
-	_question.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_question.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_question.offset_top = BUTTONS_TOP
+	_top_centre(_question, BUTTONS_TOP)
 	_question.visible = false
 	_root.add_child(_question)
-	var ask := UiStyle.label("", UiStyle.FONT_HEADING, PauseOverlay.PAPER)
+	var ask := UiStyle.label("", UiStyle.FONT_HEADING, PAUSE_KIT.PAPER)
 	ask.name = "Ask"
 	ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_question.add_child(ask)
@@ -306,7 +335,11 @@ func _build_ui() -> void:
 	var no := _button("No", cancel_new_game)
 	answers.add_child(yes)
 	answers.add_child(no)
-	_keys = UiStyle.label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
+
+
+## The keys at the bottom, the save's note and «Стиль забега» in the top right corner.
+func _build_corners() -> void:
+	_keys = UiStyle.label("", UiStyle.FONT_SMALL, PAUSE_KIT.PAPER_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_keys.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -314,7 +347,7 @@ func _build_ui() -> void:
 	_keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_keys.offset_bottom = -24.0
 	_root.add_child(_keys)
-	_note = UiStyle.label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
+	_note = UiStyle.label("", UiStyle.FONT_SMALL, PAUSE_KIT.PAPER_DIM)
 	_note.name = "SaveNote"
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -322,17 +355,37 @@ func _build_ui() -> void:
 	_note.visible = false
 	_root.add_child(_note)
 	_style = RunStyleButton.new()
-	PauseOverlay.style_button(_style, UiStyle.FONT_BODY)
+	PAUSE_KIT.style_button(_style, UiStyle.FONT_BODY)
 	_style.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_style.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_style.offset_left = -STYLE_MARGIN
 	_style.offset_right = -STYLE_MARGIN
 	_style.offset_top = STYLE_MARGIN
 	_root.add_child(_style)
-	_retext()
 
 
-## Task 47.8: a soft dark under the buttons (a radial fade), the art round it.
+## `control` hung from the top centre of the screen, `top` below its edge.
+static func _top_centre(control: Control, top: float) -> void:
+	control.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	control.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	control.offset_top = top
+
+
+## «Открыть всё» in the top left corner (as «Стиль забега» in the right), hidden.
+func _unlock_corner() -> Button:
+	var button := _button("UnlockAll", press_unlock_all)
+	button.text = tr(&"MENU_UNLOCK_ALL")
+	PAUSE_KIT.style_button(button, UiStyle.FONT_BODY)
+	button.custom_minimum_size = Vector2.ZERO
+	button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	button.offset_left = STYLE_MARGIN
+	button.offset_top = STYLE_MARGIN
+	button.visible = false
+	_root.add_child(button)
+	return button
+
+
+## A soft dark under the buttons (a radial fade), the art round it.
 func _shade() -> TextureRect:
 	var gradient := Gradient.new()
 	gradient.set_color(0, SHADE)
@@ -360,9 +413,9 @@ func _button(node_name: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.name = node_name
 	button.custom_minimum_size = BUTTON_SIZE
-	PauseOverlay.style_button(button, UiStyle.FONT_HEADING)
+	PAUSE_KIT.style_button(button, UiStyle.FONT_HEADING)
 	button.pressed.connect(action)
-	# Task 47.7b (No. 84): its moves and its presses heard.
+	# Its moves and its presses heard.
 	button.pressed.connect(func() -> void: Events.sfx.emit(&"menu_ok", Vector3.INF))
 	button.focus_entered.connect(func() -> void: Events.sfx.emit(&"menu_move", Vector3.INF))
 	# Rules §8э.2: the mouse never steals the focus from the stick.

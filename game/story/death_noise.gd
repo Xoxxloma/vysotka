@@ -1,8 +1,6 @@
-## Rules §8н.8 (task 19): a death's screen - bands of static and the frame
-## breaking up, the language of the break at 100 (the glitch's black-and-white
-## static, task 57; was violet), about NOISE_SEC,
-## then dark; with the setting «сбои экрана: выкл» (§8н.15б) a plain fade to
-## dark instead. Over everything (its layer high); play() returns when dark.
+## Rules §8н.8: a death's screen - black-and-white static bands over the breaking
+## frame for NOISE_SEC, then dark; with glitches off (§8н.15б) a plain fade.
+## play() returns when dark.
 class_name DeathNoise
 extends CanvasLayer
 
@@ -58,7 +56,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
-## True while it plays.
 func is_playing() -> bool:
 	return _playing
 

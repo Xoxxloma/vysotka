@@ -1,33 +1,9 @@
-## Acceptance, rules 8d.1-6, 9 and 22-27 (task 13, D-048; e3fce60; R-67 bd58139, R-68
-## df765a8; game-developer2's assemblies): the catalogue of the props' assemblies, every
-## variant built as the game builds it (Kit.make) by three seeds, its props at their
-## default scale.
-## 1 (R-67): small 1-3 things (by R-61: 0.6 m at the biggest, litter not; the pieces of
-##    one thing one), its footprint 2.5 m long at most; medium 4 things or more, large 5
-##    or more with a light and litter; medium and large an island's size by R-60 (in the
-##    middle the short side 2.5-5 m, by a wall 2-5 m deep, the long side to 6.5 m), the
-##    large 4 x 5.6 m at most (R-68, 23); the vents' own not held to the 4 things (24);
-##    2-3 variants each, no two alike; the things, whatever the variant and the seed,
-##    inside the footprint by 0.05 m (the generator counts the passages by it; 27).
-## 2: each with its theme, size, footprint, «к стене», «укрытие».
-## 4: no hazard in an assembly - no switchboard, pipe, barrel, gas cylinder.
-## 5 (R-68, 23-24): the rooms' themes in the place's passport.
-## 6: the 27 of the table, the scenes (С) 6 at least; (R-68, 26) each scene with a key
-##    thing of 0.6 m and a spot of a decal or a light, `flat_bundles` with a rolled
-##    carpet of 1 m.
-## 9: no teal or blue on them - the hero's colour (the charging station's and the
-##    drone's lights recoloured amber); (R-68, 27) no red either - the enemies' and the
-##    hazards' (the cabinets must not read as the switchboard to throw into).
-## The code (game-developer2): Assemblies (NAMES, info(), footprint()), Kit.make(name,
-## seed, scale, variant), Kit.lamps, KitItem (part, light_energy), PropScale.of_kit,
-## PlaceRooms.PASSPORTS[id]["themes"]. Until the code holds `class_name Assemblies`,
-## PENDING.
+## Acceptance, rules 8d.1-6, 9, 22-27 (D-048): the props' assemblies catalogue, every variant built as the game builds
+## it (Kit.make) by three seeds - sizes and footprints, themes in the places' passports, no hazard, scenes with a key
+## thing, no teal, blue or red. PENDING until the code holds `class_name Assemblies`.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const CATALOG := "res://rooms/kits/assemblies.gd"
-const KIT := "res://rooms/kits/kit.gd"
-const PROP_SCALE := "res://rooms/prop_scale.gd"
 
 ## Rules 8d.6: name -> [theme, size, «к стене», «укрытие», «С»].
 const TABLE := {
@@ -61,7 +37,7 @@ const TABLE := {
 }
 ## Rules 8d.6: only in the vents' chamber.
 const ONLY_IN := {"vent_guides_camp": [&"vent_box"]}
-## R-68, 25: their story is on the wall - only on the places by the north wall.
+## 25: their story is on the wall - only on the places by the north wall.
 const WALL_IN_FRAME: Array[String] = ["hall_chute", "hall_mail", "vent_fan", "vent_damper", "tech_valves", "flat_barricade", "tech_pump_room"]
 ## Rules 8d.5: the rooms' own themes (PlaceRooms.PASSPORTS[id]["themes"]).
 const ROOM_THEMES := {
@@ -76,8 +52,8 @@ const ROOM_THEMES := {
 	&"tech_floor": [&"tech", &"common"],
 }
 ## What a room takes of other themes, by name ("also"): the stairs' rooms the flats'
-## three by a wall (R-68, 23), the ducts of the common junk_crates, the vents' chamber
-## junk_crates and junk_wrecks (§8d.5, R-68 24).
+## three by a wall (23), the ducts of the common junk_crates, the vents' chamber
+## junk_crates and junk_wrecks (§8d.5, 24).
 const ALSO := {
 	&"gallery_v2": ["flat_barricade", "flat_coats", "flat_kids"],
 	&"corridor_t": ["flat_barricade", "flat_coats", "flat_kids"],
@@ -85,12 +61,12 @@ const ALSO := {
 	&"vent_ducts": ["junk_crates"],
 	&"vent_box": ["junk_crates", "junk_wrecks"],
 }
-## R-68, 26: a scene's key thing; `flat_bundles` - a rolled carpet of 1 m.
+## 26: a scene's key thing; `flat_bundles` - a rolled carpet of 1 m.
 const KEY_THING := {"flat_bundles": 1.0}
 const SEEDS := [13100, 13171, 13242]
 ## Rules 8d.4: the hazards are the hazards' rule's, never an assembly's.
 const HAZARDS: Array[String] = ["electrical_panel", "pipe_cluster", "barrel", "gas_cylinder"]
-## R-61: a thing is this big at its biggest; smaller is litter.
+## 1: a thing is this big at its biggest; smaller is litter.
 const THING_SIZE := 0.6
 const SMALL_LONG := 2.5
 const SLACK := 0.05
@@ -98,27 +74,23 @@ const SLACK := 0.05
 var _textures: Dictionary = {}
 
 
-func _catalog() -> GDScript:
-	return load(CATALOG) as GDScript
-
-
 func _names() -> Array:
-	return _catalog().get_script_constant_map().get("NAMES", [])
+	return Assemblies.NAMES
 
 
 func _info(name: String) -> Dictionary:
-	return _catalog().call(&"info", name)
+	return Assemblies.info(name)
 
 
 func _footprint(name: String) -> Rect2:
-	return _catalog().call(&"footprint", name)
+	return Assemblies.footprint(name)
 
 
 ## Variant `variant` of `name` as the game builds it by `seed`, under `holder` at its
 ## origin.
 func _build(name: String, variant: int, holder: Node3D, seed: int = 13100) -> Kit:
-	var scale: float = (load(PROP_SCALE) as GDScript).call(&"of_kit", name)
-	var kit: Kit = (load(KIT) as GDScript).call(&"make", name, seed + variant, scale, variant)
+	var scale: float = PropScale.of_kit(name)
+	var kit: Kit = Kit.make(name, seed + variant, scale, variant)
 	if kit != null:
 		holder.add_child(kit)
 	return kit
@@ -142,7 +114,7 @@ static func _box_in(node: Node, holder: Node3D) -> AABB:
 	return box
 
 
-## The kit's things (R-61) and its litter: [things, litter] of KitItem.
+## The kit's things (THING_SIZE and bigger) and its litter: [things, litter] of KitItem.
 static func _parts(kit: Kit, holder: Node3D) -> Array:
 	var things: Array[KitItem] = []
 	var litter: Array[KitItem] = []
@@ -257,7 +229,7 @@ func test_each_variant_its_things_its_size_and_no_hazard() -> bool:
 							check(_lit(kit), "§8d.1 %s: large, with a light" % label)
 							var spilt := not kit.find_children("*", "Decal", true, false).is_empty()
 							check(not litter.is_empty() or spilt, "§8d.1 %s: large, with litter" % label)
-				# R-68, 26: a scene read from above - a key thing and a spot of a decal or a light.
+				# 26: a scene read from above - a key thing and a spot of a decal or a light.
 				if bool(info.get("story", false)):
 					var key_size: float = KEY_THING.get(name, THING_SIZE)
 					var key := things.any(func(item: KitItem) -> bool:
@@ -361,7 +333,7 @@ static func _looks_of(mesh: MeshInstance3D) -> Array:
 	return [colours, pictures]
 
 
-## 9 (art bible: teal is the hero's alone, red the enemies' and the hazards'; R-68, 27):
+## 9 (art bible: teal is the hero's alone, red the enemies' and the hazards'; 27):
 ## no assembly shows teal, blue or red - not in a colour of its materials, its lights,
 ## nor glowing in its pictures (4 points of 128 x 128 at most: a fleck, not a light).
 func test_no_teal_blue_or_red_on_any_assembly() -> bool:
@@ -424,10 +396,9 @@ static func _drawn_brightness(node: Node) -> float:
 	return sum / float(count) if count > 0 else -1.0
 
 
-## §8е.8 (the author, 9f1e2e5): the white props under the lamps too bright - the stoves
-## and the fridge of kitchen_stove_row and kitchen_commons darkened in their materials.
-## No number in the rules: QA's reading - each drawn 0.8 of its model's brightness at
-## most, the model as a room drew it before (lifted by PropLight, untinted).
+## §8е.8: the white props under the lamps not too bright - the stoves and the fridge of kitchen_stove_row and
+## kitchen_commons darkened in their materials. No number in the rules, QA reading: each drawn 0.8 of its model's
+## brightness at most, the model as a room draws it untinted (lifted by PropLight).
 func test_the_kitchens_white_props_darkened() -> bool:
 	await start_main(13105)
 	var holder := Node3D.new()
@@ -445,7 +416,7 @@ func test_the_kitchens_white_props_darkened() -> bool:
 				var prop := String(item.get_meta(&"prop", item.prop))
 				if not (prop.contains("stove") or prop.contains("fridge")):
 					continue
-				var scene := ObstacleLook.scene_of(prop)
+				var scene := PropModels.scene_of(prop)
 				if scene == null:
 					continue
 				var model := scene.instantiate()
@@ -463,7 +434,7 @@ func test_the_kitchens_white_props_darkened() -> bool:
 	return true
 
 
-## 5 (R-68, 23-24): each room's own themes and what it takes of others by name in its
+## 5 (23-24): each room's own themes and what it takes of others by name in its
 ## place's passport, its themes on its layout, plain and mirrored; the rest room and
 ## the boss's arena have none.
 func test_the_rooms_themes_are_in_their_passports() -> bool:
@@ -487,17 +458,16 @@ func test_the_rooms_themes_are_in_their_passports() -> bool:
 	var arena_layout := RoomTemplates.make(RoomTemplates.TIER_BOSS, false)
 	var arena_themes: Variant = arena_layout.get(&"themes")
 	check(arena_themes == null or (arena_themes as Array).is_empty(), "§8d.5 the boss's arena: no theme: %s" % [arena_themes])
-	# R-73 (4da1104): the rest room the flats' and the common's - once its passport is in.
+	# The rest room the flats' and the common's - once its passport is in.
 	# Read through a variable: a constant key missing from the constant table is a
 	# parse error, not a miss.
 	var passports: Dictionary = PlaceRooms.PASSPORTS
-	if passports.has(RoomTemplates.TIER_REST):
-		# As Strings: a StringName array sorts by the names' interning order, not the alphabet
-		# (58131e7 made &"flats" earlier and turned it over).
-		var rest: Array = ((passports.get(RoomTemplates.TIER_REST, {}) as Dictionary).get("themes", []) as Array).map(func(s: Variant) -> String: return String(s))
+	if passports.has(PlaceKit.TIER_REST):
+		# As Strings: a StringName array sorts by the names' interning order, not the alphabet.
+		var rest: Array = ((passports.get(PlaceKit.TIER_REST, {}) as Dictionary).get("themes", []) as Array).map(func(s: Variant) -> String: return String(s))
 		rest.sort()
 		check_eq(rest, ["common", "flats"], "§8d.5 (R-73) the rest room: the flats' and the common's themes")
 	else:
-		print("PENDING rules 8d.5 (R-73): the rest room's themes - no passport of %s yet" % RoomTemplates.TIER_REST)
+		print("PENDING rules 8d.5 (R-73): the rest room's themes - no passport of %s yet" % PlaceKit.TIER_REST)
 	await finish()
 	return true

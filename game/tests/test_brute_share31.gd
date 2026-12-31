@@ -1,10 +1,5 @@
-## Rules §8ям.12б (task 31.17b, the author: «немного доработать самих громил -
-## чаще их спавнить, но броню только на 30 % врагов»): in tier 1's waves
-## roles/brute_share 2 times as many brutes, in creeps' places, the waves' counts
-## as they were (tier 2's as they were); in the drum's loop only
-## brute/armored_share 0.3 of the waves' brutes and loaders armoured - drawn as
-## each comes (WaveDirector, the room's seed), an elite always, one put by no
-## wave as before; an unarmoured one takes from the front what from behind.
+## Rules §8ям.12б: tier 1's waves hold roles/brute_share times the brutes in creeps' places, counts kept (tier 2 untouched); in the drum's loop
+## brute/armored_share of the waves' brutes and loaders armoured, drawn by the room's seed, an elite always; unarmoured, front hits as behind.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -46,20 +41,20 @@ func test_the_numbers() -> bool:
 ## a creep less each, the waves' counts kept; tier 2 as it was.
 func test_tier_1_has_twice_the_brutes_the_waves_as_many() -> bool:
 	var rooms := 0
-	for type: StringName in [TierPlan.FIGHT, TierPlan.HORDE, TierPlan.ELITE]:
+	for type: StringName in [Tiers.FIGHT, Tiers.HORDE, Tiers.ELITE]:
 		for second_half: bool in [false, true]:
-			for path: StringName in [TierPlan.FLATS, TierPlan.STAIRS]:
+			for path: StringName in [Tiers.FLATS, Tiers.STAIRS]:
 				for tier: int in [1, 2]:
 					Tuning.remove_modifiers(SOURCE)
-					var now := TierPlan.waves_of(type, second_half, true, path, LevelTable.CREEP, [], tier)
+					var now := TierPlan.waves_of(type, second_half, true, path, Roles.CREEP, [], tier)
 					_knob(&"roles/brute_share", 1.0)
-					var before := TierPlan.waves_of(type, second_half, true, path, LevelTable.CREEP, [], tier)
+					var before := TierPlan.waves_of(type, second_half, true, path, Roles.CREEP, [], tier)
 					var label := "%s %s %s tier %d" % [type, "2nd half" if second_half else "1st half", path, tier]
-					var brutes := _count(before, LevelTable.BRUTE)
+					var brutes := _count(before, Roles.BRUTE)
 					if brutes == 0:
 						continue
 					rooms += 1
-					check_eq(_count(now, LevelTable.BRUTE), brutes * 2 if tier == 1 else brutes, "§8ям.12б %s: the brutes" % label)
+					check_eq(_count(now, Roles.BRUTE), brutes * 2 if tier == 1 else brutes, "§8ям.12б %s: the brutes" % label)
 					check_eq(_total(now), _total(before), "%s: as many enemies" % label)
 					check_eq(now.size(), before.size(), "%s: as many waves" % label)
 	check(rooms >= 8, "control: rooms with brutes %d" % rooms)
@@ -69,8 +64,6 @@ func test_tier_1_has_twice_the_brutes_the_waves_as_many() -> bool:
 ## Brutes and loaders through a wave of the loop's room: about brute/armored_share
 ## armoured, the same by the same seed; at 0 none, at 1 all; an elite always.
 func test_the_waves_armour_a_share_drawn_by_the_room() -> bool:
-	_knob(Guards.PRESET_KEY, float(Guards.LOOP_PRESET))
-	Guards.new_run()
 	var layout := RoomLayout.new()
 	layout.size = Vector2(30.0, 30.0)
 	var arena := Arena.new()
@@ -125,9 +118,6 @@ func _spawned_armour(arena: Arena, player: Player, scene: PackedScene, seed: int
 ## An unarmoured brute (its draw past the share) takes from the front what from
 ## behind; an armoured one (the control) less from the front than it.
 func test_one_without_armour_is_hit_from_the_front_as_from_behind() -> bool:
-	_knob(Guards.PRESET_KEY, float(Guards.LOOP_PRESET))
-	_knob(Strike.GRAB_KEY, 0.0)
-	Guards.new_run()
 	var bare_front := -1.0
 	for roll: float in [0.9, 0.1]:
 		var brute := BRUTE_SCENE.instantiate() as Brute

@@ -1,12 +1,6 @@
-## Rules §8ял.3 (the author after task 30: «что делает длинный высокий крип,
-## вообще непонятно»; his answer «метка + сам бьёт»): the inspector's stamp flies
-## at the hero - a seal seen in the air, 0.3 s, a cover on its way stops it;
-## over his head the red seal «БРАК» with its ring of the seconds left, above
-## the chamber's mark; the enemies within 8 m of him pulse red while it lasts
-## (not a healer); the run's first mark - a hint of one line (HINT_INSPECTOR),
-## once a run, gone by the next mark; a mark every 4 s, stamp to stamp; it keeps
-## 5-6 m and swings its stamp close up - a red arc of 90°, 2.2 m, 0.6 s, then 15
-## and a push, 2 s to the next; none at 2.6 m.
+## Rules §8ял.3: the inspector's seal flies at the hero (a cover stops it); «БРАК» over his head with
+## its ring; nearby enemies pulse red; the run's first mark's hint (HINT_INSPECTOR); a mark every few
+## seconds from its keeping distance; its stamp blow close up.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -95,9 +89,9 @@ func test_its_seal_flies_0_3_s_then_the_mark() -> bool:
 		await physics_frames(1)
 		flown += TICK
 		if inspector.is_seal_flying():
-			nearest = minf(nearest, Enemy.flat_distance(inspector.seal_position(), _player.global_position))
+			nearest = minf(nearest, Flat.distance(inspector.seal_position(), _player.global_position))
 	check_near(flown, 0.3, "§8ял.3 0.3 s in the air", 2.5 * TICK)
-	check(Enemy.flat_distance(from, _player.global_position) > 4.0 and nearest < 1.0, "it flies at him")
+	check(Flat.distance(from, _player.global_position) > 4.0 and nearest < 1.0, "it flies at him")
 	check(Inspector.is_marked(_player) and inspector.stamps == 1, "§8ял.3 the mark as it lands")
 	return true
 
@@ -131,14 +125,14 @@ func test_over_his_head_the_seal_and_its_ring() -> bool:
 	var ring := mark.get_node(NodePath(Inspector.Mark.RING_NAME)) as MeshInstance3D
 	check_eq(word.text, Strings.of(&"STAMP_DEFECT"), "§8ял.3 «БРАК»")
 	check(word.modulate.is_equal_approx(Palette.DANGER), "§8ял.3 red")
-	check(word.position.y >= ChamberMark.HEIGHT + ChamberMark.ICON_HEIGHT and ring.position.y >= ChamberMark.HEIGHT + ChamberMark.ICON_HEIGHT, "above the chamber's mark")
+	check(word.position.y >= Drum.MARK_HEIGHT + ChamberMark.ICON_HEIGHT and ring.position.y >= Drum.MARK_HEIGHT + ChamberMark.ICON_HEIGHT, "above the chamber's mark")
 	check(word.billboard == BaseMaterial3D.BILLBOARD_ENABLED and word.no_depth_test, "faces the camera, over everything")
 	var whole := _ring_vertices(ring)
 	await seconds(2.5)
 	check_near(mark.share_left(), 0.5, "§8ял.3 its ring the seconds left: half at 2.5 s", 0.03)
 	var half := _ring_vertices(ring)
 	check(whole > 0 and half > 0 and half < whole * 0.7, "the ring half gone: %d of %d" % [half, whole])
-	check(Enemy.flat_distance(mark.global_position, _player.global_position) < 0.01, "it follows him")
+	check(Flat.distance(mark.global_position, _player.global_position) < 0.01, "it follows him")
 	return true
 
 
@@ -192,7 +186,7 @@ func test_a_mark_every_4_s_from_5_to_6_m() -> bool:
 			seen = inspector.stamps
 			landed.append(clock)
 		if clock > 3.0:
-			var away := Enemy.flat_distance(inspector.global_position, _player.global_position)
+			var away := Flat.distance(inspector.global_position, _player.global_position)
 			low = minf(low, away)
 			high = maxf(high, away)
 	check(landed.size() >= 2, "control: its marks: %d" % landed.size())
@@ -229,7 +223,7 @@ func test_its_stamp_blow_close_up() -> bool:
 	await physics_frames(1)
 	check_near(hp - _player.health.hp, 15.0, "§8ял.3 15", 0.01)
 	await physics_frames(20)
-	var pushed := Enemy.flat_distance(_player.global_position, inspector.global_position)
+	var pushed := Flat.distance(_player.global_position, inspector.global_position)
 	check(pushed > 1.6 + 0.5, "§8ял.3 a push: %.2f m off now" % pushed)
 	_player.teleport(Vector3(0.0, 0.0, 0.0))
 	var since := 21.0 * TICK
@@ -271,7 +265,7 @@ func test_the_first_mark_s_hint_once() -> bool:
 
 
 ## The hero's room gone (a test's cleanup, the run's end): his mark goes with
-## him - never left alive out of his tree (a suspect of the full check's leak at exit, 9 Dec).
+## him - never left alive out of his tree (a leak at exit otherwise).
 func test_the_mark_goes_with_the_hero() -> bool:
 	_begin()
 	var mark := Inspector.stamp(_player)

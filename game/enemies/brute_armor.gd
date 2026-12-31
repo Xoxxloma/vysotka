@@ -1,36 +1,6 @@
-## The brute's armour (rules §8в.13, task 10; only in the drum's loop, Guards):
-## while it holds, the fists (the punches and the strong strike) deal it
-## `brute/armor_fist_scale` of their damage. It breaks, never to come back:
-## - by a shot of the drum that touched the brute (its damage, push or stun;
-##   a screen's discharge) - CAUSE_SHOT;
-## - by a hazard the hero knocked it into (CAUSE_HAZARD): it touches a
-##   switchboard, a pipe, a barrel or a gas cylinder (as they touch a body,
-##   EnvTarget.touches) or the point of its body along the push is over the
-##   gallery's edge or a pit, while it goes faster than the wall's threshold
-##   (§2.15: `enemy/wall_slam_speed` times its knockback scale, 1.5 m/s) on a
-##   push of the hero's - even when the hazard does not hurt it (§2.17);
-## - by the fists (rules §8яд.5, the author's task 25, section 5) - CAUSE_FISTS:
-##   `brute/armor_hits` 10 blows of the fists counted on it break it. A swing
-##   counts once on it (one hit a swing an enemy: Fists, Strike); the strong
-##   strike counts `brute/armor_strike_hits` 3, charged or not (the lead: a
-##   charged one's shot breaks it anyway, a shot at the hero himself does not).
-##   At `brute/armor_crack_1` 5 and `brute/armor_crack_2` 8 counted the plates
-##   crack - dark cracks over the steel, white sparks bursting and then
-##   trickling (no signal colour, §8яд.5в); at the second the bracer and a pad
-##   hang askew. The count is the 10 cells of its health bar (§8яд.5,
-##   EnemyHealthBar): cells_left().
-## The loader's armour (§8яд.5б, the critic) is in front only: a blow of the
-## fists from outside `loader/armor_arc_deg` 180° of its facing lands whole and
-## is not counted; a shot or a hazard breaks it from any side.
-##
-## Seen (rules §8г.7, the author: «пластины отдельно да», «с ржавчиной»): five
-## riveted steel plates of their own model (PLATES_MODEL, 90c1e0e) on the bones
-## of the brute - the chest and the belly on its spine, the shoulders' pads on
-## its arms, the bracer on its left forearm (the right is the piston); sized by
-## the brute's shoulders. A blow of the fists flashes them; broken, they come
-## off the bones and fly as wreckage, lie, and are gone in FLY_SEC. Without
-## the brute's model the plates sit on its capsule; without the plates' model,
-## grey boards stand in.
+## The brute's armour (§8в.13, §8яд.5; the drum's loop only, Guards): fists deal it `brute/armor_fist_scale`, it breaks
+## for good by a drum shot (CAUSE_SHOT), a knock into a hazard faster than the wall threshold (CAUSE_HAZARD, §2.15,
+## §2.17) or `brute/armor_hits` counted fist blows (CAUSE_FISTS: cracks, sparks §8яд.5в; the loader's front only, §8яд.5б).
 class_name BruteArmor
 extends Node3D
 
@@ -53,45 +23,27 @@ const FIT := 1.15
 ## faces the brute's facing, Enemy.face) and shoulders, this big.
 const CAPSULE_AT: Array[Vector3] = [Vector3(0.0, 1.35, -0.42), Vector3(0.0, 0.95, -0.42), Vector3(-0.42, 1.65, 0.0), Vector3(0.42, 1.65, 0.0), Vector3(0.5, 1.0, -0.1)]
 const CAPSULE_SCALE := 1.6
-## The plates' steel read from the camera above in the tier's dark (the concept:
-## grey steel, brown rust; the lead: steel reads by its glints, not a fill): its
-## picture a little lighter, a metal, and a cold grey rim at its edges (Fresnel,
-## no signal colour) so a plate shows on the dark floor by its edge.
+## The plates' steel read from the camera above in the tier's dark (§8г.7): its picture a little lighter, a metal, the
+## whole plate of the rim's cold grey, so the armour is told from the dark body and its cracks from the steel. Off him
+## the plate is dark steel with a light edge (ArmorWreck).
+const RIM := preload("res://art/armor_rim_worn.tres")
 const BRIGHT := 1.1
 const METALLIC := 0.6
 const ROUGHNESS := 0.45
-const RIM := Color(0.62, 0.64, 0.66)
 const STEEL_META := &"armor_steel"
-## Task 64.12: a plate's own size on the bones (the meta of each plate).
+## A plate's own size on the bones (the meta of each plate).
 const SIZE_META := &"armor_size"
-const RIM_POWER := 3.0
-const RIM_CODE := """
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled;
-uniform vec4 rim : source_color = vec4(0.62, 0.64, 0.66, 1.0);
-uniform float power = 3.0;
-void fragment() {
-	ALBEDO = rim.rgb * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), power);
-}
-"""
 ## A stand-in board without the plates' model (no signal colour, §10.8).
 const COLOR := Color(0.64, 0.68, 0.74)
 const BOARD := Vector3(0.4, 0.3, 0.06)
-## A blow of the fists: the plates flash white for Guards.FLASH_SEC.
+## A blow of the fists: the plates flash white for Guards.FLASH_SEC, no oftener than its body may (Actor.flash_pace).
 const FLASH := Color(1.0, 1.0, 1.0, 0.55)
 ## The edge or a pit is touched by the point of the body this far past it along the push.
 const EDGE_REACH := 0.1
 ## Frames to wait for the model's skeleton (CharacterVisual loads it).
 const MODEL_WAIT_FRAMES := 20
-## Broken: the plates fly off this fast, up and out, fall, lie, and are gone in
-## FLY_SEC, fading over its last FADE_SEC (the lead: 3-4 s).
-const FLY_SPEED := 4.0
-const FLY_UP := 3.0
-const FLY_SEC := 3.5
-const FADE_SEC := 0.5
-const GRAVITY := 12.0
-const SPIN := 9.0
-const FLOOR_Y := 0.05
+## Broken: what becomes of its plates.
+const WRECK := preload("res://art/armor_wreck.gd")
 ## §8яд.5: the cracks - dark lines (no signal colour) over the steel, a picture
 ## of CRACK_SIZE px drawn once a stage, laid on each plate in its own space
 ## (triplanar, CRACK_REPEAT times a metre); the second stage's denser and wider.
@@ -109,41 +61,40 @@ const CRACK_DARKEN: Array[float] = [1.0, 0.82, 0.66]
 ## The second stage: the bracer and the right pad hang askew (degrees, metres down).
 const ASKEW_DEG := 24.0
 const ASKEW_DROP := 0.04
-## The sparks (white, §8яд.5в): a burst as a stage comes, then a pop every
+## The sparks (white, §8яд.5в): a few off each blow it held, a burst as a stage comes, then a pop every
 ## TRICKLE_SEC of the stage, from the chest plate.
-const SPARK_COLOR := Color(1.0, 1.0, 1.0)
-const SPARK_SIZE := 0.035
+const SPARKS := preload("res://art/guard_sparks.gd")
 const SPARK_BURST: Array[int] = [0, 26, 40]
 const TRICKLE_SEC: Array[float] = [0.0, 1.3, 0.55]
 const TRICKLE_AMOUNT: Array[int] = [0, 3, 5]
-const SPARK_SPEED := 4.5
-const SPARK_GRAVITY := 14.0
-const SPARK_LIFE := 0.55
 ## Without the model: the sparks this high on the capsule.
 const SPARK_Y := 1.3
 
 static var _model_scene: PackedScene
-static var _rim: ShaderMaterial
 ## The cracks' overlays, a stage each (index 1, 2), made once.
 static var _crack_overlays: Array[StandardMaterial3D] = []
 
 var _brute: Enemy
 var _intact: bool = true
 var _plates: Array[Node3D] = []
-var _flying: Array[Dictionary] = []
 var _waited: int = 0
 var _on_bones: bool = false
 var _on_capsule: bool = false
 var _flash: StandardMaterial3D
-var _word: Label3D
-var _word_left: float = 0.0
 var _flash_left: float = 0.0
 ## §8яд.5: the blows of the fists counted on it, and its cracks' stage (0-2).
 var _hits: int = 0
 var _stage: int = 0
 var _trickle: CPUParticles3D
+## Seconds to its next pop.
+var _trickle_left: float = 0.0
 ## The share of its steel's colour left by the cracks (CRACK_DARKEN).
 var _darkened: float = 1.0
+## The room's arena, made at the first read (engineering §11.2: no search of the tree in a tick).
+var _arenas: GroupList
+## Each plate's meshes (beside _plates, one to one) and the brute's skeletons, kept for the tick (§11.2).
+var _plate_meshes: Array[DescendantList] = []
+var _skeletons: DescendantList
 
 
 ## Puts the armour on `brute` (in its _ready, its Health there).
@@ -153,7 +104,9 @@ static func attach(brute: Enemy) -> BruteArmor:
 	armor._brute = brute
 	# Under the body that turns to its facing: the capsule's plates turn with it.
 	(brute.visual if brute.visual != null else brute).add_child(armor)
-	brute.add_guard(armor)
+	brute.add_guard(armor.guard_hit)
+	# §8в.13: a room machine's blow (the press, a tier-4 machine) breaks it.
+	brute.machine_blow.connect(armor.break_now.bind(Guards.CAUSE_HAZARD))
 	return armor
 
 
@@ -163,9 +116,11 @@ func _ready() -> void:
 	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_flash.albedo_color = FLASH
+	_skeletons = DescendantList.new(_brute, Skeleton3D)
 	for entry: Dictionary in PLATES:
 		var plate := _plate(String(entry["node"]))
 		plate.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		_plate_meshes.append(DescendantList.new(plate, MeshInstance3D))
 		add_child(plate)
 		_plates.append(plate)
 		plate.visible = false
@@ -175,12 +130,18 @@ func is_intact() -> bool:
 	return _intact
 
 
+## The meshes under `plate` now (its find_children of MeshInstance3D, kept: §11.2).
+func _meshes_of(plate: Node3D) -> Array[Node]:
+	var index := _plates.find(plate)
+	return _plate_meshes[index].nodes() if index >= 0 else ([] as Array[Node])
+
+
 ## The plates still on it (tests, the probe).
 func plates() -> Array[Node3D]:
 	return _plates.filter(func(plate: Node3D) -> bool: return is_instance_valid(plate))
 
 
-## Rules §8г.7: the sheen of 8a's stand-in is gone with the plates' model.
+## §8г.7: the plates' model has no stand-in sheen.
 func sheen() -> Array[MeshInstance3D]:
 	return [] as Array[MeshInstance3D]
 
@@ -201,13 +162,13 @@ func guard_hit(hit: HitInfo) -> bool:
 	if not _intact:
 		return true
 	if Guards.is_shot(hit):
-		break_now(Guards.CAUSE_SHOT)
+		break_now(Guards.shot_cause(hit))
 		return true
 	if Guards.is_fist(hit) and covers(hit):
 		hit.amount *= maxf(Guards.tuned(&"brute/armor_fist_scale"), 0.0)
 		_count(strike_count() if hit.tag == Strike.TAG else 1)
 		if _intact:
-			_clank()
+			_clank(hit)
 	return true
 
 
@@ -217,16 +178,7 @@ func guard_hit(hit: HitInfo) -> bool:
 func covers(hit: HitInfo) -> bool:
 	if not is_instance_valid(_brute) or not (_brute is Loader):
 		return true
-	var from := Vector3.ZERO
-	if is_instance_valid(hit.source) and hit.source is Node3D:
-		from = Enemy.flat((hit.source as Node3D).global_position - _brute.global_position)
-	if from.length_squared() < 0.0001:
-		from = -Enemy.flat(hit.direction)
-	var facing := Enemy.flat(_brute.facing)
-	if from.length_squared() < 0.0001 or facing.length_squared() < 0.0001:
-		return true
-	var half := deg_to_rad(clampf(Guards.tuned(&"loader/armor_arc_deg"), 0.0, 360.0)) * 0.5
-	return facing.normalized().angle_to(from.normalized()) <= half + 0.0001
+	return Guards.in_front(hit, _brute, Guards.tuned(&"loader/armor_arc_deg"))
 
 
 ## §8яд.5: the blows that break it (`brute/armor_hits`, at least 1) - its bar's cells.
@@ -256,7 +208,7 @@ func crack_stage() -> int:
 
 ## True while its cracks spark (a stage on, not broken).
 func is_sparking() -> bool:
-	return is_instance_valid(_trickle) and _trickle.emitting
+	return is_instance_valid(_trickle) and _intact
 
 
 ## `count` more blows of the fists: a crack's stage as its count comes, broken
@@ -276,31 +228,19 @@ func _count(count: int) -> void:
 		_crack()
 
 
-## A blow of the fists on the armour: the plates flash, «БРОНЯ» over it (the eye pass of task 10).
-func _clank() -> void:
-	_flash_left = Guards.FLASH_SEC
-	_overlay(_flash)
-	if not is_instance_valid(_word) and is_instance_valid(_brute):
-		_word = Guards.make_word(_brute, Strings.of(Guards.ARMOR_WORD))
-	if is_instance_valid(_word):
-		_word.text = Guards.word_for(Guards.ARMOR)
-		_word.visible = true
-	_word_left = Guards.WORD_SEC
+## A blow of the fists the armour held: the plates spark, and flash if it is time; the body under them neither lights
+## up nor jerks.
+func _clank(hit: HitInfo) -> void:
+	hit.on_guard = true
+	SPARKS.blow(_brute, Guards.side_of(hit, _brute), _brute.body_radius)
+	if _brute.flash_pace.begins():
+		_flash_left = Guards.FLASH_SEC
+		_overlay(_flash)
 
 
 ## True while the plates flash.
 func is_flashing() -> bool:
 	return _flash_left > 0.0
-
-
-## True while «БРОНЯ» stands over it.
-func is_word_shown() -> bool:
-	return is_instance_valid(_word) and _word.visible
-
-
-## The word over it now ("" when none stands).
-func word_text() -> String:
-	return _word.text if is_word_shown() else ""
 
 
 ## §8яд.5: a stage of cracks came - the cracks over the plates, the steel
@@ -367,7 +307,7 @@ static func _crack_image(stage: int) -> Image:
 		var at := Vector2(rng.randf() * CRACK_SIZE, rng.randf() * CRACK_SIZE)
 		var heading := rng.randf() * TAU
 		var thick := float(CRACK_WIDTH[stage])
-		for step in CRACK_STEPS:
+		for step: int in CRACK_STEPS:
 			heading += rng.randf_range(-0.6, 0.6)
 			var length := rng.randf_range(8.0, 22.0)
 			var next := at + Vector2.from_angle(heading) * length
@@ -429,32 +369,24 @@ func _spark_point() -> Vector3:
 	return (_brute.global_position if is_instance_valid(_brute) else global_position) + Vector3.UP * SPARK_Y
 
 
-## A burst of `amount` white sparks from the chest, gone in SPARK_LIFE.
+## A burst of `amount` white sparks from the chest.
 func _burst(amount: int) -> void:
-	if amount <= 0 or not is_inside_tree():
+	if not is_inside_tree():
 		return
-	var sparks := _sparks(amount, SPARK_LIFE)
+	var sparks := SPARKS.system(amount, SPARKS.LIFE)
 	sparks.name = "CrackSparks"
-	sparks.one_shot = true
-	sparks.explosiveness = 1.0
-	var root: Node = get_tree().get_first_node_in_group(Enemy.ARENA_GROUP)
-	if root == null:
-		root = _brute.get_parent() if is_instance_valid(_brute) and _brute.get_parent() != null else get_tree().root
-	root.add_child(sparks)
-	sparks.global_position = _spark_point()
-	sparks.emitting = true
-	sparks.finished.connect(sparks.queue_free)
+	SPARKS.throw(sparks, _brute, _spark_point())
 
 
-## The trickle of its stage: a pop of a few sparks every TRICKLE_SEC, riding the chest.
+## The trickle of its stage: a pop of a few sparks every TRICKLE_SEC (_tick_trickle), riding the chest; a pop's sparks
+## live as long as the burst's, whatever the stage's pace.
 func _trickle_on() -> void:
 	if not is_inside_tree():
 		return
 	if is_instance_valid(_trickle):
 		_trickle.queue_free()
-	_trickle = _sparks(TRICKLE_AMOUNT[_stage], TRICKLE_SEC[_stage])
+	_trickle = SPARKS.system(TRICKLE_AMOUNT[_stage], SPARKS.LIFE)
 	_trickle.name = "CrackTrickle"
-	_trickle.explosiveness = 1.0
 	var chest: Node3D = null
 	for plate in plates():
 		if plate.name == &"plate_chest":
@@ -465,30 +397,16 @@ func _trickle_on() -> void:
 		add_child(_trickle)
 		_trickle.global_position = _spark_point()
 	_trickle.emitting = true
+	_trickle_left = TRICKLE_SEC[_stage]
 
 
-## White sparks (no signal colour, §8яд.5в): out and up from a point, falling.
-func _sparks(amount: int, lifetime: float) -> CPUParticles3D:
-	var sparks := CPUParticles3D.new()
-	sparks.amount = maxi(amount, 1)
-	sparks.lifetime = maxf(lifetime, 0.05)
-	sparks.local_coords = false
-	sparks.direction = Vector3.UP
-	sparks.spread = 75.0
-	sparks.initial_velocity_min = SPARK_SPEED * 0.5
-	sparks.initial_velocity_max = SPARK_SPEED
-	sparks.gravity = Vector3.DOWN * SPARK_GRAVITY
-	sparks.scale_amount_min = 0.6
-	sparks.scale_amount_max = 1.2
-	var dot := BoxMesh.new()
-	dot.size = Vector3.ONE * SPARK_SIZE
-	var white := StandardMaterial3D.new()
-	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	white.albedo_color = SPARK_COLOR
-	dot.material = white
-	sparks.mesh = dot
-	sparks.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	return sparks
+func _tick_trickle(delta: float) -> void:
+	if not is_sparking():
+		return
+	_trickle_left -= delta
+	if _trickle_left <= 0.0:
+		_trickle_left += TRICKLE_SEC[_stage]
+		_trickle.restart()
 
 
 ## Breaks it by `cause`: the plates fly off, Events.guard_broken.
@@ -502,9 +420,6 @@ func break_now(cause: StringName) -> void:
 	if is_instance_valid(_trickle):
 		_trickle.emitting = false
 	_fly_off()
-	if is_instance_valid(_word):
-		_word.visible = false
-	_word_left = 0.0
 	Events.guard_broken.emit(_brute, Guards.ARMOR, cause)
 
 
@@ -518,15 +433,11 @@ func _process(delta: float) -> void:
 	if _intact:
 		_keep_steel()
 		_keep_size()
-	_tick_flying(delta)
+	_tick_trickle(delta)
 	if _flash_left > 0.0:
 		_flash_left = maxf(_flash_left - delta, 0.0)
 		if _flash_left <= 0.0:
 			_overlay(_rest_overlay())
-	if _word_left > 0.0:
-		_word_left = maxf(_word_left - delta, 0.0)
-		if _word_left <= 0.0 and is_instance_valid(_word):
-			_word.visible = false
 
 
 func _physics_process(_delta: float) -> void:
@@ -542,18 +453,25 @@ func _knocked_into_hazard() -> bool:
 	if push.length() <= threshold:
 		return false
 	var by := _brute.pushed_by()
-	if by == null or not by.is_in_group(&"player"):
+	if by == null or not by.is_in_group(Groups.PLAYER):
 		return false
 	for target in EnvTargets.targets(_brute):
 		if target.touches(_brute):
 			return true
-	var arena := get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) as Arena
+	var arena := _arena_list().first() as Arena
 	if arena == null:
 		return false
 	# The edge's body holds a walker at its line (Arena: the pit's rail): the
 	# point is looked for EDGE_REACH past the body, so a body against it touches.
-	var ahead := _brute.global_position + Enemy.flat(push).normalized() * (_brute.body_radius + EDGE_REACH)
+	var ahead := _brute.global_position + Flat.of(push).normalized() * (_brute.body_radius + EDGE_REACH)
 	return arena.drop_at(ahead)
+
+
+## The room's arenas (Groups.ARENA), listed from the first read on.
+func _arena_list() -> GroupList:
+	if _arenas == null:
+		_arenas = GroupList.new(get_tree(), Groups.ARENA)
+	return _arenas
 
 
 ## The plate `name` of PLATES_MODEL (its origin in its middle, facing +Z), or a
@@ -594,7 +512,7 @@ func _plate(name: String) -> Node3D:
 static func _steel(mesh: MeshInstance3D) -> void:
 	if mesh.mesh == null:
 		return
-	for surface in mesh.mesh.get_surface_count():
+	for surface: int in mesh.mesh.get_surface_count():
 		var source := mesh.get_active_material(surface) as BaseMaterial3D
 		var steel := StandardMaterial3D.new()
 		if source != null:
@@ -603,18 +521,16 @@ static func _steel(mesh: MeshInstance3D) -> void:
 		steel.albedo_color = Color(steel.albedo_color.r * BRIGHT, steel.albedo_color.g * BRIGHT, steel.albedo_color.b * BRIGHT, 1.0)
 		steel.metallic = METALLIC
 		steel.roughness = ROUGHNESS
-		steel.next_pass = _rim_material()
+		steel.next_pass = RIM
 		mesh.set_surface_override_material(surface, steel)
 	var kept: Array[Material] = []
-	for surface in mesh.mesh.get_surface_count():
+	for surface: int in mesh.mesh.get_surface_count():
 		kept.append(mesh.get_surface_override_material(surface))
 	mesh.set_meta(STEEL_META, kept)
 
 
-## Task 64.12 (the author on build task-60: «броня у погрузчика сломалась и превратилась
-## в длинные ломаные линии»): a plate keeps its own size on its bone - the bone's scale
-## of the pose (the loader's left forearm carries ×5.5 of it) never stretches it; its
-## turn and place the bone's.
+## A plate keeps its own size on its bone: the bone's pose scale (the loader's left forearm carries ×5.5) never
+## stretches it into long strips; its turn and place are the bone's.
 func _keep_size() -> void:
 	for plate in plates():
 		if plate.has_meta(SIZE_META) and plate.is_inside_tree():
@@ -626,7 +542,7 @@ func _keep_size() -> void:
 ## its bones too: they keep their steel (as the phantom's rims keep theirs).
 func _keep_steel() -> void:
 	for plate in plates():
-		for node in plate.find_children("*", "MeshInstance3D", true, false):
+		for node in _meshes_of(plate):
 			var mesh := node as MeshInstance3D
 			if not mesh.has_meta(STEEL_META):
 				continue
@@ -636,23 +552,12 @@ func _keep_steel() -> void:
 					mesh.set_surface_override_material(surface, kept[surface])
 
 
-static func _rim_material() -> ShaderMaterial:
-	if _rim == null:
-		var shader := Shader.new()
-		shader.code = RIM_CODE
-		_rim = ShaderMaterial.new()
-		_rim.shader = shader
-		_rim.set_shader_parameter(&"rim", RIM)
-		_rim.set_shader_parameter(&"power", RIM_POWER)
-	return _rim
-
-
 ## The plates onto the bones of the model, once its skeleton is there: each at
 ## its place on its bone in the brute's frame, sized by its shoulders.
 func _to_bones() -> void:
 	if not is_instance_valid(_brute):
 		return
-	var skeletons: Array[Node] = _brute.find_children("*", "Skeleton3D", true, false)
+	var skeletons: Array[Node] = _skeletons.nodes()
 	if skeletons.is_empty():
 		return
 	var skeleton := skeletons[0] as Skeleton3D
@@ -673,7 +578,7 @@ func _to_bones() -> void:
 	var middle := (right + left) * 0.5
 	# The model looks along +Z: its +Z to the brute's facing, its +Y up.
 	var turn := Basis.looking_at(-forward, Vector3.UP)
-	for i in PLATES.size():
+	for i: int in PLATES.size():
 		var entry: Dictionary = PLATES[i]
 		var bone := String(entry["bone"])
 		var at := _bone_at(skeleton, bone)
@@ -701,7 +606,7 @@ func _to_bones() -> void:
 		# the floor's fill lit them; test_character_visual).
 		var look := SkinShell.look_of(_brute)
 		if look != null:
-			for node in plate.find_children("*", "MeshInstance3D", true, false):
+			for node in _meshes_of(plate):
 				look.adopt(node as MeshInstance3D)
 			if plate is MeshInstance3D:
 				look.adopt(plate as MeshInstance3D)
@@ -714,7 +619,7 @@ static func _bone_at(skeleton: Skeleton3D, bone: String) -> Vector3:
 
 ## No model: the plates on the capsule.
 func _to_capsule() -> void:
-	for i in _plates.size():
+	for i: int in _plates.size():
 		_plates[i].position = CAPSULE_AT[i]
 		_plates[i].scale = Vector3.ONE * CAPSULE_SCALE
 		_plates[i].visible = true
@@ -724,70 +629,22 @@ func _to_capsule() -> void:
 ## The flash over every mesh of the plates (null: none).
 func _overlay(material: Material) -> void:
 	for plate in plates():
-		for node in plate.find_children("*", "MeshInstance3D", true, false):
+		for node in _meshes_of(plate):
 			(node as MeshInstance3D).material_overlay = material
 		if plate is MeshInstance3D:
 			(plate as MeshInstance3D).material_overlay = material
 
 
-## Broken: every plate leaves its bone and flies off.
+## Broken: every plate leaves its bone and flies off - the wreckage is the room's (else beside the brute).
 func _fly_off() -> void:
-	# The wreckage lies in the room (the arena; else beside the brute), never on it.
-	var root: Node = get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) if is_inside_tree() else null
-	if root == null and is_instance_valid(_brute) and _brute.get_parent() != null:
-		root = _brute.get_parent()
-	if root == null:
-		root = get_tree().root
-	var centre := _brute.global_position if is_instance_valid(_brute) else global_position
+	if not is_inside_tree():
+		return
+	var arena := _arena_list().first() as Arena
+	var wreck := WRECK.new()
+	(arena.room_node() if arena != null else _brute.get_parent()).add_child(wreck)
 	for plate in plates():
-		var at := plate.global_transform
-		# Task 64.12: its own size, not its bone's pose's (stretched it flew as long strips).
-		var size: float = plate.get_meta(SIZE_META, at.basis.get_scale().x)
-		at = Transform3D(at.basis.orthonormalized().scaled(Vector3.ONE * size), at.origin)
-		plate.reparent(root, false)
-		plate.global_transform = at
-		plate.visible = true
-		var out := Enemy.flat(at.origin - centre)
-		out = out.normalized() if out.length_squared() > 0.0001 else Vector3.FORWARD
-		_flying.append({"plate": plate, "velocity": out * FLY_SPEED + Vector3.UP * FLY_UP, "age": 0.0, "scale": size})
+		# Its own size, not its bone's pose's (stretched, it flew as long strips).
+		var size: float = plate.get_meta(SIZE_META, plate.global_basis.get_scale().x)
+		wreck.fling(plate, size, _brute.global_position, arena)
 	_plates.clear()
-
-
-func _tick_flying(delta: float) -> void:
-	var kept: Array[Dictionary] = []
-	for piece in _flying:
-		if not is_instance_valid(piece["plate"]):
-			continue
-		var plate := piece["plate"] as Node3D
-		var age: float = piece["age"] + delta
-		if age >= FLY_SEC:
-			plate.queue_free()
-			continue
-		var velocity: Vector3 = piece["velocity"]
-		if plate.global_position.y > FLOOR_Y or velocity.y > 0.0:
-			velocity.y -= GRAVITY * delta
-			plate.global_position += velocity * delta
-			plate.rotate_object_local(Vector3.RIGHT, SPIN * delta)
-			if plate.global_position.y <= FLOOR_Y:
-				plate.global_position.y = FLOOR_Y
-				velocity = Vector3.ZERO
-		var fade := clampf((FLY_SEC - age) / FADE_SEC, 0.0, 1.0)
-		var size: float = piece["scale"]
-		var basis := plate.global_transform.basis.orthonormalized().scaled(Vector3.ONE * size * fade)
-		plate.global_transform = Transform3D(basis, plate.global_position)
-		piece["velocity"] = velocity
-		piece["age"] = age
-		kept.append(piece)
-	_flying = kept
-
-
-## The plates flying (tests, the probe).
-func flying() -> int:
-	return _flying.size()
-
-
-func _exit_tree() -> void:
-	for piece in _flying:
-		if is_instance_valid(piece["plate"]):
-			(piece["plate"] as Node3D).queue_free()
-	_flying.clear()
+	_plate_meshes.clear()

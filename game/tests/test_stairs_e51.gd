@@ -1,18 +1,16 @@
-## Task 51 (the soak of d4c59a28, seeds 1 and 2 in one process: the second run's bot
-## stood on tier 2's stairs for ever - «state CLEARED, doors: none open»; the old
-## finding of 6183a3a0 the same). The stairs are a rest room whose way on is E, and
-## the rest's E («Перемена», «Перестановка») answered every press there: its screen
-## opened in place of the way up - and, with the card of 51.7, in place of the
-## card's choice. The second run has what the first one earned (the teacher's
-## «Перемена» in the pool), so it showed from the second run on.
-## Two runs in a row in one tree, the real scene: the first plain - the card by E,
-## the way up by E; the second with «Перемена» open on the stairs - E at the card
-## is the card's, E at the way up leads to the tier's room 1 (red before: the
-## exchange's screen opened at both), E elsewhere on the stairs still the rest's.
+## The stairs are a rest room whose way on is E: E at the card is the card's, E at the way up leads to the tier's
+## room 1, E elsewhere on the stairs the rest's («Перемена» must not open in their place). Two runs in a row in
+## one tree, the real scene - the second has the teacher's «Перемена» earned in the first.
 extends TestCase
 
 const SOURCE := &"test_stairs_e51"
+const NOTE_OFFER := preload("res://run/director/note_offer.gd")
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const SoakStyles := preload("res://tests/soak/soak_styles.gd")
+const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
+const REST_OFFER := preload("res://run/director/rest_offer.gd")
 
 var _scene: Node
 
@@ -61,32 +59,33 @@ func _overlay() -> RunOverlay:
 
 func _rest_screens_open() -> bool:
 	var overlay := _overlay()
-	return overlay.swap_screen.is_open() or overlay.rest_choice.is_open() or overlay.reorder.is_open()
+	return overlay.screen(SWAP_OFFER.KIND).is_open() or overlay.screen(REST_OFFER.KIND).is_open() \
+		or overlay.screen(REORDER_OFFER.KIND).is_open()
 
 
 ## The stairs: E at their card - its choice, one taken; E at their way up - the tier's room 1.
 func _card_then_the_way_up(director: RunDirector, what: String) -> void:
-	var player: Node3D = _scene.get(&"player")
+	var player: Player = _scene.get(&"player")
 	var cards := director.get_upgrade_pickups()
 	check_eq(cards.size(), 1, "%s: control - the stairs' card" % what)
 	if cards.size() == 1:
-		player.call(&"teleport", cards[0].global_position + Vector3(0.0, 0.0, 0.6))
+		player.teleport(cards[0].global_position + Vector3(0.0, 0.0, 0.6))
 		await physics_frames(3)
 		check(cards[0].is_hint_visible(), "%s: control - the card's E lit" % what)
 		check_eq(_overlay().rest_hint_text(), "", "%s: no rest's hint by the card" % what)
 		await _press_e()
 		check(not _rest_screens_open(), "%s: E at the card opens no rest's screen" % what)
 		check_eq(director.state, RunDirector.State.CHOOSE, "%s: E at the card - its choice of three" % what)
-		var offered := director.offered_upgrades()
+		var offered := director.services.rewards.offered_upgrades()
 		if not offered.is_empty():
-			check(director.take_upgrade(offered[0]), "%s: a card taken" % what)
+			check(director.services.rewards.take_upgrade(offered[0]), "%s: a card taken" % what)
 		await physics_frames(2)
 	check_eq(director.state, RunDirector.State.CLEARED, "%s: back on the stairs" % what)
 	var way := director.basement_exit()
 	check(way != null, "%s: control - the way up" % what)
 	if way == null:
 		return
-	player.call(&"teleport", way.exit_from())
+	player.teleport(way.exit_from())
 	await physics_frames(3)
 	check(way.is_hint_visible(), "%s: control - «E — выйти» lit" % what)
 	check_eq(_overlay().rest_hint_text(), "", "%s: no rest's hint at the way up" % what)
@@ -99,12 +98,12 @@ func _card_then_the_way_up(director: RunDirector, what: String) -> void:
 
 
 func test_two_runs_in_a_row_leave_the_stairs_by_e() -> bool:
-	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"run/rewards", 1.0], [&"drum/preset", 7.0], [&"player/max_hp", 100000.0]]:
+	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"player/max_hp", 100000.0]]:
 		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
 	MetaPerks.open_tier(2)
 	# The first run: plain.
 	var first := await _run(5181)
-	check(not first.swap_open() and not first.reorder_open(), "control: the first run has no rest's purchase")
+	check(first.rest_open().is_empty(), "control: the first run has no rest's purchase")
 	await _card_then_the_way_up(first, "run 1")
 	# The second, in the same tree: «Перемена» taken (the teacher's, earned by then), a card to give up.
 	_drop_scene()
@@ -112,69 +111,44 @@ func test_two_runs_in_a_row_leave_the_stairs_by_e() -> bool:
 	Upgrades.clear()
 	await physics_frames(2)
 	var second := await _run(5182)
-	second.run.upgrades[TeacherTasks.PEREMENA] = 1
-	second.run.upgrades[Upgrades.KAREPIN] = 1
+	# «Перемена» a rest's action (rest/swap_per_run 1) - a card to give up is all it needs.
+	second.run.upgrades[&"karepin"] = 1
 	await physics_frames(3)
-	check(second.swap_open(), "control: «Перемена» open on the stairs (a rest room)")
+	check(second.rest_open().has(REST_OFFER.SWAP), "control: «Перемена» open on the stairs (a rest room)")
 	# Elsewhere on the stairs E is the rest's still: its hint, its screen.
 	check(_overlay().rest_hint_text() != "", "the rest's hint away from the card and the way up")
 	await _press_e()
-	check(_overlay().swap_screen.is_open(), "§8л.13 E elsewhere on the stairs: «Перемена»'s list as before")
-	_overlay().swap_screen.close()
+	var swap := _overlay().screen(SWAP_OFFER.KIND) as UpgradeSwapScreen
+	check(swap.is_open(), "§8л.13 E elsewhere on the stairs: «Перемена»'s list as before")
+	# Shut from an idle frame, as a key shuts it: lifted inside a physics tick, the pause
+	# re-adds each awake body to the space's list (a «p_elem->_root» ERROR each).
+	await frames(1)
+	swap.close()
 	await physics_frames(3)
 	check(not _rest_screens_open() and not tree.paused, "control: its list shut, nothing swapped")
-	check(second.swap_open(), "control: «Перемена» still open")
+	check(second.rest_open().has(REST_OFFER.SWAP), "control: «Перемена» still open")
 	await _card_then_the_way_up(second, "run 2 with «Перемена»")
 	return true
 
 
-## The stairs as they were before 51.7 (the stash on: no card on them) - the same
-## press: «Перемена» taken on tier 1, E at the way up leads on (into the stash), no
-## rest's screen. Red before on this path too: the defect is older than the card.
-func test_the_way_up_is_e_s_with_the_stash_on_too() -> bool:
-	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"run/rewards", 1.0], [&"drum/preset", 7.0], [&"stash/on", 1.0]]:
-		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
-	MetaPerks.open_tier(2)
-	var director := await _run(5183)
-	check(director.get_upgrade_pickups().is_empty(), "control: the stash on - no card on the stairs")
-	director.run.upgrades[TeacherTasks.PEREMENA] = 1
-	director.run.upgrades[Upgrades.KAREPIN] = 1
-	await physics_frames(3)
-	check(director.swap_open(), "control: «Перемена» open on the stairs")
-	var way := director.basement_exit()
-	check(way != null, "control: the way up")
-	if way == null:
-		return true
-	(_scene.get(&"player") as Node3D).call(&"teleport", way.exit_from())
-	await physics_frames(3)
-	check(way.is_hint_visible(), "control: «E — выйти» lit")
-	await _press_e()
-	await physics_frames(6)
-	check(not _rest_screens_open() and not tree.paused, "E at the way up opens no rest's screen, nothing holds the game")
-	check(not director.on_stairs(), "E at the way up leads off the stairs")
-	check_eq(director.room_type(), Tiers.STASH, "into the stash (stash/on 1)")
-	return true
-
-
 func _notes() -> Array[Node]:
-	return tree.get_nodes_in_group(NotePickup.GROUP).filter(func(node: Node) -> bool: return not node.is_queued_for_deletion())
+	return tree.get_nodes_in_group(Groups.NOTE_PICKUPS).filter(func(node: Node) -> bool: return not node.is_queued_for_deletion())
 
 
-## What stood behind the bot's stop: a teacher's note not picked up lay on the run's
-## arena in every room after its own (nothing took it away), on the stairs within
-## E's reach of their way up - E there opened it, and the bot has no key for its
-## window. Rules §8ч.1: a note lies in its cleared room - gone with the room, as the
-## cards and the modules left behind. Red before: the note still there next door.
+## §8ч.1: a note lies in its cleared room - gone with the room, as the cards and modules left behind (an old
+## note on the stairs within E's reach of the way up stopped the soak bot). Red before: the note still there
+## next door.
 func test_a_note_left_behind_goes_with_its_room() -> bool:
 	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"notes/chance", 1.0], [&"player/max_hp", 100000.0], [&"wave/spawn_telegraph", 0.0], [&"t2/enemy_dmg", 0.0]]:
 		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
 	MetaPerks.open_tier(2)
 	var director := await _run(5184)
+	RunSteps.answer_finds(director)
 	director.basement_talk().exit_asked.emit()
-	await physics_frames(5)
-	check(TierPlan.FIGHTING.has(director.room_type()), "control: tier 2's first fight")
-	var waves := director.get(&"_waves") as WaveDirector
-	var player: Node3D = _scene.get(&"player")
+	await RunSteps.room_built(director)
+	check(Tiers.FIGHTING.has(director.room_type()), "control: tier 2's first fight")
+	var waves := director.ctx.waves as WaveDirector
+	var player: Player = _scene.get(&"player")
 	var guard := 0
 	while director.state == RunDirector.State.FIGHT and guard < 3600:
 		for node in waves.get_enemies():
@@ -188,6 +162,7 @@ func test_a_note_left_behind_goes_with_its_room() -> bool:
 	await physics_frames(3)
 	check_eq(_notes().size(), 1, "control: notes/chance 1 - a note in the cleared room")
 	var arena := _scene.get(&"arena") as Arena
+	RunSteps.answer_finds(director)
 	for door in arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
@@ -205,17 +180,16 @@ func test_the_bot_shuts_a_note_s_window() -> bool:
 		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
 	MetaPerks.open_tier(2)
 	await _run(5185)
-	var styles := load("res://tests/soak/soak_styles.gd") as GDScript
-	check(not bool(styles.call(&"shut_note", tree, 0)), "control: no window - nothing to shut")
-	var reader := _overlay().note_reader
-	reader.call(&"open", 1)
+	check(not SoakStyles.shut_note(tree, 0), "control: no window - nothing to shut")
+	var reader := _overlay().screen(NOTE_OFFER.KIND)
+	reader.show_offer(NOTE_OFFER.new(1))
 	await frames(2)
-	check(bool(reader.call(&"is_open")) and tree.paused, "control: a note's window open, the game stands")
+	check(reader.is_open() and tree.paused, "control: a note's window open, the game stands")
 	var frame := 0
-	while bool(styles.call(&"shut_note", tree, frame)) and frame < 300:
+	while SoakStyles.shut_note(tree, frame) and frame < 300:
 		await frames(1)
 		frame += 1
 	await frames(6)
-	check(not bool(reader.call(&"is_open")), "the bot's E shut the window (%d frames)" % frame)
+	check(not reader.is_open(), "the bot's E shut the window (%d frames)" % frame)
 	check(not tree.paused, "the game goes on")
 	return true

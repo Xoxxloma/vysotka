@@ -18,7 +18,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-SESSION_ORDER = ["без барабана", "рулетка", "наган", "наган + подсм."]
+SESSION_ORDER = ["без барабана", "петля", "рулетка", "наган", "наган + подсм."]
 # Who hit the hero and with what: the keys of damage_taken_by in a room (D-038, E).
 ATTACK_NAMES = {
     "creep_lunge": "крип, выпад",
@@ -41,6 +41,8 @@ ATTACK_NAMES = {
 def session_of(header: dict) -> str:
     if not header.get("drum_enabled", True):
         return "без барабана"
+    if "drum_mode" not in header:
+        return "петля"  # task 111: the loop is the only drum, the log names no mode
     if header.get("drum_mode") == "revolver":
         return "наган + подсм." if header.get("peek") else "наган"
     return "рулетка"
@@ -84,6 +86,24 @@ def table(title: str, columns: list[str], rows: list[list[str]], note: str = "")
         out.append("| " + " | ".join(row) + " |")
     out.append("")
     return "\n".join(out)
+
+
+# Rules 8v.17: the tiers of the exit health's table (4 tiers and the roof).
+TIERS = 4
+
+
+def tier_exits(group: list[dict]) -> list[str]:
+    """The health each tier was left with over a group's runs (up its stairs or by the win, rules 8v.17):
+    per tier the median and how many runs left it; a log before format 3 (one number, the win's) none."""
+    cells = []
+    for number in range(1, TIERS + 1):
+        left = []
+        for run in group:
+            by_tier = (run.get("tier") or {}).get("hp_exit")
+            if isinstance(by_tier, dict) and str(number) in by_tier:
+                left.append(float(by_tier[str(number)]))
+        cells.append("—" if not left else f"{median(left)} ({len(left)})")
+    return cells
 
 
 def attack_name(attack: str) -> str:
@@ -147,13 +167,10 @@ def who_hits(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, st
 # Stage A of task 2 (D-039): does the player switch between his verbs?
 KILL_METHOD_NAMES = {
     "punch": "удар", "dash_strike": "удар из рывка", "throw": "бросок во врага", "throw_env": "бросок в окружение",
-    "shaft": "шахта", "wall": "стена", "shield": "поглощено щитом", "friendly_brute": "свои: громила", "friendly_shooter": "свои: стрелок",
+    "shaft": "шахта", "wall": "стена", "friendly_brute": "свои: громила", "friendly_shooter": "свои: стрелок",
     "friendly_other": "свои: прочие", "drum": "барабан", "other": "прочее",
 }
-VERB_NAMES = {"grab": "захват", "throw": "бросок", "throw_env": "бросок в окружение", "shield": "заклёпка в щит",
-              "dash_strike": "удар из рывка"}
-FATE_NAMES = {"throw": "брошен", "throw_env": "в окружение", "timeout": "выпал по таймауту", "broken": "вырвался",
-              "died": "умер в руках"}
+VERB_NAMES = {"dash_strike": "удар из рывка"}
 
 
 def stage_a_rooms(group: list[dict]) -> list[dict]:
@@ -225,27 +242,7 @@ def stage_a(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, str
          "Не-ударных действий"],
         rows,
         "Серия — от первого до последнего удара без других действий между ними; переключение — смена вида действия "
-        "(удар, рывок, удар из рывка, захват, бросок, барабан).",
-    ))
-
-    # What became of the grabbed.
-    rows = []
-    for key in keys:
-        rooms = stage_a_rooms(groups[key])
-        fates: dict[str, int] = defaultdict(int)
-        for room in rooms:
-            for fate, count in room["grab_fates"].items():
-                fates[fate] += count
-        grabs = sum(fates.values())
-        if grabs == 0:
-            continue
-        throws = fates["throw"]
-        victims = sum(room.get("throw_hits", 0) for room in rooms)
-        rows.append([key[0], key[1], str(grabs), *(str(fates[f]) for f in FATE_NAMES),
-                     "—" if throws == 0 else num(victims / throws), str(sum(room["shield_rivets"] for room in rooms))])
-    parts.append(table(
-        "Этап A: судьба схваченного",
-        ["Сессия", "Игрок", "Захватов", *FATE_NAMES.values(), "Сбито одним броском", "Заклёпок в щит"], rows,
+        "(удар, рывок, удар из рывка, барабан).",
     ))
 
     # The objects of the room (rules 2.16-2.19).
@@ -256,13 +253,12 @@ def stage_a(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, str
         for room in rooms:
             for kind, count in room["env_took"].items():
                 took[kind] += count
-        thrown = sum(room["grab_fates"].get("throw_env", 0) for room in rooms)
-        if sum(took.values()) == 0 and thrown == 0:
+        if sum(took.values()) == 0:
             continue
-        rows.append([key[0], key[1], str(took["panel"]), str(took["pipe"]), str(took["hatch"]), str(took["barrel"]), str(thrown)])
+        rows.append([key[0], key[1], str(took["panel"]), str(took["pipe"]), str(took["hatch"]), str(took["barrel"])])
     parts.append(table(
-        "Этап A: окружение", ["Сессия", "Игрок", "Щиток", "Труба", "Люк", "Бочка", "Из них брошены героем"], rows,
-        "Сколько врагов забрал каждый объект комнаты — брошенных и отброшенных.",
+        "Этап A: окружение", ["Сессия", "Игрок", "Щиток", "Труба", "Люк", "Бочка"], rows,
+        "Сколько врагов забрал каждый объект комнаты.",
     ))
 
     # How the hero's damage bunches up.
@@ -352,7 +348,6 @@ def stage_a(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, str
     return parts
 
 
-HAZARD_NAMES = {"panel": "щиток", "pipe": "труба", "barrel": "бочка", "hatch": "люк", "shaft": "шахта", "edge": "край"}
 BRUTE_BLOW_NAMES = {"circle": "круг", "piston": "поршень", "charge": "рывок"}
 TEMPLATE_NAMES = {"pillar_hall": "зал с колоннами", "kitchen": "кухня", "corridor": "коридор", "gallery": "галерея"}
 # Kills by the fists: what the playtest asks is whether a room can still be won by them alone.
@@ -360,46 +355,12 @@ FIST_METHODS = ("punch", "dash_strike")
 
 
 def task3_rooms(group: list[dict]) -> list[dict]:
-    """The rooms that carry the numbers of the playtest of task 3."""
-    return [room for run in group for room in run["rooms"] if "throws_into" in room]
+    """The rooms that carry the numbers of the playtest of task 3 (the shooters' cover)."""
+    return [room for run in group for room in run["rooms"] if "bursts_into_cover" in room.get("shooters", {})]
 
 
 def task3(groups: dict[tuple[str, str], list[dict]], keys: list[tuple[str, str]], runs: list[dict]) -> list[str]:
     parts = []
-    note_old = "Логи старше метрик задания 3 этих чисел не несут."
-
-    # Throws into the hazards, and the first of each kind.
-    rows = []
-    first_rows = []
-    for key in keys:
-        rooms = task3_rooms(groups[key])
-        took: dict[str, int] = defaultdict(int)
-        for room in rooms:
-            for kind, count in room["throws_into"].items():
-                took[kind] += count
-        if rooms:
-            rows.append([key[0], key[1], *(str(took[k]) for k in HAZARD_NAMES), str(sum(took.values()))])
-        runs_with = [run for run in groups[key] if "first_throw_into_sec" in run.get("result", {})]
-        if runs_with:
-            cells = []
-            for kind in HAZARD_NAMES:
-                firsts = [(run["result"]["first_throw_into_sec"].get(kind, -1.0),
-                           run["result"].get("first_throw_into_room", {}).get(kind, "")) for run in runs_with]
-                used = [(t, where) for t, where in firsts if t >= 0.0]
-                if used:
-                    earliest = min(used)
-                    cells.append(f"{median([t for t, _ in used])} с · {len(used)} из {len(runs_with)} · впервые {earliest[1]}")
-                else:
-                    cells.append(f"— · 0 из {len(runs_with)}")
-            first_rows.append([key[0], key[1], *cells])
-    parts.append(table(
-        "Задание 3: броски в опасности", ["Сессия", "Игрок", *HAZARD_NAMES.values(), "Всего"], rows,
-        "Враг, брошенный героем, которого опасность забрала не позже 1.5 с после броска. " + note_old,
-    ))
-    parts.append(table(
-        "Задание 3: первый бросок в каждую опасность", ["Сессия", "Игрок", *HAZARD_NAMES.values()], first_rows,
-        "Медиана секунд от начала забега · в скольких забегах было · комната самого раннего. Подсказок в игре нет.",
-    ))
 
     # Cover from the shooters.
     rows = []
@@ -530,12 +491,21 @@ def summarise(runs: list[dict]) -> str:
         "Волна по таймауту приходит, пока предыдущая ещё жива: если их много, игроку тяжело.",
     ))
 
+    # Rules 8v.17: on which tier the health goes.
+    rows = [[key[0], key[1]] + tier_exits(groups[key]) for key in keys]
+    parts.append(table(
+        "Здоровье на выходе с яруса",
+        ["Сессия", "Игрок"] + [f"Ярус {number}" for number in range(1, TIERS + 1)],
+        rows,
+        "Медиана здоровья, с которым герой ушёл с яруса (по лестнице или победой), в скобках — сколько забегов "
+        "дошли до этого выхода. Логи до формата 3 этого поля не знают.",
+    ))
+
     # Question 1 and 2: who kills.
     rows = []
     for key in keys:
         kills = defaultdict(int)
         shaft = rage = 0
-        grabs = throws = 0
         presses = defaultdict(int)
         fight = 0.0
         for r in groups[key]:
@@ -544,8 +514,6 @@ def summarise(runs: list[dict]) -> str:
                     kills[source] += count
                 shaft += sum(room.get("shaft_kills", {}).values())
                 rage += room.get("kills_under_rage", 0)
-                grabs += room.get("grabs", 0)
-                throws += room.get("throws", 0)
                 for action, count in room.get("presses", {}).items():
                     presses[action] += count
                 if room.get("kind") == "fight":
@@ -555,14 +523,12 @@ def summarise(runs: list[dict]) -> str:
         rows.append([
             key[0], key[1], str(total), pct(kills["punch"], total), pct(kills["throw"], total),
             pct(kills["drum"], total), pct(shaft, total), pct(rage, total),
-            "—" if fight <= 0 else num(grabs / (fight / 60.0)),
-            "—" if fight <= 0 else num(throws / (fight / 60.0)),
             pct(presses["grab"], attack_presses),
         ])
     parts.append(table(
         "Вопросы 1 и 2: кто убивает",
         ["Сессия", "Игрок", "Убийств", "Удар", "Бросок", "Барабан", "Из них в шахте", "Ударом под «Яростью»",
-         "Захватов в мин", "Бросков в мин", "Доля ПКМ в нажатиях атаки"],
+         "Доля ПКМ в нажатиях атаки"],
         rows,
         "Тревога по вопросу 1: удар близок к 100 %, доля ПКМ около нуля — спамят одну кнопку. Шахта засчитывается тому, "
         "кто туда отправил; убийство засчитывается последнему удару, поэтому вклад барабана в колонке «Барабан» занижен "
@@ -711,8 +677,6 @@ def summarise(runs: list[dict]) -> str:
         actions = defaultdict(int)
         install_at: list[int] = []
         ahead_at_install: list[int] = []
-        screen: list[float] = []
-        hesitated = 0
         for r in groups[key]:
             for event in r.get("events", []):
                 if event.get("type") == "module_dropped":
@@ -724,10 +688,6 @@ def summarise(runs: list[dict]) -> str:
                         install_at.append(event.get("number_on_level", 0))
                         if "elites_ahead" in event:
                             ahead_at_install.append(event["elites_ahead"])
-                    if event.get("offers", 0) > 1:
-                        hesitated += 1
-                    if event.get("screen_sec", 0.0) > 0.0:
-                        screen.append(event["screen_sec"])
         by_number = defaultdict(int)
         for number in install_at:
             by_number[number] += 1
@@ -735,15 +695,15 @@ def summarise(runs: list[dict]) -> str:
             key[0], key[1], str(dropped), str(actions["install"]),
             ", ".join(f"{n}-й: {c}" for n, c in sorted(by_number.items())) or "—",
             ", ".join(str(n) for n in ahead_at_install) or "—",
-            str(actions["scrap"]), str(actions["leave"]), str(actions["limit"]), str(hesitated), median(screen),
+            str(actions["scrap"]), str(actions["leave"]), str(actions["limit"]),
         ])
     parts.append(table(
         "Вопрос 4: модули",
         ["Сессия", "Игрок", "Упало", "Установлено", "Каким по счёту на уровне", "Элит впереди при установке", "В лом",
-         "Оставили лежать", "Ушли по лимиту", "Открывали экран повторно", "Экран открыт, медиана, с"],
+         "Оставили лежать", "Ушли по лимиту"],
         rows,
-        "Тревога: всегда ставят 1-й упавший или никогда не ставят. Признаки раздумья — экран открыт дольше нескольких "
-        "секунд или открыт повторно; установка при «элит впереди: 0» — не ожидание, а последний шанс.",
+        "Тревога: всегда ставят 1-й упавший или никогда не ставят. Установка при «элит впереди: 0» — не ожидание, "
+        "а последний шанс.",
     ))
 
     parts.append(who_hits(groups, keys))

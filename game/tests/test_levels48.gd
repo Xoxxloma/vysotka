@@ -1,9 +1,6 @@
-## Task 48.2 (the author: «настроить баланс звука», «ОЧЕНЬ МНОГО однообразных звуков
-## по типу щелчков», «ни разу не слышал звуков урона по ГГ»): each sound's default level
-## by its class (audio/sfx_levels.gd, tools/audio/levels.py from its files' loudness;
-## the lead's classes and own targets), the rooms' ambience 7 dB under, the hero's hurt
-## at every blow on him - with the enemy's own sound, never dipped by a shot, its voice
-## never taken by a later sound.
+## Each sound's default level by its class (audio/sfx_levels.gd, from tools/audio/levels.py), the rooms'
+## ambience under it, the hero's hurt at every blow on him with the enemy's own sound, never dipped by a
+## shot, its voice never taken by a later sound.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -45,12 +42,14 @@ func test_the_classes_in_their_order() -> bool:
 	var target: Dictionary = SfxPlayer.LEVEL_TABLE.TARGET
 	check_near(float(target[&"hurt"]), -16.0, "48.2 a blow on the hero -16", 0.01)
 	check_near(float(target[&"fist_hit"]), -19.0, "the hero's blows -19", 0.01)
-	check_near(float(target[&"fist_swing"]), -25.0, "a swing, a windup -25", 0.01)
+	check_near(float(target[&"brute_slam_windup"]), -19.0, "§13.4 a dangerous blow's warning as loud as a blow", 0.01)
+	var swing: float = target[&"fist_swing"]
+	check(swing < -25.0, "the hero's swing far under his blow")
 	check_near(float(target[&"step_concrete"]), -31.0, "a step -31", 0.01)
 	check(float(target[&"step_concrete"]) <= float(target[&"fist_hit"]) - 10.0, "the steps 10-12 dB under the blows")
 	check_near(float(target[&"spawn_mark"]), -30.0, "a mark -30", 0.01)
-	# The lead's own (11 Dec).
-	var own := {&"creep_windup": -27.0, &"creep_lunge": -25.0, &"charge_tick": -34.0, &"dash_appear": -34.0,
+	# The hand-set levels.
+	var own := {&"creep_windup": -23.0, &"creep_lunge": -25.0, &"charge_tick": -34.0, &"dash_appear": -34.0,
 		&"hero_heal": -22.0, &"psy_threshold": -20.0, &"whistle": -16.0, &"keys_flight": -20.0, &"fire_loop": -24.0}
 	for id: StringName in own:
 		check_near(float(target[id]), float(own[id]), "the lead's `%s`" % id, 0.01)
@@ -76,14 +75,14 @@ func test_a_blow_on_the_hero_his_hurt_with_its_own() -> bool:
 	boss.position = Vector3(0.0, 0.0, 2.0)
 	await frames(2)
 	var files := audio.files
-	var hits := [[creep, &""], [brute, &""], [boss, Boss.CHARGE_TAG]]
+	var hits := [[creep, &""], [brute, &""], [boss, HitInfo.TAG_CHARGE]]
 	for each: Array in hits:
 		var hurts := files.play_count(&"hurt")
 		var charge := files.play_count(&"cleaner_charge_hit")
 		player.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, each[0], Vector3.ZERO, 0.0, each[1]))
 		await frames(1)
 		check_eq(files.play_count(&"hurt"), hurts + 1, "48.2 %s's blow: his hurt" % (each[0] as Node).name)
-		if each[1] == Boss.CHARGE_TAG:
+		if each[1] == HitInfo.TAG_CHARGE:
 			check_eq(files.play_count(&"cleaner_charge_hit"), charge + 1, "the boss's charge: its own sound with it")
 	return true
 

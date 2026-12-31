@@ -1,8 +1,5 @@
-## Q-12: two bodies with one centre were parted by the physics along their axis,
-## straight up, and flew on alive and out of sight (77 m in 1 s): the author's
-## invisible enemies, whatever put two at one point (a way in, a throw, a push).
-## Now every enemy's body stays on the floor, and bodies at one point part
-## across it, each the way its id points.
+## Every enemy's body stays on the floor, and bodies at one point part across it, each the way its id
+## points (the physics alone parts two at one centre along their axis, straight up).
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
@@ -53,7 +50,7 @@ func _check_parted(enemies: Array[Enemy], label: String) -> void:
 			"%s: %s inside the room: %s" % [label, enemy.name, enemy.global_position])
 	for a in enemies.size():
 		for b in range(a + 1, enemies.size()):
-			var apart := Enemy.flat_distance(enemies[a].global_position, enemies[b].global_position)
+			var apart := Flat.distance(enemies[a].global_position, enemies[b].global_position)
 			check(apart > 0.3, "%s: %s and %s parted across the floor: %.2f m" % [label, enemies[a].name, enemies[b].name, apart])
 
 
@@ -103,22 +100,8 @@ func test_five_with_no_separation_each_step_off_their_own_way() -> bool:
 	return true
 
 
-## Thrown into another one's very spot: both stay on the floor.
-func test_a_creep_thrown_onto_another_stays_on_the_floor() -> bool:
-	var hero := _room()
-	var pair := _at_one_point([CREEP_SCENE, CREEP_SCENE] as Array[PackedScene], Vector3(2.0, 0.0, 2.0), hero)
-	pair[1].position = Vector3(0.0, 0.0, 2.0)
-	await physics_frames(2)
-	pair[1].throw_along(Vector3.RIGHT)
-	await seconds(1.0)
-	for creep in pair:
-		if is_instance_valid(creep):
-			check(absf(creep.global_position.y) < ON_FLOOR, "%s on the floor: y %.3f" % [creep.name, creep.global_position.y])
-	return true
-
-
 ## A body lifted off the floor by anything is put back on it: walking, coming
-## in by a way, in a throw's flight.
+## in by a way, flung by a blow.
 func test_a_body_off_the_floor_is_put_back() -> bool:
 	var hero := _room()
 	var creeps := _at_one_point([CREEP_SCENE, CREEP_SCENE, CREEP_SCENE] as Array[PackedScene], Vector3(4.0, 0.0, 0.0), hero)
@@ -126,14 +109,14 @@ func test_a_body_off_the_floor_is_put_back() -> bool:
 	creeps[2].global_position = Vector3(6.0, 0.0, 4.0)
 	await physics_frames(2)
 	creeps[1].enter_from({"at": Vector3(-6.0, 0.0, -6.5), "inward": Vector3(0.0, 0.0, 1.0), "kind": &"door"}, 0.7)
-	creeps[2].throw_along(Vector3.LEFT)
+	creeps[2].hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, hero, Vector3.LEFT, 20.0))
 	await physics_frames(2)
-	check(creeps[1].is_entering() and creeps[2].is_thrown(), "control: one comes in, one flies")
+	check(creeps[1].is_entering() and creeps[2].knockback_velocity().length() >= 6.0, "control: one comes in, one flies")
 	for creep in creeps:
 		creep.global_position.y = 3.0
 	await physics_frames(2)
 	for index in creeps.size():
-		check(absf(creeps[index].global_position.y) < ON_FLOOR, "%s back on the floor: y %.3f" % [["walking", "coming in", "thrown"][index], creeps[index].global_position.y])
+		check(absf(creeps[index].global_position.y) < ON_FLOOR, "%s back on the floor: y %.3f" % [["walking", "coming in", "flung"][index], creeps[index].global_position.y])
 	return true
 
 

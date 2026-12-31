@@ -1,4 +1,4 @@
-## Rules §8г.22: the brute's grab is the author's Mixamo «Grab And Slam» on its
+## Rules §8г.22: the brute's grab is the Mixamo «Grab And Slam» on its
 ## skeleton - to its catch through the windup (0.7 s), the piston's arm held
 ## down; from the catch to the slam through the hold (0.5 s), the whole clip,
 ## its dip cut and its turn taken out (one slam, before the brute, §7); the

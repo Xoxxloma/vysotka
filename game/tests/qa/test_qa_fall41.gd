@@ -1,15 +1,10 @@
-## Acceptance, rules 2.13 as the author's word of 10 Dec has it (df33de95, task 41: «если рывок длинный, а на
-## полу дыра (лифт или то, что пропал пол в конкретном испытании), рывком нельзя его перепрыгнуть» - a bug):
-## a dash that ends on the floor past a hole carries the hero over it - no fall; a dash or a push that ends over
-## the hole, or stops at a wall over it, falls: 25 and back by the edge he went over. The lift shaft and a fallen
-## section of «Капремонт» (decree capital). His walk as ever: test_qa_fall, test_qa_shaft, test_qa_decree_capital31.
-## The base dash is 3.5 m (player/dash_speed 17.5 x player/dash_duration 0.2), the shaft 3 m, a section of
-## «Капремонт» 4 m: the long dash here by player/dash_speed (as «Туполин» lengthens it, upgrade/tupolin).
-## Each crossing on a line the test finds over the pit: his start short of its near edge, open floor for his body
-## past it, no wall on the way.
+## Acceptance, rules 2.13: a dash that ends on the floor past a hole carries the hero over it - no fall; one that ends
+## over it or stops at a wall over it falls (25, back by the edge). The shaft and a fallen «Капремонт» section; the long
+## dash by player/dash_speed. His walk: test_qa_fall, test_qa_shaft, test_qa_decree_capital31.
 extends "res://tests/qa/qa_base.gd"
 
 const FALL := 25.0
+const SOFT_FALL := 10.0
 ## The long dash: as long as the line over the pit needs (its body CLEAR past it), at most this.
 const LONG_MAX := 8.0
 ## His start short of the pit's edge: the long dash and the push (his body 0.4 clear of it), the short dash.
@@ -24,13 +19,13 @@ const BACK_NEAR := 1.6
 const PUSH := 25.0
 const PUSH_FLOOR := 6.0
 const QUIET := {
-	&"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
+	&"env/count_max": 0.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
 ## «Капремонт» by F1 in tier 1 (the tier's plan), its falls hastened (a fall a second, 0.5 s of warning: the order
 ## and the choice as ever) - its pits on entry lie at the walls (from the edges in), no floor past them.
 const CAPITAL := {
-	&"decree/force": 1.0, &"run/structure": 1.0, &"decree/capital_period": 1.0, &"decree/capital_period_spread": 0.0,
+	&"decree/force": 1.0, &"decree/capital_period": 1.0, &"decree/capital_period_spread": 0.0,
 	&"decree/capital_gap": 0.5, &"decree/capital_warn": 0.5,
 }
 ## The falls waited for at most this long (till the decree's falls_due are down).
@@ -43,8 +38,16 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, QUIET.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	_listen()
 	await physics_frames(2)
+
+
+## Rules §2.13: a fall costs 25; §8ят.2: 10 in a soft room of tier 1 (`tier/soft_fall`) - the run's first rooms,
+## so the grey room staged over room 1 is one by the game's defaults.
+func _fall_cost() -> float:
+	return SOFT_FALL if director.room_info().soft else FALL
 
 
 func _listen() -> void:
@@ -70,7 +73,7 @@ func finish() -> void:
 func test_the_dash_over_the_shaft_lands_past_it_or_falls_where_it_ends() -> bool:
 	await _setup(4111)
 	var shaft := arena.get_shaft()
-	check(shaft.has_area(), "control: room 1·1 has its shaft")
+	check(shaft.has_area(), "control: the grey room has its shaft")
 	if not shaft.has_area():
 		await finish()
 		return true
@@ -98,7 +101,7 @@ func test_the_dash_over_the_shaft_lands_past_it_or_falls_where_it_ends() -> bool
 	var before := falls.size()
 	await _dash(Vector3.FORWARD)
 	check_eq(falls.size() - before, 1, "§2.13 a long dash stopped by the wall over the shaft: he falls")
-	check_near(hp - player.health.hp, FALL, "§2.13 for 25", 0.001)
+	check_near(hp - player.health.hp, _fall_cost(), "§2.13 for 25 (§8ят.2 10 in a soft room)", 0.001)
 	_check_back(start, Vector3.FORWARD, shaft.end.y, "§2.13 the dash into the wall over the shaft")
 	await finish()
 	return true
@@ -168,19 +171,20 @@ func _capital_pits(run_seed: int) -> Array[Rect2]:
 	keyboard_device()
 	await physics_frames(5)
 	for step in 5:
-		if StringName(director.call(&"decree_id")) == &"capital":
+		if director.decree_id() == &"capital":
 			break
 		await clear_room()
 		await physics_frames(8)
 		var kind := &""
+		RunSteps.answer_finds(director)
 		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS]:
 			if kind == &"" and door_of(k) != null:
 				kind = k
 		if kind == &"" or not await walk_through(kind):
 			break
 		await physics_frames(3)
-	check_eq(StringName(director.call(&"decree_id")), &"capital", "control: «Капремонт» in a fighting room (%s)" % room_label())
-	var decree: Object = director.call(&"decree")
+	check_eq(director.decree_id(), &"capital", "control: «Капремонт» in a fighting room (%s)" % room_label())
+	var decree := director.decree()
 	if decree == null:
 		return pits
 	var until := clock.now + 3.0
@@ -209,7 +213,7 @@ func _capital_pits(run_seed: int) -> Array[Rect2]:
 			place_player(stand)
 		await game_seconds(0.25)
 	await game_seconds(1.0)
-	decree.call(&"cleared")
+	decree.cleared()
 	await physics_frames(2)
 	var sections: Array = (decree.get(&"sections") as Array).duplicate()
 	var fallen: Array = (decree.get(&"fallen") as Array).duplicate()
@@ -227,7 +231,7 @@ func _capital_pits(run_seed: int) -> Array[Rect2]:
 	return pits
 
 
-# --- the return after a fall (the loop soak's red on f0cf2e2f; game-developer's ceb6fc66) ------------------------
+# --- the return after a fall -----------------------------------------------------------------------------------
 
 ## The hero's place at each fall, taken as Events.player_fell comes (before any push out of a body): what he
 ## stood in then.
@@ -241,8 +245,8 @@ func _on_fell_where(_at: Vector3) -> void:
 
 ## §2.13 with §8ял.4: a dash through a thing at the shaft's edge (the dash passes it) that ends over the shaft:
 ## the fall puts him back on open floor, never inside the thing - his safe point never taken inside a body while
-## he passes it. (On f0cf2e2f it was: in a gallery the push out of a landing at a wall left him in the wall, the
-## room unfinished.) A cover 0.8 m and a machine 2.4 m deep, a room laid by hand.
+## he passes it (else a push out of a landing at a wall may leave him in the wall). A cover 0.8 m and a machine
+## 2.4 m deep, a room laid by hand.
 func test_a_fall_after_a_dash_through_a_thing_puts_him_on_open_floor() -> bool:
 	await _setup(4114)
 	for enemy in waves.get_enemies():
@@ -277,7 +281,7 @@ func test_a_fall_after_a_dash_through_a_thing_puts_him_on_open_floor() -> bool:
 			await physics_frames(1)
 			if i == 2:
 				Input.action_release(&"dash")
-			var safe: Vector3 = player.call(&"safe_point")
+			var safe: Vector3 = player.safe_point()
 			if safe != Vector3.INF and player.blocking_body(safe) != null:
 				safe_inside += 1
 			if falls.size() > before and not player.is_dashing():
@@ -307,7 +311,7 @@ func _short_dash_falls(line: Array, what: String) -> void:
 	var before := falls.size()
 	await _dash(dir)
 	check_eq(falls.size() - before, 1, "%s: a dash of %.1f m that ends %.1f m into the pit: he falls" % [what, _reach(), _reach() - near])
-	check_near(hp - player.health.hp, FALL, "%s: for 25" % what, 0.001)
+	check_near(hp - player.health.hp, _fall_cost(), "%s: for 25 (§8ят.2 10 in a soft room)" % what, 0.001)
 	_check_back(start, dir, _edge_at(start, dir, near), what)
 
 

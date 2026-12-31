@@ -1,33 +1,23 @@
-## Rules §8яс.11 (task 44.5, step 2; matrix v3, the lead's answers): the agile's
-## and the crossings' effects that outlive a blow, by their switch knobs (the cards'
-## tables agile.gd and crossings.gd lay them; 0 or 1 - off):
-## - «Выпад» style/lunge: lunge_due() - the first blow after a dash (its start), once
-##   in style/lunge_every 2 s at the soonest; Crit asks it, a blow's targets one blow;
-## - «Увёртка» style/dodge (the factor, 1 off): style/dodge_sec 1 after a dash's end
-##   player/damage_taken_scale × it (a modifier of its own while it lasts);
-## - «Искра» style/spark (seconds): a crit that landed cuts the drum's recharge that
-##   much (DrumController.cut_cooldown, as «Рекуператор»);
-## - «Картечь» style/buckshot: a shot with an enemy within style/buckshot_near 2 m of
-##   the hero - a blow round him style/buckshot_radius 3 m, the charged strong strike's
-##   damage (strike/damage × the fists' scale) and push (strike/knockback 16 m/s);
-## - «Пробой» style/breach: breach_open() style/breach_sec 2 after a shot - the fist's
-##   blow then breaks armour and an elite's shield as a shot (HitInfo.as_shot; the
-##   concierge's shield as ever: her wave or a flung creep, the lead's (а)).
-## A shot: a module the drum fired, not a passive one's own (Guards.is_shot's way).
-## Its clock the game's (its physics steps). Stage.add_drum lays it beside the drum.
-## No class_name: preload("res://run/style_effects.gd").
+## Rules §8яс.11: the agile's and the crossings' effects that outlive a blow, by their switch knobs
+## (agile.gd, crossings.gd lay them; 0 off). A shot: a module the drum fired, not a passive's own
+## (Guards.is_shot). Game clock; Stage.add_drum lays it. No class_name: preload it.
 extends Node3D
 
 const TUNING: Dictionary[StringName, float] = {
+	## «Выпад»: the first style/lunge_blows blows after a dash's start are sure crits (Crit asks),
+	## once in style/lunge_every at the soonest. («Уклон» is Crit's: crit/held_blows.)
 	&"style/lunge": 0.0,
 	&"style/lunge_every": 2.0,
-	&"style/dodge": 1.0,
-	## The lead after the critic's count with the boss's scrap: 1 s (was 0.8).
-	&"style/dodge_sec": 1.0,
+	&"style/lunge_blows": 1.0,
+	## «Искра» (seconds): a crit of the fists, a crit of a shot (once a shot) cut the drum's recharge that much.
 	&"style/spark": 0.0,
+	## «Картечь»: a shot with an enemy within style/buckshot_near of the hero - a blow round him
+	## style/buckshot_radius, the strong strike's damage × the fists' scale and its push.
 	&"style/buckshot": 0.0,
 	&"style/buckshot_near": 2.0,
 	&"style/buckshot_radius": 3.0,
+	## «Пробой»: for style/breach_sec after a shot the fist's blow breaks armour and an elite's
+	## shield as a shot (HitInfo.as_shot; the concierge's shield as ever: her wave or a flung creep).
 	&"style/breach": 0.0,
 	&"style/breach_sec": 2.0,
 	## «Наскок»: on (Fists' strike out of a dash pushes as the strong strike).
@@ -35,11 +25,11 @@ const TUNING: Dictionary[StringName, float] = {
 }
 const SOURCE := &"style_effects"
 const BUCKSHOT_TAG := &"buckshot"
-const DAMAGE_TAKEN := &"player/damage_taken_scale"
+const BURSTS := preload("res://art/burst_looks.gd")
 
-var _player: Node3D
+var _player: Hero
 var _effects: ModuleEffects
-var _drum: Node
+var _drum: DrumController
 var _clock: float = 0.0
 ## A dash began since the last blow; «Выпад» may come again from then.
 var _dashed: bool = false
@@ -47,7 +37,8 @@ var _lunge_ready: float = -INF
 ## The blow «Выпад» was asked for last (its physics frame) and its answer.
 var _lunge_frame: int = -1
 var _lunge_now: bool = false
-var _dodge_until: float = -INF
+## The blows of the lunge begun that are still sure crits.
+var _lunge_left: int = 0
 var _breach_until: float = -INF
 
 
@@ -56,9 +47,11 @@ static func tuned(key: StringName) -> float:
 
 
 ## The hero, the drum's effects that strike for him, the drum.
-func setup(player: Node3D, effects: ModuleEffects, drum: Node) -> void:
+func setup(player: Hero, effects: ModuleEffects, drum: DrumController) -> void:
 	_player = player
 	_effects = effects
+	if effects != null:
+		effects.shot_judged.connect(_on_shot_judged)
 	_drum = drum
 
 
@@ -68,24 +61,28 @@ func _ready() -> void:
 		tuned(key)
 	for key: StringName in Crit.TUNING:
 		Crit.tuned(key)
-	Crit.effects = self
+	Crit.style = crit_marks
 	Events.player_dashed.connect(_on_dashed)
-	Events.player_dash_ended.connect(_on_dash_ended)
 	Events.player_crit.connect(_on_crit)
 	Events.drum_fired.connect(_on_drum_fired)
+	Events.tier_room_started.connect(func(_info: RoomInfo) -> void: _warm_buckshot.call_deferred())
 
 
 func _exit_tree() -> void:
-	if Crit.effects == self:
-		Crit.effects = null
+	if Crit.style == crit_marks:
+		Crit.style = Callable()
 	Tuning.remove_modifiers(SOURCE)
 
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
-	if _dodge_until > -INF and _clock > _dodge_until:
-		_dodge_until = -INF
-		Tuning.remove_modifiers(SOURCE)
+
+
+## The style's say on a blow of the fists (Crit.style): «Пробой» lays `hit`'s as_shot; true - «Выпад»'s sure crit.
+func crit_marks(hit: HitInfo) -> bool:
+	if breach_open():
+		hit.as_shot = true
+	return lunge_due()
 
 
 ## «Выпад»: this blow (a physics frame's) the first after a dash and its time come;
@@ -95,10 +92,14 @@ func lunge_due() -> bool:
 	if frame == _lunge_frame:
 		return _lunge_now
 	_lunge_frame = frame
-	_lunge_now = tuned(&"style/lunge") > 0.5 and _dashed and _clock >= _lunge_ready
+	_lunge_now = false
+	if tuned(&"style/lunge") > 0.5:
+		if _dashed and _clock >= _lunge_ready:
+			_lunge_left = maxi(roundi(tuned(&"style/lunge_blows")), 1)
+			_lunge_ready = _clock + tuned(&"style/lunge_every")
+		_lunge_now = _lunge_left > 0
+		_lunge_left = maxi(_lunge_left - 1, 0)
 	_dashed = false
-	if _lunge_now:
-		_lunge_ready = _clock + tuned(&"style/lunge_every")
 	return _lunge_now
 
 
@@ -107,33 +108,31 @@ func breach_open() -> bool:
 	return tuned(&"style/breach") > 0.5 and _clock <= _breach_until
 
 
-## «Увёртка» on now (for tests).
-func dodging() -> bool:
-	return _dodge_until > -INF
-
-
 func _on_dashed() -> void:
 	_dashed = true
 
 
-func _on_dash_ended() -> void:
-	var factor := tuned(&"style/dodge")
-	if factor >= 1.0:
-		return
-	Tuning.remove_modifiers(SOURCE)
-	Tuning.add_modifier(SOURCE, DAMAGE_TAKEN, Tuning.Op.MUL, maxf(factor, 0.0))
-	_dodge_until = _clock + tuned(&"style/dodge_sec")
+## A crit of the fists: each that landed.
+func _on_crit(_enemy: Actor, _hit: HitInfo) -> void:
+	_spark()
 
 
-func _on_crit(_enemy: Node3D, _hit: HitInfo) -> void:
+## A shot's crit: once a shot, however many it strikes (rules §8яяд.3).
+func _on_shot_judged(crit: bool) -> void:
+	if crit:
+		_spark()
+
+
+## «Искра».
+func _spark() -> void:
 	var seconds := tuned(&"style/spark")
-	if seconds > 0.0 and is_instance_valid(_drum) and _drum.has_method(&"cut_cooldown"):
-		_drum.call(&"cut_cooldown", seconds, TierRewards.drum_floor())
+	if seconds > 0.0 and is_instance_valid(_drum):
+		_drum.cut_cooldown(seconds)
 
 
-func _on_drum_fired(result: Dictionary) -> void:
-	var module: StringName = result.get("module", &"")
-	if result.get("outcome", &"") != &"module" or module == &"" or ModuleDb.is_passive(module):
+func _on_drum_fired(result: ShotResult) -> void:
+	var module := result.module
+	if result.outcome != &"module" or module == &"" or ModuleDb.is_passive(module):
 		return
 	_breach_until = _clock + tuned(&"style/breach_sec")
 	if tuned(&"style/buckshot") > 0.5:
@@ -153,5 +152,17 @@ func _buckshot() -> void:
 			break
 	if not near:
 		return
-	var damage := Tuning.f(&"strike/damage", Strike.TUNING[&"strike/damage"]) * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"])
-	_effects.wave_at(at, tuned(&"style/buckshot_radius"), damage, Tuning.f(&"strike/knockback", Strike.TUNING[&"strike/knockback"]), BUCKSHOT_TAG)
+	# The strong strike's blow as it is (the loop's solo one: Strike.blow_damage, push).
+	_effects.wave_at(at, tuned(&"style/buckshot_radius"), buckshot_damage(), Strike.push(), BUCKSHOT_TAG)
+	BURSTS.buckshot(_effects, at, tuned(&"style/buckshot_radius"))  # No flat teal ring.
+
+
+## «Картечь»'s look drawn once, clear, as a room begins with it taken: no shader compiles mid-fight (engineering §11.1).
+func _warm_buckshot() -> void:
+	if tuned(&"style/buckshot") > 0.5 and is_instance_valid(_player) and is_instance_valid(_effects) and _effects.is_inside_tree():
+		BURSTS.warm(_effects, _player.global_position)
+
+
+## «Картечь»'s blow: the strong strike's damage now × the fists' scale.
+static func buckshot_damage() -> float:
+	return Strike.blow_damage() * Tuning.f(&"fists/damage_scale", WeaponBase.HAND_SCALE_DEFAULT)

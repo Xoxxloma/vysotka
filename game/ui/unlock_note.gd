@@ -1,0 +1,63 @@
+## What the run opened between runs (card level ceiling, style rungs, crossings by `meta/unlock_stage`): a strip
+## under the run summary's head, «ОТКРЫТО» in Palette.UI_HEAD and the openings in cream; nothing when none.
+## Reads the summary's stages, unlock_from to unlock_to, via STAGE_KEYS.
+extends PanelContainer
+
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
+const TITLE_KEY := &"UNLOCK_TITLE"
+## Each stage's opening: 1 the Three-faced one - level 2; 2 the Brigade - the rungs; 3 tier 3's boss - level 3
+## of the verbs and the neutral cards; 4 tier 4's boss or the roof - the crossings and all the madness.
+const STAGE_KEYS: Array[StringName] = [&"", &"UNLOCK_STAGE_1", &"UNLOCK_STAGE_2", &"UNLOCK_STAGE_3", &"UNLOCK_STAGE_4"]
+const SEP := "  ·  "
+
+var _title: Label
+var _words: Label
+
+
+func _init() -> void:
+	name = "UnlockNote"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := UiStyle.panel_box(Palette.UI_HEAD, Color(Palette.UI_HEAD, 0.12), 1)
+	box.content_margin_left = 14.0
+	box.content_margin_right = 14.0
+	box.content_margin_top = 4.0
+	box.content_margin_bottom = 4.0
+	add_theme_stylebox_override(&"panel", box)
+	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var row := HBoxContainer.new()
+	row.name = "Row"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override(&"separation", 14)
+	add_child(row)
+	_title = PAUSE_KIT.ink_label(Strings.of(TITLE_KEY), UiStyle.FONT_BODY, Palette.UI_HEAD, true)
+	_title.name = "Title"
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(_title)
+	_words = PAUSE_KIT.ink_label("", UiStyle.FONT_BODY, PAUSE_KIT.PAPER)
+	_words.name = "Words"
+	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(_words)
+	visible = false
+
+
+## Shows what `summary` says the run opened; hidden with nothing.
+func show_for(summary: RunSummary) -> void:
+	var lines := lines_of(summary)
+	_words.text = SEP.join(lines)
+	visible = not lines.is_empty()
+
+
+## The words shown ("" hidden).
+func text() -> String:
+	return "%s %s" % [_title.text, _words.text] if visible else ""
+
+
+## What `summary` opened, a line each: its stages' lines.
+static func lines_of(summary: RunSummary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var from := clampi(summary.unlock_from, 0, STAGE_KEYS.size() - 1)
+	var to := clampi(summary.unlock_to, 0, STAGE_KEYS.size() - 1)
+	for stage in range(from + 1, to + 1):
+		out.append(Strings.of(STAGE_KEYS[stage]))
+	return out

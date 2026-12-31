@@ -1,0 +1,16 @@
+{
+  "id": "01a299fa-4fd4-7455-982d-ae99029f096c",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact man, face, hair and black tailcoat with very long tails, but remove the violin and the bow completely: nothing in his hands, nothing under his chin. He has exactly two arms: the left arm is a normal human arm in a tailcoat sleeve; the right arm is one long dark steel mechanical arm with an open mechanical hand. Full body, straight front view at eye level, standing straight in an A-pose, both arms held about 40 degrees away from the body, legs slightly apart, both hands open and empty. Plain flat light grey background, even soft lighting, no outline, no rim light.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797879649265,
+  "started_at": 1797879649279,
+  "finished_at": 1797879662081,
+  "expires_at": 1798138862081,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299fa-4fd4-7455-982d-ae99029f096c_0.png?Expires=1798138862&Signature=m7T~dMBu6sf66Ddm7kMQQYquAH6O9DA0OK2gWPZOkO7Aa823BidAOUrtJffCKnRWd7V2hair~ofCd3awl7EEa4Gr8P30NuuIo9Gys3mWzD2M4Ssp2b~086aKDVCthUhKts5P~~pqUtBQy-Hgrpi4-gN4~OVHjyraEpLyNV9RifT2uGiJkQbOCKrhOElKxPc164RTLHqcqMnnIEKz8C~JHVSkcNGQrZdCeef0jwGwTzK3ZOwfCUEhNdhNYVPVfh1b88rG9U3NLIJ5OAIzCB-LoA6ip9qp84GHS-YoCxojhO2k-3hmjCCIZrq7liF9ZRv4STbEOilfOfxDoWDY20Js-g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

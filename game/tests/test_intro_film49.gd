@@ -1,18 +1,16 @@
-## Task 49.P2 (the author: «пролог выглядит сейчас как презентация PowerPoint, а не тяжёлый
-## пролог»; the lead's ideas, «идеи по поводу пролога окей»): the prologue intro_d played as a
-## film (its "film" block, ComicPlayer's film mode, story/comic_film.gd) - each picture full
-## screen, no page, no frame, no bars; its panels cut hard at the film's cuts, each within half
-## a second of the comic's own start (the music's marks); the catastrophe (panel 6) torn and
-## flashed white (its shake seen on the frames), the glitch's violet its only violet; its captions subtitles at the bottom,
-## word by word, cream, no plate; a hit in the sound on a cut. The other comics as pages still.
+## The prologue intro_d as a film (ComicPlayer's film mode, story/comic_film.gd): each picture full screen,
+## hard cuts near the comic's own panel starts, the catastrophe torn and flashed white, the captions as
+## subtitles word by word, cream, no plate; a hit in the sound on a cut. The other comics as pages.
 extends TestCase
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const ID := &"intro_d"
 const STEP := 1.0 / 60.0
-## «время панелей прежние»: a cut this near its panel's start in the pages.
+## The panels' times kept: a cut this near its panel's start in the pages.
 const NEAR_SEC := 0.5
 const CATASTROPHE := 5
-## The dark take's first big hit (.logs/lead/music49/intro_theme_dark.json, test_intro_music49).
+## The dark take's first big hit (as in test_intro_music49).
 const FIRST_HIT := 50.99
 
 
@@ -106,7 +104,7 @@ func test_its_words_come_word_by_word_at_the_bottom() -> bool:
 	comic.play(book)
 	var words := _film(comic).get_node(^"Words") as Label
 	check(words.anchor_top >= 0.6 and is_equal_approx(words.anchor_right - words.anchor_left, ComicPlayer.CAPTION_WIDTH), "at the bottom, as wide as a caption")
-	check(words.get_theme_color(&"font_color").is_equal_approx(PauseOverlay.PAPER), "cream")
+	check(words.get_theme_color(&"font_color").is_equal_approx(PAUSE_KIT.PAPER), "cream")
 	check(words.get_theme_stylebox(&"normal") == null or words.get_theme_stylebox(&"normal") is StyleBoxEmpty, "no plate")
 	var line: Dictionary = book.panels()[0]["lines"][0]
 	var text := ComicBook.text_of(str(line["key"]))
@@ -153,7 +151,7 @@ func test_a_hit_on_a_cut_and_the_others_as_pages() -> bool:
 	return true
 
 
-## The smoke run's red (game-developer, .logs/check-25456): a film whose picture does not load
+## A film whose picture does not load
 ## (not imported yet) plays on, dark, with no error.
 func test_a_picture_missing_plays_on() -> bool:
 	var book := ComicBook.load_id(ID)

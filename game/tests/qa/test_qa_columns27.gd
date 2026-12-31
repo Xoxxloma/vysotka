@@ -1,20 +1,9 @@
-## Acceptance, task 27 section 5 and rules 8як.5 (fedfd02; the author's bugs/1_columns.png: two
-## single columns of different size, small, bare dark bars; game-developer2's Columns): the
-## columns of tier 1. By the task's and the rules' numbers, not the code's:
-##   - the trunk square, its section 1.2 x 1.2 m at least (the hero ~1.8 m);
-##   - in a room one size, one height - to the ceiling (Arena.WALL_HEIGHT);
-##   - only in pairs or rows: symmetric about an axis of the room, or on a grid; a single one
-##     only in the room's middle;
-##   - no slot of 0.5-1.6 m between columns, nor to a wall or another body (R-55);
-##   - the look in the walls' language: a base wider than the trunk, the trunk, a cornice on
-##     top (game-developer2's 3f56e7c: Column with Base, Shaft, Neck, Cornice under the
-##     obstacle's look); the collision by the trunk seen.
-## Every room of tier 1 a run can come to - the pool of its three paths, her arena, the room of
-## rest - plain and mirrored (the columns are the template's, the same on any seed).
-## PENDING till `class_name Columns` (game-developer2's rule) is in the code.
+## Acceptance, rules §8як.5: the columns of tier 1 (and tier 2's pool) - square trunks 1.2 m and more, one size and
+## height in a room, in pairs, rows or a grid (one alone only in the middle), no slot of 0.5-1.6 m; the walls' look
+## (base, trunk, cornice; §8ял.9's classic column its own). Every room plain and mirrored.
 extends "res://tests/qa/qa_base.gd"
 
-## Task 27 §5's numbers.
+## §8як.5's numbers.
 const TRUNK_MIN := 1.2
 ## Two sizes are one, a column stands on its mirror's place, within this (the layout's grid).
 const SAME := 0.02
@@ -23,17 +12,17 @@ const MIRROR := 0.05
 const MIDDLE := 0.25
 ## The look: the trunk seen and the collision this near; the top this near the ceiling.
 const LOOK_SLACK := 0.05
-## §8ял.9's classic column: its plinth the body's own square (game-developer2's e8cddbb: 1.2 x 1.2, was 1.08 -
-## the hero stopped 6 cm short of it, 18 cm of the shaft) - within this a side.
+## §8ял.9's classic column: its plinth the body's own square (1.2 x 1.2; a smaller one stopped the hero short of
+## the shaft) - within this a side.
 const CLASSIC_SLACK := 0.01
-## Rules 8як.5 (R-55): no slot between FLUSH and SLOT_END (a body stuck in it, the hero too narrow).
+## Rules §8як.5: no slot between FLUSH and SLOT_END (a body stuck in it, the hero too narrow).
 const FLUSH := 0.5
 const SLOT_END := 1.6
 
 
-## R-55 as plan 26 reads it (8d2cf5b; test_qa_assemblyroom13, test_qa_shelter16): a gap is a trap only
-## across free floor - when the floor between the nearest points of `a` and `b` lies in a third body
-## (a row of chairs between a column and the next row), nothing walks into it.
+## A gap is a trap only across free floor - when the floor between the nearest points of `a` and `b` lies in a
+## third body (a row of chairs between a column and the next row), nothing walks into it (as test_qa_assemblyroom13,
+## test_qa_shelter16).
 static func _shielded(a: Rect2, b: Rect2, bodies: Array[Rect2]) -> bool:
 	var pa := Vector2(clampf(b.get_center().x, a.position.x, a.end.x), clampf(b.get_center().y, a.position.y, a.end.y))
 	var pb := Vector2(clampf(pa.x, b.position.x, b.end.x), clampf(pa.y, b.position.y, b.end.y))
@@ -50,7 +39,7 @@ static func _shielded(a: Rect2, b: Rect2, bodies: Array[Rect2]) -> bool:
 
 ## The same for the floor between a column and a wall: `strip` (the column's side to the wall, the column's
 ## length) shielded when every line across it, at five places along it, passes through another body (a
-## machine standing between the column and the wall - game-developer2's lathe hall).
+## machine standing between the column and the wall).
 static func _strip_shielded(column: Rect2, strip: Rect2, across_x: bool, bodies: Array[Rect2]) -> bool:
 	for k in 5:
 		var along := (float(k) + 0.5) / 5.0
@@ -77,8 +66,8 @@ static func _gap(a: Rect2, b: Rect2) -> float:
 	return sqrt(dx * dx + dy * dy)
 
 
-## The rooms a run comes to: tier 1's pool, her arena, the rest - and tier 2's pool (task 27 §4: its
-## columns «по правилам раздела 5»; game-developer2's 322c7ff).
+## The rooms a run comes to: tier 1's pool, her arena, the rest - and tier 2's pool (its columns by the same
+## rule).
 static func _tier1_rooms() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for tier: int in [1, 2]:
@@ -86,7 +75,7 @@ static func _tier1_rooms() -> Array[StringName]:
 			for id: StringName in RoomTemplates.tier_pool(path, tier):
 				if not out.has(id):
 					out.append(id)
-	for id: StringName in [RoomTemplates.TIER_BOSS, RoomTemplates.TIER_REST]:
+	for id: StringName in [RoomTemplates.TIER_BOSS, PlaceKit.TIER_REST]:
 		if not out.has(id):
 			out.append(id)
 	return out
@@ -95,7 +84,7 @@ static func _tier1_rooms() -> Array[StringName]:
 static func _columns(layout: RoomLayout) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for o in layout.obstacles.size():
-		if layout.obstacle_kind(o) == RoomTemplates.PILLAR:
+		if layout.obstacle_kind(o) == PlaceKit.PILLAR:
 			out.append(layout.obstacles[o])
 	return out
 
@@ -143,9 +132,9 @@ static func _grid(centres: Array[Vector2]) -> bool:
 	return true
 
 
-## Task 27 §5, the layout: each room of tier 1, plain and mirrored - its columns square,
-## 1.2 m and more, one size; in pairs or rows (an axis of the room, or a grid); one alone only
-## in the middle. A control: columns there at all.
+## §8як.5, the layout: each room of tier 1, plain and mirrored - its columns square, 1.2 m and more, one
+## size; in pairs or rows (an axis of the room, or a grid); one alone only in the middle. A control: columns
+## there at all.
 func test_the_columns_of_tier_1_by_the_rule() -> bool:
 	var seen := 0
 	for id in _tier1_rooms():
@@ -168,7 +157,7 @@ func test_the_columns_of_tier_1_by_the_rule() -> bool:
 				check(centres[0].length() <= MIDDLE, "§5, §8як.5 %s: one column alone only in the room's middle: at %s" % [label, centres[0]])
 			else:
 				check(_symmetric(centres, true) or _symmetric(centres, false) or _grid(centres), "§5, §8як.5 %s: %d columns in pairs or rows - symmetric about an axis of the room or on a grid: %s" % [label, centres.size(), centres])
-			# §8як.5 (R-55): no slot of 0.5-1.6 m from a column to a wall or to any other body.
+			# §8як.5: no slot of 0.5-1.6 m from a column to a wall or to any other body.
 			var bounds := layout.bounds()
 			for rect in columns:
 				# Each side to its wall: a slot unless the floor between is all in other bodies.
@@ -195,9 +184,8 @@ func test_the_columns_of_tier_1_by_the_rule() -> bool:
 	return true
 
 
-## Task 27 §5, the look: in the built room each column is a base wider than the trunk, the
-## trunk where its body is (the collision by the trunk seen), a cornice; all up to the ceiling,
-## one height in the room.
+## §8як.5, the look: in the built room each column is a base wider than the trunk, the trunk where its body is
+## (the collision by the trunk seen), a cornice; all up to the ceiling, one height in the room.
 func test_a_column_looks_like_the_walls_and_reaches_the_ceiling() -> bool:
 	await start_main(27501)
 	var seen := 0
@@ -209,19 +197,17 @@ func test_a_column_looks_like_the_walls_and_reaches_the_ceiling() -> bool:
 			arena.build(layout)
 			await physics_frames(2)
 			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
-			# §8як.5 (266b536: the south cut withdrawn by the author): every column to the ceiling, one height.
+			# §8як.5: every column to the ceiling, one height.
 			var tops: Array[float] = []
 			for o in layout.obstacles.size():
-				if layout.obstacle_kind(o) != RoomTemplates.PILLAR:
+				if layout.obstacle_kind(o) != PlaceKit.PILLAR:
 					continue
 				var holder := arena.get_node_or_null("Geometry/Look/Obstacle%d" % o)
 				var rect := layout.obstacles[o]
-				# §8ял.9 with 30.13 (game-developer2's ClassicHall.column in tier 2's classic halls): a marble column
-				# - Plinth, Base, Shaft (round, ~0.84 m), Echinus, Abacus on top, no cornice. Its look its own:
-				# the plinth on the floor where the body is (within CLASSIC_SLACK), wider than the shaft; to the
-				# ceiling as any.
-				# Its Plinth inside its Column - the classic's only (game-developer2: tier 1's Column has none; the junk's
-				# stand of the same name lies in the holder, never in a Column).
+				# §8ял.9 (ClassicHall.column in tier 2's classic halls): a marble column - Plinth, Base, Shaft
+				# (round, ~0.84 m), Echinus, Abacus on top, no cornice; the plinth on the floor where the body is
+				# (within CLASSIC_SLACK), wider than the shaft; to the ceiling as any. Its Plinth inside its Column -
+				# the classic's only (tier 1's Column has none; the junk's stand of that name is never in a Column).
 				var column_node: Node = holder.find_child("Column", true, false) if holder != null else null
 				var classic: Node3D = column_node.find_child("Plinth", false, false) as Node3D if column_node != null else null
 				if classic != null:

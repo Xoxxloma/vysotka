@@ -1,10 +1,6 @@
-## Rules §8яе.4-5, 8 (the author's plan 26, step 11), slice C: the Host's three
-## broadcast antennas - no target, no part of the room's count; broken by a copy
-## flung into one (the copy stunned 1.5 s) or by three of the hero's strong
-## strikes, never by his fists or the drum; while one stands a copy's icon may lie
-## (host/fake_chance), switching to the truth with a glitch's violet and a violet
-## line from the nearest antenna as its warning begins; all three down - no lie,
-## the news board dark. The arena's record in the run's log.
+## Rules §8яе.4-5, §8яе.8: the Host's three antennas - no target, broken by a flung copy or three strong
+## strikes; while one stands a copy's icon may lie (host/fake_chance) and turns true in the glitch's
+## white at its warning; all three down - no lie, the board dark. The arena's record in the run log.
 extends TestCase
 
 const SOURCE := &"test_host27c"
@@ -36,10 +32,8 @@ func _studio() -> RunDirector:
 	return director
 
 
-## The test's own room for its hero, Host, copies and antennas: a copy's shot
-## leaves its effects in the copy's parent (the room, in the game), so they go
-## with the test (task 38: the Impulse's floor chips left under the root flew on
-## into the next file's scene).
+## The test's own room for its hero, Host, copies and antennas: a copy's shot leaves its effects in the
+## copy's parent, so they go with the test and never fly on into the next file's scene.
 func _in_room(node: Node) -> Node:
 	if _room == null or not is_instance_valid(_room):
 		_room = Node3D.new()
@@ -71,8 +65,8 @@ func test_three_antennas_no_targets_no_count() -> bool:
 	var arena := _scene.get(&"arena") as Arena
 	for index in host.antennas.size():
 		var spot := StudioRoom.ANTENNAS[index]
-		check(Enemy.flat_distance(host.antennas[index].global_position, arena.to_global(Vector3(spot.x, 0.0, spot.y))) < 0.3, "at the studio's spot %d" % index)
-		check(not host.antennas[index].is_in_group(Enemy.GROUP), "no target of the drum's choices")
+		check(Flat.distance(host.antennas[index].global_position, arena.to_global(Vector3(spot.x, 0.0, spot.y))) < 0.3, "at the studio's spot %d" % index)
+		check(not host.antennas[index].is_in_group(Groups.ENEMIES), "no target of the drum's choices")
 	var counted := (_scene.get(&"waves") as WaveDirector).get_enemies()
 	check(host.antennas.all(func(antenna: HostAntenna) -> bool: return not counted.has(antenna)), "no part of the room's count")
 	check_eq(host.standing().size(), 3, "all standing")
@@ -85,7 +79,7 @@ func test_three_antennas_no_targets_no_count() -> bool:
 	await physics_frames(2)
 	check(host.standing().is_empty(), "control: all three broken")
 	check_eq(((_scene.get(&"run_log") as RunLog).snapshot()["host"]["antennas_broken"] as Array).size(), 3, "§8яе.8 the antennas broken in the record")
-	var news := StudioRoom.news_of(arena)
+	var news := StudioLook.news_of(arena)
 	var told := host.news_shown.size()
 	for copy: HostCopy in host.copies.duplicate():
 		var hit := HitInfo.make(copy.health.hp + 1.0, HitInfo.KIND_MELEE, null)
@@ -134,8 +128,8 @@ func test_three_strong_strikes_break_it() -> bool:
 	return true
 
 
-## The lie: only while an antenna stands; another chamber of its own drum; at its
-## warning the truth with a glitch's violet and a violet line from the antenna.
+## The lie: only while an antenna stands; another chamber of its own drum; at its warning the truth in
+## the glitch's white and a line from the antenna.
 func test_the_icon_lies_only_while_an_antenna_stands() -> bool:
 	Tuning.add_modifier(SOURCE, &"host/fake_chance", Tuning.Op.SET, 1.0)
 	var player := PLAYER_SCENE.instantiate() as Player
@@ -154,14 +148,14 @@ func test_the_icon_lies_only_while_an_antenna_stands() -> bool:
 	_in_room(copy)
 	copy.global_position = Vector3(0.0, 0.0, -2.5)
 	var drum := CopyDrum.new()
-	drum.drum.setup_chambers([&"wave", &"chain"] as Array[StringName])
+	drum.drum.setup_augments(&"wave", [&"chain"] as Array[StringName])
 	drum.cooldown_left = 99.0
 	copy.drum = drum
 	copy.host = host
 	copy.decide_lie()
 	check_eq(copy.lie.get("module"), &"chain", "§8яе.4 the icon lies: another chamber of its drum")
 	check_eq(copy.mark().get("text"), CopyDrum.letters({"kind": CopyDrum.SHOT, "module": &"chain"}), "it shows the lie, white")
-	# Its warning: the truth, violet, the line from the antenna.
+	# Its warning: the truth in the glitch's white, the line from the antenna.
 	drum.cooldown_left = 0.0
 	await physics_frames(2)
 	check(copy.state == HostCopy.State.WARN, "control: its warning")
@@ -180,3 +174,61 @@ func test_the_icon_lies_only_while_an_antenna_stands() -> bool:
 	copy.decide_lie()
 	check(copy.lie.is_empty(), "§8яе.4 no antenna standing: no lie")
 	return true
+
+
+## The copies' draws are the Host's, and his are the run's (his seed_with): the same
+## seed, the same lies of his first copy; another seed, other lies.
+func test_the_copies_lie_by_the_host_s_seed() -> bool:
+	Tuning.add_modifier(SOURCE, &"host/fake_chance", Tuning.Op.SET, 0.5)
+	var first := await _first_copy_lies(2711)
+	check(first.has(&"") and first.has(&"chain"), "control: at 0.5 it both lies and tells the truth: %s" % [first])
+	check_eq(await _first_copy_lies(2711), first, "the same seed, the same lies")
+	check(await _first_copy_lies(2712) != first, "another seed, other lies")
+	return true
+
+
+## The lies (the module shown, &"" for the truth) of a Host's first copy, 16 recharges.
+func _first_copy_lies(host_seed: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var host := (load(Host.SCENE) as PackedScene).instantiate() as Host
+	host.setup(null, null)
+	host.held = true
+	_in_room(host)
+	host.global_position = Vector3(0.0, 0.0, -20.0)
+	var antenna := _antenna(Vector3(-3.0, 0.0, -2.0))
+	host.seed_with(host_seed)
+	host.call_copies = _send_copies
+	host.held = false
+	for i in 30:
+		if not host.copies.is_empty():
+			break
+		await physics_frames(1)
+	check_eq(host.copies.size(), 1, "control: his first wave, one copy")
+	if host.copies.is_empty():
+		return out
+	host.add_antenna(antenna)
+	var copy := host.copies[0]
+	var drum := CopyDrum.new()
+	drum.drum.setup_augments(&"wave", [&"chain"] as Array[StringName])
+	drum.cooldown_left = 99.0
+	copy.drum = drum
+	for i in 16:
+		copy.decide_lie()
+		out.append(copy.lie.get("module", &""))
+	copy.queue_free()
+	host.queue_free()
+	antenna.queue_free()
+	return out
+
+
+## The director's part in a Host's wave: his copies, by the test's hero.
+func _send_copies(strengths: Array[float]) -> Array:
+	var out: Array = []
+	for i in strengths.size():
+		var copy := (load(HostCopy.SCENE) as PackedScene).instantiate() as HostCopy
+		copy.strength = strengths[i]
+		copy.setup(_hero, null)
+		_in_room(copy)
+		copy.global_position = Vector3(2.0 * i, 0.0, -2.5)
+		out.append(copy)
+	return out

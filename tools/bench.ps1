@@ -5,7 +5,10 @@
 # every frame (tools\bench.gd); the table: mean FPS, 1 % low FPS, p99 frame
 # time, and the spread over the runs.
 #
-#   powershell -ExecutionPolicy Bypass -File tools\bench.ps1 [-Game <dir of project.godot>] [-Seconds 60] [-Runs 3] [-Situations fight,horde,...] [-Seeds fight:7,...] [-NoCold] [-Force]
+#   powershell -ExecutionPolicy Bypass -File tools\bench.ps1 [-Game <dir of project.godot>] [-Seconds 60] [-Runs 3] [-Situations fight,horde,...] [-Seeds fight:7,...] [-NoCold] [-Force] [-Audio]
+#
+# Silent by default (--audio-driver Dummy: Godot runs without sound, .claude/roles/_common.md). -Audio plays the
+# sound too - the full measure (the sound takes the processor as well); only with the author told first.
 #
 # Fair only with no other Godot on the machine: it stops when one runs (-Force
 # skips the check). Its user:// in .logs\bench-<pid>\appdata (never the author's).
@@ -16,7 +19,8 @@ param(
     [string]$Situations = "fight,horde,horde_psy75,boss,shelter",
     [string]$Seeds = "fight:7,horde:7,horde_psy75:7,boss:7,shelter:7",
     [switch]$NoCold,
-    [switch]$Force
+    [switch]$Force,
+    [switch]$Audio
 )
 
 $ErrorActionPreference = "Stop"
@@ -42,11 +46,13 @@ $out = Join-Path $logs "bench.jsonl"
 $seedOf = @{}
 foreach ($pair in $Seeds.Split(",")) { $kv = $pair.Split(":"); $seedOf[$kv[0]] = $kv[1] }
 $list = $Situations.Split(",")
+if ($Audio) { Write-Host "sound: on (-Audio) - the full measure" } else { Write-Host "sound: off (--audio-driver Dummy; -Audio for the full measure)" }
 
 function Invoke-Bench([string]$situation, [string]$label) {
     $seed = if ($seedOf.ContainsKey($situation)) { $seedOf[$situation] } else { "7" }
     $log = Join-Path $logs ("{0}_{1}.log" -f $situation, $label)
     $arguments = @("--path", "`"$Game`"", "--script", "`"$bench`"", "--", "situation=$situation", "seed=$seed", "seconds=$Seconds", "out=`"$out`"", "label=$label")
+    if (-not $Audio) { $arguments = @("--audio-driver", "Dummy") + $arguments }
     $proc = Start-Process -FilePath $godot -ArgumentList $arguments -PassThru -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError ($log + ".err")
     $proc.WaitForExit()
     $line = Get-Content $log | Where-Object { $_ -like "BENCH {*" } | Select-Object -Last 1

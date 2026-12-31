@@ -1,0 +1,16 @@
+{
+  "id": "01a299e8-7f89-7584-a243-c9a1e91f4104",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A prima ballerina, a human woman, slim torso, hair in a tight bun, a resident of a Soviet megablock in the year 2091, a performer of the endless gala evening in the palace on the top level. Cold proud face, red glowing eyes. A wide stiff flat classical tutu like a disc around the waist, dark grey. Both legs from the hip are government-issue steel prosthetics ending in a sharp blade pointe, the blades glow red. Not a robot: a human body with steel legs. Elite augmentations: neat, expensive, heavy Soviet engineering of the AI era, dark steel and graphite with muted antique gilt trim, never bright gold, never brass yellow. Clothes black, graphite and cold grey; no burgundy, no purple, no blue. Full body, seen from above at a high three-quarter angle, single character, plain dark background. Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy black shadows. Red is used only as a signal color for augmentations and eyes. Bold flat shapes, clean readable materials, exaggerated proportions, thin glowing red rim light outlining the character silhouette. Ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no logos, no state emblems.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797878481029,
+  "started_at": 1797878481042,
+  "finished_at": 1797878506137,
+  "expires_at": 1798137706137,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299e8-7f89-7584-a243-c9a1e91f4104_0.png?Expires=1798137706&Signature=THKaHCB~LHFIG3p-eTSzEWlKaZi0wHQ9yKY24X~SmLoE9UKJzkJ3Jx1nQVrTXF-bVozyDuvpGUpDWqwSBDI8qsPKgtMEnSXL6ZiT8HapgU0Mw8U9Arx4J9DxaaqLvmM~-giA1xhAPEaVKfnbLwq~n3SDQhnrseXOxOU3l~bnXwHp4gYeco2GsMtI~JKFvJ~NSI0A9wrUZmVcDyecqcU2ggeHD6k5FA-XZUOqctTWAJVEj0f0MyBA6yqMBh~w6Z1cFl7m-RPITXzpWXgdxnG6bvgk6tStct1qOZFFN3i75mlAaRSZjkzqAg9glJliKUmPerWXPxnHJvgK9cEzqAvnEQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

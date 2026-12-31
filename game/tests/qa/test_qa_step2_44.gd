@@ -1,53 +1,56 @@
-## Acceptance, rules 8yas.10-16 - the styles' step 2 (task 44.5; the framework e5434572, the cards b3e908d2,
-## e3752f4a, 9c8f375d; the matrix v3 docs/tasks/44_matrix.html, its «Максимальная сборка»):
-##   10, 14: no caps at upgrade/styles_step 2 - the fists' damage over reward/punch_max, the drum's recharge
-##       under reward/drum_cooldown_min; at step 1 both hold as before;
-##   11: a style's rung comes by itself with its third card, its caption «СТУПЕНЬ», counted as no card; a
-##       crossing at 2 + 2 cards of its pair once in the next choice of upgrades, counted to no style;
-##   15: the maximal builds (the meta bought out, the style's cards at their «Раз», the game's power 1.5) -
-##       the shooter's shot no oftener than once in 0.9 s, the incoming damage in each style's best window not
-##       under −66 % (the heavy standing x0.40, the agile after a dash x0.34, the shooter far off x0.50).
-## The numbers the rules' and the catalog's; the shooter's hits a second the matrix's model (h 0.7, the author's
-## logs: tools/balance_model.py) - its recharge and its charge a hit the game's, measured.
+## Acceptance, rules §8яс.10-16 - the styles' step 2: no caps at upgrade/styles_step 2 (10, 14); the rung and the
+## crossing (11); the maximal builds - the shooter's shot no oftener than 0.9 s, incoming damage in each style's best
+## window not under -66 % (15). Numbers from the rules and the catalog; the shooter's hits a second a model's (0.7).
 extends "res://tests/qa/qa_base.gd"
 
 const CALM := {
-	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"run/rewards": 1.0, &"run/structure": 1.0, &"drum/preset": 3.0, &"upgrade/styles": 1.0,
+	&"upgrade/styles": 1.0,
 }
 const STEP_2 := {&"upgrade/styles_step": 2.0}
 ## The game's power and the loop's recharge (§8ян.7) for the maximal builds.
-const GAME := {&"upgrade/power": 1.5, &"drum/cooldown_scale": 0.75, &"drum/preset": 7.0, &"meta/perks": 1.0, &"meta/enabled": 1.0}
-const PERKS_PATH := "res://run/meta_perks.gd"
+const GAME := {&"upgrade/power": 1.5, &"drum/cooldown_scale": 0.75, &"meta/enabled": 1.0}
 var META_PATH: String = qa_meta_path("step2_44")
 const FIRST_BLOW := 10.0
 const CREEP_RADIUS := 0.4
 ## The catalog at the power 1 (8b.16, §8яс): «Карепин» +15 %, «Циатим» x0.867.
 const KAREPIN := 0.15
 const TSIATIM_AT_1 := 0.867
-## In the game (the power 1.5): «Циатим» x0.8005, «Лента» x0.9 (§8яу.15, task 50: belt/reload; x0.8 by §8яс.12 before;
-## not by the power), «Барабанная дробь»
-## -5 % a shot up to 3, «Рекуператор» +0.45 s a hit; «Взвод» 3 -1.2 s; the drum's base 6 s, the loop's x0.75.
+## In the game (the power 1.5): «Циатим» x0.8005, «Лента» x0.8 (§8яяг.12: belt/reload; not by the power),
+## «Барабанная дробь» -5 % a shot up to 3, «Рекуператор» +0.45 s a hit; «Взвод» 3 -1.2 s; the drum's base 6 s, the
+## loop's x0.75.
 const TSIATIM := 1.0 - (1.0 - TSIATIM_AT_1) * 1.5
-const BELT := 0.9
+## «Циатим-46» ур. 2 - −28 % in the game (at power 1 ×(1 − 0.28 / 1.5)).
+const TSIATIM_2 := 1.0 - 0.28
+const TSIATIM_2_AT_1 := 1.0 - 0.28 / 1.5
+const BELT := 0.8
 const BOLT := 0.95
 const VZVOD := 1.2
 const BASE := 6.0
 const LOOP := 0.75
 const CHARGE := 0.4
 const RECUPERATOR := 0.45
-## The matrix's model: the shooter's hits a second (the author's logs) x his tempo; the limit of §8яс.15.
+## The model: the shooter's hits a second x his tempo; the limit of §8яс.15.
 const SHOOTER_HITS := 0.7
 const SHOT_LEAST := 0.9
-## §8яс.15: incoming damage in the own style not under -66 %; the matrix's three windows (in the game): «Демпфер»
-## x0.775², «Неваляшка» x0.8, «Защита» 3 x0.84; «Увёртка» x0.4; «Периметр» x0.6.
+## §8яс.15: incoming damage in the own style not under -66 %; the three windows (in the game): «Демпфер» x0.775²,
+## «Неваляшка» x0.8, «Защита» 3 x0.84; «Периметр» x0.6.
 const MOST_CUT := 66
 const DAMPER := 0.775
+## «Демпфер» ур. 2 - −35 % in the game.
+const DAMPER_2 := 0.65
 const TUMBLER := 0.8
 const GUARD := 0.84
-const DODGE := 0.4
 const COVER := 0.6
+
+
+## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
+## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
+func pinned() -> Dictionary:
+	return super().merged({&"upgrade/power": 1.0}).merged({&"meta/unlock_stage": 4.0})
 
 
 func _start(run_seed: int, knobs: Dictionary = {}) -> void:
@@ -61,7 +64,7 @@ func _fresh(steps: Dictionary = {}) -> void:
 	MetaStore.path = META_PATH
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 	for id: StringName in steps:
-		load("res://run/meta_store.gd").call(&"set_steps", id, int(steps[id]))
+		MetaStore.set_steps(id, int(steps[id]))
 
 
 func _gone() -> void:
@@ -131,8 +134,9 @@ func test_no_caps_at_step_2_and_step_1_as_before() -> bool:
 		var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 		await physics_frames(3)
 		var recharge := await _shot_recharge()
-		var floor_want := 5.5 if step == 1 else BASE * TSIATIM_AT_1 * TSIATIM_AT_1
-		check_near(recharge, floor_want, "§8яс.10/14 step %d: two «Циатим» against the floor 5.5 s: %.2f" % [step, floor_want], 0.01)
+		# §8ян.7: the loop's scale over the floor and the cards alike.
+		var floor_want := (5.5 if step == 1 else BASE * TSIATIM_2_AT_1) * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"])
+		check_near(recharge, floor_want, "§8яс.10/14 step %d: «Циатим» ур. 2 against the floor 5.5 s: %.2f" % [step, floor_want], 0.01)
 		kill(creep)
 		await finish()
 	return true
@@ -144,13 +148,13 @@ func test_no_caps_at_step_2_and_step_1_as_before() -> bool:
 func _an_offer() -> Array:
 	await clear_room(120.0)
 	await physics_frames(5)
-	for pickup: Node3D in director.call(&"get_upgrade_pickups"):
+	for pickup: Node3D in director.get_upgrade_pickups():
 		place_player(pickup.global_position + Vector3(0.6, 0.0, 0.0))
 		await physics_frames(2)
 		await tap(&"interact")
 		await physics_frames(3)
 		if director.state == RunDirector.State.CHOOSE:
-			return director.call(&"offered_upgrades")
+			return director.services.rewards.offered_upgrades()
 	return []
 
 
@@ -160,8 +164,8 @@ func _pick(offer: Array, id: StringName) -> void:
 	await physics_frames(3)
 
 
-## Two cards of the heavyweight taken: a third of it chosen brings its rung by itself - in the run, its caption
-## «СТУПЕНЬ», no card of the order; no rung ever on offer.
+## Two cards of the heavyweight taken: a third of it chosen - no rung with it (the rung comes on the stairs after
+## the run's first boss, test_card_levels67); no rung ever on offer.
 func test_the_rung_comes_with_the_third_card() -> bool:
 	await start_main(44621, CALM.merged(STEP_2.merged({&"reward/upgrade_every": 1.0}, true), true))
 	no_hit_stop()
@@ -182,16 +186,16 @@ func test_the_rung_comes_with_the_third_card() -> bool:
 	if third != &"":
 		var said := captions.size()
 		await _pick(offer, third)
-		check_eq(int(run.upgrades.get(rung, 0)), 1, "§8яс.11 the third card «%s» brings the rung «%s»" % [third, rung])
-		check(has_caption("СТУПЕНЬ", &"", said), "§8яс.11 with its caption «СТУПЕНЬ»")
+		check_eq(int(run.upgrades.get(rung, 0)), 0, "task 67 the third card «%s» brings no rung «%s» (the stairs after a boss)" % [third, rung])
+		check(not has_caption("СТУПЕНЬ", &"", said), "task 67 no caption «СТУПЕНЬ» with it")
 		check(not run.cards_taken.has(rung), "§8яс.11 the rung no card of the order: %s" % [run.cards_taken])
 		check_eq(int(Styles.count(run.cards_taken)[Styles.HEAVY]), 3, "§8яс.11 the heavyweight's three cards")
 	await finish()
 	return true
 
 
-## Two heavyweight's and two agile's cards: the next choice holds a crossing of the pair (once, the lead); taken,
-## it counts to no style.
+## Two heavyweight's and two agile's cards: the next choice holds a crossing of the pair (once); taken, it counts to
+## no style.
 func test_a_crossing_at_2_and_2_once_in_the_choice() -> bool:
 	await start_main(44631, CALM.merged(STEP_2.merged({&"reward/upgrade_every": 1.0}, true), true))
 	no_hit_stop()
@@ -223,15 +227,16 @@ func test_a_crossing_at_2_and_2_once_in_the_choice() -> bool:
 
 # --- 15: the maximal builds ------------------------------------------------------------------------------
 
-## The shooter bought out and full (§8яс.15, the matrix): «Взвод» 3, «Сервопривод» 3, two «Циатим», «Лента»,
-## «Барабанная дробь», «Рекуператор» at the power 1.5 in the loop - the recharge (6 - 1.2) x 0.75 x 0.8² x 0.9 x
-## 0.95³ = 1.78 s by the shots (§8яу.15: «Лента» x0.9), a hit's charge 0.4 + 0.45; his shot by the matrix's hits (0.7 x his tempo) no
+## The shooter bought out and full (§8яс.15): «Взвод» 3, «Сервопривод» 3, two «Циатим», «Лента», «Барабанная дробь»,
+## «Рекуператор» at the power 1.5 in the loop - the recharge (6 - 1.2) x 0.75 x 0.72 x 0.8 x 0.95³ = 1.78 s by the
+## shots (§8яяг.12: «Лента» x0.8), a hit's charge 0.4 + 0.45; his shot by the model's hits (0.7 x his tempo) no
 ## oftener than once in 0.9 s.
 func test_the_shooter_s_shot_no_oftener_than_0_9_s() -> bool:
 	_fresh({&"cock": 3, &"servo": 3})
 	await _start(44641, GAME.merged(STEP_2, true))
-	load(PERKS_PATH).call(&"apply")
-	await _apply({&"tsiatim": 2, &"belt": 1, &"bolt": 1, &"recuperator": 1})
+	MetaPerks.apply()
+	# «Рекуператор» ур. 2 - its 0.45 s at 1.5.
+	await _apply({&"tsiatim": 2, &"belt": 1, &"bolt": 1, &"recuperator": 2})
 	var keeper := await _enemy(&"creep", player.global_position - _inward() * 9.0)
 	# A bag before him for the strikes; another at his side, out of the strike's arc (110°), for the punch.
 	var bag := await _enemy(&"creep", player.global_position + _inward() * (1.0 + CREEP_RADIUS))
@@ -242,17 +247,21 @@ func test_the_shooter_s_shot_no_oftener_than_0_9_s() -> bool:
 	for shot in 5:
 		check(await _loop_shot(), "control: shot %d fired" % (shot + 1))
 		least = minf(least, drum.cooldown_total())
-	var want := (BASE - VZVOD) * LOOP * TSIATIM * TSIATIM * BELT * pow(BOLT, 3)
-	check_near(least, want, "§8яс.15, §8яу.15 the shooter's recharge by the shots: (6 - 1.2) x 0.75 x 0.8² x 0.9 x 0.95³ = %.2f s" % want, 0.02)
+	var want := (BASE - VZVOD) * LOOP * TSIATIM_2 * BELT * pow(BOLT, 3)
+	check_near(least, want, "§8яс.15, §8яу.15 the shooter's recharge by the shots: (6 - 1.2) x 0.75 x 0.72 x 0.8 x 0.95³ = %.2f s (task 67 «Циатим» ур. 2)" % want, 0.02)
 	# A hit's charge: punches at the bag at his side in the recharge after the last shot (the strike's own pause
 	# first) - the first that lands, what it took off the recharge.
 	# (The strikes stepped him on: the bag set beside him again.)
 	target.global_position = player.global_position + side * (1.0 + CREEP_RADIUS)
+	# §8ящ: F's shots come at once - the last one's push still on it (it flew into a wall).
+	target.clear_knockback()
 	await physics_frames(2)
 	aim(target.global_position - player.global_position)
 	var charge := -1.0
 	var until := clock.now + 1.0
-	while charge < 0.0 and clock.now < until and not drum.is_ready():
+	while charge < 0.0 and clock.now < until:
+		# A whole recharge before every punch: more left of it than a hit takes.
+		drum.start_cooldown(BASE)
 		var left := drum.cooldown_left()
 		var at := clock.now
 		var from := enemy_hits.size()
@@ -282,19 +291,18 @@ func _taken(source: Node3D) -> float:
 	return hp - player.health.hp
 
 
-## §8яс.15: each style's best window, the meta's «Защита» 3, the style's cards at their «Раз», the power 1.5 -
-## the heavyweight standing x0.40, the agile within «Увёртка»'s second after a dash x0.34, the shooter with the
-## nearest enemy past 4 m x0.50; none cut by more than 66 % (whole per cent).
+## §8яс.15: each style's best window, the meta's «Защита» 3, the style's cards at their «Раз», the power 1.5 - the
+## heavyweight standing x0.40, the shooter with the nearest enemy past 4 m x0.50; none cut by more than 66 % (whole
+## per cent). «Уклон» cuts no damage (F's recharge instead) - no agile's row.
 func test_the_incoming_damage_in_each_style_not_under_minus_66() -> bool:
 	var rows: Array = [
-		[Styles.HEAVY, {&"damper": 2, &"tumbler": 1}, DAMPER * DAMPER * TUMBLER * GUARD, "the heavyweight standing"],
-		[Styles.AGILE, {&"dodge": 1}, DODGE * GUARD, "the agile after a dash"],
+		[Styles.HEAVY, {&"damper": 2, &"tumbler": 1}, DAMPER_2 * TUMBLER * GUARD, "the heavyweight standing («Демпфер» ур. 2)"],
 		[Styles.SHOOTER, {&"cover": 1}, COVER * GUARD, "the shooter far off"],
 	]
 	for row: Array in rows:
 		_fresh({&"guard": 3})
-		await _start(44651 + rows.find(row), GAME.merged(STEP_2.merged({&"drum/preset": 3.0}, true), true))
-		load(PERKS_PATH).call(&"apply")
+		await _start(44651 + rows.find(row), GAME.merged(STEP_2, true))
+		MetaPerks.apply()
 		await _apply(row[1])
 		var far := await _enemy(&"creep", player.global_position + _inward() * 6.0)
 		await game_seconds(0.8)
@@ -311,12 +319,13 @@ func test_the_incoming_damage_in_each_style_not_under_minus_66() -> bool:
 	return true
 
 
-## The loop's shot (preset 7): the strong strike charged, the drum ready.
+## A shot in the drum's loop: F (§8ящ - the strong strike does not shoot), the drum charged first; true once
+## Events.drum_fired came (1.5 s at most).
 func _loop_shot() -> bool:
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
 	var count := fired.size()
-	await tap(&"grab")
+	await tap(&"drum_fire")
 	var until := clock.now + 1.5
 	while fired.size() <= count and clock.now < until:
 		await physics_frames(1)

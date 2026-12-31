@@ -1,8 +1,6 @@
-## Rules §7 (D-043, task 6), the elite: an ordinary role, 1.2 times as big, twice
-## the health, hitting 1.3 times as hard (every damage of its role, and the
-## shooter's bottle and fire); no gold any more - its body's red glows brighter,
-## its augmentation glows red, its spot under the feet is a deeper red, bigger;
-## «ЭЛИТА» when it comes.
+## The elite (rules §7, D-043): an ordinary role, bigger, with more health, hitting harder (every damage of
+## its role, the shooter's bottle and fire); its body's red brighter, its augmentation red, a deeper and
+## bigger spot under the feet; «ЭЛИТА» when it comes.
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")

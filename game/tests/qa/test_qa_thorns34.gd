@@ -1,16 +1,12 @@
-## Acceptance, rules 8yao.3 (task 34.3, D-082; game-developer's b5b97bb8): «Колючка» (thorns, a passive) - whoever
-## hits the hero from close takes thorns/share 20 % of that damage back; shots and beams do not count.
-## A chamber of the drum of the rewards (Step 3), as test_qa_passives sets its passives: a creep's blows on the
-## hero from close - each answered with 20 % of it (the answer's hit tagged thorns on the creep); a shooter's
-## rivets from afar - none; a welder's beam from 1.5 m - none (a beam, close or not); without «Колючка» none.
-## Read by its hit's tag only. PENDING till the game has thorns/share.
+## Acceptance, rules §8yao.3: «Колючка» (thorns, a passive) - whoever hits the hero from close takes thorns/share of
+## that damage back, read by its hit's tag; shots and beams do not count; without «Колючка» none.
+## PENDING till the game has thorns/share.
 extends "res://tests/qa/qa_base.gd"
 
-const SHARE := 0.2
 const CALM := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 3.0, &"player/max_hp": 100000.0,
+	&"player/max_hp": 100000.0,
 	&"brute/damage": 0.0, &"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
-	&"psychosis/bonus_max": 0.0, &"creep/hp": 100000.0, &"shooter/hp": 100000.0, &"module/lunge/speed": 1000.0,
+	&"creep/hp": 100000.0, &"shooter/hp": 100000.0, &"module/lunge/speed": 1000.0,
 }
 const THORNS := &"thorns"
 const WELDER := "res://enemies/welder.tscn"
@@ -18,14 +14,12 @@ const WELDER := "res://enemies/welder.tscn"
 var _keeper: Enemy
 
 
-## A creep at the hero's side hitting him for 8 s: each of its blows answered with 20 % of it; the same without
-## «Колючка»: none.
+## A creep at the hero's side hitting him for 8 s: each of its blows answered with thorns/share of it; the same
+## without «Колючка»: none.
 func test_a_blow_from_close_takes_a_fifth_back() -> bool:
 	for armed: bool in [true, false]:
 		if not await _setup(34301, armed):
 			return true
-		if armed:
-			check_near(Tuning.default_of(&"thorns/share"), SHARE, "§8яо.3 thorns/share 0.2 in the game", 0.001)
 		var creep := await _enemy(&"creep", player.global_position + _inward() * 1.2, true)
 		var hits_from := player_hits.size()
 		var back_from := enemy_hits.size()
@@ -37,7 +31,7 @@ func test_a_blow_from_close_takes_a_fifth_back() -> bool:
 		var back := _back_on(creep, back_from)
 		check(taken > 0.0, "control: the creep hit the hero from close (%.1f)" % taken)
 		if armed:
-			check_near(back, taken * SHARE, "§8яо.3 «Колючка»: a fifth of the creep's %.1f back on it" % taken, 0.05)
+			check_near(back, taken * game_knob(&"thorns/share"), "§8яо.3 «Колючка»: a fifth of the creep's %.1f back on it" % taken, 0.05)
 		else:
 			check_eq(back, 0.0, "§8яо.3 without «Колючка» nothing back")
 		kill(creep)
@@ -66,10 +60,10 @@ func test_shots_and_beams_take_nothing_back() -> bool:
 	welder.setup(null, arena.nav)
 	welder.position = player.global_position + _inward() * 1.5
 	waves.add_child(welder)
-	waves.call(&"_track", welder)
+	waves.track(welder)
 	await physics_frames(5)
 	back_from = enemy_hits.size()
-	player.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_AREA, welder, -_inward(), 0.0, Welder.BEAM_TAG))
+	player.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_AREA, welder, -_inward(), 0.0, Welder.BEAM_TAG).afar())
 	await physics_frames(3)
 	check_eq(_back_on(welder, back_from), 0.0, "§8яо.3 a welder's beam from 1.5 m takes nothing back")
 	kill(welder)

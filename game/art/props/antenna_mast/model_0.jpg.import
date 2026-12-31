@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c15htpopurqap"
-path="res://.godot/imported/model_0.jpg-05e8531d1413009f5d5a3cebc4cf3c92.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-05e8531d1413009f5d5a3cebc4cf3c92.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "95e9b5ec4119e540652467aed70b1297"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/antenna_mast/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-05e8531d1413009f5d5a3cebc4cf3c92.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-05e8531d1413009f5d5a3cebc4cf3c92.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

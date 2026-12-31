@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="PalaceBanquetSpread" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3, 0.73)
+break_class = &"cover"
+
+[node name="Table" type="Node3D" parent="."]
+script = ExtResource("2_item")
+prop = "palace_banquet_table"
+tint = Color(0.5, 0.48, 0.44, 1)
+size = Vector3(3, 0.92, 0.73)
+
+[node name="Cloches" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.85, 0.92, 0)
+prop = "palace_cloches"
+size = Vector3(0.9, 0.64, 0.55)
+
+[node name="Drone" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.9, 1.35, 0)
+prop = "palace_waiter_drone"
+size = Vector3(0.6, 0.27, 0.44)

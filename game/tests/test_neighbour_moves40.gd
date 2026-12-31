@@ -1,19 +1,12 @@
-## Task 40 (the author on the second tour, docs/tasks/40_playtest_tour2.md):
-## 40.8 «модели стоят мертво руки по швам ... нужны разные анимации стояния и
-## возможно какие-то движения время от времени», «стукач ... чтобы озирался по
-## сторонам» - each standing neighbour on a stand of his own (the queue three on
-## three, from three points of them), now and then a gesture of his and back, the
-## arm that holds his thing still through it, his soles on the floor;
-## 40.9 «чемодан почему-то развернут параллельно передней половине тела а должен
-## идти вдоль» - the case hangs along his leg, its handle in his fist (40.10);
-## 40.11 «руки почти не касаются кота и не держат его» - her palms on the cat.
+## Each standing neighbour on a stand of his own, now and then a gesture of his and back, the arm that holds his thing
+## still through it, his soles on the floor; the queue man's case along his leg, its handle in his fist; the granny's
+## palms on the cat.
 extends TestCase
 
 const SOURCE := &"test_neighbour_moves40"
 const MAIN_SCENE := preload("res://main.tscn")
 const NEIGHBOUR_LOOK := preload("res://art/neighbour_look.gd")
-## The planted foot's band (QA's test_qa_tour39 FOOT_BAND) and a free foot's top
-## (its FREE_FOOT, the lead's 10 Dec).
+## The planted foot's band (test_qa_tour39's FOOT_BAND) and a free foot's top (its FREE_FOOT).
 const FOOT_BAND := 0.02
 const FREE_FOOT := 0.035
 
@@ -48,13 +41,13 @@ func _in_the_room(event: StringName) -> Resident:
 		add_node(_scene)
 		await physics_frames(4)
 		_director = _scene.get(&"director")
-	for tier in [1, 2]:
-		var stops: Array = NeighbourTour.STOPS[tier]
+	for tier: int in [1, 2]:
+		var stops := NeighbourTour.stops(tier)
 		if stops.has(event):
-			(_director.get(&"_f1_part") as Node).call(&"start_tour", tier, 1)
+			_director.services.f1.start_tour(tier, 1)
 			await physics_frames(2)
 			_director.run.room = stops.find(event) + 1
-			_director.call(&"_start_tier_room")
+			_director.start_room()
 			await physics_frames(4)
 	return _director.resident()
 
@@ -95,7 +88,7 @@ func test_each_stands_his_own_the_queue_three_apart() -> bool:
 func test_a_gesture_now_and_then_the_held_arm_still() -> bool:
 	var who := await _in_the_room(ResidentEvents.MOONSHINE)
 	var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
-	check(look != null and not (look.call(&"gestures") as PackedStringArray).is_empty(), "control: the moonshiner's gestures")
+	check(look != null and not (look as NEIGHBOUR_LOOK).gestures().is_empty(), "control: the moonshiner's gestures")
 	if look == null:
 		return true
 	var stand := look.current_animation()
@@ -171,7 +164,7 @@ func _check_feet(feet: Dictionary, what: String) -> void:
 		check(high - low <= FREE_FOOT, "%s: %s rises ≤ 3.5 cm: %.1f cm" % [what, bone_name, (high - low) * 100.0])
 
 
-## 40.9: the queue man's case hangs along his leg - its broad side along his front
+## The queue man's case hangs along his leg - its broad side along his front
 ## (the briefcase's model is broad along X: hung as it came, it faced his front).
 func test_the_case_hangs_along_his_leg() -> bool:
 	var who := await _in_the_room(ResidentEvents.QUEUE)
@@ -193,8 +186,7 @@ func test_the_case_hangs_along_his_leg() -> bool:
 		box = box.merge(part) if seen else part
 		seen = true
 	check(box.size.z > box.size.x * 1.8, "40.9 its broad side along his front: %.2f m along, %.2f across" % [box.size.z, box.size.x])
-	# 40.10 with the queue (the lead after the frame «до»: the case under his open
-	# fingers): his hand a fist round its handle, its top just over the fist's hole.
+	# His hand a fist round its handle (the case not under his open fingers), its top just over the fist's hole.
 	var grip := man.skeleton.find_bone("mixamorig_RightGrip")
 	check(grip >= 0, "40.10 his right hand a fist round its handle (its grip bone)")
 	if grip >= 0:
@@ -210,9 +202,9 @@ func test_the_case_hangs_along_his_leg() -> bool:
 	return true
 
 
-## 40.11 «руки почти не касаются кота и не держат его»: her palms (each wrist the
+## Her palms (each wrist the
 ## cat's share of the way to her middle finger's end) on the cat - its nearest
-## vertex within PALM_ON of each (her right one was 7.5 cm off it), the cat before
+## vertex within PALM_ON of each, the cat before
 ## her, not in her (its nearest to her spine's line past her belly's ~10 cm).
 const PALM_ON := 0.025
 

@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac79-68cc-71af-be5c-3171b63b29b1",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A young adult ballerina of about twenty-five, a member of the staff or a guest of the luxurious palace floor of a giant cyberpunk tower block ruled by an AI in the year 2091, not hostile. Her legs from the knees down are thin elegant white carbon-fibre prostheses ending in pointe shoes, a line of small white lights runs along her spine. She sits on a simple chair with a tired mocking smile, while the prosthetic feet keep dancing on their toes under the chair by themselves. Dark ballet dress with a wide skirt over dark tights, a big stretched grey knitted cardigan over it, hair in a bun. The advanced implants are the first thing seen: large, expensive, precise, clearly readable from far away, their small lights flat cold neutral white. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir cyberpunk game art. Cold near-monochrome grey-blue world; clothes in muted greys, off-white, black and faded brown. No red anywhere, no teal or cyan, no blue glow, no purple, no gold, no yellow. No outline and no rim light around the character. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no numbers, no emblems, no stars.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798189967785,
+  "started_at": 1798189967795,
+  "finished_at": 1798189997484,
+  "expires_at": 1798449197484,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac79-68cc-71af-be5c-3171b63b29b1_0.png?Expires=1798449197&Signature=dVrqIsGkL4XvEXemZ9QmZxgG6p8YjP1KhrKvfDVqJFGAVuatXtBsmf9MmMlVIdlIRF7ygcqOsxM-BwHkzb-fxquocdJytUa0L3WEAO-~CwfFdPCC9~M7hlssHY5x5DSoSEsr0c-CsTUhHqLWc~dBTb-BCzYufNuNmws8-hNzjXq-xlA2omWq6Y6BfSpoeDZq~m7DcL1Hk1eS-MOivLury7fkFOVo-aVcT5KOCyyr9onBPiHUr-uL0augbUnSv9mjNguDu8NrFyWJuOSp98EisLu4dnTa-lvdYCOyp2pHyPWyChpp5eBAlUCtizowkm30b4Rdl863a-jPF3UBUIAKMQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

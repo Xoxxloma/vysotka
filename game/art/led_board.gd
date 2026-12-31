@@ -1,24 +1,13 @@
-## Rules §8е.1-2 (task 13б): the Housekeeper's running line - an LED board as at
-## stations and works: one line of amber dots, the text creeping right to left.
-##
-## Drawn by a shader over a grid of round LEDs: each dot seen, an LED out a little
-## darker than the backing, a lit one with a halo; a couple of dead pixels and one
-## flickering column. The line 7 dots (PITCH apart: 17.5 cm), the board 1.5-3 m
-## long in a black case with a rim; read by its motion, not its size. CHARS_PER_SEC
-## (2-3 a second), an empty run between messages. The Housekeeper's notices; the
-## reaction to the hero first in the queue when he comes in (intruder()). At
-## psychosis 40+ the line breaks up: its signs scatter, dots of static flash (task 57; were violet). Its
-## light: an amber pool on the floor before it. Built facing +Z, its middle at its
-## origin.
-##
-## Rules §8н.4 (task 19): the neon's flicker off (the knob `light/flicker` 0, the
-## settings' modifier) - its flickering column lit steady. `notices` - its own
+## Rules §8е.1-2: the Housekeeper's running line - amber LED dots drawn by a shader, the text creeping right
+## to left; at psychosis 40+ it breaks up into static; §8н.4: flicker off lights its column steady. `notices` - its own
 ## lines (the main menu's from the strings table); "[TODO]" reads on it too.
 class_name LedBoard
 extends Node3D
 
 ## A message has passed out at the left edge (the hall's board, §8н.15б).
 signal message_passed(text: String)
+## The line that waited for the last word (show_after) stands on the board now.
+signal after_shown
 
 ## The distance between two LEDs; the line's rows and a margin row above and below.
 const PITCH := 0.025
@@ -37,29 +26,22 @@ const POOL_ENERGY := 5.0
 ## notices_text() the words.
 const NOTICES: Array[StringName] = [&"LED_NOTICE_1", &"LED_NOTICE_2", &"LED_NOTICE_3", &"LED_NOTICE_4"]
 const INTRUDER := &"LED_INTRUDER"
-## Rules §8р.1 (task 21, the Housekeeper's voice): the notices by place - keys
-## LED_<SET>_<N> of the strings table, N from 1 on while the table has it
-## (set_keys()); T1 the author's four (NOTICES) first, as they are.
+## Rules §8р.1 (the Housekeeper's voice): the notices by place - keys LED_<SET>_<N> of the strings table, N
+## from 1 on while the table has it (set_keys()); T1 the house's (no run, tier 1's rooms), the first four
+## (NOTICES) first, as they are; MENU the main menu's. A level's sets are its own (TierDef.board_*, its boss's
+## BossDef.board).
 const T1 := &"T1"
-const T2 := &"T2"
-const STAIRS := &"STAIRS"
-const BOSS1 := &"BOSS1"
-const BOSS2 := &"BOSS2"
-const ROOF := &"ROOF"
 const MENU := &"MENU"
-const SETS: Array[StringName] = [T1, T2, STAIRS, BOSS1, BOSS2, ROOF, MENU]
 ## The most lines a set is looked for.
 const SET_MAX := 60
-## Task 28: the workshops' plan boards' lines, T2's too (docs/tasks/t2_boards_texts.md).
-const T2_PLANS := "BOARD_PLAN_%d"
 ## §8р.2: in room 1 of each tier the intruder's attempt (story/returns + 1).
 const INTRUDER_RUN := &"LED_INTRUDER_RUN"
 ## §8р.2: the reactions to the intruder - keys LED_REACT_<KIND>_<N> (HouseVoice
 ## says which and when): first in the queue, one a board each `led/react_cooldown`
 ## seconds, a newer one in the meantime taking the waiting one's place.
 const REACTS: Array[StringName] = [&"DAMAGE", &"ELITE", &"UNSTABLE", &"CRITICAL", &"CLEAN", &"LOW"]
-## §8р.3: the leaks of the real world and the breakthrough each waits for (the
-## critic's review: no line gives a scene away before the player has seen it).
+## §8р.3: the leaks of the real world and the breakthrough each waits for (no line gives a scene away
+## before the player has seen it).
 const LEAKS: Dictionary[StringName, int] = {
 	&"LED_LEAK_3": 1, &"LED_LEAK_2": 1, &"LED_LEAK_11": 1,
 	&"LED_LEAK_9": 2, &"LED_LEAK_1": 2,
@@ -72,6 +54,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"led/react_cooldown": 8.0,
 	&"led/leak_chance": 0.06,
 	&"led/reactions": 1.0,
+	## §8яю.2: a beaten boss's last word stands at least this long before the line waiting for its end.
+	&"led/last_word_sec": 4.0,
+	## §8яу.37 «Шум» (the psychosis ladder's): every this-th change of a board's line a line of LED_PSY_*, this long.
+	&"ladder/noise_every": 3.0,
+	&"ladder/noise_sec": 1.5,
 }
 ## A room's boards (run_director tells them the hero came in).
 const GROUP := &"led_boards"
@@ -88,13 +75,10 @@ const WALL_HEIGHT := 2.45
 const WALL_OUT := 0.02
 ## Its length: 1.5-3 m (§8е.1); over a door the door's width and more.
 const LENGTH := Vector2(1.5, 3.0)
-## Task 28 (batch A, No. 50, the lead: «табло плана на LedBoard»): on tier 2's
-## workshops' floor (plan_case) the board's case is the plan board's model
-## (art/props/plan_board) - PLAN_SCALE times its file, its back on the wall; its
-## dots fill its dark panel (PLAN_PANEL: x, height of its file, glTF), the line in
-## its middle, the panel's other rows dark dots (the shader's margin); the screen
-## in front of its frame (PLAN_FRONT, PLAN_BACK: its depth). Without its file,
-## the black case as ever.
+## On tier 2's workshops' floor (plan_case) the board's case is the plan board's model (art/props/plan_board)
+## - PLAN_SCALE times its file, its back on the wall; its dots fill its dark panel (PLAN_PANEL: x, height of
+## its file, glTF), the line in its middle, the panel's other rows dark dots (the shader's margin); the
+## screen in front of its frame (PLAN_FRONT, PLAN_BACK: its depth). Without its file, the black case.
 const PLAN_MODEL := "plan_board"
 const PLAN_SCALE := 1.6
 const PLAN_PANEL := Rect2(-0.369, -0.058, 0.794, 0.315)
@@ -109,8 +93,8 @@ const APART := 3.0
 const SECOND_WALL := 1.8
 
 const STATIC := preload("res://art/static_look.gd")
-## Rules §8яу.37 (task 58): «Шум» of the psychosis ladder.
-const LADDER := preload("res://drum/psychosis_ladder.gd")
+## Rules §8яу.37: a stutter doubles a word's first syllable, up to its first of these.
+const VOWELS := "АЕЁИОУЫЭЮЯAEIOUY"
 const BOARD_CODE := """
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
@@ -224,7 +208,7 @@ const DOTS: Dictionary[String, Array] = {
 	",": [".....", ".....", ".....", ".....", ".....", "..#..", ".#..."],
 	"%": ["##..#", "##.#.", "..#..", ".#...", "#.##.", "...##", "....."],
 	"№": ["#..#.", "##.#.", "#.##.", "#..#.", "#..##", ".....", "....#"],
-	# The hall's line (game-developer's HallBoard): «ВЫХОДЫ … ЗАКРЫТЫ · ЭВАКУАЦИЯ — …».
+	# The hall's line (HallBoard): «ВЫХОДЫ … ЗАКРЫТЫ · ЭВАКУАЦИЯ — …».
 	"—": [".....", ".....", ".....", "#####", ".....", ".....", "....."],
 	# The strings table's stubs: «[TODO] …» (§8н.13).
 	"[": [".###.", ".#...", ".#...", ".#...", ".#...", ".#...", ".###."],
@@ -237,11 +221,10 @@ const DOTS: Dictionary[String, Array] = {
 static var _shader: Shader
 
 
-## Rules §8е.1: a room's 1-2 boards - over its door of the north wall (the run's
-## way on), the second on a north wall's piece (layout.mounts) - the corridors'
-## always, the others' by `seed`; with no door there both on the north wall.
-## R-76: none in the net of ducts and the ventilation chamber (R-58: cold and
-## dim), one on the technical floor. Placed under `look`: the boards.
+## Rules §8е.1: a room's 1-2 boards - over its door of the north wall (the run's way on), the second on a
+## north wall's piece (layout.mounts) - the corridors' always, the others' by `seed`; with no door there
+## both on the north wall. None in the net of ducts and the ventilation chamber (cold and dim), one on the
+## technical floor. Placed under `look`: the boards.
 static func dress(layout: RoomLayout, look: Node3D, seed: int) -> Array[LedBoard]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -282,9 +265,9 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int) -> Array[LedBoard
 		board.length = float(spots[index]["length"])
 		board.seed = rng.randi()
 		board.position = spots[index]["at"]
-		# Task 28: tier 2's workshops' boards in the plan board's model.
+		# Tier 2's workshops' boards in the plan board's model.
 		board.plan_case = layout.surface == RoomLayout.SURFACE_FACTORY
-		# §8яр.1 (40.1): its pool in a neighbour's small room a share, as the centre lamps.
+		# §8яр.1: its pool in a neighbour's small room a share, as the centre lamps.
 		board.pool_share = EventRoom.light_share(layout)
 		look.add_child(board)
 		boards.append(board)
@@ -292,12 +275,11 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int) -> Array[LedBoard
 
 ## Its length (1.5-3 m).
 var length: float = 2.4
-## §8яр.1 (task 40.1): its pool's share of POOL_ENERGY - in a neighbour's room
-## of 6.5 x 5 m its pool was a seventh of the floor's light (EventRoom.light_share).
+## §8яр.1: its pool's share of POOL_ENERGY - small in a neighbour's small room (EventRoom.light_share).
 var pool_share: float = 1.0
 ## Tier 2's workshops: its case the plan board's model (PLAN_MODEL).
 var plan_case: bool = false
-## Its case's scale on the plan board's file (PLAN_SCALE; No. 51's ShiftBoard its own).
+## Its case's scale on the plan board's file (PLAN_SCALE; ShiftBoard its own).
 var plan_scale: float = PLAN_SCALE
 var seed: int = 0
 ## Its queue of messages; the notices come round again when it is empty.
@@ -327,19 +309,25 @@ var leaking: bool = false
 ## §8р.2: the reaction waiting and the seconds before a reaction may run again.
 var _reaction: String = ""
 var _react_left: float = 0.0
-## §8у.13 (task 21): a still board - its line stands in its middle, no queue (the
-## Brigade's plan); a flash of its light.
+## §8у.13: a still board - its line stands in its middle, no queue (the Brigade's plan); a flash of its light.
 var still: bool = false
-## The author's plan 26, А8 (the lead): a still line wider than the board runs,
-## round and round, the same line (a still one stands only where it fits).
+## A still line wider than the board runs, round and round, the same line (a still one stands only where it
+## fits).
 var _still_runs: bool = false
 var _flash_left: float = 0.0
+## §8яю.2: the last word's seconds left; the line after it ("" none) and its flash.
+var _word_left: float = 0.0
+var _after: String = ""
+var _after_flash: float = 0.0
+## §8ц.2: the seconds left of a line cut in (show_still).
+var _cut_left: float = 0.0
 ## §8яу.37 «Шум»: its lines changed while the noise is on; the false line's
 ## seconds left and the true line that comes back after it.
 var _noise_changes: int = 0
 var _noise_lines: int = 0
 var _noise_left: float = 0.0
 var _noise_true: String = ""
+var _face := Rect2()
 
 
 func _ready() -> void:
@@ -364,6 +352,7 @@ func _ready() -> void:
 		screen_z = (PLAN_FRONT - PLAN_BACK) * plan_scale + 0.003
 	var rows := ROWS + 2 * margin
 	var face := Vector2(columns, rows) * PITCH
+	_face = Rect2(-face * 0.5, face)
 	if plan != null:
 		add_child(plan)
 	else:
@@ -386,6 +375,15 @@ func _ready() -> void:
 	screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	screen.position.z = screen_z
 	add_child(screen)
+	_hang_pool(face)
+	add_to_group(GROUP)
+	Events.drum_fired.connect(_on_drum_fired)
+	_scroll = -START_EMPTY * chars_per_sec * float(GLYPH_COLS + GLYPH_GAP)
+	material.set_shader_parameter(&"message_cols", 0.0)
+
+
+## The amber light it throws on the floor under `face`.
+func _hang_pool(face: Vector2) -> void:
 	pool = SpotLight3D.new()
 	pool.name = "Pool"
 	pool.light_color = NeonLook.AMBER
@@ -396,15 +394,19 @@ func _ready() -> void:
 	pool.spot_attenuation = 0.6
 	pool.shadow_enabled = false
 	pool.light_volumetric_fog_energy = 1.0
-	# Q-34: its pool is on the floor - no figure in it (as the plain lamps).
-	pool.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
+	# Its pool is on the floor - no figure in it (as the plain lamps).
+	pool.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
 	pool.position = Vector3(0.0, -face.y * 0.5 - 0.1, 0.9)
 	pool.rotation.x = -deg_to_rad(80.0)
 	add_child(pool)
-	add_to_group(GROUP)
-	Events.drum_fired.connect(_on_drum_fired)
-	_scroll = -START_EMPTY * chars_per_sec * float(GLYPH_COLS + GLYPH_GAP)
-	material.set_shader_parameter(&"message_cols", 0.0)
+
+
+## Its face's corners in the world.
+func corners() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for corner: Vector2 in [_face.position, Vector2(_face.end.x, _face.position.y), _face.end, Vector2(_face.position.x, _face.end.y)]:
+		out.append(global_transform * Vector3(corner.x, corner.y, CASE_DEPTH))
+	return out
 
 
 ## Its black case round `face` (tier 1's; tier 2's workshops' without the model).
@@ -423,10 +425,10 @@ func _black_case(face: Vector2) -> void:
 	add_child(shell)
 
 
-## Task 28: the plan board's model as its case (PLAN_MODEL): its panel's middle
+## The plan board's model as its case (PLAN_MODEL): its panel's middle
 ## at its middle, its back on the wall; null without its file.
 func _plan_case() -> Node3D:
-	var scene := ObstacleLook.scene_of(PLAN_MODEL)
+	var scene := PropModels.scene_of(PLAN_MODEL)
 	if scene == null:
 		return null
 	var model := scene.instantiate() as Node3D
@@ -441,19 +443,22 @@ func _plan_case() -> Node3D:
 ## §8р.2 `attempt` over 0 (room 1 of a tier): «ПОСТОРОННИЙ · ПОПЫТКА №<attempt>».
 func intruder(floor: int, room: int, attempt: int = 0) -> void:
 	if attempt > 0:
-		queue.push_front(Strings.of(INTRUDER_RUN) % attempt)
+		queue.push_front(Strings.world(INTRUDER_RUN) % attempt)
 	else:
-		queue.push_front(Strings.of(INTRUDER) % [floor, room])
+		queue.push_front(Strings.put(Strings.world(INTRUDER), {"floor": floor, "room": room}, Strings.LANGUAGES.SOURCE))
 
 
-## §8у.13: the board still, `text` standing in its middle (no notices, no
-## queue) until shown again or let run (still false). Plan 26, А8: wider than
-## the board it runs instead, round and round; a line shown again while one runs
-## (the plan's per cent, the roof's typed signs) runs on from where it was.
-func show_still(text: String) -> void:
+## §8у.13: the board still, `text` standing in its middle (no notices, no queue) until shown again or let
+## run (still false). Wider than the board it runs instead, round and round; a line shown again while one
+## runs (the plan's per cent, the roof's typed signs) runs on from where it was.
+## §8ц.2: with `seconds` it is cut into the notices for so long, then they run on; a board still by itself keeps its line.
+func show_still(text: String, seconds: float = 0.0) -> void:
+	if still and seconds > 0.0 and _cut_left <= 0.0:
+		return
 	if text != shown and is_inside_tree():
-		Events.sfx.emit(&"board_tick", global_position)  # Task 47.7b, No. 74: a new line.
+		Events.sfx.emit(&"board_tick", global_position)  # A new line.
 	var running := still and _still_runs
+	_cut_left = seconds
 	still = true
 	shown = text
 	if material == null:
@@ -470,7 +475,16 @@ func show_still(text: String) -> void:
 	material.set_shader_parameter(&"scroll", _scroll)
 
 
-## Plan 26, А8: true when `text` stands whole on the board (its signs' dots
+func _tick_cut(delta: float) -> void:
+	if _cut_left <= 0.0:
+		return
+	_cut_left -= delta
+	if _cut_left <= 0.0:
+		still = false
+		_next()
+
+
+## True when `text` stands whole on the board (its signs' dots
 ## no more than its columns).
 func fits(text: String) -> bool:
 	return text.length() * (GLYPH_COLS + GLYPH_GAP) <= columns
@@ -488,6 +502,44 @@ func flash(seconds: float) -> void:
 
 func is_flashing() -> bool:
 	return _flash_left > 0.0
+
+
+## §8яю.2: a beaten boss's last word - still, its light flashing `flash_sec`; no line of show_after's cuts it before
+## it is read: `led/last_word_sec`, one wider than the board till its last sign is in.
+func last_word(text: String, flash_sec: float) -> void:
+	_stand(text, flash_sec)
+	_word_left = tuned(&"led/last_word_sec")
+	if not fits(text):
+		_word_left = maxf(_word_left, float(text.length()) / maxf(chars_per_sec, 0.01))
+
+
+## §8яю.2: `text` still on the board from now on, its light flashing `flash_sec` as it comes; with a last word on it -
+## after that, whichever of the two was told first.
+func show_after(text: String, flash_sec: float) -> void:
+	_after = text
+	_after_flash = flash_sec
+	if _word_left <= 0.0:
+		_take_after()
+
+
+func _take_after() -> void:
+	_stand(_after, _after_flash)
+	after_shown.emit()
+
+
+## A still line from its own start: one running now does not lend it its place.
+func _stand(text: String, flash_sec: float) -> void:
+	still = false
+	show_still(text)
+	flash(flash_sec)
+
+
+func _tick_word(delta: float) -> void:
+	if _word_left <= 0.0:
+		return
+	_word_left -= delta
+	if _word_left <= 0.0 and not _after.is_empty():
+		_take_after()
 
 
 ## §8р.2: a reaction to the intruder - first in its queue once a reaction may run
@@ -511,32 +563,32 @@ func use_set(set_name: StringName) -> void:
 	_notice = _rng.randi_range(0, notices.size() - 1)
 
 
-## The Housekeeper's notices in the language now.
+## The Housekeeper's notices (every line of a board is Strings.world: Russian in every language).
 static func notices_text() -> Array[String]:
 	var out: Array[String] = []
 	for key in NOTICES:
-		out.append(Strings.of(key))
+		out.append(Strings.world(key))
 	return out
 
 
-## §8р.1: the keys of the set `set_name` - LED_<SET>_1, 2... as long as the
-## strings table has them; T1 the author's four (NOTICES) first; T2's with the
-## workshops' plan boards' after them (task 28: BOARD_PLAN_1, 2..., the scriptwriter's).
+## §8р.1: the keys of the set `set_name` - LED_<SET>_1, 2... as long as the strings table has them; T1 the
+## first four (NOTICES) first; a level's set its lines after them (TierDef.board_more: tier 2's plan boards').
 static func set_keys(set_name: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if set_name == T1:
 		out.append_array(NOTICES)
 	out.append_array(numbered("LED_%s_%%d" % set_name))
-	if set_name == T2:
-		out.append_array(numbered(T2_PLANS))
+	var more := TierDef.more_of(set_name)
+	if not more.is_empty():
+		out.append_array(numbered(more))
 	return out
 
 
-## The words of the set `set_name` in the language now.
+## The words of the set `set_name`.
 static func set_text(set_name: StringName) -> Array[String]:
 	var out: Array[String] = []
 	for key in set_keys(set_name):
-		out.append(Strings.of(key))
+		out.append(Strings.world(key))
 	return out
 
 
@@ -568,6 +620,53 @@ static func leaks_at(count: int) -> Array[StringName]:
 ## A knob of §8р by its default (TUNING).
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
+
+
+## §8яу.37 «Шум»: the boards' noise is on - the psychosis ladder at its step or past it.
+static func noise_on() -> bool:
+	return PsychosisLive.ladder_step() >= Psychosis.NOISE
+
+
+## §8яу.37: `text` stuttering once - a word of it said twice, or its first syllable
+## («ВЫ-ВЫХОДЫ»), the same for the same text (no chance).
+static func stutter(text: String) -> String:
+	var words := text.split(" ", false)
+	if words.is_empty():
+		return text
+	var pick := absi(hash(text)) % words.size()
+	for shift: int in words.size():
+		if words[(pick + shift) % words.size()].length() >= 3:
+			pick = (pick + shift) % words.size()
+			break
+	var word := words[pick]
+	var syllable := _first_syllable(word)
+	@warning_ignore("integer_division")
+	if (absi(hash(text)) / 7) % 2 == 0 and not syllable.is_empty() and syllable.length() < word.length():
+		words[pick] = syllable + "-" + word
+	else:
+		words[pick] = word + " " + word
+	return " ".join(words)
+
+
+static func _first_syllable(word: String) -> String:
+	for index: int in word.length():
+		if VOWELS.contains(word.substr(index, 1).to_upper()):
+			return word.substr(0, index + 1)
+	return ""
+
+
+## §8яу.37: the `index`-th false line of the boards of the set `board_set` (its level's: TierDef.board_noise;
+## else T1's): LED_PSY_<SET>_N in turn.
+static func noise_line(board_set: StringName, index: int) -> String:
+	var tier := TierDef.noise_of(board_set)
+	if tier == &"":
+		tier = T1
+	var keys := numbered("LED_PSY_%s_%%d" % tier)
+	if keys.is_empty():
+		keys = numbered("LED_PSY_T1_%d")
+	if keys.is_empty():
+		return Strings.world(&"LED_PSY_T1_1")
+	return Strings.world(keys[posmod(index, keys.size())])
 
 
 ## `text` as a row-major mask of lit dots: [Image (columns x ROWS, R8), columns].
@@ -612,8 +711,8 @@ func _next() -> void:
 	_scroll = 0.0
 
 
-## Rules §8ш.7 (task 21): a leak now - the line running cut, `text` in its
-## place with the leak's glitch (the stray thing touched).
+## Rules §8ш.7: a leak now - the line running cut, `text` in its place with the leak's glitch (the stray
+## thing touched).
 func leak_now(text: String) -> void:
 	still = false
 	shown = text
@@ -637,24 +736,24 @@ func _leak() -> String:
 	var open := leaks_at(breakthroughs)
 	if open.is_empty() or _rng.randf() >= tuned(&"led/leak_chance") * float(breakthroughs):
 		return ""
-	return Strings.of(open[_rng.randi_range(0, open.size() - 1)])
+	return Strings.world(open[_rng.randi_range(0, open.size() - 1)])
 
 
 ## §8яу.37 «Шум» (psychosis 20+, the ladder's): each line stutters once
-## (PsychosisLadder.stutter); every `ladder/noise_every`-th a false line of
+## (stutter()); every `ladder/noise_every`-th a false line of
 ## LED_PSY_* stands in for `ladder/noise_sec` s, the true one back after it.
 func _noisy(text: String) -> String:
 	_noise_left = 0.0
-	if not LADDER.noise_on():
+	if not noise_on():
 		return text
 	_noise_changes += 1
-	var true_line := LADDER.stutter(text)
-	if _noise_changes % maxi(roundi(LADDER.tuned(&"ladder/noise_every")), 1) != 0:
+	var true_line := stutter(text)
+	if _noise_changes % maxi(roundi(tuned(&"ladder/noise_every")), 1) != 0:
 		return true_line
 	_noise_true = true_line
-	_noise_left = maxf(LADDER.tuned(&"ladder/noise_sec"), 0.0)
+	_noise_left = maxf(tuned(&"ladder/noise_sec"), 0.0)
 	_noise_lines += 1
-	return LADDER.noise_line(notice_set, _noise_lines - 1)
+	return noise_line(notice_set, _noise_lines - 1)
 
 
 ## §8яу.37: true while a false line stands in.
@@ -680,11 +779,13 @@ func _process(delta: float) -> void:
 	_tick_noise(delta)
 	_react_left = maxf(_react_left - delta, 0.0)
 	_flash_left = maxf(_flash_left - delta, 0.0)
+	_tick_word(delta)
+	_tick_cut(delta)
 	if pool != null:
 		pool.light_energy = POOL_ENERGY * pool_share * (3.0 if _flash_left > 0.0 else 1.0)
 	if still:
 		if _still_runs:
-			# Plan 26, А8: wider than the board - round and round, the same line.
+			# Wider than the board - round and round, the same line.
 			_scroll += delta * chars_per_sec * float(GLYPH_COLS + GLYPH_GAP)
 			if _scroll >= float(_message_cols + columns + EMPTY_RUN):
 				_scroll = 0.0
@@ -717,8 +818,8 @@ func is_glitching() -> bool:
 	return float(material.get_shader_parameter(&"glitch")) > 0.5 if material != null else false
 
 
-func _on_drum_fired(result: Dictionary) -> void:
-	if result.get("outcome", &"") == Drum.OUT_GLITCH:
+func _on_drum_fired(result: ShotResult) -> void:
+	if result.outcome == Drum.OUT_GLITCH:
 		_hero_glitch = HERO_GLITCH_SEC
 
 
@@ -727,5 +828,4 @@ func _level() -> int:
 		return level_override
 	if not is_inside_tree():
 		return 0
-	var loop := PsychosisLoop.of(get_tree())
-	return loop.glitch_level() if loop != null else 0
+	return PsychosisLive.glitch_level_in(get_tree())

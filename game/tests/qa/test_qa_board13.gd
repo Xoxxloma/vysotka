@@ -1,26 +1,6 @@
-## Acceptance, rules §8е.1-2, 5-6 (task 13б, D-049) and R-76 (5722f1c): the
-## Housekeeper's LED board in the rooms, the old neon gone, the new light.
-## 1: an LED board, one line of amber dots running right to left; the line 15-20 cm,
-##    the board 1.5-3 m, a black case with a rim; 2-3 characters a second, an empty
-##    run between messages; 1-2 boards a room, in the corridors always; at psychosis
-##    40+ the line breaks up, violet dots.
-## 2: the Housekeeper's notices; the reaction to the hero first in the room's queue, once
-##    an entry: «ЗАФИКСИРОВАН ПОСТОРОННИЙ · ЭТАЖ <n> · КОМНАТА <n>».
-## 5: each board a coloured pool on the floor, 3-5 m; the room's blue dimmed 30-40 %;
-##    the arena's middle by plain lamps.
-## 6, 6б (R-76): the notice screens, the CRT corner, the old signs and posters gone;
-##    the eye stays in every room; no boards in the net of ducts and the vent chamber,
-##    one on the tech floor; no red pool on the floor.
-## Art bible §2: at the hero's glitch the room's screens ripple violet for a moment -
-## the boards too (game-developer); §8яу.1 (task 50): no glitch of the hero any more - a
-## shot leaves the boards whole.
-## The floor lighter than the characters in every room (R-76): by frames,
-## frame_floor13.gd (a rendered run, not this suite).
-##
-## The code (game-developer): LedBoard (game/art/led_board.gd; nodes LedBoard<n> in
-## the group led_boards, its Case, Screen and Pool; shown, queue, columns,
-## is_glitching(), level_override; NOTICES, INTRUDER, GROUP), RoomLook.BLUE_DIM,
-## CentreLamp<n>. Named by path and group only: the class is not in HEAD yet.
+## Acceptance, rules §8е.1-2, 5-6 (D-049): the Housekeeper's LED boards in the rooms - the amber running line, sizes,
+## pace, the intruder reaction, the break-up at psychosis, floor pools, the blue dimmed and plain middle lamps; the old
+## neon, screens and posters gone. LedBoard named by path and group only.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -30,7 +10,7 @@ const FLATS: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2
 const CORRIDORS: Array[StringName] = [&"corridor_l", &"corridor_kitchen", &"corridor_t"]
 const DUCTS: Array[StringName] = [&"vent_ducts", &"vent_box"]
 const TECH := &"tech_floor"
-## The author's notices (§8е.2), word for word.
+## The Housekeeper's notices (§8е.2), word for word.
 const AUTHORS_NOTICES: Array[String] = [
 	"ВНИМАНИЕ ЖИЛЬЦАМ · ЛИФТ НЕ РАБОТАЕТ · ГОРЯЧАЯ ВОДА ПО ГРАФИКУ",
 	"О ПОСТОРОННИХ СООБЩАЙТЕ УПРАВДОМУ",
@@ -38,7 +18,7 @@ const AUTHORS_NOTICES: Array[String] = [
 ]
 const INTRUDER_HEAD := "ЗАФИКСИРОВАН ПОСТОРОННИЙ · ЭТАЖ "
 const RUN_LINE := "ПОСТОРОННИЙ · ПОПЫТКА №%d"
-## What R-76 takes out: the kits of the old screens and tube, the decor's kinds.
+## What 6б takes out: the kits of the old screens and tube, the decor's kinds.
 const GONE_KITS: Array[String] = ["wall_notice", "upravdom_terminal", "wall_neon"]
 const GONE_DECOR: Array[String] = ["sign", "poster"]
 const GONE_NODES: Array[String] = ["NeonSign", "NeonPoster"]
@@ -73,20 +53,20 @@ static func _material_of(board: Node) -> ShaderMaterial:
 
 
 static func _glitching(board: Node) -> bool:
-	if board.has_method(&"is_glitching"):
-		return bool(board.call(&"is_glitching"))
+	if board is LedBoard:
+		return (board as LedBoard).is_glitching()
 	var material := _material_of(board)
 	return material != null and float(material.get_shader_parameter(&"glitch")) > 0.5
 
 
-## 1, 6б (R-76): 1-2 boards in each room of the flats and corridors and in the rest
+## 1, 6б: 1-2 boards in each room of the flats and corridors and in the rest
 ## room, plain and mirrored; none in the net of ducts and the vent chamber; one on the
 ## tech floor. In every room no old sign, poster, notice screen or CRT corner, the eye.
 func test_the_boards_room_by_room_and_the_old_neon_gone() -> bool:
 	await start_main(13401)
 	await stage()
 	var rooms: Array[StringName] = FLATS.duplicate()
-	rooms.append(RoomTemplates.TIER_REST)
+	rooms.append(PlaceKit.TIER_REST)
 	rooms.append_array(DUCTS)
 	rooms.append(TECH)
 	for id: StringName in rooms:
@@ -122,7 +102,7 @@ func test_the_boards_room_by_room_and_the_old_neon_gone() -> bool:
 
 ## 1, 5: each board of the flats' rooms - its face 1.5-3 m, its line of dots 15-20 cm,
 ## a black case with a rim round the face, amber; its pool on the floor amber, 3-5 m
-## across from its middle, reaching the floor; the author's notices among its texts.
+## across from its middle, reaching the floor; the notices of §8е.2 among its texts.
 func test_a_board_its_size_its_case_its_pool() -> bool:
 	await start_main(13402)
 	await stage()
@@ -258,15 +238,16 @@ func test_the_line_runs_2_to_3_characters_a_second_an_empty_run_between() -> boo
 
 ## 2: the hero comes into a room - its boards' first message the reaction with this
 ## room's number, once an entry; in the first two rooms of a run that have boards (the
-## ducts have none, R-76). §8р.2 (task 21): in room 1 the attempt's line instead.
+## ducts have none, 6б). §8р.2: in room 1 the attempt's line instead.
 func test_the_intruder_first_once_an_entry() -> bool:
-	await start_main(13404, {&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0})
+	await start_main(13404, {&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0})
 	no_hit_stop()
 	var entry := 0
 	for room in 8:
 		await physics_frames(3)
 		var boards := _boards()
-		if boards.is_empty():
+		# §8ям.3: a decree's room opens with its own board line - the intruder's is a plain room's.
+		if boards.is_empty() or director.room_info().decree != &"":
 			if not await _next_room():
 				break
 			continue
@@ -274,7 +255,7 @@ func test_the_intruder_first_once_an_entry() -> bool:
 		var want := ""
 		var head := INTRUDER_HEAD
 		if run != null:
-			want = ui_text((load(BOARD) as GDScript).get_script_constant_map().get("INTRUDER", "")) % [int(run.get(&"level")), int(run.get(&"room"))]
+			want = "%s%d · КОМНАТА %d" % [INTRUDER_HEAD, int(run.get(&"level")), int(run.get(&"room"))]
 			if int(run.get(&"room")) == 1:
 				head = RUN_LINE.get_slice("№", 0)
 				want = RUN_LINE % (MetaStore.story_returns() + 1)
@@ -286,8 +267,7 @@ func test_the_intruder_first_once_an_entry() -> bool:
 			check_eq(String(board.get(&"shown")), want, "%s room %d, %s: the reaction first" % [rule, entry + 1, board.name])
 			counts[board] = 0
 		var last := {}
-		# 35 s: the reaction (about 26 s) and the next message in - a second reaction would
-		# show (the gate's time, game-developer2's measure).
+		# 35 s: the reaction (about 26 s) and the next message in - a second reaction would show.
 		var until := clock.now + 35.0
 		while clock.now < until:
 			await physics_frames(5)
@@ -313,6 +293,7 @@ func _next_room() -> bool:
 	if director.state == RunDirector.State.FIGHT:
 		await clear_room(150.0)
 	var kind := &""
+	RunSteps.answer_finds(director)
 	for door_kind: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_FLATS", "KIND_VENT"]:
 		var map := (Door as Script).get_script_constant_map()
 		if map.has(door_kind) and door_of(map[door_kind]) != null:
@@ -325,10 +306,10 @@ func _next_room() -> bool:
 ## colour violet); below 40 none. The psychosis of the loop (preset 7) set.
 func test_psychosis_40_breaks_the_line() -> bool:
 	for total: float in [30.0, 45.0, 75.0]:
-		await start_main(13405, {&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0})
+		await start_main(13405, {&"creep/damage": 0.0, &"player/max_hp": 100000.0})
 		await stage()
 		await _build(&"corridor_t", false)
-		drum.call(&"set_psychosis_total", total)
+		drum.set_psychosis_total(total)
 		var boards := _boards()
 		check(not boards.is_empty(), "control: corridor_t has boards")
 		await game_seconds(1.0)
@@ -349,10 +330,10 @@ func test_psychosis_40_breaks_the_line() -> bool:
 	return true
 
 
-## Art bible §2 (the boards with the screens, game-developer) with §8яу.1 (task 50): the glitch the
-## boards broke up at is gone with the cursed chamber - a shot through F leaves every board whole.
+## Art bible §2 (the boards with the screens) with §8яу.1: the glitch the boards broke up at is gone with the cursed
+## chamber - a shot through F leaves every board whole.
 func test_the_boards_stay_whole_at_a_shot() -> bool:
-	await start_main(13406, {&"drum/mode": 1.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0})
+	await start_main(13406, {&"creep/damage": 0.0, &"player/max_hp": 100000.0})
 	no_hit_stop()
 	await stage()
 	await _build(&"corridor_l", false)
@@ -399,7 +380,7 @@ func test_the_blue_dimmed_the_middle_by_plain_lamps() -> bool:
 		var share := moon.light_energy / maxf(moon_was, 0.001)
 		check(share >= 0.6 - 0.001 and share <= 0.7 + 0.001, "§8е.5 the moon dimmed 30-40 %%: %.2f of it" % share)
 	var rooms: Array[StringName] = FLATS.duplicate()
-	rooms.append(RoomTemplates.TIER_REST)
+	rooms.append(PlaceKit.TIER_REST)
 	rooms.append_array(DUCTS)
 	rooms.append(TECH)
 	for id: StringName in rooms:

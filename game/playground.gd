@@ -11,6 +11,7 @@
 ## F1 panel's restarts (rules §8н.3) start the room anew with a new drum.
 extends Node3D
 
+const CAMERA_VIEW := preload("res://core/camera_view.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
 ## One of each role, on the first enemy spawns of the room in this order.
@@ -50,9 +51,20 @@ var _respawn_left: Array[float] = []
 var _spawns: Array[Vector3] = []
 ## Seconds until the dead player stands up; negative while he lives.
 var _revive_left: float = -1.0
+## The world's slow of this scene (WorldClock, П2): WorldTime's while the scene is in the tree.
+var _clock := WorldClock.new()
+
+
+func _enter_tree() -> void:
+	_clock.enter()
+
+
+func _exit_tree() -> void:
+	_clock.leave()
 
 
 func _ready() -> void:
+	FightCursor.ensure(get_tree())  # §8яд.5г: the game's own cursor (made once, with a window).
 	Stage.add_lighting(self)
 	for key in TUNING:
 		Tuning.f(key, TUNING[key])
@@ -80,7 +92,7 @@ func _ready() -> void:
 	camera_rig = CAMERA_SCENE.instantiate()
 	camera_rig.target = player
 	add_child(camera_rig)
-	camera_rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
+	camera_rig.set_bounds(CAMERA_VIEW.bounds(arena.get_view_bounds()))
 	camera_rig.snap_to_target()
 
 	var feel := FeelDirector.new()
@@ -95,7 +107,7 @@ func _ready() -> void:
 	drum = rig.drum
 	effects = rig.effects
 	drum_seed = RunState.random_seed()
-	drum.setup(RunState.start(drum_seed).rng(RunDirector.STREAM_DRUM))
+	drum.setup(RunState.start(drum_seed).rng(RunState.STREAM_DRUM))
 	drum.combat_active = true
 	overlay.bind_player(player)
 	overlay.bind_drum(drum)

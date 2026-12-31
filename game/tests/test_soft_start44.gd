@@ -1,45 +1,27 @@
-## Rules §8ят (task 44.4, step 1; the author of his run: «на первом уровне мне
-## было вначале очень тяжело»): the soft start of tier 1. Its first
-## tier/soft_rooms (3 here; TestCase pins 0) fighting rooms in every run - by the
-## fighting rooms of the path as it stands - are skirmishes and fights only, of
-## creeps and shooters (the brute's, the jumper's and the kamikaze's places
-## creeps, the wave's count as it was; the healer as it is), with no decree and a
-## fall of tier/soft_fall 10. 0: the rule off; tier 2 has none. The record: soft
-## 1 on the room, the run's hp_fight4 (the health entering the fourth).
-## On SEEDS runs: every way through the tier (TierPlan.paths_of, its forks' edits
-## and decrees), the director's own waves (_tier_waves) on a path a seed, and a
-## run of real rooms through the director and the run log.
+## §8ят, tier 1's soft start: its first tier/soft_rooms fighting rooms (TestCase pins 0) are skirmishes and
+## fights of creeps and shooters only, no decree, a fall of tier/soft_fall; 0 - off; tier 2 none; the record's
+## soft and hp_fight4. On SEEDS runs: every way through the tier, the director's waves and a real run.
 extends TestCase
 
 const SOFT := preload("res://run/soft_start.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const SEEDS := 50
-const MILD: Array[StringName] = [TierPlan.SKIRMISH, TierPlan.FIGHT]
+const MILD: Array[StringName] = [Tiers.SKIRMISH, Tiers.FIGHT]
 const SOURCE := &"test_soft_start44"
 const LOG_DIR := "user://test_soft_start44"
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
-var _player: PlayerStub
+var _player: HeroStub
 var _log: RunLog
 
 
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
-
-
+## The walk starts in tier 1's first room, not the basement (run/basement 1 has no door in the arena).
 func pinned() -> Dictionary:
-	return {&"tier/soft_rooms": 3.0, &"decree/enabled": 1.0}
+	return {&"tier/soft_rooms": 3.0, &"decree/enabled": 1.0, &"run/basement": 0.0}
 
 
 func cleanup() -> void:
@@ -78,28 +60,28 @@ func _tier_rooms(seed: int, pick: int) -> Array:
 	var director := RunDirector.new()
 	director.run = RunState.start(seed)
 	director.run.level = 1
-	director.run.tier = TierPlan.build(seed, 1)
-	director.call(&"_draw_tier_paths", 1)
+	director.ctx.plan = TierPlan.build(seed, 1)
+	director.services.doors.draw_tier_paths(1)
 	var forks := 0
-	for room in range(1, director.run.tier.size() + 1):
+	for room in range(1, director.plan().size() + 1):
 		director.run.room = room
-		var slot: Dictionary = director.run.tier.rooms[room - 1]
+		var slot: Dictionary = director.plan().rooms[room - 1]
 		var type: StringName = slot["type"]
-		if type == TierPlan.BOSS:
+		if type == Tiers.BOSS:
 			break
-		if TierPlan.FIGHTING.has(type):
+		if Tiers.FIGHTING.has(type):
 			var second := bool(slot["second_half"])
-			var rows: Array = director.call(&"_tier_waves", type, second, director.run.rng(RunDirector.STREAM_TIER), {})
+			var rows: Array = director.services.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {})
 			var knob := Tuning.f(&"tier/soft_rooms", 0.0)
 			Tuning.set_value(&"tier/soft_rooms", 0.0)
-			var before: Array = director.call(&"_tier_waves", type, second, director.run.rng(RunDirector.STREAM_TIER), {})
+			var before: Array = director.services.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {})
 			Tuning.set_value(&"tier/soft_rooms", knob)
-			out.append({"ordinal": director.call(&"_fighting_ordinal"), "type": type, "rows": rows, "as_before": before})
+			out.append({"ordinal": director.services.rooms.fighting_ordinal(), "type": type, "rows": rows, "as_before": before})
 		if slot["fork_after"]:
 			forks += 1
-			var path: StringName = TierPlan.PATHS[(pick + forks) % TierPlan.PATHS.size()]
-			var edits := director.run.tier.plan_fork(room, TierPlan.PATHS, director.run.rng(RunDirector.STREAM_TIER + 6), 2)
-			director.run.tier.apply_edit(edits[path])
+			var path: StringName = Tiers.PATHS[(pick + forks) % Tiers.PATHS.size()]
+			var edits := director.plan().plan_fork(room, Tiers.PATHS, director.run.rng(RunState.STREAM_TIER + 6), 2)
+			director.plan().apply_edit(edits[path])
 			director.run.path = path
 	director.free()
 	return out
@@ -115,7 +97,7 @@ func test_every_way_s_first_three_fighting_rooms_are_soft() -> bool:
 			ways += 1
 			var fighting := 0
 			for room: Dictionary in way["rooms"]:
-				if not TierPlan.FIGHTING.has(room["type"]):
+				if not Tiers.FIGHTING.has(room["type"]):
 					continue
 				fighting += 1
 				if fighting > 3:
@@ -138,10 +120,10 @@ func test_a_soft_room_s_waves_creeps_and_shooters() -> bool:
 			var rows: Array = room["rows"]
 			var tag := "seed %d room %d (%s)" % [seed, room["ordinal"], room["type"]]
 			if int(room["ordinal"]) > 3:
-				late_brutes += _count(rows, [LevelTable.BRUTE] as Array[StringName])
+				late_brutes += _count(rows, [Roles.BRUTE] as Array[StringName])
 				continue
 			soft_rooms += 1
-			healers += _count(rows, [LevelTable.SUPPORT] as Array[StringName])
+			healers += _count(rows, [Roles.SUPPORT] as Array[StringName])
 			if not MILD.has(room["type"]):
 				wrong.append("%s: its type" % tag)
 			if _count(rows, SOFT.HARD) > 0:
@@ -163,7 +145,7 @@ func test_zero_is_the_rule_off_and_tier_2_has_none() -> bool:
 		for way: Dictionary in TierPlan.paths_of(seed):
 			var fighting := 0
 			for room: Dictionary in way["rooms"]:
-				if TierPlan.FIGHTING.has(room["type"]):
+				if Tiers.FIGHTING.has(room["type"]):
 					fighting += 1
 					if fighting <= 3 and (not MILD.has(room["type"]) or room["decree"] != &""):
 						early_hard += 1
@@ -192,24 +174,23 @@ func test_zero_is_the_rule_off_and_tier_2_has_none() -> bool:
 
 
 func _build() -> void:
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
 	add_node(_arena)
-	_player = PlayerStub.new()
+	_player = HeroStub.new()
 	add_node(_player)
 	_waves = WaveDirector.new()
 	add_node(_waves)
 	_director = RunDirector.new()
 	add_node(_director)
 	var scenes: Dictionary[StringName, PackedScene] = {
-		LevelTable.CREEP: StubEnemy.make_scene(LevelTable.CREEP, "Крип"),
-		LevelTable.BRUTE: StubEnemy.make_scene(LevelTable.BRUTE, "Громила"),
-		LevelTable.SUPPORT: StubEnemy.make_scene(LevelTable.SUPPORT, "Поддержка"),
-		LevelTable.SHOOTER: StubEnemy.make_scene(LevelTable.SHOOTER, "Стрелок"),
-		LevelTable.JUMPER: StubEnemy.make_scene(LevelTable.JUMPER, "Прыгун"),
-		LevelTable.KAMIKAZE: StubEnemy.make_scene(LevelTable.KAMIKAZE, "Камикадзе"),
+		Roles.CREEP: StubEnemy.make_scene(Roles.CREEP, "Крип"),
+		Roles.BRUTE: StubEnemy.make_scene(Roles.BRUTE, "Громила"),
+		Roles.SUPPORT: StubEnemy.make_scene(Roles.SUPPORT, "Поддержка"),
+		Roles.SHOOTER: StubEnemy.make_scene(Roles.SHOOTER, "Стрелок"),
+		Roles.JUMPER: StubEnemy.make_scene(Roles.JUMPER, "Прыгун"),
+		Roles.KAMIKAZE: StubEnemy.make_scene(Roles.KAMIKAZE, "Камикадзе"),
 		RunDirector.BOSS: StubEnemy.make_scene(RunDirector.BOSS, "Трёхликая"),
 	}
 	_director.setup(_arena, _player, _waves, scenes)
@@ -229,13 +210,16 @@ func _clear_room() -> void:
 	failures.append("room %d was never cleared" % _director.run.room)
 
 
-func _next_door() -> void:
+## False with no open door: the walk stops there (a loop on it would spin without a frame and grow).
+func _next_door() -> bool:
+	RunSteps.answer_finds(_director)
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
-			await physics_frames(3)
-			return
+			await RunSteps.room_built(_director)
+			return true
 	failures.append("no open door after room %d" % _director.run.room)
+	return false
 
 
 func test_a_run_s_soft_rooms_their_fall_and_record() -> bool:
@@ -244,33 +228,34 @@ func test_a_run_s_soft_rooms_their_fall_and_record() -> bool:
 	await physics_frames(3)
 	var fighting := 0
 	var soft_seen := 0
-	var rooms_info: Array[Dictionary] = []
-	while fighting < 5 and _director.run.room <= _director.run.tier.size():
+	var rooms_info: Array[RoomInfo] = []
+	while fighting < 5 and _director.run.room <= _director.plan().size():
 		var info := _director.room_info()
 		rooms_info.append(info)
-		var type: StringName = info.get("type", &"")
+		var type: StringName = info.type
 		var fall := Tuning.f(SOFT.FALL, Player.TUNING_DEFAULTS[SOFT.FALL])
-		if TierPlan.FIGHTING.has(type):
+		if Tiers.FIGHTING.has(type):
 			fighting += 1
 			var soft := fighting <= 3
 			soft_seen += 1 if soft else 0
-			check_eq(int(info.get("soft", -1)), 1 if soft else 0, "§8ят.6 fighting room %d (%s): soft in room_info" % [fighting, type])
+			check_eq(int(info.soft), 1 if soft else 0, "§8ят.6 fighting room %d (%s): soft in room_info" % [fighting, type])
 			check_near(fall, 10.0 if soft else 25.0, "§8ят.2 fighting room %d: the fall" % fighting)
 			if soft:
-				check_eq(_count(_director.get(&"_room_waves"), SOFT.HARD), 0, "fighting room %d: no brute, jumper or kamikaze in its waves" % fighting)
+				check_eq(_count(_director.services.rooms.room_waves, SOFT.HARD), 0, "fighting room %d: no brute, jumper or kamikaze in its waves" % fighting)
 			if fighting == 3:
 				_player.health.hp = 63.0
 			await _clear_room()
 		else:
-			check_eq(int(info.get("soft", 0)), 0, "room %d (%s): no soft one" % [info.get("room"), type])
-			check_near(fall, 25.0, "room %d (%s): the fall as it was" % [info.get("room"), type])
-		await _next_door()
+			check_eq(int(info.soft), 0, "room %d (%s): no soft one" % [info.room, type])
+			check_near(fall, 25.0, "room %d (%s): the fall as it was" % [info.room, type])
+		if not await _next_door():
+			break
 	check_eq(soft_seen, 3, "control: three soft rooms met")
-	check_near(float(_director.summary().get("hp_fight4", -1.0)), 63.0, "§8ят.6 the run's hp_fight4: the health entering the fourth")
+	check_near(_director.summary().hp_fight4, 63.0, "§8ят.6 the run's hp_fight4: the health entering the fourth")
 	var record := _log.snapshot()
 	var soft_flags: Array = (record["rooms"] as Array).filter(func(room: Dictionary) -> bool: return room.get("kind") == "fight").map(func(room: Dictionary) -> int: return int(room.get("soft", -1)))
 	check_eq(soft_flags.slice(0, 5), [1, 1, 1, 0, 0], "§8ят.6 the log's rooms: soft 1 on the first three fighting ones")
-	_log.call(&"_finish", RunLog.OUTCOME_QUIT)
+	_log.end_for_session()
 	check_near(float((_log.snapshot()["result"] as Dictionary).get("hp_fight4", -1.0)), 63.0, "§8ят.6 the log's result: hp_fight4")
 	# A new run: the soft room's fall gone till the next soft room.
 	SOFT.clear()

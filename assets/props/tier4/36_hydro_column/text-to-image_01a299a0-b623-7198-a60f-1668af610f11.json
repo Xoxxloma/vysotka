@@ -1,0 +1,16 @@
+{
+  "id": "01a299a0-b623-7198-a60f-1668af610f11",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A tall glass hydroponic column filled with water and climbing plants, grey steel caps top and bottom, a dim amber grow light strip from the palace level of a Soviet megablock in the year 2091, dark wood, dark marble, grey steel, muted antique gilt trim (dull, low saturation), new and expensive, well kept. Any screen is flat cold neutral white with no picture, no blue tint; any machine light is dim amber. Single object, three-quarter view from slightly above, whole object visible. Plain flat medium blue-grey background, even soft lighting, no dramatic shadows, no text. Clean flat readable materials, ink outlines, dark graphic noir game art.\r",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797873776376,
+  "started_at": 1797873776383,
+  "finished_at": 1797873801726,
+  "expires_at": 1798133001726,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a299a0-b623-7198-a60f-1668af610f11_0.png?Expires=1798133001&Signature=msz80i8VvjYKj-5BdL5yK0ypNO~NPBp38IcJNfdQLxzkDhKqKWsU3uKZ4lh~fb6tgZNZzTxhIW4Lo-sbrz0lEuAfD7O24oeiGiSC5xh65CVwG58cjFeRmhIq5u2Pq9R-FUkuoFMlXEvFkSkH7vsj4t1TtZq9fhe8PwoXbFZHdjBO3Z~H~1OHEjCIiCWZdzMbvakB7j8mpX9J8qLLqK9WnpG68pZjtlwYbDWILkMUp85vSklgR1JFWe3CwWu0HFMLrtfRIxLXPhw87R1lbViztOPsqo7GTlq8JkNkzmOuiHKq4~AcwW8GgyradIfiXE8wGrV6YPqHMcg7v8~oOWNnPQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,5 +1,5 @@
-## Walls and obstacles stop every blow: an enemy behind one neither hits the
-## target through it nor stands there swinging (QA Q7-1).
+## Walls and obstacles stop every blow: an enemy behind one neither hits the target through it nor
+## stands there swinging.
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
@@ -21,7 +21,7 @@ class TargetStub:
 	var hurtbox: Hurtbox
 
 	func _init() -> void:
-		add_to_group(&"player")
+		add_to_group(Groups.PLAYER)
 		collision_layer = Layers.PLAYER_BODY
 		collision_mask = 0
 		add_child(_capsule())
@@ -107,7 +107,7 @@ func test_brute_behind_a_wall_walks_round_instead_of_slamming() -> bool:
 	_begin()
 	_make_block(WALL)
 	var nav := _make_nav(WALL)
-	# Right at the wall on both sides: 2.9 m apart, inside brute/attack_range (3.0).
+	# Right at the wall on both sides: 2.9 m apart, inside brute/attack_range.
 	var target := _make_target(Vector3(0.0, 0.0, 0.95))
 	var start := Vector3(0.0, 0.0, -1.95)
 	var brute := _spawn(BRUTE_SCENE, start, target, nav) as Brute
@@ -120,10 +120,10 @@ func test_brute_behind_a_wall_walks_round_instead_of_slamming() -> bool:
 	var moved := 0.0
 	var was_telegraphing := false
 	var hp := target.health.hp
-	# Eight seconds, as in the QA report.
+	# Eight seconds.
 	for tick in 480:
 		await physics_frames(1)
-		moved = maxf(moved, Enemy.flat_distance(brute.global_position, start))
+		moved = maxf(moved, Flat.distance(brute.global_position, start))
 		var telegraphing := brute.state == Brute.State.TELEGRAPH
 		if telegraphing and not was_telegraphing and _wall_is_between(brute.global_position, target.global_position):
 			blind_telegraphs += 1
@@ -140,7 +140,7 @@ func test_brute_behind_a_wall_walks_round_instead_of_slamming() -> bool:
 
 
 func test_brute_slam_does_not_reach_behind_a_wall() -> bool:
-	_slam_close()
+	_scene_brute()
 	_begin()
 	# A short wall to the south of the brute; its near face is 1.25 m away.
 	_make_block(Rect2(-3.0, 1.25, 6.0, 0.5))
@@ -165,7 +165,7 @@ func test_brute_slam_does_not_reach_behind_a_wall() -> bool:
 
 
 func test_brute_slam_still_hits_in_the_open() -> bool:
-	_slam_close()
+	_scene_brute()
 	_begin()
 	_make_block(Rect2(-3.0, 1.25, 6.0, 0.5))
 	# Inside the circle on the brute's own side of the wall, right next to it.
@@ -186,7 +186,7 @@ func test_blast_outline_is_the_circle_cut_by_walls() -> bool:
 	check_eq(open.size(), Enemy.BLAST_SEGMENTS, "one point per traced direction")
 	var round := true
 	for point in open:
-		round = round and absf(Enemy.flat_distance(point, centre) - 3.0) < 0.001
+		round = round and absf(Flat.distance(point, centre) - 3.0) < 0.001
 	check(round, "with nothing in the way the outline is the circle")
 
 	_make_block(Rect2(3.0, 6.0, 4.0, 0.5))
@@ -197,7 +197,7 @@ func test_blast_outline_is_the_circle_cut_by_walls() -> bool:
 	for point in cut:
 		if point.z > 6.0 and absf(point.x - centre.x) < 1.9:
 			beyond += 1
-		if absf(Enemy.flat_distance(point, centre) - 3.0) < 0.001:
+		if absf(Flat.distance(point, centre) - 3.0) < 0.001:
 			whole += 1
 	check_eq(beyond, 0, "no point of the outline lies behind the wall")
 	check(whole > Enemy.BLAST_SEGMENTS / 2, "the rest of the circle is untouched, %d points" % whole)
@@ -220,15 +220,12 @@ func test_creep_strike_does_not_reach_through_a_wall() -> bool:
 	return true
 
 
-## The brute's slam round itself is off since task 4 (`brute/slam_close` 0):
-## the tests of it switch it on for themselves.
-const SLAM_SOURCE := &"legacy_slam"
+## The brute of the tests that measure it: the scene's (brute/scale 1).
+const SLAM_SOURCE := &"scene_brute"
 
 
-func _slam_close() -> void:
-	Tuning.add_modifier(SLAM_SOURCE, &"brute/slam_close", Tuning.Op.SET, 1.0)
-	# The measures of these tests are the scene's brute's (task 14, §8ж.4 grows
-	# it with its zones: test_brute_size).
+func _scene_brute() -> void:
+	# The measures of these tests are the scene's brute's (§8ж.4 grows it with its zones: test_brute_size).
 	Tuning.add_modifier(SLAM_SOURCE, &"brute/scale", Tuning.Op.SET, 1.0)
 
 

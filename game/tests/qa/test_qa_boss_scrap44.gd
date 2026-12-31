@@ -1,17 +1,13 @@
-## Acceptance, rules 8b.17 as task 44.4 (step 2) has them (the author: «вноси всё, что запланировано»; code
-## 58177954): the Trio's phase 2, her phase 3 and her fall pay reward/scrap_boss_phase 25 scrap each, at the
-## moment of each - 75 a fight; the psychosis multiplier of the loop (§8в.12) not on it; its caption «ЛОМ +25»
-## as a room's; the tier's record boss_scrap [{room, at, scrap}] - phase_2, phase_3, fall. (The Brigade's 38 on
-## tier 2 and its leap over a phase: game-developer2's test_boss_scrap44.)
-## One fight with her alone (run/start_at_boss 1), her turns short (boss/switch_sec_1, _2 2 s), the loop's drum
-## at psychosis 80 (its x2 on a room's scrap); the hero strikes her to her phase 3 and fells her.
+## Acceptance, rules §8b.17: the Trio's phase 2, phase 3 and fall pay reward/scrap_boss_phase 25 scrap each at once,
+## the loop's psychosis multiplier (§8в.12) not on it; caption «ЛОМ +25»; the tier's record boss_scrap. One fight with
+## her alone (run/start_at_boss 1), short turns, the loop's drum at psychosis 80 (the Brigade: test_boss_scrap44).
 extends "res://tests/qa/qa_base.gd"
 
 const PHASE_SCRAP := 25
 const FIGHT := {
-	&"run/structure": 1.0, &"run/start_at_boss": 1.0, &"run/rewards": 1.0, &"drum/preset": 7.0,
+	&"run/start_at_boss": 1.0, 
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"creep/hp": 500.0, &"env/count_max": 0.0,
-	&"boss/switch_sec_1": 2.0, &"boss/switch_sec_2": 2.0, &"psychosis/bonus_max": 0.0,
+	&"boss/switch_sec_1": 2.0, &"boss/switch_sec_2": 2.0,
 }
 ## §8в.12: the room's scrap x2 at psychosis 80 in the loop - kept here to show the boss's isn't.
 const PSYCHOSIS := 80.0
@@ -38,7 +34,7 @@ func _boss() -> Enemy:
 func _until_phase(boss: Enemy, phase: int, seconds: float) -> void:
 	var until := clock.now + seconds
 	while is_instance_valid(boss) and int(boss.get(&"phase")) < phase and clock.now < until:
-		drum.call(&"set_psychosis_total", PSYCHOSIS)
+		drum.set_psychosis_total(PSYCHOSIS)
 		for enemy in waves.get_enemies():
 			if enemy != boss and is_instance_valid(enemy) and (enemy as Enemy).is_active():
 				kill(enemy)
@@ -50,6 +46,7 @@ func _until_phase(boss: Enemy, phase: int, seconds: float) -> void:
 func test_her_phases_and_her_fall_pay_25_each() -> bool:
 	await start_main(44431, FIGHT)
 	no_hit_stop()
+	await past_the_entrance()
 	_paid = []
 	Events.boss_scrap.connect(_on_boss_scrap)
 	var boss := await _boss()
@@ -58,7 +55,7 @@ func test_her_phases_and_her_fall_pay_25_each() -> bool:
 		Events.boss_scrap.disconnect(_on_boss_scrap)
 		await finish()
 		return true
-	drum.call(&"set_psychosis_total", PSYCHOSIS)
+	drum.set_psychosis_total(PSYCHOSIS)
 	var scrap := int(director.run.scrap)
 	var said := captions.size()
 	# Phase 2: after phase 1's three turns.

@@ -1,15 +1,9 @@
-## Rules §8яб.5 (task 23): «Таран-привод»'s wet floor - the sector of its swing
-## wet for `life` seconds: a body flung over it slides farther (its push's
-## friction × FRICTION: 0.67, half as far again; Enemy reads friction_scale()).
-## The hero is no part of it. Seen as dark water with glints (no blue: the
-## hero's teal stays his) - its sector of `radius` and `half_arc` round `aim`.
-## Task 58 (a strong strike as often as it goes, its sweeps one over another): the
-## water does not darken where wet floors lie over each other - a new one's look
-## takes over from any older one lying round about the same spot (SAME_SPOT of its
-## radius; the older still wets its floor, only unseen). The two materials are kept
-## for the game, an instance fading by its transparency; drawn once by warm().
+## «Таран-привод»'s wet floor (rules §8яб.5): the sector of its swing wet for `life` s, a body flung over it
+## slides farther (FloorPatch.friction_at); the hero is no part of it. Dark water with glints, no blue: seen for the
+## first seconds after its swing only (seen_for), the floor wet on; a newer
+## one hides the look of an older one round the same spot, so stacked sweeps do not darken the water.
 class_name WetFloor
-extends Node3D
+extends FloorPatch
 
 const GROUP := &"wet_floors"
 const FRICTION := 0.67
@@ -29,8 +23,9 @@ var aim: Vector3 = Vector3.FORWARD
 var radius: float = 4.0
 var half_arc: float = deg_to_rad(70.0)
 var life: float = 5.0
-var friction: float = FRICTION
 var _left: float = 0.0
+## Its look's seconds left; not told apart (seen_for) - as long as it is wet.
+var _look_left: float = 0.0
 var _hidden: bool = false
 var _seen: float = 1.0
 var _water_node: MeshInstance3D
@@ -51,19 +46,18 @@ func setup(p_centre: Vector3, p_aim: Vector3, p_radius: float, arc_deg: float, s
 	life = seconds
 	friction = p_friction
 	_left = seconds
+	_look_left = seconds
 	return self
 
 
-## The friction share of a push at `point`: `friction` on a wet floor, else 1.
-static func friction_scale(tree: SceneTree, point: Vector3) -> float:
-	if tree == null:
-		return 1.0
-	var least := 1.0
-	for node in tree.get_nodes_in_group(GROUP):
-		var wet := node as WetFloor
-		if wet != null and not wet.is_queued_for_deletion() and wet.covers(point):
-			least = minf(least, wet.friction)
-	return least
+## Call before add_child(): its look gone `seconds` after its swing, FADE_SEC of them fading (its floor stays wet).
+func seen_for(seconds: float) -> WetFloor:
+	_look_left = seconds
+	return self
+
+
+func _init() -> void:
+	friction = FRICTION
 
 
 ## True when `point` (any height) is on its sector.
@@ -81,6 +75,7 @@ func time_left() -> float:
 
 
 func _ready() -> void:
+	super._ready()
 	name = "WetFloor"
 	add_to_group(GROUP)
 	top_level = true
@@ -92,7 +87,7 @@ func _ready() -> void:
 	for node in get_tree().get_nodes_in_group(GROUP):
 		var older := node as WetFloor
 		if older != null and older != self and not older.is_queued_for_deletion() and older.is_look_shown():
-			if Enemy.flat_distance(older.centre, centre) <= older.radius * SAME_SPOT:
+			if Flat.distance(older.centre, centre) <= older.radius * SAME_SPOT:
 				older.hide_look()
 	_show(1.0)
 
@@ -131,9 +126,9 @@ func _part(part_name: String, mesh: ArrayMesh, material: StandardMaterial3D) -> 
 	return part
 
 
-## True while its look is seen (not given way to a newer one).
+## True while its look is seen (its seconds not out, not given way to a newer one).
 func is_look_shown() -> bool:
-	return not _hidden
+	return not _hidden and _look_left > 0.0
 
 
 ## Its look gives way to a newer one's lying over it (its floor stays wet).
@@ -151,14 +146,16 @@ func _show(share: float) -> void:
 	for part: GeometryInstance3D in [_water_node, _glint_node]:
 		if part != null:
 			part.transparency = 1.0 - _seen
+			part.visible = _seen > 0.0
 
 
 func _physics_process(delta: float) -> void:
 	_left -= delta
+	_look_left -= delta
 	if _left <= 0.0:
 		queue_free()
 		return
-	var share := clampf(_left / FADE_SEC, 0.0, 1.0)
+	var share := clampf(minf(_left, _look_left) / FADE_SEC, 0.0, 1.0)
 	if _hidden:
 		share = minf(share, maxf(_seen - delta / HIDE_SEC, 0.0))
 	if not is_equal_approx(share, _seen):
@@ -190,7 +187,7 @@ func _sector(outer: float, inner: float) -> ArrayMesh:
 	return mesh
 
 
-## Engineering §7 (task 58: the first sweep of a fight cost a 36 ms frame in a window):
+## Engineering §11 (the first sweep of a fight cost a 36 ms frame in a window):
 ## its two materials drawn once a game, half seen as when fading, under the floor at
 ## `at` under `parent` (a fighting room's build: RunDirector's warm-up).
 static func warm(parent: Node, at: Vector3) -> void:
@@ -201,5 +198,6 @@ static func warm(parent: Node, at: Vector3) -> void:
 	parent.add_child(wet)
 	# Seen only: it wets nobody's floor.
 	wet.remove_from_group(GROUP)
+	wet.remove_from_group(PATCHES)
 	wet.global_position = at + Vector3(0.0, -4.0, 0.0)
 	wet._show(0.5)

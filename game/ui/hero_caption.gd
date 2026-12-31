@@ -1,10 +1,6 @@
-## Rules §8яд.3 with the critic's §8яд.5б (the author's task 25, D-077): the
-## hero's one caption - «СОРВАН», «ОСЕЧКА», a chamber's name as it fires,
-## «Психоз на дне», «Ампул нет» - at his SIDE (screen right of him, his chest
-## high), one line, SECONDS shown then faded; a new one takes the old one's
-## place at once. One node a hero (its child, top_level: it follows him, never
-## turns with him); white with a dark edge - no signal colour of its own (his
-## teal is his body's, red the enemies'), a colour may be asked (a chamber's).
+## The hero's one caption (§8яд.3, §8яд.5б): «СОРВАН», «ОСЕЧКА», a chamber's name, at his side for SECONDS;
+## a new line replaces the old at once. White with a dark edge - no signal colour of its own (teal is his
+## body's, red the enemies'); a colour may be asked (a chamber's).
 class_name HeroCaption
 extends Label3D
 

@@ -1,38 +1,100 @@
-## Modules and purchases: before the climb (§8а.14а), the lasting purchases (§8л), an elite's module and its install.
-## RunDirector's part (task 32 T2): its state stays on the director till the next pass, hence `d.`.
+## The lasting purchases (§8л): laid at the shelter's door, «Фора», «Переброс», «Перемена», «Перестановка»; the run's
+## scrap; the start's pick's answers past its screen (§8у.13).
+## A service of the run (docs/engineering.md §14 П1, П6): its state its own; it sees its port (PurchasesPort), names
+## no director and no neighbour, tells by its own signals; the director reaches it by its inputs.
+## No class_name: preload("res://run/director/purchases.gd").
 extends Node
+
+## The director's signals of the same names (it passes them on): the purchases laid at the shelter's door (§8л.1, 9)
+## and «Фора»'s upgrades, «Переброс»'s cards, «Перемена»'s swap (§8л.13), «Перестановка»'s chambers and the hammer
+## after it (§8м.3); a choice offered (П11: the director's offer_due - «Перемена»'s list, the rest's choice of two,
+## «Перестановка»'s circle).
+signal offer_due(offer: Offer)
+signal meta_laid(laid: MetaExit)
+signal head_start_given(ids: Array[StringName])
+signal upgrades_rerolled(offered: Array[StringName], drawn: Array[StringName], left: int)
+signal upgrade_swapped(id: StringName, where: String, level: int, left: int)
+signal chambers_reordered(a: int, b: int, held_a: StringName, held_b: StringName)
+signal hammer_settled(left: int, now: int)
+## Rules §8ы.5: the run out of the shelter, a run on now (the director keeps its mark).
+signal left_shelter
+
+const PurchasesPort := preload("res://run/director/purchases_port.gd")
+const WHEEL := preload("res://drum/drum_wheel.gd")
+const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
+const NOW_THEN := preload("res://run/now_then.gd")
+const REST_OFFER := preload("res://run/director/rest_offer.gd")
 
 ## Rules §8л: «Фора»'s draws, «Переброс»'s, «Перемена»'s (+ the room).
 const STREAM_HEAD_START := 40
+const SECOND_MODULE := &"second_module"
+const STREAM_SECOND_MODULE := 45
 const STREAM_REROLL := 50
 const STREAM_SWAP := 60
+## The debug start (run/start_draws, run/start_augments): its cards', its modules'.
+const STREAM_START_DRAWS := 7000
+const STREAM_START_AUGMENTS := 7100
 const CAPTION_HEAD_START := &"RUN_CAPTION_HEAD_START"
-## The name of the module that went to scrap because the install of the level is spent.
-const CAPTION_LIMIT := &"RUN_CAPTION_LIMIT"
-const ACTION_INSTALL := &"install"
-const ACTION_SCRAP := &"scrap"
-const ACTION_LEAVE := &"leave"
-const ACTION_LIMIT := &"limit"
-## A module of an enemy that fell down the shaft lies this far in front of its edge.
+## A container of an enemy that fell down the shaft lies this far in front of its edge.
 const RIM_GAP := 0.9
-## Rules §8яс.24 (task 63.2б): «средняя прокачка» of a run of one style (no class_name).
+## §8яс.24: «средняя прокачка» of a run of one style; §8яс.24а «15 забегов» of a
+## general one (no class_name).
 const META_PRESETS := preload("res://run/meta_presets.gd")
+## The tiers' alarms, fixed at the door (§8яю.2).
+## «Перемена» - a rest's action N times a run (its count, the level after).
+const REST_SWAPS := preload("res://run/rest_swaps.gd")
+const WHERE_REST := "rest"
+const WHERE_MOONSHINER := "moonshiner"
 
-var d: RunDirector
-## The module's pickup, by path (RunDirector.PICKUP_PATH: a preload closed a load cycle).
-var _pickup_scene: PackedScene = load(RunDirector.PICKUP_PATH) as PackedScene
+var port: PurchasesPort
+## §8л: the shelter's pools fixed at its door (§8л.10, 12), «Фора»'s upgrades, the rerolls and the
+## swaps spent this run.
+var run_pool: Array[StringName] = []
+var run_perks: Array[StringName] = []
+var _meta_laid: bool = false
+var head_start: Array[StringName] = []
+var rerolls_used: int = 0
+## The free ones of the choice open now (§8яь.3), spent before the run's own; those spent this run.
+var rerolls_free: int = 0
+var _free_spent: int = 0
+var _swaps_used: int = 0
+## The moonshiner's swap open in this room of this tier ("" none); the
+## level the card a swap draws comes at (0: no swap's choice open) and its cards.
+var _moonshine_room := ""
+var _swap_level := 0
+var _swap_offer: Array[StringName] = []
+## The run's swaps in all, counted once a run (the notebook's file not read each frame
+## the rest's hint asks): the run's instance id it is for.
+var _swaps_run := 0
+var _swaps_all := 0
+## §8ш.3: the off-shift's reorder open in his room (free, till its screen shuts).
+var _reorder_free: bool = false
 
 
-func _init(director: RunDirector) -> void:
-	d = director
+func _init(p_port: PurchasesPort) -> void:
+	port = p_port
 	name = "PurchasesPart"
 
 
-## The screen before the climb (again, after a purchase that left one, §8в.16в).
-func _offer_climb() -> void:
-	d._set_state(RunDirector.State.PREPARE)
-	d.get_tree().paused = true
-	d.before_climb_offered.emit(MetaStore.scrap(), d._price(&"meta/module_price"), d._price(&"meta/hp_price"))
+## A new run: no pool fixed, no «Фора», no reroll or swap spent (lay_meta lays them).
+func new_run() -> void:
+	_meta_laid = false
+	run_pool.clear()
+	run_perks.clear()
+	head_start.clear()
+	rerolls_used = 0
+	rerolls_free = 0
+	_free_spent = 0
+	_swaps_used = 0
+
+
+## §8ш.3: the off-shift's deal - the reorder open in his room, free, its circle offered at once (reorder_open,
+## _offer_reorder; `on`); his room left - the free reorder gone with it (not `on`).
+func set_free_reorder(on: bool) -> void:
+	_reorder_free = on
+	if on:
+		_offer_reorder()
 
 
 ## The shelter's door (§8л.1, 9): the purchases laid on the knobs, the run's
@@ -41,38 +103,53 @@ func _offer_climb() -> void:
 ## in full, the record, and «Фора» drawn - once a run. A run without the shelter
 ## calls it before its first room.
 func lay_meta() -> void:
-	if d.run == null:
+	if port.live.run == null:
 		return
-	# Rules §8яс.17 (task 63.2): the run's one style, as chosen now («Стиль забега»).
-	d.run.style_only = Styles.chosen()
-	# §8яс.24 (63.2б): its purchases «средняя прокачка», the teacher's perks all open.
-	MetaStore.lay_preset(d.run if d.run.style_only != &"" else null, META_PRESETS.STYLE_RUN)
+	# §8яс.17: the run's one style, as chosen now («Стиль забега»).
+	port.live.run.style_only = Styles.chosen()
+	# §8яс.24: its purchases «средняя прокачка», the teacher's perks all open;
+	# §8яс.24а: a general run with meta/start_preset 15 - «15 забегов».
+	var preset := META_PRESETS.preset_for(port.live.run)
+	MetaStore.lay_preset(port.live.run if not preset.is_empty() else null, preset)
 	MetaPerks.apply()
-	d._run_pool = MetaPerks.augment_pool()
-	d._run_perks = TeacherTasks.perks_open() if not MetaStore.preset_on() else _all_perks()
-	if d._teacher != null:
-		d._teacher.begin_run()
-	var health := d._player_health()
+	run_pool = MetaPerks.augment_pool()
+	run_perks = TeacherTasks.perks_open() if not MetaStore.preset_on() else _all_perks()
+	if port.teacher() != null:
+		port.teacher().begin_run()
+	var health := port.player_health()
 	if health != null and not health.is_dead():
 		health.heal(health.max_hp)
 	# Rules §8м.2: «Броня» full as he leaves the shelter.
-	d._refill_armor()
-	var first := not d._meta_laid
-	d._meta_laid = true
-	# Rules §8ы.5 (task 21): the run's mark - out of the shelter, a run on now.
-	d._mark_run(d._rooms_before_tier)
-	if not MetaPerks.is_on():
-		return
-	d.meta_laid.emit({
-		"steps": MetaPerks.bought_now() if MetaPerks.is_on() else {},
-		"tasks_done": MetaStore.tasks_done() if MetaPerks.is_on() else ([] as Array[StringName]),
-		"tasks_counted": d._teacher.counted() if d._teacher != null else ([] as Array[StringName]),
-		"augment_pool": d._run_pool.duplicate(),
-		"teacher_perks": d._run_perks.duplicate(),
-		"acting": MetaPerks.acts(),
-	})
+	port.refill_armor()
+	var first := not _meta_laid
+	_meta_laid = true
+	# The run counted, its stage of the cards' levels fixed (CardLevels), its tiers' alarms (§8яю.2).
+	if first:
+		Upgrades.LEVELS.begin_run(port.live.run, META_PRESETS.stage_for(port.live.run))
+		META_PRESETS.fix_alarms(port.live.run)
+		# «Вторая попытка»'s extra lives for the run (player_revive.gd).
+		if port.hero() is Player:
+			(port.hero() as Player).revive.give(MetaPerks.lives(), MetaPerks.revive_share_now)
+	# §8ы.5: the run's mark - out of the shelter, a run on now.
+	left_shelter.emit()
+	if first:
+		_give_debug_start()
+	var laid := MetaExit.new()
+	laid.steps = MetaPerks.bought_now()
+	laid.tasks_done = MetaStore.tasks_done()
+	if port.teacher() != null:
+		laid.tasks_counted = port.teacher().counted()
+	laid.augment_pool = run_pool.duplicate()
+	laid.teacher_perks = run_perks.duplicate()
+	laid.acting = MetaPerks.acts()
+	laid.unlock_stage = Upgrades.LEVELS.stage()
+	laid.runs = MetaStore.count(Upgrades.LEVELS.RUNS)
+	meta_laid.emit(laid)
 	if first:
 		_give_head_start()
+		# §8яяг.16: one random passive, never a second chamber that fires.
+		if MetaPerks.steps_acting(SECOND_MODULE) > 0 and port.has_drum():
+			_give_augment(port.live.run.rng(STREAM_SECOND_MODULE))
 
 
 ## §8яс.24: every perk of the teacher's (none with the purchases off).
@@ -85,567 +162,356 @@ func _all_perks() -> Array[StringName]:
 
 
 ## Gives the run upgrade `id` with no choice («Фора»; the tests): on the knobs,
-## the serum's heal as a choice gives it; «Перепрошивка» its overclock (§8яу.18).
+## the serum's heal as a choice gives it; what a new card does to the drum (§8яу.18).
+## A level up of a held one (new at 1), never past its cap.
 func grant_upgrade(id: StringName) -> void:
-	if d.run == null:
+	if port.live.run == null:
 		return
-	d.run.upgrades[id] = int(d.run.upgrades.get(id, 0)) + 1
-	d._rewards_part.add_rarity(id, Upgrades.RARITY.COMMON)  # §8яу.27: a gift with no choice, common.
-	Upgrades.apply(d.run.upgrades, d.run.rarities)
-	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
-	if is_instance_valid(d._drum):
-		# «Перепрошивка»; §8яц.4 the first psych card with no source; task 62.3 its caption.
-		d._rewards_part.caption_overclocked(Upgrades.PSYCH_CARDS.on_drum(d.run, id, d._drum.drum))
-	if d._teacher != null:
-		d._teacher.on_upgrade_taken(id)
+	var held := port.live.run.card_level(id)
+	port.live.run.upgrades[id] = Upgrades.LEVELS.offer_level(id, held)
+	Upgrades.apply(port.live.run.upgrades)
+	# §8яд: the serum's gain is to player/max_hp alone (the hero heals by the gain).
+	if held == 0 and is_instance_valid(port.drum()):
+		port.caption_drum(id, StyleCards.on_drum(id, port.drum().drum))
+	if port.teacher() != null:
+		port.teacher().on_upgrade_taken(id)
 
 
 ## «Фора» (§8л): the run begins with one random upgrade of those a choice could
 ## give (two at the second step), each drawn after the one before is taken.
 func _give_head_start() -> void:
 	var count := MetaPerks.steps_acting(&"head_start")
-	if count <= 0 or not d.rewards_on():
+	if count <= 0 or not port.rewards_on():
 		return
 	for index in count:
-		var ids := Upgrades.draw(d.run.upgrades, d.run.rng(STREAM_HEAD_START + index), d._run_perks, Styles.held_back(d.run, true))
+		var ids := Upgrades.draw(port.live.run.upgrades, port.live.run.rng(STREAM_HEAD_START + index), run_perks, Styles.held_back(port.live.run, true))
 		if ids.is_empty():
 			break
 		grant_upgrade(ids[0])
-		d._head_start.append(ids[0])
-	if not d._head_start.is_empty():
-		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(d._head_start.map(func(id: StringName) -> String: return "«%s»" % Upgrades.title_of(id))), RunDirector.CAPTION_KIND)
-		d.head_start_given.emit(d._head_start.duplicate())
+		head_start.append(ids[0])
+	if not head_start.is_empty():
+		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(head_start.map(func(id: StringName) -> String: return Strings.quoted(Upgrades.title_of(id)))), Events.CAPTION_INFO)
+		head_start_given.emit(head_start.duplicate())
 
 
-## «Перебросить» on the choice of an upgrade open now: three new cards, not
+## The debug start (F1, tuning.cfg; 0 none): a run on run/start_tier 3 as if
+## tiers 1-2 were behind it - run/start_draws cards drawn as «Фора» draws them (their
+## levels by the run's stage, CardLevels), run/start_augments augmentations of the
+## run's pool as an elite's container draws them (no held one's level up), each into
+## an empty chamber of the drum while there is one. A caption names what was given.
+func _give_debug_start() -> void:
+	if not port.rewards_on():
+		return
+	var given: Array[String] = []
+	for index in maxi(roundi(Tiers.tuned(&"run/start_draws")), 0):
+		var ids := Upgrades.draw(port.live.run.upgrades, port.live.run.rng(STREAM_START_DRAWS + index), run_perks, Styles.held_back(port.live.run, true))
+		if ids.is_empty():
+			break
+		grant_upgrade(ids[0])
+		given.append(Strings.quoted(Upgrades.title_of(ids[0])))
+	if port.has_drum():
+		for index in maxi(roundi(Tiers.tuned(&"run/start_augments")), 0):
+			var id := _give_augment(port.live.run.rng(STREAM_START_AUGMENTS + index))
+			if id == ModuleDb.NONE:
+				break
+			Styles.take(port.live.run, id)
+			var def := ModuleDb.get_def(id)
+			given.append(Strings.quoted(def.title if def != null else String(id)))
+	if not given.is_empty():
+		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(given), Events.CAPTION_INFO)
+
+
+## One of the chamber's own passives with no choice (the second module, the debug start), each as likely as another, into
+## the first empty chamber; NONE when none is left.
+func _give_augment(rng: RandomNumberGenerator) -> StringName:
+	var controller := port.drum()
+	var drum := controller.drum
+	var ids := AugmentDraw.offer_new(drum, rng, 1)
+	if ids.is_empty():
+		return ModuleDb.NONE
+	var id := ids[0]
+	for slot in drum.slots():
+		if slot.is_empty() and controller.can_install(slot.place, id):
+			controller.install(slot.place, id)
+			return id
+	return ModuleDb.NONE
+
+
+## «Перебросить» on the choice of an upgrade open now: as many new cards, not
 ## those on it (fewer when fewer are left; false - nothing changes - without a
 ## reroll left, outside the choice or with nothing else to draw). The new cards
-## come by upgrade_offered, as the first ones did.
+## are offered by the choice's service, as the first ones were.
 func reroll_upgrades() -> bool:
-	if d.state != RunDirector.State.CHOOSE or d._upgrade_offer.is_empty() or d.rerolls_left() <= 0:
+	var before := port.offered_upgrades()
+	if port.live.state != PurchasesPort.LIVE.State.CHOOSE or before.is_empty() or port.rerolls_left() <= 0:
 		return false
-	var before := d._upgrade_offer.duplicate()
-	var ids := Styles.draw_upgrades(d.run, d.run.rng(STREAM_REROLL + d._rerolls_used), d._run_perks, before)
+	var ids := Styles.draw_upgrades(port.live.run, port.live.run.rng(STREAM_REROLL + rerolls_used + _free_spent), run_perks, before, maxi(before.size(), Upgrades.choice_size()))
 	if ids.is_empty():
 		return false
-	d._rerolls_used += 1
-	d._upgrade_offer = ids
-	d._rewards_part.roll_rarity(ids)
-	d.upgrades_rerolled.emit(before, ids.duplicate(), d.rerolls_left())
-	d.upgrade_offered.emit(ids.duplicate())
+	if rerolls_free > 0:
+		rerolls_free -= 1
+		_free_spent += 1
+	else:
+		rerolls_used += 1
+	port.offer_upgrades(ids)
+	port.roll_levels(ids)
+	upgrades_rerolled.emit(before, ids.duplicate(), port.rerolls_left())
 	return true
 
 
-## «Перемена» (§8л.13): in a rest room, with the perk taken, once a rest - an
-## upgrade the run has taken can be given up for a choice of three.
+## «Перемена» (§8л.13; no card - a rest's action): in a rest room, a swap
+## of the run's left (swaps_left), or by the moonshiner his own once (open_moonshine_swap)
+## - an upgrade the run has taken can be given up for a choice of three.
 func swap_open() -> bool:
-	if d.run == null or d.run.tier == null or d.state != RunDirector.State.CLEARED or d._swap_used:
+	if port.live.run == null or port.plan() == null or port.live.state != PurchasesPort.LIVE.State.CLEARED or swap_choices().is_empty():
 		return false
-	if not d.is_rest_room():
-		return false
-	return int(d.run.upgrades.get(TeacherTasks.PEREMENA, 0)) > 0 and not swap_choices().is_empty()
+	return _moonshine_open() or (port.is_rest_room() and swaps_left() > 0)
 
 
-## What «Перемена» may give up: the upgrades taken, but itself.
+## The rest's swaps the run has left (REST_SWAPS.per_run less those spent).
+func swaps_left() -> int:
+	if port.live.run == null:
+		return 0
+	if _swaps_run != port.live.run.get_instance_id():
+		_swaps_run = port.live.run.get_instance_id()
+		_swaps_all = REST_SWAPS.per_run(port.live.run.upgrades)
+	return maxi(_swaps_all - _swaps_used, 0)
+
+
+## The moonshiner, the hero's health full, swaps one instead of his
+## drink - open in this room till it is spent or left; its list offered after the deal's frame (deferred: the deal's
+## screen shuts first).
+func open_moonshine_swap() -> void:
+	_moonshine_room = _room_mark()
+	_offer_swap.call_deferred()
+
+
+## «Перемена»'s list offered while swap_open(): the upgrades taken, a card each; the one chosen is given up
+## (swap_upgrade). Taken by nobody it passes by, nothing given up. True - a screen took it.
+func _offer_swap() -> bool:
+	if not swap_open():
+		return false
+	var cards: Array[Dictionary] = []
+	for id in swap_choices():
+		var card := Upgrades.card(port.live.run, id).duplicate()
+		var count: int = port.live.run.upgrades.get(id, 1)
+		card["count"] = count
+		NOW_THEN.put(card, NOW_THEN.given_up(id, port.live.run, port.drum().drum if is_instance_valid(port.drum()) else null))
+		cards.append(card)
+	if cards.is_empty():
+		return false
+	var offer := SWAP_OFFER.new(cards)
+	offer_due.emit(offer)
+	if not offer.taken():
+		offer.after_sent()
+		return false
+	offer.chosen.connect(swap_upgrade)
+	return true
+
+
+## What a rest room has open now (§8л.13, §8м.3): REST_OFFER.SWAP («Перемена»), REST_OFFER.REORDER («Перестановка»),
+## both, or none.
+func rest_open() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if swap_open():
+		out.append(REST_OFFER.SWAP)
+	if reorder_open():
+		out.append(REST_OFFER.REORDER)
+	return out
+
+
+## E in a rest room (§8л.13, §8м.3): «Перемена»'s list, the drum's circle, or with both the choice of the two. True -
+## a screen took it; false - none open, or taken by nobody.
+func ask_rest() -> bool:
+	var open := rest_open()
+	if open.size() > 1:
+		var offer := REST_OFFER.new()
+		offer_due.emit(offer)
+		if not offer.taken():
+			offer.after_sent()
+			return false
+		offer.chosen.connect(_on_rest_chosen)
+		return true
+	if open.has(REST_OFFER.SWAP):
+		return _offer_swap()
+	if open.has(REST_OFFER.REORDER):
+		return _offer_reorder()
+	return false
+
+
+## The rest's choice of two answered: the one chosen offered at once.
+func _on_rest_chosen(id: StringName) -> void:
+	if id == REST_OFFER.SWAP:
+		_offer_swap()
+	elif id == REST_OFFER.REORDER:
+		_offer_reorder()
+
+
+func _moonshine_open() -> bool:
+	return _moonshine_room != "" and _moonshine_room == _room_mark()
+
+
+func _room_mark() -> String:
+	return "%d:%d" % [port.live.run.level, port.live.run.room] if port.live.run != null else ""
+
+
+## What «Перемена» may give up: the upgrades taken (not the old perk itself).
 func swap_choices() -> Array[StringName]:
 	var out: Array[StringName] = []
-	if d.run == null:
+	if port.live.run == null:
 		return out
-	for id: StringName in d.run.upgrades:
-		if int(d.run.upgrades[id]) > 0 and id != TeacherTasks.PEREMENA:
+	for id: StringName in port.live.run.upgrades:
+		if int(port.live.run.upgrades[id]) > 0 and id != REST_SWAPS.OLD_PERK:
 			out.append(id)
 	return out
 
 
-## Gives up one of `id` (swap_open, swap_choices) and opens the choice of three
-## in its place (upgrade_offered; take_upgrade answers it), the one given up not
-## on it. False - nothing changes - when it cannot be done now.
+## Gives up `id` whole (swap_open, swap_choices; all its level) and opens
+## the choice of three in its place (open_upgrade_choice; take_upgrade answers it), the
+## one given up not on it; the card taken comes a level under it (REST_SWAPS.level_after).
+## The moonshiner's open - his spent, else one of the run's. False - nothing changes -
+## when it cannot be done now.
 func swap_upgrade(id: StringName) -> bool:
 	if not swap_open() or not swap_choices().has(id):
 		return false
-	var times := int(d.run.upgrades.get(id, 0)) - 1
-	if times > 0:
-		d.run.upgrades[id] = times
+	var given_level := int(port.live.run.upgrades.get(id, 0))
+	port.live.run.upgrades.erase(id)
+	Upgrades.apply(port.live.run.upgrades)
+	var where := WHERE_MOONSHINER if _moonshine_open() else WHERE_REST
+	if where == WHERE_MOONSHINER:
+		_moonshine_room = ""
 	else:
-		d.run.upgrades.erase(id)
-	var levels: Array = d.run.rarities.get(id, [])
-	if not levels.is_empty():
-		levels.pop_back()
-	Upgrades.apply(d.run.upgrades, d.run.rarities)
-	d._swap_used = true
+		_swaps_used += 1
 	var given: Array[StringName] = [id]
-	var ids := Styles.draw_upgrades(d.run, d.run.rng(STREAM_SWAP + d.run.room), d._run_perks, given)
-	d.upgrade_swapped.emit(id)
+	var ids := Styles.draw_upgrades(port.live.run, port.live.run.rng(STREAM_SWAP + port.live.run.room), run_perks, given)
+	upgrade_swapped.emit(id, where, given_level, swaps_left())
 	if ids.is_empty():
 		return true
-	d._choosing = null
-	d._upgrade_offer = ids
-	d._rewards_part.roll_rarity(ids)
-	d._set_state(RunDirector.State.CHOOSE)
-	d.get_tree().paused = true
-	d.upgrade_offered.emit(ids.duplicate())
+	_swap_level = REST_SWAPS.level_after(given_level)
+	_swap_offer = ids.duplicate()
+	# The swap's cards at the swap's level.
+	var levels := {}
+	for each in ids:
+		var held := int(port.live.run.upgrades.get(each, 0))
+		levels[each] = maxi(Upgrades.LEVELS.offer_level(each, held), mini(_swap_level, Upgrades.LEVELS.cap(each)))
+	Upgrades.offer_levels(port.live.run, levels)
+	port.open_upgrade_choice(ids)
 	return true
 
 
-## «Модернизация» (§8яу.28): the taken cards it may raise now - one of a rarity with
-## a copy under «эталонная»; none when it is not due (RunState.refine_due).
-func refine_choices() -> Array[StringName]:
-	var out: Array[StringName] = []
-	if d.run == null or not d.run.refine_due:
-		return out
-	for id: StringName in d.run.upgrades:
-		if int(d.run.upgrades[id]) > 0 and Upgrades.RARITY.has_rarity(id) and _lowest(id) < Upgrades.RARITY.SPECIAL:
-			out.append(id)
-	return out
+## The card a swap's choice gave (the director's upgrade_taken) - up to the swap's level (its level, never past
+## its cap, never under what it holds).
+func on_upgrade_taken(id: StringName, offered: Array[StringName]) -> void:
+	if _swap_level <= 0 or offered != _swap_offer:
+		_swap_level = 0
+		return
+	var want := mini(_swap_level, Upgrades.LEVELS.cap(id))
+	_swap_level = 0
+	_swap_offer.clear()
+	if int(port.live.run.upgrades.get(id, 0)) < want:
+		port.live.run.upgrades[id] = want
+		Upgrades.apply(port.live.run.upgrades)
 
 
-## Raises a copy of `id` (its lowest) a rarity step, «Модернизация» spent. False -
-## nothing changes - when it is not one of refine_choices().
-func refine_upgrade(id: StringName) -> bool:
-	if not refine_choices().has(id):
-		return false
-	var levels: Array = d.run.rarities.get(id, [])
-	while levels.size() < int(d.run.upgrades[id]):
-		levels.push_front(Upgrades.RARITY.COMMON)
-	var at := levels.find(_lowest(id))
-	levels[at] = int(levels[at]) + 1
-	d.run.rarities[id] = levels
-	d.run.refine_due = false
-	Upgrades.apply(d.run.upgrades, d.run.rarities)
-	return true
-
-
-func _lowest(id: StringName) -> int:
-	var levels: Array = d.run.rarities.get(id, [])
-	if levels.size() < int(d.run.upgrades.get(id, 0)):
-		return Upgrades.RARITY.COMMON
-	var low := Upgrades.RARITY.SPECIAL
-	for level: int in levels:
-		low = mini(low, level)
-	return low
-
-
-## «Перестановка» (§8м.3, game-developer2's): in a rest room (and the one before
+## «Перестановка» (§8м.3): in a rest room (and the one before
 ## the boss), the room open, with the purchase acting - the drum's chambers may
-## trade places, as many times as the player likes.
+## trade places, as many times as the player likes. Not while one chamber alone fires (§8яяг.13): its place is all one.
 func reorder_open() -> bool:
-	if d.run == null or d.run.tier == null or d.state != RunDirector.State.CLEARED or d._drum == null:
+	if port.live.run == null or port.plan() == null or port.live.state != PurchasesPort.LIVE.State.CLEARED or port.drum() == null:
 		return false
 	# §8ш.3: the off-shift's, free in his room, the perk or not.
-	if not d._reorder_free and (not d.is_rest_room() or MetaPerks.steps_acting(&"reorder") <= 0):
+	if not _reorder_free and (not port.is_rest_room() or MetaPerks.steps_acting(&"reorder") <= 0):
 		return false
-	if not d._drum.is_enabled():
+	return port.drum().is_enabled() and WHEEL.order_matters(port.drum().drum)
+
+
+## «Перестановка»'s circle offered (§8м.3: the rest's E; §8ш.3: the off-shift's deal) while reorder_open(): its screen
+## trades the chambers by it (_trade_chambers) and its shutting settles the hammer (_settle_hammer). Taken by nobody
+## (no interface) it passes by and nothing settles: the reorder stays open in the room as it was. True - a screen
+## took it.
+func _offer_reorder() -> bool:
+	if not reorder_open():
 		return false
-	var movable := 0
-	for chamber in d._drum.drum.chamber_count():
-		if d._drum.drum.can_reorder(chamber):
-			movable += 1
-	return movable >= 2
+	var offer := REORDER_OFFER.new(port.drum().drum, _trade_chambers)
+	offer_due.emit(offer)
+	if not offer.taken():
+		offer.after_sent()
+		return false
+	offer.closed.connect(_settle_hammer)
+	return true
 
 
 ## §8м.3: chambers `a` and `b` (0-based) trade what they hold; the record has it
 ## (chambers_reordered). False - nothing changes - when it cannot be done now.
-func reorder_chambers(a: int, b: int) -> bool:
+func _trade_chambers(a: int, b: int) -> bool:
 	if not reorder_open():
 		return false
-	var held_a := d._drum.drum.module_at(a)
-	var held_b := d._drum.drum.module_at(b)
-	if not d._drum.swap_chambers(a, b):
+	var held_a := port.drum().drum.module_at(a)
+	var held_b := port.drum().drum.module_at(b)
+	if not port.drum().swap_chambers(a, b):
 		return false
-	d.chambers_reordered.emit(a, b, held_a, held_b)
+	chambers_reordered.emit(a, b, held_a, held_b)
 	return true
 
 
-## §8м.3: the reorder's screen shut - the hammer off an empty chamber onto the
-## next loaded one, free (DrumController.settle_hammer). The chamber it left,
-## -1 when it stayed.
-func reorder_done() -> int:
-	d._reorder_free = false
-	if d._drum == null:
-		return -1
-	var left := d._drum.settle_hammer()
+## §8м.3: the reorder's screen shut - the free reorder spent, the hammer off an empty chamber onto the next loaded
+## one, free (DrumController.settle_hammer; hammer_settled).
+func _settle_hammer() -> void:
+	_reorder_free = false
+	if port.drum() == null:
+		return
+	var left := port.drum().settle_hammer()
 	if left >= 0:
-		d.hammer_settled.emit(left, d._drum.drum.hammer)
-	return left
+		hammer_settled.emit(left, port.drum().drum.hammer)
 
 
-## Buys the starting module (meta/module_price of the meta file's scrap): one of
-## the pool of §8а.10, put in as in §8а.11 once the first room is there. False
-## outside the screen and when the scrap is short.
-func buy_module() -> bool:
-	if not _can_buy(&"meta/module_price") or not d.has_drum():
-		_denied(&"meta/module_price")
-		return false
-	var price := d._price(&"meta/module_price")
-	var before := MetaStore.scrap()
-	# Rules §8б.17: an active augmentation of the pool of §8б.8, but the wave (the
-	# drum starts with it).
-	var exclude: Array[StringName] = []
-	if d.rewards_on():
-		exclude.append(&"wave")
-	var id := tier_module(d.run.rng(RunDirector.STREAM_TIER + 3), exclude)
-	if id == ModuleDb.NONE:
-		return false
-	MetaStore.add_scrap(-price)
-	d._climb_bought.append(RunDirector.CLIMB_MODULE)
-	d.climb_bought.emit(RunDirector.CLIMB_MODULE, price, before)
-	# Its install screen before the first room: once it is answered, the screen
-	# again with a purchase left (§8в.16в), else the first room.
-	d.run.carried = [id] as Array[StringName]
-	_offer_install(RunDirector.State.BASEMENT if d.state == RunDirector.State.BASEMENT else RunDirector.State.PREPARE)
-	return true
+## The module screen's answers past it (the chaos, a test, the bot) while the start's pick is open (§8у.13): `module_id`
+## chosen, &"" none (Esc, scrap: «Импульс Гарина» kept); its chamber the pick's own, `_chamber` not read. False with
+## no pick open.
+func install_carried(module_id: StringName, _chamber: int) -> bool:
+	return port.start_pick_open() and port.take_start_pick(module_id)
 
 
-## Buys +meta/hp_bonus health for this run (meta/hp_price of the meta file's scrap).
-func buy_hp() -> bool:
-	if not _can_buy(&"meta/hp_price"):
-		_denied(&"meta/hp_price")
-		return false
-	var price := d._price(&"meta/hp_price")
-	var before := MetaStore.scrap()
-	MetaStore.add_scrap(-price)
-	d.run.max_hp += TierRewards.tuned(&"meta/hp_bonus")
-	d._rewards_part._apply_reward_modifiers()
-	d._climb_bought.append(RunDirector.CLIMB_HP)
-	d.climb_bought.emit(RunDirector.CLIMB_HP, price, before)
-	_after_purchase()
-	return true
-
-
-## «Начать»: the climb begins (with nothing bought, climb_bought(none)).
-func skip_shop() -> bool:
-	if d.state != RunDirector.State.PREPARE:
-		return false
-	if d._climb_bought.is_empty():
-		d.climb_bought.emit(&"none", 0, MetaStore.scrap())
-	_after_shop()
-	return true
-
-
-## True on the screen before the climb (or in the basement, §8з.3) with the scrap
-## for the price of `key`, a purchase left and that thing not bought yet.
-## Task 47.7b (No. 80): a purchase refused for the scrap short.
-func _denied(key: StringName) -> void:
-	if MetaStore.scrap() < d._price(key):
-		Events.sfx.emit(&"shop_denied", Vector3.INF)
-
-
-func _can_buy(key: StringName) -> bool:
-	return (d.state == RunDirector.State.PREPARE or d.state == RunDirector.State.BASEMENT) and _buyable(key)
-
-
-## A purchase left, the thing of `key` not bought yet, the scrap for it.
-func _buyable(key: StringName) -> bool:
-	return d.climb_purchases_left() > 0 and not d._climb_bought.has(RunDirector.CLIMB_THINGS[key]) and MetaStore.scrap() >= d._price(key)
-
-
-## After a purchase: the screen again while another can be bought, else the
-## climb; in the basement its places say what is left (§8з.3), the door is open.
-func _after_purchase() -> void:
-	if d.in_basement():
-		d._talks_part._refresh_offers()
-		return
-	if _buyable(&"meta/module_price") and d.has_drum() or _buyable(&"meta/hp_price"):
-		_offer_climb()
-		return
-	_after_shop()
-
-
-func _after_shop() -> void:
-	d.get_tree().paused = false
-	d._start_room(true)
-
-
-## Modules lying in the room, in the order they fell.
-func get_pickups() -> Array[ModulePickup]:
-	var out: Array[ModulePickup] = []
-	for pickup in d._pickups:
-		if is_instance_valid(pickup):
-			out.append(pickup)
-	return out
-
-
-## The module the install screen is about; empty outside State.INSTALL.
-func offered_module() -> StringName:
-	if d.state != RunDirector.State.INSTALL:
-		return &""
-	if d.run != null and d.run.tier != null and not d.run.carried.is_empty():
-		# The tier's screen (§8а.11): a picked module, or the one bought before the climb.
-		return d.run.carried[0]
-	return d._offered.module_id if is_instance_valid(d._offered) else &""
-
-
-## Puts the offered module into `chamber` (0..5). The module it pushes out is
-## scrap. False (and nothing changes) outside State.INSTALL and for a chamber
-## the drum does not take the module in.
-func install(chamber: int) -> bool:
-	if d.state != RunDirector.State.INSTALL or d._drum == null:
-		return false
-	if d.run.tier != null:
-		# The tier's screen answered the old way (the gate's bot): the module on offer.
-		return not d.run.carried.is_empty() and install_carried(d.run.carried[0], chamber)
-	if not is_instance_valid(d._offered):
-		# The choice before the boss (task 6) answered the old way: the first carried module.
-		return not d.run.carried.is_empty() and install_carried(d.run.carried[0], chamber)
-	var id := d._offered.module_id
-	if not d._drum.can_install(chamber, id):
-		return false
-	# Set first: the drum announces its change inside install().
-	d.run.install_used = true
-	var replaced := d._drum.install(chamber, id)
-	if replaced != ModuleDb.NONE:
-		d.run.scrap += 1
-	_resolve_offered(ACTION_INSTALL, chamber)
-	return true
-
-
-## Throws the offered module away: +1 scrap.
-func scrap() -> bool:
-	if d.state != RunDirector.State.INSTALL:
-		return false
-	if d.run.tier != null or not is_instance_valid(d._offered):
-		# The tier's screen: the module on offer is scrap.
-		return scrap_carried()
-	d.run.scrap += 1
-	_resolve_offered(ACTION_SCRAP, -1)
-	return true
-
-
-## Closes the install screen and leaves the module where it lies: it can be
-## picked up again until the player leaves the room.
-func leave() -> bool:
-	if d.state != RunDirector.State.INSTALL:
-		return false
-	if d.run.tier != null or not is_instance_valid(d._offered):
-		# A module of the tier is not carried (§8а.11): leaving it is its scrap.
-		return scrap_carried()
-	_end_install()
-	return true
-
-
-## The modules carried now (rules §8а.11), in the order they were picked up.
-func carried_modules() -> Array[StringName]:
-	var out: Array[StringName] = []
-	if d.run != null:
-		out.append_array(d.run.carried)
-	return out
-
-
-## The module of a dead elite of the tier: one of TIER_MODULES that neither the
-## drum, nor the floor of this room, nor the hero's hands have, nor `exclude`;
-## NONE when none is left.
-func tier_module(rng: RandomNumberGenerator, exclude: Array[StringName] = []) -> StringName:
-	var taken: Array[StringName] = exclude.duplicate()
-	if d._drum != null:
-		taken.append_array(d._drum.drum.module_ids())
-	for lying in get_pickups():
-		taken.append(lying.module_id)
-	taken.append_array(d.run.carried)
-	var free: Array[StringName] = []
-	for id in RunDirector.TIER_MODULES:
-		if not taken.has(id):
-			free.append(id)
-	return free[rng.randi_range(0, free.size() - 1)] if not free.is_empty() else ModuleDb.NONE
-
-
-## Puts the module on offer into `chamber` (rules §8а.11: any, in place of what
-## is there; never overclocked, §8яу.5). False (nothing changes) outside the screen,
-## for another module and a chamber the drum does not take it in.
-func install_carried(module_id: StringName, chamber: int) -> bool:
-	if d._start_pick_open:
-		return d._talks_part._take_start_pick(module_id)
-	if d.state != RunDirector.State.INSTALL or d._drum == null or not d.run.carried.has(module_id):
-		return false
-	if not d._drum.can_install(chamber, module_id):
-		return false
-	d._drum.install(chamber, module_id)
-	# Out of the hands before anyone hears of it: the corner reads them on the event.
-	d.run.carried.erase(module_id)
-	Events.module_resolved.emit(module_id, ACTION_INSTALL, chamber)
-	_scrap_carried_rest()
-	return true
-
-
-## Puts the module on offer in nowhere: scrap, +reward/module_scrap.
-func scrap_carried() -> bool:
-	if d._start_pick_open:
-		return d._talks_part._take_start_pick(&"")
-	if d.state != RunDirector.State.INSTALL or d.run.carried.is_empty():
-		return false
-	_scrap_carried_rest()
-	return true
-
-
-func _scrap_carried_rest() -> void:
-	# Out of the hands first (QA: the corner kept them), then scrap, one by one.
-	var rest := d.run.carried.duplicate()
-	d.run.carried.clear()
-	for id in rest:
-		_add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))
-		Events.module_resolved.emit(id, ACTION_SCRAP, -1)
-	Events.drum_changed.emit()
-	# The module that lay on the floor is gone with the screen.
-	if is_instance_valid(d._offered):
-		_remove_pickup(d._offered)
-	_end_install()
-
-
-## The screen of §8а.11 for run.carried (one module): the game stands still.
-## `back_to`: the state the room goes on in after it.
-func _offer_install(back_to: RunDirector.State) -> void:
-	if d.run.carried.is_empty() or not d.has_drum():
-		d.run.carried.clear()
-		if back_to == RunDirector.State.PREPARE or back_to == RunDirector.State.BASEMENT:
-			_after_purchase()
-		return
-	d._state_before_install = back_to
-	d._set_state(RunDirector.State.INSTALL)
-	d.get_tree().paused = true
-	if d.rewards_on():
-		# §8б.17: as an augmentation, into a chamber pointed at on the circle.
-		d.chamber_offered.emit(d.run.carried[0])
-		return
-	d.module_choice_offered.emit(d.run.carried.duplicate())
-
-
-## Scrap for the run and between the launches of the game (rules §8а.14).
-## §8яс.11 («Старьёвщик»; the lead: all the scrap of a room, the picked up too):
+## Scrap for the run and between the launches of the game (rules §8б.17).
+## §8яс.11 («Старьёвщик»: all the scrap of a room, the picked up too):
 ## `reward/scavenger` of it more, its fractions carried on to whole ones.
-func _add_scrap(amount: int) -> void:
+func add_scrap(amount: int) -> void:
 	if amount <= 0:
 		return
-	var more := float(amount) * maxf(TierRewards.tuned(&"reward/scavenger"), 0.0) + d.run.scavenger_carry
+	var more := float(amount) * maxf(TierRewards.tuned(&"reward/scavenger"), 0.0) + port.live.run.scavenger_carry
 	var whole := floori(more + 0.000001)
-	d.run.scavenger_carry = maxf(more - float(whole), 0.0)
+	port.live.run.scavenger_carry = maxf(more - float(whole), 0.0)
 	amount += whole
-	d.run.scrap += amount
+	port.live.run.scrap += amount
 	MetaStore.add_scrap(amount)
 
 
-## A dead elite drops a module with the chance `loot/module_chance`: one of its
-## role's that neither the drum nor the floor of this room has.
-func _roll_loot(enemy: Node3D, hit: HitInfo) -> void:
-	if not d.has_drum() or not is_instance_valid(enemy):
-		return
-	var elite: Variant = enemy.get(&"is_elite")
-	if elite is not bool or not elite:
-		return
-	var id := ModuleDb.NONE
-	if d.run.tier != null:
-		# Rules §8а.10: every elite of the tier drops a module.
-		id = tier_module(d._loot_rng)
-	else:
-		if d._loot_rng.randf() >= d._tuned(&"loot/module_chance"):
-			return
-		var taken: Array[StringName] = []
-		taken.append_array(d._drum.drum.module_ids())
-		for lying in get_pickups():
-			taken.append(lying.module_id)
-		var role: Variant = enemy.get(&"role")
-		id = ModuleDb.loot_for(role if role is StringName else RunDirector.CREEP, taken, d._loot_rng)
-	if id == ModuleDb.NONE:
-		return
-	var pickup: ModulePickup = _pickup_scene.instantiate()
-	pickup.module_id = id
-	pickup.position = d._arena.to_local(_drop_point(enemy.global_position, hit))
-	d._arena.add_child(pickup)
-	pickup.picked.connect(d._on_picked)
-	d._pickups.append(pickup)
-	Events.module_dropped.emit(pickup)
-
-
-## Where the module (§8а) or the augmentation's container (§8б.7) of an enemy
-## that died at `at` lies: there; in front of the edge of the shaft when it went
-## down the shaft; and (§8б.7, 7ea37d3) over a pit, the gallery's edge or a
+## Where the augmentation's container (§8б.7) of an enemy that died at `at` lies: there; in front of the edge of the shaft when it went
+## down the shaft; and (§8б.7) over a pit, the gallery's edge or a
 ## chute hatch, or anywhere no foot reaches, at the nearest walkable point by
 ## the rim - a reward over a hole could be taken by nobody.
-func _drop_point(at: Vector3, hit: HitInfo) -> Vector3:
-	var shaft := d._arena.get_shaft()
-	var fell := hit != null and hit.tag == Enemy.SHAFT_TAG
+func drop_point(at: Vector3, hit: HitInfo) -> Vector3:
+	var arena := port.arena()
+	var shaft := arena.get_shaft()
+	var fell := hit != null and hit.tag == HitInfo.TAG_SHAFT
 	if shaft.has_area() and (fell or shaft.grow(0.3).has_point(Vector2(at.x, at.z))):
 		var x := clampf(at.x, shaft.position.x + 0.5, shaft.end.x - 0.5)
 		return Vector3(x, 0.0, shaft.end.y + RIM_GAP)
 	var here := Vector3(at.x, 0.0, at.z)
-	if d._arena.nav == null:
+	if arena.nav == null:
 		return here
-	var over_hole := d._arena.drop_at(here) or EnvTargets.hatch_at(d._arena, here)
-	if over_hole or not d._arena.nav.is_walkable_line(here, here):
-		var open := d._arena.nav.nearest_open(Vector2(at.x, at.z))
-		return d._rooms_part.off_machines(Vector3(open.x, 0.0, open.y))
-	# Rules §8с.12: an elite's container, a module, never on a belt or a press.
-	return d._rooms_part.off_machines(here)
+	var over_hole := arena.drop_at(here) or EnvTargets.hatch_at(arena, here)
+	if over_hole or not arena.nav.is_walkable_line(here, here):
+		var open := arena.nav.nearest_open(Vector2(at.x, at.z))
+		return port.off_machines(Vector3(open.x, 0.0, open.y))
+	# Rules §8с.12: an elite's container never on a belt or a press.
+	return port.off_machines(here)
 
 
-func _on_picked(pickup: ModulePickup) -> void:
-	if d.state != RunDirector.State.FIGHT and d.state != RunDirector.State.CLEARED:
-		return
-	if not is_instance_valid(pickup) or not d._pickups.has(pickup):
-		return
-	if d.run.tier != null:
-		# Rules §8а.11: put in at once, in a cleared room only (in a fight the
-		# screen's pause would be a free breather); till then it lies and glows.
-		if d.state != RunDirector.State.CLEARED:
-			Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_AFTER_FIGHT), RunDirector.CAPTION_KIND)
-			return
-		d._offered = pickup
-		d.run.carried = [pickup.module_id] as Array[StringName]
-		Events.module_picked.emit(pickup.module_id)
-		_offer_install(RunDirector.State.CLEARED)
-		return
-	if d.run.install_used:
-		# The install of this level is spent: the module is scrap at once.
-		d.run.scrap += 1
-		Events.caption_requested.emit(Strings.of(CAPTION_LIMIT) % pickup.title(), RunDirector.CAPTION_KIND)
-		_remove_pickup(pickup)
-		Events.module_resolved.emit(pickup.module_id, ACTION_LIMIT, -1)
-		return
-	d._offered = pickup
-	d._state_before_install = d.state
-	d._set_state(RunDirector.State.INSTALL)
-	d.get_tree().paused = true
-	d.install_offered.emit(pickup.module_id)
-
-
-func _resolve_offered(action: StringName, chamber: int) -> void:
-	var pickup := d._offered
-	_remove_pickup(pickup)
-	_end_install()
-	Events.module_resolved.emit(pickup.module_id, action, chamber)
-
-
-func _end_install() -> void:
-	d._offered = null
-	if d._state_before_install == RunDirector.State.BASEMENT:
-		# The module bought in the basement is answered: back in it (§8з.3).
-		d.get_tree().paused = false
-		d._set_state(RunDirector.State.BASEMENT)
-		d._talks_part._refresh_offers()
-		return
-	if d._state_before_install == RunDirector.State.PREPARE:
-		# The module bought before the climb is answered: the screen again with a
-		# purchase left (§8в.16в), else the climb begins.
-		_after_purchase()
-		return
-	d.get_tree().paused = false
-	d._set_state(d._state_before_install)
-
-
-func _remove_pickup(pickup: ModulePickup) -> void:
-	d._pickups.erase(pickup)
-	if is_instance_valid(pickup):
-		pickup.queue_free()
-
-
-## The player leaves the room: what lies there is gone, and not as scrap. Task 51
-## (rules §8ч.1; the soak's stop on the stairs): a note not picked up too - on the
-## run's arena, taken away by nothing, it lay on in every room after its own (on
-## the stairs within E's reach of their way up).
-func _drop_pickups() -> void:
-	for pickup in get_pickups():
-		Events.module_resolved.emit(pickup.module_id, ACTION_LEAVE, -1)
-		pickup.queue_free()
-	d._pickups.clear()
-	if d._arena != null and d.is_inside_tree():
-		for note in d.get_tree().get_nodes_in_group(NotePickup.GROUP):
-			if d._arena.is_ancestor_of(note):
+## The player leaves the room: a note not picked up is gone (§8ч.1) - on the run's arena, taken away by nothing, it
+## would lie on in every room after its own (on the stairs within E's reach of their way up).
+func drop_pickups() -> void:
+	if port.arena() != null and is_inside_tree():
+		for note in get_tree().get_nodes_in_group(Groups.NOTE_PICKUPS):
+			if port.arena().is_ancestor_of(note):
 				note.queue_free()

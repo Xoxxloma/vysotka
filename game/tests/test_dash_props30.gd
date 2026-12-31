@@ -1,13 +1,6 @@
-## Task 30.9 (question 40, the author: «сделать так, чтобы можно было
-## проскальзывать сквозь пропы - это сделает драку динамичнее») and 31.4 (§8ял.4,
-## his answer (в)): the hero's dash passes every prop but the walls and the
-## columns - the machines too; his run is stopped as before; a dash ended inside
-## a prop finishes clear of it ahead along the dash; the enemies, the shots and
-## the routes as they were (collision exceptions of his body alone). The pit
-## (§2.13, D-040): a step out of a prop never lands over it. Task 32, T3 (A2):
-## the knob player/dash_through and its turned-down values (а), (б) and off gone,
-## with their tests (the rail at every value, his run at (б), the small things
-## at (а)); §8г.10's hundred dashes in the lathe hall at the rule (в).
+## Rules §8ял.4 (в): the dash passes every prop but walls and columns, his run is stopped, a dash
+## ended inside a prop finishes clear ahead; enemies and shots still see props. The pit
+## (§2.13, D-040): a step out never lands over it; §8г.10's hundred dashes in the lathe hall.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -83,7 +76,7 @@ func _through(kind: StringName, breaks: StringName) -> Vector3:
 func test_columns_and_walls_still_stop_it_the_rest_not() -> bool:
 	# A column, a wall, a duct stop it (a cover's break class: a small thing the
 	# dash breaks as it comes - Breakables, by its reach).
-	for case: Array in [[RoomTemplates.PILLAR, RoomLayout.BREAK_BEARING], [&"wall", RoomLayout.BREAK_COVER], [&"duct", RoomLayout.BREAK_COVER]]:
+	for case: Array in [[PlaceKit.PILLAR, RoomLayout.BREAK_BEARING], [&"wall", RoomLayout.BREAK_COVER], [&"duct", RoomLayout.BREAK_COVER]]:
 		var at := await _through(case[0], case[1])
 		check(at.z > 2.8 + 0.3, "§30.9 a %s (%s) stops the dash: z %.2f" % [case[0], case[1], at.z])
 	# (в): all the rest - a bearing thing, a cover, a small one - its whole length.
@@ -96,7 +89,7 @@ func test_columns_and_walls_still_stop_it_the_rest_not() -> bool:
 
 ## The names the obstacles' kinds go by.
 func test_the_solid_kinds_are_the_rooms_columns_and_walls() -> bool:
-	for kind: StringName in [RoomTemplates.PILLAR, PlaceRooms.WALL, CorridorTemplate.WALL, PlaceRooms.DUCT, PlaceRooms.DUCT_WALL]:
+	for kind: StringName in [PlaceKit.PILLAR, PlaceRooms.WALL, CorridorTemplate.WALL, PlaceRooms.DUCT, PlaceRooms.DUCT_WALL]:
 		check(Player.SOLID_KINDS.has(kind), "§30.9 %s is a wall or a column" % kind)
 	return true
 
@@ -111,12 +104,12 @@ func test_the_workshops_columns_never_passed_their_machines_by_the_dash() -> boo
 	var passed := 0
 	for form: StringName in Workshops.FACTORY_FORMS:
 		for mirrored: bool in [false, true]:
-			var layout := RoomTemplates.make(StringName(RoomTemplates.T2_PREFIX + String(form)), mirrored, null, 1)
+			var layout := RoomTemplates.make(StringName(PlaceKit.T2_PREFIX + String(form)), mirrored, null, 1)
 			for index in layout.obstacles.size():
 				var kind := String(layout.obstacle_kind(index))
-				var kit := kind.trim_prefix(ObstacleLook.KIT_PREFIX) if kind.begins_with(ObstacleLook.KIT_PREFIX) else ""
+				var kit := kind.trim_prefix(PropScale.KIT_PREFIX) if kind.begins_with(PropScale.KIT_PREFIX) else ""
 				var machine := MACHINES.has(kit)
-				var column := layout.obstacle_kind(index) == RoomTemplates.PILLAR
+				var column := layout.obstacle_kind(index) == PlaceKit.PILLAR
 				machines += 1 if machine else 0
 				columns += 1 if column else 0
 				check(not Player.passes(layout, index, false), "§30.9 %s: his run never passes its %s" % [layout.id, kind])
@@ -191,11 +184,9 @@ func test_a_step_out_of_a_prop_never_lands_over_the_pit() -> bool:
 	return true
 
 
-## §8г.10's autotest in a workshop full of machines, small things and covers, at
-## the rule (в) - the dash passing all but the walls and the columns, so out of a
-## prop more often than at (а): not one stuck (game-developer-3 on 67c6cebc: the
-## one random hundred in a real workshop - test_dash_machines31's dashes run
-## straight across things, no crowd).
+## §8г.10's autotest in a workshop full of machines, small things and covers, at the rule
+## (в): not one stuck. The one random hundred in a real workshop (test_dash_machines31's
+## dashes run straight across things, no crowd).
 func test_a_hundred_dashes_in_the_lathe_hall_never_stick() -> bool:
 	var arena := Arena.new()
 	arena.layout = RoomTemplates.make(&"t2_lathe_hall", false, null, 1)

@@ -1,27 +1,21 @@
-## Task 54 (the author, 14 Dec 2026: «сейчас трехликая убегает - давай сделаем что она
-## просто умирает на месте, добавим ей анимацию смерти и все»; rules §7а.9): the Trio's
-## death where her last blow found her - out of boss.gd, which holds it (Boss._death).
-## Before, the finale's glitch over, she was dragged across the room to its rubbish
-## chute and sank into it.
-##
-## Now: through the finale's glitch (boss/fall_glitch, as it was) she turns her face
-## to the hero - she falls on her back, away from him; where a wall, a column or a pit
-## is behind her - or the hero, in the way round it - to the nearest heading with
-## free floor (HEADINGS). The glitch over,
-## her death's clip (BossLook.play_death; the stand-in's capsule goes over onto its
-## back) in boss/death_sec; her eyes dark, no word over her. Down: Boss.fell and
-## Events.boss_fell as ever, her health to nought, and her figure stays lying in the
-## room as her body (leave_body: under the arena's Geometry - it goes with the room, as
-## a puddle of fire does), she herself gone as every dead enemy. Nothing of hers pushes
-## or hurts from her last blow on (Boss._begin_fall: her blows and chunks off, her wet
-## zones and boiling water dried, her body's shape off; her creeps gone with it -
-## dismiss_creeps). Her hips on the floor: the shake and the thud of it (LAND_SOUND).
-## Her trophy (§8щ.1) lies by her body, not in it: trophy_spot.
-## No class_name: preload("res://enemies/boss_death.gd").
+## The Trio's death where her last blow found her (§7а.9; Boss.death): through the finale's glitch she turns to
+## fall on her back away from the hero onto free floor, plays her death clip, and her figure stays in the room as
+## her body; nothing of hers hurts from her last blow on. Her trophy lies by her body (§8щ.1). Preload it.
 extends RefCounted
+
+## Her fall onto her back begins: her title goes (the Boss's).
+signal fall_begun
+## Her figure is left lying in the room as her body: her hit flash off (the Boss's).
+signal body_left
 
 ## Her body in the room (and CharacterVisual.CORPSES_GROUP, as every corpse).
 const BODY_GROUP := &"trio_body"
+const TUNING: Dictionary[StringName, float] = {
+	&"boss/death_sec": 1.45,  # Her fall onto her back after the finale's glitch (the clip's own pace).
+	&"boss/fall_line_sec": 2.95,  # Her last words over her (BossDeath.last_words) - the glitch and the fall.
+}
+## Her heads in her lines' keys (BOSS_FALL_<HEAD>_<N> here, BOSS_SAYS_<HEAD>_<N> of her changes).
+const HEADS: Dictionary[StringName, String] = {Boss.COOK: "COOK", Boss.CLEANER: "CLEANER", Boss.CONCIERGE: "WARDEN"}
 const BODY_NAME := "TrioBody"
 ## Her lying body from the spot she stood on, m (measured on her figure, her death's
 ## last pose: her soles stay where she stood, her hips 1.2 m behind it): her toes
@@ -55,10 +49,20 @@ const HERO_UNDER := 3.0
 ## the shake of it (her collapse's is 0.45, her crash's 0.35).
 const LANDS_AT := 0.62
 const LAND_SHAKE := 0.2
-## The thud of her body on the floor, at that moment (task 54's tail, the lead; no
-## sound of the chute she no longer goes down). EnemySfx's id: the files of a heavy
-## body slammed into concrete (wall_slam), at a boss's level.
+## The thud of her body on the floor as her hips land: EnemySfx's heavy body slammed into concrete (wall_slam), at
+## a boss's level.
 const LAND_SOUND := &"trio_body_fall"
+const SPOKEN := preload("res://text/spoken.gd")
+## Her last words: where the save keeps the one each head said last.
+const SAVE_WHO := &"boss"
+const FALL_LAST := "fall_last_"
+## Her line's width for them, px of its font: one long line ran past the frame by a side wall, so it wraps; the
+## lines grow up off her title.
+const FALL_LINE_WIDTH := 1000.0
+## Her room's boards answer her death as the Brigade's answer its fall (Brigade.FALL_TEXT): this line still on
+## them, their light flashing this long (the Brigade's PLAN_DONE_FLASH) as her hips hit the floor.
+const BOARD_TEXT := &"LED_BOSS1_DOWN"
+const BOARD_FLASH := 1.2
 
 var b: Boss
 ## Where her face looks as she falls (flat, unit); zero before her last blow.
@@ -76,13 +80,14 @@ func _init(host: Boss) -> void:
 	b = host
 
 
-## Her last blow: her creeps gone, the heading of her fall chosen.
+## Her last blow: her creeps gone, the heading of her fall chosen (HEADINGS: where a wall, a column, a pit or the
+## hero is behind her, the nearest heading with free floor).
 func begin() -> void:
 	dismiss_creeps()
 	_from = b.facing
 	var wish := _from
 	if b.has_live_target():
-		var to := Boss.flat(b.target.global_position - b.global_position)
+		var to := Flat.of(b.target.global_position - b.global_position)
 		if to.length() > 0.2:
 			wish = to.normalized()
 	front = _free_front(wish)
@@ -92,7 +97,7 @@ func begin() -> void:
 ## not under her: by the free points of FREE_STEPS and her arms' two, less
 ## HERO_UNDER where he would stand within HERO_CLEAR of her lying body.
 func _free_front(wish: Vector3) -> Vector3:
-	var arena := b.get_tree().get_first_node_in_group(Boss.ARENA_GROUP) as Arena
+	var arena := b.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena == null or arena.layout == null:
 		return wish
 	var hero := b.target.global_position if b.has_live_target() else Vector3.INF
@@ -121,17 +126,46 @@ func _free_front(wish: Vector3) -> Vector3:
 	return best
 
 
-## Task 54's tail (the lead): with her last blow her creeps hurt no more - her
-## whistle's and her check's, the phantoms come with them, the ones going out at her
-## change. Gone the way they went when she was down (the director's _drop_strays:
-## freed - no death of theirs, so no kill of the hero's in the run's record, no
-## body); stilled first: a creep ticked later in this very tick lands no blow.
+## With her last blow her creeps hurt no more - her whistle's and her check's, the phantoms with them, those going
+## out at her change. Freed as when she is down (the director's _drop_strays: no death, so no kill in the run's
+## record, no body); stilled first, so a creep ticked later this tick lands no blow.
 func dismiss_creeps() -> void:
-	for node in b.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in b.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node == b or not node.has_meta(Boss.TENANT_META) or node.is_queued_for_deletion():
 			continue
 		node.set_physics_process(false)
 		node.queue_free()
+
+
+## Her last words at her last blow: the head in front as the finale's drum stops (head_at_stop) says one of
+## its lines (BOSS_FALL_<HEAD>_<N>) at random, never the one it said at her last death ([talks]
+## boss/fall_last_<head>); over her for boss/fall_line_sec - the glitch and her fall.
+func last_words() -> void:
+	var head := head_at_stop()
+	var line := SPOKEN.next(LedBoard.numbered("BOSS_FALL_%s_%%d" % HEADS[head]), SAVE_WHO, FALL_LAST + String(head))
+	if b.figure.line != null:
+		b.figure.line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.figure.line.width = FALL_LINE_WIDTH
+		b.figure.line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	b.figure.say(Strings.of(line), b.tune(&"boss/fall_line_sec"))
+
+
+## The head whose face looks forward as the finale's drum stops: its turn at her last blow and
+## boss/anim_spins over the glitch (_animate_finale); the face nearest it, her persona's on a tie.
+func head_at_stop() -> StringName:
+	var stop: float = b.figure.head_from + TAU * b.tune(&"boss/anim_spins")
+	var best := b.persona
+	var nearest := _off_face(stop, best)
+	for head in Boss.PERSONAS:
+		var off := _off_face(stop, head)
+		if off < nearest - 0.001:
+			nearest = off
+			best = head
+	return best
+
+
+func _off_face(drum: float, head: StringName) -> float:
+	return absf(wrapf(drum - float(b.figure.face_turn(head)), -PI, PI))
 
 
 ## Through the finale's glitch, `share` of it over: she turns to her fall's heading.
@@ -142,7 +176,8 @@ func turn(share: float) -> void:
 	b.face(Vector3(sin(now), 0.0, cos(now)))
 
 
-## The glitch over: a tick of her fall. True once she lies.
+## The glitch over: a tick of her fall - her death clip (BossLook.play_death) in boss/death_sec, her eyes dark, no
+## word over her; her hips' landing shakes and thuds (LAND_SOUND). True once she lies.
 func tick(delta: float) -> bool:
 	if down:
 		return true
@@ -158,8 +193,21 @@ func tick(delta: float) -> bool:
 		_landed = true
 		Events.camera_shake_requested.emit(LAND_SHAKE)
 		Events.sfx.emit(LAND_SOUND, b.global_position)
+		boards_answer()
 	down = share >= 1.0
 	return down
+
+
+## Every board of her room: its notices (LED_BOSS1_*) stopped, BOARD_TEXT still on it, its light flashing - till the
+## room goes or the line that waits for its end (LedBoard.last_word).
+func boards_answer() -> void:
+	var arena := b.get_tree().get_first_node_in_group(Groups.ARENA)
+	if arena == null:
+		return
+	for node in b.get_tree().get_nodes_in_group(LedBoard.GROUP):
+		var board := node as LedBoard
+		if board != null and arena.is_ancestor_of(board):
+			board.last_word(Strings.world(BOARD_TEXT), BOARD_FLASH)
 
 
 func _start() -> void:
@@ -167,10 +215,9 @@ func _start() -> void:
 	if front == Vector3.ZERO:
 		front = b.facing
 	b.face(front)
-	b._paint(false)
-	b._word.visible = false
-	b._figure._sparks_on(false)
-	b._figure._eyes_lit(&"")
+	fall_begun.emit()
+	b.figure.sparks_on(false)
+	b.figure.eyes_lit(&"")
 	if b.look != null:
 		b.look.play_death(_fall_sec)
 	elif b.visual != null:
@@ -182,7 +229,7 @@ func _start() -> void:
 func leave_body() -> Node3D:
 	if not down or b.visual == null:
 		return null
-	var arena := b.get_tree().get_first_node_in_group(Boss.ARENA_GROUP) as Arena
+	var arena := b.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	var room := arena.get_node_or_null(^"Geometry") as Node3D if arena != null else null
 	if room == null:
 		return null
@@ -192,7 +239,7 @@ func leave_body() -> Node3D:
 	body.add_to_group(CharacterVisual.CORPSES_GROUP)
 	room.add_child(body)
 	body.global_transform = Transform3D(Basis.IDENTITY, b.global_position)
-	b._end_flash()
+	body_left.emit()
 	if b.look != null:
 		b.look.lie_still()
 	b.visual.reparent(body, true)
@@ -215,7 +262,7 @@ func trophy_spot(spot_of: Callable) -> Vector3:
 		var spot: Vector3 = spot_of.call(b.global_position + front * aim.y + side * aim.x)
 		var clear := off_body(spot)
 		if hero != Vector3.INF:
-			clear = minf(clear, Boss.flat_distance(spot, hero) - HERO_CLEAR + TROPHY_CLEAR)
+			clear = minf(clear, Flat.distance(spot, hero) - HERO_CLEAR + TROPHY_CLEAR)
 		if clear >= TROPHY_CLEAR:
 			return spot
 		if clear > clearest:
@@ -230,8 +277,8 @@ func trophy_spot(spot_of: Callable) -> Vector3:
 func off_body(point: Vector3, way: Vector3 = Vector3.ZERO) -> float:
 	if way == Vector3.ZERO:
 		way = front
-	var at := Boss.flat(b.global_position)
-	var flat := Boss.flat(point)
+	var at := Flat.of(b.global_position)
+	var flat := Flat.of(point)
 	var side := way.cross(Vector3.UP)
 	var spine := Geometry3D.get_closest_point_to_segment(flat, at + way * BODY_FRONT, at - way * BODY_BACK)
 	var arms := Geometry3D.get_closest_point_to_segment(flat, at - way * ARMS_BACK - side * ARMS_OUT, at - way * ARMS_BACK + side * ARMS_OUT)

@@ -11,7 +11,7 @@ const OP_SET := 2
 ## The screens before a room off, as the tests pin them; no decree, no soft start, no spawn telegraph.
 const KNOBS := {
 	&"run/basement": 0.0, &"story/intro": 0.0, &"story/comics": 0.0, &"boss/intro": 0.0, &"run/tiers": 1.0,
-	&"room/fade": 0.0, &"meta/shop": 0.0, &"decree/enabled": 0.0, &"tier/soft_rooms": 0.0,
+	&"room/fade": 0.0, &"decree/enabled": 0.0, &"tier/soft_rooms": 0.0,
 	&"wave/spawn_telegraph": 0.0,
 }
 ## Frames (at 60) the room's waves are given to come in.
@@ -40,7 +40,7 @@ func _initialize() -> void:
 	var director: Object = main.get(&"director")
 	var waves: Object = main.get(&"waves")
 	var run: Object = director.get(&"run")
-	var tier: Object = run.get(&"tier")
+	var tier: Object = director.call(&"plan")
 	var fighting: Array = (load("res://run/decree.gd") as Script).get_script_constant_map().get(&"ROOM_TYPES", [])
 	var room := -1
 	var type: StringName = &""
@@ -54,7 +54,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	run.set(&"room", room)
-	director.call(&"_start_tier_room")
+	director.call(&"start_room")
 	var scenes := {}
 	for i in WAIT_FRAMES:
 		await physics_frame
@@ -62,7 +62,7 @@ func _initialize() -> void:
 			if enemy.has_meta(&"qa_seen"):
 				continue
 			enemy.set_meta(&"qa_seen", true)
-			var scene: Variant = enemy.get_meta(&"wave_scene", null)
+			var scene: Variant = enemy.get(&"wave_scene")
 			var path := (scene as PackedScene).resource_path if scene is PackedScene else enemy.scene_file_path
 			scenes[path] = int(scenes.get(path, 0)) + 1
 	var listed: Array = scenes.keys()

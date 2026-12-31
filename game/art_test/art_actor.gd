@@ -1,31 +1,6 @@
-## A character of the art test: the GLB of the art folder (or a grey capsule
-## with its name when the file is not there), scaled to the height it should
-## have, with its own animations and two ways to be picked out: the outline of
-## its role, or a soft spot on the floor under its feet.
-##
-## The spot is a Decal: it only tints the floor's own colour, so it is lit like
-## the floor, gives no light, does not glow and is not mirrored by the wet stone.
-## The characters are on visual layer 2 and the decal paints layer 1 only, so
-## it never lands on a body.
-##
-## Every animation is made to loop, except the actions named in `one_shots`
-## (an attack, a fall), which play once. Every one plays in place: the hips of
-## one that carries them forward (a walk, a fast run, a lunge that ends further
-## on) would slide off and snap back, so the drift from its first key to its
-## last is taken out and the hips start over the character's own spot; what
-## they do on the way (the lunge of a thrust that comes back) stays. The drift
-## also gives the speed a walk or a run is made for. "Forward" is in the floor
-## of the model, not of its skeleton: an armature turned upright (a GLB made
-## Z-up, like the creep's) has its height along the skeleton's -Z.
-##
-## The height is measured as the model is drawn (ArtGlb.bounds): a skinned
-## mesh is drawn through its bones, so under a turned armature the box of the
-## mesh alone lies on its side.
-##
-## An action (play_action) plays where the character stands and stops its
-## walking until it is over; a blow (knock_back) is the character's fall thrown
-## back along the floor.
-## No model has an idle: standing still is a frame of the walk.
+## A character of the art test: the GLB of the art folder (a grey capsule with its name when the file is not
+## there) scaled to its height, with its own animations, picked out by its role's outline or a spot on the floor.
+## Animations loop but `one_shots` and play in place; no model has an idle: standing still is a frame of the walk.
 extends CharacterBody3D
 
 const ArtGlb := preload("res://art_test/art_glb.gd")
@@ -144,7 +119,7 @@ func setup_with_model(title: String, scene: Node3D, height: float, outline_color
 		_meshes.append(node as MeshInstance3D)
 		(node as MeshInstance3D).layers = 1 << (CHARACTER_LAYER - 1)
 	triangles = ArtGlb.triangle_count(model)
-	# The toon look of the characters (art_toon.gd, game-developer2's): its own materials, key T.
+	# The toon look of the characters (art_toon.gd): its own materials, key T.
 	preload("res://art_test/art_toon.gd").attach(model)
 	spot = _make_spot(spot_color, footprint_radius())
 	add_child(spot)
@@ -434,7 +409,8 @@ func _refresh_caption() -> void:
 
 
 ## The GLB is in: scale to the height as it is drawn, animations in place,
-## looping unless they are one-shot actions.
+## looping unless they are one-shot actions. The height as drawn (ArtGlb.bounds): a skinned mesh is drawn
+## through its bones, so under a turned armature the mesh's own box lies on its side.
 func _take_model() -> void:
 	model.name = "Model"
 	var box := ArtGlb.bounds(model)
@@ -471,7 +447,9 @@ func _natural_speed(animation_name: String, library: float) -> float:
 ## Takes the drift of the hips out of `animation`, in the floor of the model:
 ## the straight line from the first key to the last is taken away and the hips
 ## start over their rest spot; height and everything on the way stay. Returns
-## the metres they drifted, or -1 when they stay (under ROOT_MOTION_LIMIT).
+## the metres they drifted, or -1 when they stay (under ROOT_MOTION_LIMIT). Hips carried forward would slide
+## off and snap back; the drift also gives the speed a walk is made for. "Forward" is in the model's floor, not
+## its skeleton's: an armature turned upright (a Z-up GLB, like the creep's) has its height along -Z.
 func _pin_hips(animation: Animation, skeleton: Skeleton3D) -> float:
 	for track in animation.get_track_count():
 		if animation.track_get_type(track) != Animation.TYPE_POSITION_3D:
@@ -513,8 +491,8 @@ func _pin_hips(animation: Animation, skeleton: Skeleton3D) -> float:
 
 
 ## A disc that fades from the middle to nothing: no rim, fixed size, dull.
-## Unlike the attack telegraph of the prototype (an unshaded fill that grows,
-## with a bright ring) it never changes and is lit like the floor it lies on.
+## A Decal only tints the floor's own colour: lit like the floor, no light, no glow, not mirrored by the wet
+## stone. It paints layer 1 only, the characters are on CHARACTER_LAYER, so it never lands on a body.
 static func _make_spot(color: Color, radius: float) -> Decal:
 	var gradient := Gradient.new()
 	gradient.set_offset(0, 0.0)

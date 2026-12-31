@@ -1,85 +1,66 @@
-## Psychosis in the drum's loop (rules §8в.12): the knob of difficulty the
-## player turns. Only in the loop (DrumController.is_loop); elsewhere it does
-## nothing.
-##   - phantoms: a wave (and the concierge's whistle) brings `psychosis/
-##     phantoms_40_*` of them at 40-69 of psychosis as it comes, OLD_PHANTOMS_70
-##     at 70 and over, one of those a shooter at OLD_SHOOTER (phantom_scenes;
-##     Phantom); with the ladder (§8яу.38, psychosis_ladder.gd) from «Двоение» on,
-##     no chance: `phantoms_40_min` the 1st, 3rd... wave of a room, `_max` the 2nd, 4th...;
-##   - the screen's glitches: none below 40, light at 40-69 (thin stripes, the
-##     HUD trembling), stronger at 70 and over (the ladder: from «Двоение», «Подмена»);
-##   - the breakdown at 100: `psychosis/breakdown_sec` of a fill of static at
-##     half over the world (calmer than the HUD's: StaticLook.breakdown_material;
-##     task 57, was violet), under the HUD, the phantoms glowing no more; psychosis
-##     `psychosis/breakdown_after` after it;
-##   - the scrap of a room cleared at 40+ times `scrap/psychosis_40`, at 70+
-##     `scrap/psychosis_70` (scrap_scale, by psychosis as it is cleared; the
-##     ladder: from «Двоение», from «Подмена» - §8яу.41, the mark 70 gone).
-## Its child: the ladder (psychosis_ladder.gd, task 58).
-## The rest's half and the boss's nought are DrumController's (relieve_rest,
-## clear_psychosis).
+## Psychosis in the drum's loop (rules §8в.12; only while DrumController.is_loop): phantoms (phantom_scenes), the
+## screen's glitches, the breakdown at 100 and the floor up after it (§8яа.4), the scrap's scale (scrap_scale_of).
+## Its child: the ladder (psychosis_ladder.gd, §8яу.38). The rest's and the boss's drops are DrumController's.
 class_name PsychosisLoop
-extends Node
+extends PsychosisLive
 
 ## The breakdown begins (psychosis 100) and ends (`psychosis/breakdown_sec` on).
 signal breakdown_started
 signal breakdown_ended
+## The screen's glitch shakes the HUD by `by` px; ZERO - back in place (the run's overlay moves it).
+signal hud_shaken(by: Vector2)
 
-const GROUP := &"psychosis_loop"
 const TUNING: Dictionary[StringName, float] = {
 	&"psychosis/phantoms_40_min": 1.0,
 	&"psychosis/phantoms_40_max": 2.0,
 	&"psychosis/breakdown_sec": 5.0,
-	## The old rules (psychosis/floor_mode 0): psychosis after the breakdown.
-	&"psychosis/breakdown_after": 70.0,
-	## Rules §8яа (task 22): psychosis with a floor (1); 0 the old rules - the
-	## rest's share, 70 after the breakdown, nought after the last boss, no floor.
-	&"psychosis/floor_mode": 1.0,
-	## Rules §8яу.4, §8яу.7 (task 50, the author: «чистые выстрелы не дают психоз»):
-	## an overclocked chamber's shot (a passive one's misfire too) adds this; a
-	## plain one's nothing (psychosis/shot 3, shot_handmade 5 gone).
+	## Rules §8яу.4, §8яу.7: an overclocked chamber's shot (a passive one's misfire too)
+	## adds this; a plain one's nothing. The cards that speed the recharge bring it down to `overclock_least`
+	## (DrumController.overclock_price).
 	&"psychosis/overclock_shot": 10.0,
-	## §8яу.8 (the author: «давай для теста оставим 50»; task 60.10: «дно психоза 60»):
-	## the breakdown's and the ampoule's rise of the floor never over this.
+	&"psychosis/overclock_least": 4.0,
+	## A shot of the drum adds this for each flashed taking in it (flash_price).
+	&"psychosis/flash_shot": 0.5,
+	## §8яу.8: the breakdown's and the ampoule's rise of the floor never over this.
 	&"psychosis/floor_max": 60.0,
-	## §8яу.9 (the author: «ок»): 1 - the drum silent in a breakdown, neither
-	## charged nor fired (DrumController.is_silenced); 0 - as before.
+	## §8яу.9: 1 - the drum silent in a breakdown, neither charged nor fired
+	## (DrumController.is_silenced); 0 - it charges and fires.
 	&"psychosis/break_silent": 1.0,
-	## §8яа.3: a phantom killed takes this off (not under the floor); task 44 (the
-	## author: psychosis unfelt, the phantoms put it out themselves) - none.
+	## §8яа.3: a phantom killed takes this off (not under the floor).
 	&"psychosis/phantom_kill": 0.0,
 	## §8яа.4: the breakdown over - psychosis to the floor, the floor up this.
 	&"psychosis/breakdown_floor": 10.0,
+	## What a rest (the one before the boss too), the stairs between the tiers and a boss down
+	## take off, never under the floor (Psychosis.MAX: down to it).
+	&"psychosis/rest_relief": 10.0,
+	&"psychosis/stairs_relief": 0.0,
+	&"psychosis/boss_relief": 0.0,
 	## §8яа.5: the tiers' floors (raised to as a tier begins) and the roof's.
 	&"psychosis/floor_t1": 0.0,
-	&"psychosis/floor_t2": 10.0,
-	&"psychosis/floor_t3": 20.0,
-	&"psychosis/floor_t4": 30.0,
-	&"psychosis/floor_t5": 40.0,
-	&"psychosis/floor_roof": 20.0,
-	## §8яа.3: the ampoules a run (the doctor's «Сброс» +1), the floor's rise by one
+	&"psychosis/floor_t2": 0.0,
+	&"psychosis/floor_t3": 0.0,
+	&"psychosis/floor_t4": 0.0,
+	&"psychosis/floor_t5": 0.0,
+	&"psychosis/floor_roof": 0.0,
+	## §8яа.3: the ampoules a run (the doctor's «Сброс» as many again), the floor's rise by one
 	## (his «Стабилизатор» -1 a step), the hero's prick.
-	&"psychosis/ampoules": 1.0,
+	&"psychosis/ampoules": 0.0,
 	&"psychosis/ampoule_floor": 5.0,
 	&"psychosis/ampoule_sec": 0.5,
-	## The rest in the middle of the tier takes this share of the accumulated.
-	&"psychosis/rest_share": 0.5,
-	## The screen's glitches: 1 as the rules say, 0 none, more stronger.
-	&"psychosis/screen_glitch": 1.0,
-	## §8яу.10 (the author: «снижай»): 1.25 and 1.5 (were 1.5 and 2).
+	## §8яу.10: the scrap's multipliers at 40+ and 70+.
 	&"scrap/psychosis_40": 1.25,
 	&"scrap/psychosis_70": 1.5,
 }
-## §8яу.41 (task 58): the old rules' phantoms at 70+ (`psychosis/ladder` 0 only):
-## 3-4, one a shooter at a half - their knobs gone with the mark 70.
+## §8яу.41: the old rules' phantoms at 70+ (`psychosis/ladder` 0 only): 3-4, one a
+## shooter at a half.
 const OLD_PHANTOMS_70 := Vector2i(3, 4)
 const OLD_SHOOTER := 0.5
 const LADDER := preload("res://drum/psychosis_ladder.gd")
-## The thresholds are psychosis' own (40, 70: Psychosis.DEFAULTS) and its top.
+## The old rules' thresholds are psychosis' own (Psychosis.DEFAULTS); the levels - Psychosis.level_of.
 const MID_KEY := &"psychosis/glitch_mid"
 const HIGH_KEY := &"psychosis/glitch_high"
 
-## Under RunOverlay (layer 50): the fill and the stripes over the world, the HUD over them.
+## Under the run's overlay (layer 50): the fill and the stripes over the world, the HUD over them.
 const SCREEN_LAYER := 49
 const FILL_ALPHA := 0.5
 ## The glitches of the screen by level (1: 40-69, 2: 70+): how often a burst
@@ -88,27 +69,24 @@ const FILL_ALPHA := 0.5
 const BURST_EVERY: Array[Vector2] = [Vector2.ZERO, Vector2(2.5, 4.5), Vector2(1.0, 2.2)]
 const BURST_SEC: Array[Vector2] = [Vector2.ZERO, Vector2(0.12, 0.2), Vector2(0.2, 0.35)]
 const BURST_STRIPES: Array[Vector2i] = [Vector2i.ZERO, Vector2i(2, 3), Vector2i(4, 6)]
-## Rules §8в.16г (the eye's pass): at 70+ the stripes half as thick as they
-## were (26 px); in the boss's room the glitches at BOSS_ROOM_SCALE - they ran
-## across her.
+## Rules §8в.16г: the stripes' height by level; in the boss's room the glitches at
+## BOSS_ROOM_SCALE - they ran across her.
 const STRIPE_HEIGHT: Array[float] = [0.0, 10.0, 13.0]
 const BOSS_ROOM_SCALE := 0.5
 const STRIPE_ALPHA: Array[float] = [0.0, 0.35, 0.5]
 const JITTER_PX: Array[float] = [0.0, 3.0, 8.0]
 const STRIPES_MAX := 8
-## Rules §8н.15б (task 19): with the screen's glitches off (the settings'
-## `psychosis/screen_glitch` 0) the breakdown is a still frame round the screen's
-## edge instead of the fill (the static's steady white, task 57: no grain, no
-## flicker) - the player knows the phantoms glow no more; weak (0.5) - the fill
-## half as strong. The stripes of a burst are static too (the HUD's).
+## Rules §8н.15б: with the screen's glitches off (`psychosis/screen_glitch` 0) the breakdown
+## is a still frame of static's steady white round the screen's edge instead of the fill (no
+## grain, no flicker); weak (0.5) - the fill half as strong. The stripes of a burst are static
+## too (the HUD's).
 const FRAME_WIDTH := 10
 const FRAME_ALPHA := 0.85
-## Rules §8яб.3, §8яб.8 (task 23, game-developer2's): a discharge over the whole
-## screen (ModuleEffects.discharge_screen - the cursed shot's before §8яу.1) tears
-## the screen this long - a burst of the strong glitch's torn stripes; with the
-## screen's glitches off, the still white frame as long instead (no flicker).
+## Rules §8яб.3, §8яб.8: a discharge over the whole screen (ModuleEffects.discharge_screen)
+## tears the screen this long - a burst of the strong glitch's torn stripes; with the screen's
+## glitches off, the still white frame as long instead (no flicker).
 const TEAR_SEC := 0.35
-## Task 62.3: the breakdown's caption as it begins stays this long.
+## The breakdown's caption as it begins stays this long.
 const BREAK_CAPTION_SEC := 2.0
 const STATIC := preload("res://art/static_look.gd")
 
@@ -122,14 +100,16 @@ var _fill: ColorRect
 var _frame: Panel
 var _stripes: Array[ColorRect] = []
 var _burst_wait: float = 0.0
+## The room's enemies, kept for the tick's reads (§11.2); made at the first.
+var _enemies: GroupList
 var _burst_left: float = 0.0
 var _burst_level: int = 0
-var _hud: Control
-var _hud_rest: Vector2 = Vector2.ZERO
+## The HUD's shake asked last (hud_shaken).
+var _hud_shift: Vector2 = Vector2.ZERO
 var _tear_left: float = 0.0
 ## §8яу.38: the waves with phantoms of the room in progress (the ladder's 1, 2, 1, 2).
 var _phantom_waves: int = 0
-var _ladder: Node
+var _ladder: LADDER
 
 
 func _ready() -> void:
@@ -171,9 +151,9 @@ func _ready() -> void:
 		_layer.add_child(stripe)
 		_stripes.append(stripe)
 	_look_rng.randomize()
-	# Rules §8яу.36 (task 58): the ladder of the loop's psychosis.
+	# Rules §8яу.36: the ladder of the loop's psychosis.
 	_ladder = LADDER.new()
-	_ladder.call(&"setup", _controller, self)
+	_ladder.setup(_controller, self)
 	add_child(_ladder)
 	Events.tier_room_started.connect(_on_room_started)
 
@@ -184,7 +164,7 @@ func setup(controller: DrumController) -> void:
 	if controller != null and not controller.started.is_connected(_on_started):
 		controller.started.connect(_on_started)
 	if is_instance_valid(_ladder):
-		_ladder.call(&"setup", controller, self)
+		_ladder.setup(controller, self)
 	if not Events.psychosis_changed.is_connected(_on_psychosis_changed):
 		Events.psychosis_changed.connect(_on_psychosis_changed)
 
@@ -203,7 +183,7 @@ func _process(delta: float) -> void:
 
 ## The loop's psychosis is on: the loop's drum, started.
 func is_on() -> bool:
-	return is_instance_valid(_controller) and _controller.is_loop() and _controller.psychosis_shown()
+	return is_instance_valid(_controller) and _controller.is_enabled() and _controller.psychosis_shown()
 
 
 func tune(key: StringName) -> float:
@@ -214,28 +194,27 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## The node of the loop's psychosis in `tree`; null without one.
+## What `takings` flashed ones add to a shot's psychosis.
+static func flash_price(takings: int) -> float:
+	return maxf(tuned(&"psychosis/flash_shot"), 0.0) * takings
+
+
+## A run gives ampoules at all: with none the drum's key is deaf, the help and the doctor's shop say nothing of them.
+static func gives_ampoules() -> bool:
+	return roundi(tuned(&"psychosis/ampoules")) > 0
+
+
+## The node of the loop's psychosis in `tree`; null without one. Below the systems: PsychosisLive's
+## glitch_level_in, breaking, phantoms_now.
 static func of(tree: SceneTree) -> PsychosisLoop:
 	return tree.get_first_node_in_group(GROUP) as PsychosisLoop if tree != null else null
-
-
-## True while a breakdown lasts in `tree` (the phantoms glow no more).
-static func breaking(tree: SceneTree) -> bool:
-	var node := of(tree)
-	return node != null and node.is_breaking()
-
-
-## The phantoms a wave brings now in `tree` (none out of the loop).
-static func phantoms_now(tree: SceneTree) -> Array[PackedScene]:
-	var node := of(tree)
-	return node.phantom_scenes() if node != null else ([] as Array[PackedScene])
 
 
 ## How many phantoms psychosis `total` brings: [min, max] (0, 0 below 40; the
 ## ladder's: from «Двоение» `phantoms_40_min` and `_max` by turns).
 static func phantom_range(total: float) -> Vector2i:
-	if LADDER.on():
-		var on := total >= LADDER.threshold(LADDER.DOUBLE) - 0.001
+	if Psychosis.ladder_on():
+		var on := total >= Psychosis.threshold(Psychosis.DOUBLE) - 0.001
 		return Vector2i(roundi(tuned(&"psychosis/phantoms_40_min")), roundi(tuned(&"psychosis/phantoms_40_max"))) if on else Vector2i.ZERO
 	if total >= Tuning.f(HIGH_KEY, Psychosis.DEFAULTS[HIGH_KEY]):
 		return OLD_PHANTOMS_70
@@ -244,23 +223,9 @@ static func phantom_range(total: float) -> Vector2i:
 	return Vector2i.ZERO
 
 
-## The level (0-2) psychosis `total` is on: the old rules' by 40 and 70
-## (`psychosis/glitch_mid`, `glitch_high`), the ladder's by «Двоение» and «Подмена».
-static func level_of(total: float) -> int:
-	var mid := LADDER.threshold(LADDER.DOUBLE) if LADDER.on() else Tuning.f(MID_KEY, Psychosis.DEFAULTS[MID_KEY])
-	var high := LADDER.threshold(LADDER.SWAP) if LADDER.on() else Tuning.f(HIGH_KEY, Psychosis.DEFAULTS[HIGH_KEY])
-	return 2 if total >= high - 0.001 else (1 if total >= mid - 0.001 else 0)
-
-
-## The screen's glitch level of psychosis `total`: 0 below 40, 1 at 40-69, 2 at 70+
-## (the ladder's: 1 from 40, 2 from 60 - §8яу.39).
-static func glitch_level_of(total: float) -> int:
-	return level_of(total)
-
-
 ## The scrap of a room cleared at psychosis `total` is multiplied by this.
 static func scrap_scale_of(total: float) -> float:
-	return [1.0, tuned(&"scrap/psychosis_40"), tuned(&"scrap/psychosis_70")][level_of(total)]
+	return [1.0, tuned(&"scrap/psychosis_40"), tuned(&"scrap/psychosis_70")][Psychosis.level_of(total)]
 
 
 ## The phantoms of a wave coming now (rules §8в.12): their number by psychosis
@@ -272,7 +237,7 @@ func phantom_scenes() -> Array[PackedScene]:
 		return out
 	var total := _controller.psychosis_total()
 	var span := phantom_range(total)
-	if LADDER.on():
+	if Psychosis.ladder_on():
 		if span.y > 0:
 			_phantom_waves += 1
 			for i in (span.x if _phantom_waves % 2 == 1 else span.y):
@@ -287,7 +252,7 @@ func phantom_scenes() -> Array[PackedScene]:
 
 
 ## §8яу.38: a room's phantoms 1, 2, 1, 2 from its first wave.
-func _on_room_started(_info: Dictionary) -> void:
+func _on_room_started(_info: RoomInfo) -> void:
 	_phantom_waves = 0
 
 
@@ -304,12 +269,10 @@ func advance(delta: float) -> void:
 	if _breakdown_left <= 0.0:
 		_show_breakdown(false)
 		if is_instance_valid(_controller):
-			# §8яа.4: to the floor, the floor +10; the old rules: breakdown_after.
+			# §8яа.4: to the floor, the floor up `psychosis/breakdown_floor`.
 			if _controller.floor_on():
 				var raised := _controller.after_breakdown()
 				Events.caption_requested.emit(_controller.floor_words(&"PSY_BREAKDOWN_FLOOR", &"PSY_BREAKDOWN_FLOOR_MAX", raised), Drum.OUT_GLITCH)
-			else:
-				_controller.set_psychosis_total(tune(&"psychosis/breakdown_after"))
 		breakdown_ended.emit()
 
 
@@ -335,15 +298,20 @@ func get_frame() -> Panel:
 ## The breakdown's screen on or off: the fill at FILL_ALPHA times the glitches'
 ## knob (up to 1), or the frame when the knob is 0.
 func _show_breakdown(on: bool) -> void:
-	var knob := maxf(tune(&"psychosis/screen_glitch"), 0.0)
+	var knob := Psychosis.screen_glitch()
 	_fill.color = Color(STATIC.KEY, FILL_ALPHA * minf(knob, 1.0))
 	_fill.visible = on and knob > 0.0
 	_frame.visible = on and knob <= 0.0
 
 
-## The screen's glitch level now (glitch_level_of psychosis; 0 out of the loop).
+## Its drum's psychosis while its scale is shown (DrumController.psychosis_shown), else 0.
+func shown_total() -> float:
+	return _controller.psychosis_total() if is_instance_valid(_controller) and _controller.psychosis_shown() else 0.0
+
+
+## The screen's glitch level now (Psychosis.level_of; 0 out of the loop).
 func glitch_level() -> int:
-	return glitch_level_of(_controller.psychosis_total()) if is_on() else 0
+	return Psychosis.level_of(_controller.psychosis_total()) if is_on() else 0
 
 
 ## A burst of the screen's glitch is on: its level, its stripes shown, how far
@@ -366,9 +334,9 @@ func burst(level: int) -> void:
 
 
 ## §8яа.3: a phantom killed - `psychosis/phantom_kill` off, not under the floor.
-func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
+func _on_enemy_died(enemy: Actor, _hit: HitInfo) -> void:
 	if Phantom.is_phantom(enemy) and is_instance_valid(_controller) and _controller.floor_on():
-		_controller.relieve_psychosis(tune(&"psychosis/phantom_kill"))
+		_controller.relieve(tune(&"psychosis/phantom_kill"))
 
 
 ## Rules §8яб.3: a discharge's tear of the screen (ModuleEffects.discharge_screen),
@@ -390,7 +358,7 @@ func is_tear_framed() -> bool:
 
 func _on_started() -> void:
 	# The phantoms of a run come by its seed (the drum's generator, in the loop only).
-	if is_instance_valid(_controller) and _controller.is_loop():
+	if is_instance_valid(_controller) and _controller.is_enabled():
 		_rng.seed = _controller.loop_seed()
 	_breakdowns = 0
 	_phantom_waves = 0
@@ -407,7 +375,7 @@ func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> v
 	_breakdowns += 1
 	_show_breakdown(true)
 	breakdown_started.emit()
-	# Task 62.3: what the breakdown does, as it begins - the drum silent so long, or «СРЫВ».
+	# What the breakdown does, as it begins - the drum silent so long, or «СРЫВ».
 	var silent := is_instance_valid(_controller) and _controller.is_silenced()
 	Events.caption_requested_for.emit(Strings.of(&"PSY_BREAKDOWN_START") % roundi(_breakdown_left) if silent else Strings.of(&"PSY_BREAKDOWN_START_LOUD"), Drum.OUT_GLITCH, BREAK_CAPTION_SEC)
 
@@ -415,14 +383,16 @@ func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> v
 ## The glitches' strength now: `psychosis/screen_glitch`, times BOSS_ROOM_SCALE
 ## while the boss is in the room (§8в.16г).
 func strength() -> float:
-	var knob := maxf(tune(&"psychosis/screen_glitch"), 0.0)
+	var knob := Psychosis.screen_glitch()
 	return knob * BOSS_ROOM_SCALE if _boss_here() else knob
 
 
 func _boss_here() -> bool:
 	if not is_inside_tree():
 		return false
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	if _enemies == null:
+		_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
+	for node in _enemies.nodes():
 		if node is Boss and not node.is_queued_for_deletion():
 			return true
 	return false
@@ -435,7 +405,7 @@ func _glitch_screen(delta: float) -> void:
 	if _tear_left > 0.0:
 		_tear_left -= delta
 		# The breakdown's own frame stays while it lasts.
-		_frame.visible = _tear_left > 0.0 or (_breakdown_left > 0.0 and maxf(tune(&"psychosis/screen_glitch"), 0.0) <= 0.0)
+		_frame.visible = _tear_left > 0.0 or (_breakdown_left > 0.0 and Psychosis.screen_glitch() <= 0.0)
 	var level := glitch_level()
 	var power := strength()
 	if _burst_left > 0.0:
@@ -474,7 +444,7 @@ func _start_burst(level: int) -> void:
 		var shift := _look_rng.randf_range(-0.1, 0.1) * screen.x * float(level - 1)
 		stripe.position = Vector2(shift, _look_rng.randf_range(0.0, screen.y - height))
 		stripe.size = Vector2(screen.x, height)
-		# Task 57: a stripe of static (was violet or pale violet), dimmer or brighter.
+		# A stripe of static, dimmer or brighter.
 		var light := 1.0 if _look_rng.randf() < 0.6 else 0.7
 		stripe.color = Color(STATIC.KEY * light, clampf(STRIPE_ALPHA[level] * power, 0.0, 1.0))
 
@@ -487,18 +457,12 @@ func _end_burst() -> void:
 	_tremble(Vector2.ZERO)
 
 
-## The HUD of the run's overlay shifted by `by` (back where it was at zero).
+## The HUD shaken by `by` (back where it was at zero): told, the interface moves it.
 func _tremble(by: Vector2) -> void:
-	if not is_instance_valid(_hud):
-		_hud = null
-		var overlay := get_tree().get_first_node_in_group(RunOverlay.GROUP) as RunOverlay if is_inside_tree() else null
-		if overlay == null or overlay.hud == null:
-			return
-		_hud = overlay.hud
-		_hud_rest = _hud.position
-	_hud.position = _hud_rest + by
+	_hud_shift = by
+	hud_shaken.emit(by)
 
 
-## The HUD's shift now (the tests).
+## The HUD's shake now (the tests).
 func hud_shift() -> Vector2:
-	return _hud.position - _hud_rest if is_instance_valid(_hud) else Vector2.ZERO
+	return _hud_shift

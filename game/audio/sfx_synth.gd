@@ -1,9 +1,6 @@
-## Builds the game's sound effects from maths: there are no audio files. Every
-## effect is a few layers of tone and filtered noise with a decay envelope,
-## rendered once into an AudioStreamWAV.
-##
-## Deterministic: the noise comes from a fixed seed, so a sound is the same on
-## every run. Pitch variation is added at playback by AudioDirector.
+## Builds the 8-bit sound effects from maths, no audio files: layers of tone and filtered noise with a decay
+## envelope, rendered once into an AudioStreamWAV. Deterministic (a fixed noise seed); AudioDirector adds the pitch
+## variation at playback.
 class_name SfxSynth
 extends RefCounted
 
@@ -13,7 +10,7 @@ enum Wave { SINE, SQUARE, SAW }
 
 const SOUNDS: Array[StringName] = [
 	&"swing", &"melee_hit", &"dash", &"player_hit", &"enemy_death", &"player_death",
-	&"room_cleared", &"finisher_hit", &"grab", &"throw", &"throw_hit", &"grab_refused",
+	&"room_cleared", &"finisher_hit", &"throw_hit",
 	&"shaft_fall", &"elite", &"stun", &"drum_module", &"drum_misfire", &"drum_glitch",
 	&"drum_skip", &"drum_ready", &"drum_denied", &"drum_spin", &"hiss",
 	&"boss_cook", &"boss_cleaner", &"boss_whistle",
@@ -32,6 +29,21 @@ static func make_all() -> Dictionary[StringName, AudioStreamWAV]:
 static func render(sound: StringName) -> PackedFloat32Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(sound))
+	var buffer := _fight(sound, rng)
+	if buffer.is_empty():
+		buffer = _drum(sound, rng)
+	if buffer.is_empty():
+		buffer = _house(sound, rng)
+	if buffer.is_empty():
+		buffer = _boss(sound, rng)
+	if buffer.is_empty():
+		return buffer
+	_normalize(buffer, PEAK)
+	return buffer
+
+
+## The fight's swings, blows and deaths: the hero's and the enemies'. Empty for another's.
+static func _fight(sound: StringName, rng: RandomNumberGenerator) -> PackedFloat32Array:
 	var buffer := PackedFloat32Array()
 	match sound:
 		&"swing":
@@ -58,53 +70,35 @@ static func render(sound: StringName) -> PackedFloat32Array:
 			_add_tone(buffer, 0.0, 0.9, 300.0, 40.0, 0.8, 3.0, Wave.SAW)
 			_add_tone(buffer, 0.0, 0.9, 150.0, 25.0, 0.6, 2.5, Wave.SINE)
 			_add_noise(buffer, rng, 0.0, 0.5, 0.3, 4.0, 0.3, 0.3, false)
-		&"room_cleared":
-			buffer = _buffer(0.5)
-			_add_tone(buffer, 0.0, 0.26, 660.0, 660.0, 0.7, 4.0, Wave.SINE)
-			_add_tone(buffer, 0.13, 0.37, 990.0, 990.0, 0.7, 4.0, Wave.SINE)
 		&"finisher_hit":
 			# The third punch: lower and longer than the first two, with a crack on top.
 			buffer = _buffer(0.26)
 			_add_tone(buffer, 0.0, 0.26, 120.0, 38.0, 1.0, 5.0, Wave.SINE)
 			_add_noise(buffer, rng, 0.0, 0.09, 0.9, 7.0, 0.9, 0.4, false)
-		&"grab":
-			# Hands close on cloth: a short dull snatch.
-			buffer = _buffer(0.12)
-			_add_noise(buffer, rng, 0.0, 0.12, 0.9, 6.0, 0.25, 0.5, false)
-			_add_tone(buffer, 0.0, 0.08, 220.0, 140.0, 0.5, 6.0, Wave.SINE)
-		&"throw":
-			# A body leaves the hands: a rising rush of air.
-			buffer = _buffer(0.22)
-			_add_noise(buffer, rng, 0.0, 0.22, 1.0, 0.0, 0.1, 0.8, true)
-			_add_tone(buffer, 0.0, 0.22, 160.0, 420.0, 0.3, 2.0, Wave.SINE)
 		&"throw_hit":
 			# A body lands on a body: the heaviest hit of the fight.
 			buffer = _buffer(0.3)
 			_add_tone(buffer, 0.0, 0.3, 100.0, 32.0, 1.0, 4.0, Wave.SINE)
 			_add_tone(buffer, 0.0, 0.12, 240.0, 90.0, 0.6, 6.0, Wave.SQUARE)
 			_add_noise(buffer, rng, 0.0, 0.12, 0.9, 6.0, 0.8, 0.3, false)
-		&"grab_refused":
-			# Too heavy: two flat low notes.
-			buffer = _buffer(0.24)
-			_add_tone(buffer, 0.0, 0.1, 150.0, 150.0, 0.8, 2.0, Wave.SQUARE)
-			_add_tone(buffer, 0.12, 0.12, 110.0, 110.0, 0.8, 2.0, Wave.SQUARE)
-		&"shaft_fall":
-			# Down the lift shaft: a cry falling away, then a far thud.
-			buffer = _buffer(0.8)
-			_add_tone(buffer, 0.0, 0.6, 620.0, 110.0, 0.7, 2.0, Wave.SAW)
-			_add_noise(buffer, rng, 0.0, 0.6, 0.3, 0.0, 0.5, 0.1, true)
-			_add_tone(buffer, 0.62, 0.18, 90.0, 40.0, 0.8, 6.0, Wave.SINE)
-		&"elite":
-			# An elite walks in: three bright notes up.
-			buffer = _buffer(0.5)
-			var notes: Array[float] = [659.25, 830.61, 1318.5]
-			for i in notes.size():
-				_add_tone(buffer, 0.11 * i, 0.26, notes[i], notes[i], 0.6, 4.0, Wave.SQUARE)
 		&"stun":
 			# The shock of a glitch: a buzz that sags.
 			buffer = _buffer(0.4)
 			_add_tone(buffer, 0.0, 0.4, 95.0, 70.0, 0.9, 2.0, Wave.SAW)
 			_add_noise(buffer, rng, 0.0, 0.4, 0.6, 3.0, 0.95, 0.6, false)
+		&"hiss":
+			# A brute's piston lets off steam before its charge (D-040): a bright hiss for 1 s
+			# over a low throb.
+			buffer = _buffer(1.0)
+			_add_noise(buffer, rng, 0.0, 1.0, 0.9, 1.2, 0.95, 0.85, false)
+			_add_tone(buffer, 0.0, 1.0, 70.0, 55.0, 0.3, 1.0, Wave.SAW)
+	return buffer
+
+
+## The drum's chambers, its turns and its readiness. Empty for another's.
+static func _drum(sound: StringName, rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var buffer := PackedFloat32Array()
+	match sound:
 		&"drum_module":
 			# The hammer falls on a loaded chamber: a click and a deep report.
 			buffer = _buffer(0.34)
@@ -135,16 +129,37 @@ static func render(sound: StringName) -> PackedFloat32Array:
 			# Not ready: a dead thunk.
 			buffer = _buffer(0.08)
 			_add_tone(buffer, 0.0, 0.08, 130.0, 100.0, 0.8, 5.0, Wave.SQUARE)
-		&"hiss":
-			# A brute's piston lets off steam before its charge (D-040): a bright hiss for 1 s
-			# over a low throb.
-			buffer = _buffer(1.0)
-			_add_noise(buffer, rng, 0.0, 1.0, 0.9, 1.2, 0.95, 0.85, false)
-			_add_tone(buffer, 0.0, 1.0, 70.0, 55.0, 0.3, 1.0, Wave.SAW)
+		&"drum_spin":
+			# The drum spins: a ratchet of quick clicks.
+			buffer = _buffer(0.36)
+			for i in 9:
+				_add_tone(buffer, 0.04 * i, 0.012, 1600.0 - 60.0 * i, 1300.0 - 60.0 * i, 0.7, 3.0, Wave.SQUARE)
+	return buffer
+
+
+## The house round the fight: a room won, an elite in, the shaft and the freight lift. Empty for another's.
+static func _house(sound: StringName, rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var buffer := PackedFloat32Array()
+	match sound:
+		&"room_cleared":
+			buffer = _buffer(0.5)
+			_add_tone(buffer, 0.0, 0.26, 660.0, 660.0, 0.7, 4.0, Wave.SINE)
+			_add_tone(buffer, 0.13, 0.37, 990.0, 990.0, 0.7, 4.0, Wave.SINE)
+		&"elite":
+			# An elite walks in: three bright notes up.
+			buffer = _buffer(0.5)
+			var notes: Array[float] = [659.25, 830.61, 1318.5]
+			for i in notes.size():
+				_add_tone(buffer, 0.11 * i, 0.26, notes[i], notes[i], 0.6, 4.0, Wave.SQUARE)
+		&"shaft_fall":
+			# Down the lift shaft: a cry falling away, then a far thud.
+			buffer = _buffer(0.8)
+			_add_tone(buffer, 0.0, 0.6, 620.0, 110.0, 0.7, 2.0, Wave.SAW)
+			_add_noise(buffer, rng, 0.0, 0.6, 0.3, 0.0, 0.5, 0.1, true)
+			_add_tone(buffer, 0.62, 0.18, 90.0, 40.0, 0.8, 6.0, Wave.SINE)
 		&"lift_hum":
-			# Task 29: the freight lift coming - a motor's low drone swelling, its
-			# whine over it, the shaft's rumble (a stand-in: a second, as every
-			# synth's effect; its file may hum the whole warning).
+			# The freight lift coming - a motor's low drone swelling, its whine over it, the shaft's rumble (a
+			# one-second stand-in, as every synth's effect).
 			buffer = _buffer(1.0)
 			_add_tone(buffer, 0.0, 1.0, 48.0, 58.0, 0.45, 0.0, Wave.SAW)
 			_add_tone(buffer, 0.0, 1.0, 190.0, 240.0, 0.08, 0.0, Wave.SINE)
@@ -160,11 +175,13 @@ static func render(sound: StringName) -> PackedFloat32Array:
 			buffer = _buffer(0.4)
 			_add_tone(buffer, 0.0, 0.4, 95.0, 42.0, 0.9, 6.0, Wave.SINE)
 			_add_noise(buffer, rng, 0.0, 0.15, 0.4, 8.0, 0.2, 0.05, false)
-		&"drum_spin":
-			# The drum spins: a ratchet of quick clicks.
-			buffer = _buffer(0.36)
-			for i in 9:
-				_add_tone(buffer, 0.04 * i, 0.012, 1600.0 - 60.0 * i, 1300.0 - 60.0 * i, 0.7, 3.0, Wave.SQUARE)
+	return buffer
+
+
+## The bosses' own. Empty for another's.
+static func _boss(sound: StringName, rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var buffer := PackedFloat32Array()
+	match sound:
 		&"boss_cook":
 			# The boss's cook (rules §7а.2): pots clanging and a hiss.
 			buffer = _buffer(0.5)
@@ -183,11 +200,7 @@ static func render(sound: StringName) -> PackedFloat32Array:
 			buffer = _buffer(0.6)
 			_add_tone(buffer, 0.0, 0.22, 2750.0, 2900.0, 0.8, 0.8, Wave.SINE)
 			_add_tone(buffer, 0.3, 0.28, 2900.0, 2700.0, 0.8, 0.8, Wave.SINE)
-		_:
-			return buffer
-	_normalize(buffer, PEAK)
 	return buffer
-
 
 static func to_stream(samples: PackedFloat32Array) -> AudioStreamWAV:
 	var bytes := PackedByteArray()
