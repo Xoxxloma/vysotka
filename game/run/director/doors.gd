@@ -330,6 +330,9 @@ func fade_node() -> RoomFade:
 ## once all is ready (RoomFade.cover). Not headless (nothing drawn), not with `room/fade` 0 (the
 ## tests) or `room/start_cover` 0. Nothing paused, no input waited for.
 func cover_start() -> void:
+	# The first ask walks every script of the game, over a second: paid here with the scene's build, else room 1's own
+	# build pays it (its enemies' growth asks for a default). With no picture too: it is no drawing, the walk is the same.
+	Knob.tables()
 	if DisplayServer.get_name() == "headless" or port.tuned(&"room/fade") <= 0.0 or port.tuned(&"room/start_cover") < 0.5:
 		return
 	if not port.live.is_inside_tree():
