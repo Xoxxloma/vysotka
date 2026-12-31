@@ -61,6 +61,11 @@ func pick(index: int) -> void:
 		button.add_theme_color_override(&"font_hover_color", PAUSE_KIT.INK_HEAD if lit else PAUSE_KIT.PAPER)
 
 
+## Section `id` is listed: the ampoule's only while the run gives ampoules.
+static func _listed(id: StringName) -> bool:
+	return id != &"AMPOULE" or roundi(PsychosisLoop.tuned(&"psychosis/ampoules")) > 0
+
+
 ## The section shown now (its index in SECTIONS).
 func picked() -> int:
 	return _picked
@@ -92,6 +97,7 @@ func _build(height: float) -> void:
 		var item := Button.new()
 		item.name = "Section_%s" % SECTIONS[index]
 		item.text = Strings.of(title_key(SECTIONS[index]))
+		item.visible = _listed(SECTIONS[index])
 		item.flat = true
 		item.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		item.focus_mode = Control.FOCUS_ALL

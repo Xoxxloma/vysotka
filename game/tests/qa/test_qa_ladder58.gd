@@ -268,7 +268,8 @@ func test_the_enemies_by_step_walk_blow_pause_the_windup_never_shorter() -> bool
 ## §8яу.36, 44: the steps by psychosis at 20 / 40 / 60 / 80, one more at each; the arc's four marks, the passed
 ## lit; up - the sound and the caption for 2 s, once a run; down by the ampoule (C) - its sound.
 func test_the_steps_come_on_at_20_40_60_80_and_pile_up_seen_and_heard() -> bool:
-	await _start(58202)
+	# The step down is the ampoule's: a run of the game gives none.
+	await _start(58202, {&"psychosis/ampoules": 1.0})
 	await stage()
 	var keep := await _enemy(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
 	var arc := _arc()

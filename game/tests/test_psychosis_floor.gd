@@ -1,11 +1,13 @@
 ## §8яа.1-6 with §8яа.8а (D-073) psychosis with a floor: no base of the modules; §8яу.4, §8яу.7 a plain shot nothing,
-## an overclocked one +10, a passive's misfire 0 (§8яу.4а); §8яу.8 the floor capped; a phantom killed nothing; a rest,
-## the stairs, a boss down and a breakdown's end to the floor (+10 after a breakdown); tier floors; a new run 0.
+## an overclocked one +10, a passive's misfire 0 (§8яу.4а); §8яу.8 the floor capped; a phantom killed nothing; a rest
+## takes 10, never under the floor; a breakdown's end to the floor (+10 after it); a tier and the roof raise no floor;
+## a run with no ampoule says nothing of it; a new run 0.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const PHANTOM_SCENE := preload("res://enemies/phantom_creep.tscn")
 const SOURCE := &"test_psychosis_floor"
+const HelpView := preload("res://ui/help_view.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -22,6 +24,8 @@ func cleanup() -> void:
 		_scene.free()
 	_scene = null
 	Tuning.remove_modifiers(SOURCE)
+	MetaPerks.clear()
+	Input.action_release(&"ampoule")
 	super()
 
 
@@ -106,6 +110,7 @@ func test_a_passive_s_misfire_never_costs_psychosis() -> bool:
 ## §8яу.8: a breakdown and an ampoule never lift the floor over `psychosis/floor_max` 60.
 func test_the_floor_never_over_60() -> bool:
 	_stage()
+	_knob(&"psychosis/ampoules", 1.0)
 	check_near(PsychosisLoop.TUNING[&"psychosis/floor_max"], 60.0, "§8яу.8 task 60.10: its knob 60")
 	_controller.raise_floor_to(55.0)
 	_controller.set_psychosis_total(100.0)
@@ -120,7 +125,7 @@ func test_the_floor_never_over_60() -> bool:
 	return true
 
 
-func test_the_floor_relief_rest_breakdown_boss() -> bool:
+func test_the_floor_relief_rest_breakdown() -> bool:
 	_stage()
 	_controller.set_psychosis_total(60.0)
 	check_near(_controller.raise_floor_to(20.0), 20.0, "control: the floor 20")
@@ -136,16 +141,13 @@ func test_the_floor_relief_rest_breakdown_boss() -> bool:
 	_controller.set_psychosis_total(21.0)
 	Events.enemy_died.emit(phantom, HitInfo.make(10.0, HitInfo.KIND_MELEE))
 	check_near(_total(), 20.0, "§8яа.3 never under the floor", 0.001)
-	# Any rest, the one before the boss too, and the boss: to the floor.
+	# A rest takes its share, never under the floor.
 	_controller.set_psychosis_total(70.0)
-	_controller.relieve_rest()
-	check_near(_total(), 20.0, "§8яа.3 a rest: to the floor", 0.001)
-	_controller.set_psychosis_total(70.0)
-	_controller.relieve_rest()
-	check_near(_total(), 20.0, "§8яа.5 the rest before the boss too", 0.001)
-	_controller.set_psychosis_total(70.0)
-	_controller.clear_psychosis()
-	check_near(_total(), 20.0, "§8яа.5 a boss down: to the floor", 0.001)
+	check_near(_controller.relieve_rest(10.0), 10.0, "§8яа.3 a rest of 10 takes 10", 0.001)
+	check_near(_total(), 60.0, "70 -> 60", 0.001)
+	_controller.set_psychosis_total(24.0)
+	check_near(_controller.relieve_rest(10.0), 4.0, "§8яа.3 at 24 over a floor of 20 it takes 4", 0.001)
+	check_near(_total(), 20.0, "never under the floor", 0.001)
 	# The breakdown over: to the floor, the floor +10.
 	_controller.set_psychosis_total(100.0)
 	_controller.after_breakdown()
@@ -182,11 +184,46 @@ func test_the_tiers_floors_through_the_director() -> bool:
 	var director: RunDirector = _scene.get(&"director")
 	var drum: DrumController = _scene.get(&"drum")
 	check(drum.floor_on(), "control: the loop's psychosis with a floor")
-	check_near(drum.psychosis_floor(), PsychosisLoop.tuned(&"psychosis/floor_t1"), "§8яа.5 tier 1's floor: 0")
+	check_near(drum.psychosis_floor(), 0.0, "§8яа.5 tier 1: no floor")
+	drum.set_psychosis_total(50.0)
 	director.services.rooms.enter_tier(2)
 	await physics_frames(2)
-	check_near(drum.psychosis_floor(), 10.0, "§8яа.5 tier 2's floor: 10")
-	check(drum.psychosis_total() >= 10.0, "psychosis lifted to it")
-	check_near(PsychosisLoop.tuned(&"psychosis/floor_roof"), 20.0, "§8яа.5 the roof's: 20")
+	check(director.on_stairs(), "control: the stairs")
+	check_near(drum.psychosis_floor(), 0.0, "§8яа.5 tier 2 raises no floor")
+	check_near(drum.psychosis_total(), 50.0, "the stairs leave psychosis as it was")
+	return true
+
+
+## The game gives no ampoule, and the doctor's «Сброс» and «Стабилизатор» bring none: the key does nothing and says
+## nothing, the scale has no row of it, the help no section.
+func test_a_run_with_no_ampoule_says_nothing_of_it() -> bool:
+	MetaStore.set_steps(&"purge", 1)
+	MetaStore.set_steps(&"stabilizer", 2)
+	_stage()
+	MetaPerks.apply()
+	_controller.input_enabled = true
+	_controller.set_psychosis_total(60.0)
+	var bar := PsychosisBar.new()
+	bar.size = Vector2(360.0, 90.0)
+	add_node(bar)
+	bar.bind(_controller)
+	var refused: Array[StringName] = []
+	_controller.ampoule_refused.connect(func(reason: StringName) -> void: refused.append(reason))
+	await seconds(0.4)
+	check(not _controller.has_ampoules() and _controller.ampoules_left() == 0, "none, with «Сброс» bought too")
+	check(not _controller.can_use_ampoule(), "none to prick (the first hint waits for this)")
+	Input.action_press(&"ampoule")
+	await physics_frames(3)
+	Input.action_release(&"ampoule")
+	await physics_frames(2)
+	check_near(_total(), 60.0, "the key: psychosis as it was", 0.001)
+	check(refused.is_empty(), "and no word of it: %s" % [refused])
+	check_eq(bar.ampoule_text(), "", "no row of it by the scale")
+	var help := HelpView.new()
+	add_node(help)
+	await frames(1)
+	var at := HelpView.SECTIONS.find(&"AMPOULE")
+	check(not help.button(at).visible, "no section of it in the help")
+	check(help.button(0).visible, "control: the others listed")
 	return true
 

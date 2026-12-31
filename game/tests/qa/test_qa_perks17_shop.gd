@@ -239,6 +239,8 @@ func test_the_doctor_s_steps() -> bool:
 	_fresh(20000)
 	MetaPerks.open_tier(2)
 	await _setup(17060)
+	# «Сброс» adds to a run that gives ampoules; the game's gives none.
+	edit_base(&"psychosis/ampoules", 1.0)
 	var source := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
 	var max_hp := player.health.max_hp

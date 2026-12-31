@@ -261,7 +261,7 @@ func test_the_terms_of_tier_4_end_before_the_roof() -> bool:
 	director.services.rooms.enter_tier(5)
 	await physics_frames(5)
 	check(director.on_roof() and director.on_stairs(), "control: the stairs to the roof")
-	check_near(drum.psychosis_total(), minf(drum.psychosis_floor() + 40.0, 99.0), "§8ш.10 +40 at once past the rest")
+	check_near(drum.psychosis_total(), 90.0, "§8ш.10 +40 at once over the 50 he carried (the stairs take none)")
 	check_eq(player.get_max_dash_charges(), dashes, "§8ш.10 the dash gone with the tier")
 	check_near(Tuning.f(DAMAGE, 1.0), _damage_before, "§8ш.10 the damage as it was")
 	check_eq(drum.drum.muted, ModuleDb.NONE, "§8ш.9 the felt gone")

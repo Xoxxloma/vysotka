@@ -63,10 +63,12 @@ func test_every_section_has_its_words() -> bool:
 ## The numbers the page says are the knobs' (a change of one shows up red here).
 func test_its_numbers_are_the_knobs() -> bool:
 	var floor_text := Strings.of(&"HELP_FLOOR_TEXT")
-	for row: Array in [[&"psychosis/floor_t2", "ярус 2 — не меньше %d"], [&"psychosis/floor_roof", "крыша — %d"],
-			[&"psychosis/breakdown_floor", "срыв +%d"], [&"psychosis/ampoule_floor", "ампула +%d"]]:
-		var said: String = row[1] % roundi(PsychosisLoop.TUNING[row[0]])
-		check(floor_text.contains(said), "«%s» (%s)" % [said, row[0]])
+	check(floor_text.contains("от срыва, +%d;" % roundi(PsychosisLoop.TUNING[&"psychosis/breakdown_floor"])), "the breakdown's cobalt")
+	for gone: String in ["ярус", "крыша", "ампул", "укол", "босс"]:
+		check(not floor_text.contains(gone), "neither a tier, nor the ampoule, nor a boss moves it: «%s»" % gone)
+	var relief := roundi(PsychosisLoop.TUNING[&"psychosis/rest_relief"])
+	check(Strings.of(&"HELP_ROOMS_TEXT").contains("снимает %d психоза" % relief), "the rest's relief")
+	check(Strings.of(&"FIRST_REST_ROOM").contains("снизится на %d." % relief), "the rest room's first card")
 	check(Strings.of(&"HELP_BREAK_TEXT").contains("%d с" % roundi(PsychosisLoop.TUNING[&"psychosis/breakdown_sec"])), "the breakdown's seconds")
 	check(Strings.of(&"HELP_OVERCLOCK_TEXT").contains("+%d психоза" % roundi(PsychosisLoop.TUNING[&"psychosis/overclock_shot"])), "the overclocked shot's psychosis")
 	check(Strings.of(&"HELP_AMPOULE_TEXT").contains("Полсекунды") and is_equal_approx(PsychosisLoop.TUNING[&"psychosis/ampoule_sec"], 0.5), "half a second after the prick")

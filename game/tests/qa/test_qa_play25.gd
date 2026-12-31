@@ -1,5 +1,5 @@
 ## Acceptance, rules 8ya-d in the real game (main.tscn, the drum's loop): the ampoule says why it did nothing
-## («Психоз на дне», «Ампул нет») beside the hero; a rest drains psychosis to the floor, the bar over a second;
+## («Психоз на дне», «Ампул нет») beside the hero; a rest takes 10 off psychosis, the bar over a second;
 ## the next chamber's mark over his head in its family's colour (8ya-d.1), dim while recharging; «ОСЕЧКА».
 extends "res://tests/qa/qa_base.gd"
 
@@ -11,7 +11,9 @@ const LOOP := {
 ## The captions (rules 8ya-d.3, keys in strings.csv); §8яч.1: the floor is «кобальт» to the player.
 const AT_FLOOR := "Психоз на уровне кобальта"
 const NO_AMPOULES := "Ампул нет"
-const REST := "Отдых: психоз до уровня кобальта"
+const REST := "Отдых: психоз −10"
+## A rest takes this off psychosis.
+const REST_RELIEF := 10.0
 const MISFIRE := "ОСЕЧКА"
 ## Rules 8ya-d.1: the families by the chambers' names.
 const TEAL_NAMES: Array[String] = ["Импульс", "Стриж", "Помеха", "Сцепка"]
@@ -157,9 +159,9 @@ func _a_door() -> StringName:
 
 
 ## «Отдых показывает слив психоза»: walking the tier to its first rest, psychosis 30 over the
-## floor at its door; in it psychosis goes to the floor (Events.psychosis_drained), the bar draws
-## it going down over DRAIN_SEC - not at once - and «Отдых: психоз до дна» beside him.
-func test_a_rest_drains_psychosis_to_the_floor_seen() -> bool:
+## floor at its door; in it psychosis falls by REST_RELIEF (Events.psychosis_drained), the bar draws
+## it going down over DRAIN_SEC - not at once - and «Отдых: психоз −10» beside him.
+func test_a_rest_takes_10_off_psychosis_seen() -> bool:
 	await start_main(25102, LOOP)
 	no_hit_stop()
 	var drained: Array = []
@@ -187,17 +189,18 @@ func test_a_rest_drains_psychosis_to_the_floor_seen() -> bool:
 			continue
 		rested = true
 		var bar := overlay.hud.psychosis_bar
+		var left := floor_at + 30.0 - REST_RELIEF
 		check_eq(drained.size(), 1, "§8яд §6 the rest's drain told once (Events.psychosis_drained)")
 		if not drained.is_empty():
 			check_near(float(drained[0][0]), floor_at + 30.0, "§8яд §6 from what he carried in", 0.01)
-			check_near(float(drained[0][1]), floor_at, "§8яд §6 to the floor", 0.01)
-		check_near(drum.psychosis_total(), floor_at, "§8яд §6 psychosis at the floor", 0.01)
-		check(bar.is_draining() and bar.drawn_total() > floor_at + 5.0, "§8яд §6 the bar draws it going down, not at once: %.1f" % bar.drawn_total())
+			check_near(float(drained[0][1]), left, "§8яа.3 a rest takes 10", 0.01)
+		check_near(drum.psychosis_total(), left, "§8яа.3 psychosis 10 down", 0.01)
+		check(bar.is_draining() and bar.drawn_total() > left + 2.0, "§8яд §6 the bar draws it going down, not at once: %.1f" % bar.drawn_total())
 		await game_seconds(DRAIN_SEC * 0.5)
-		check(bar.drawn_total() > floor_at + 1.0 and bar.drawn_total() < floor_at + 29.0, "§8яд §6 half way at %.1f s: %.1f" % [DRAIN_SEC * 0.5, bar.drawn_total()])
+		check(bar.drawn_total() > left + 0.3 and bar.drawn_total() < floor_at + 29.7, "§8яд §6 half way at %.1f s: %.1f" % [DRAIN_SEC * 0.5, bar.drawn_total()])
 		await game_seconds(DRAIN_SEC * 0.5 + 0.15)
 		check(not bar.is_draining(), "§8яд §6 drained in %.1f s" % DRAIN_SEC)
-		check_near(bar.drawn_total(), floor_at, "§8яд §6 the bar at the floor", 0.01)
+		check_near(bar.drawn_total(), left, "§8яд §6 the bar at what is left", 0.01)
 		check(_said(from).has(REST), "§8яд §6 «%s» beside him: %s" % [REST, _said(from)])
 		break
 	Events.psychosis_drained.disconnect(heard)

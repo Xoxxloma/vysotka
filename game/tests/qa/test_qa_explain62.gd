@@ -67,7 +67,7 @@ func test_how_it_works_in_the_pause_and_the_settings() -> bool:
 		_check_sections(view, "the pause")
 		var first := view.text()
 		var titles := view.find_child("Titles", true, false)
-		var cobalt := titles.get_child(8) as Button if titles != null and titles.get_child_count() > 8 else null
+		var cobalt := titles.get_child(7) as Button if titles != null and titles.get_child_count() > 7 else null
 		check(not first.is_empty(), "§8яч.6 the first section's text on the right")
 		if cobalt != null:
 			await click(cobalt)

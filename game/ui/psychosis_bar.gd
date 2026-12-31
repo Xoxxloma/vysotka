@@ -180,9 +180,9 @@ func refresh() -> void:
 	_layout()
 
 
-## §8яа.3: «АМПУЛА ×N · C — ампула: психоз до дна», grey when it may not be pricked.
+## §8яа.3: «АМПУЛА ×N · C — ампула: психоз до дна», grey when it may not be pricked; none in a run that gives none.
 func _show_ampoule() -> void:
-	var on := _floor and is_instance_valid(_controller)
+	var on := is_instance_valid(_controller) and _controller.has_ampoules()
 	_ampoule.visible = on
 	_ring.visible = on
 	if not on:

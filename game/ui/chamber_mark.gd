@@ -13,7 +13,7 @@ const NAME_SEC := 0.6
 const MISFIRE_TEXT := &"SHOT_MISFIRE_HERO"
 const AT_FLOOR_TEXT := &"PSY_AT_FLOOR"
 ## §8яд (section 6): a rest's drain, said this long.
-const REST_TEXT := &"PSY_REST_FLOOR"
+const REST_TEXT := &"PSY_REST"
 const REST_SEC := 1.6
 const NO_AMPOULES_TEXT := &"PSY_NO_AMPOULES"
 ## §8яд: «СОРВАН» beside him as his strong strike is broken off (the scriptwriter's).
@@ -269,11 +269,11 @@ func _on_ampoule_refused(reason: StringName) -> void:
 		HeroCaption.say(hero, Strings.of(NO_AMPOULES_TEXT if reason == DrumLive.AMPOULE_NONE else AT_FLOOR_TEXT))
 
 
-## A rest's drain (§8яд, section 6): «Отдых: психоз до дна» beside him.
-func _on_drained(_from: float, _to: float) -> void:
+## A rest's drain (§8яд, section 6): «Отдых: психоз −N» beside him.
+func _on_drained(from: float, to: float) -> void:
 	var hero := get_parent() as Node3D
 	if hero != null:
-		HeroCaption.say(hero, Strings.of(REST_TEXT), REST_SEC)
+		HeroCaption.say(hero, Strings.of(REST_TEXT) % roundi(from - to), REST_SEC)
 
 
 ## A press refused in the strike's pause: the mark blinks grey (§8яд).

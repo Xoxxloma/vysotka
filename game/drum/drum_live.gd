@@ -155,6 +155,11 @@ func psychosis_floor() -> float:
 	return 0.0
 
 
+## The run gives ampoules at all: with none the screen says nothing of them.
+func has_ampoules() -> bool:
+	return false
+
+
 ## The ampoules this run has less those used.
 func ampoules_left() -> int:
 	return 0

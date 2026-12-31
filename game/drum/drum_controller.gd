@@ -325,16 +325,6 @@ func set_psychosis_total(total: float) -> float:
 	return psychosis_total()
 
 
-## Rules §8в.12 with §8яа.5: the boss dead, psychosis to the floor. With no drum nothing. Returns what
-## was taken.
-func clear_psychosis() -> float:
-	if not _psychosis_on():
-		return 0.0
-	var taken := psychosis.to_floor()
-	_refresh_psychosis()
-	return taken
-
-
 ## Rules §8в.12: the scrap of a room cleared now is multiplied by this - 1, or at psychosis 40+
 ## `scrap/psychosis_40`, at 70+ `scrap/psychosis_70`; with the rewards of §8б only.
 func scrap_scale() -> float:
@@ -550,8 +540,8 @@ func cut_cooldown(seconds: float) -> float:
 	return cut
 
 
-## Takes `amount` of psychosis off, not under the floor (a reward of the tier, §8а.9; a phantom killed, §8яа.3).
-## What was really taken.
+## Takes `amount` of psychosis off, not under the floor (a reward of the tier, §8а.9; a phantom killed, §8яа.3;
+## a boss down, §8яа.5). What was really taken.
 func relieve(amount: float) -> float:
 	if not _psychosis_on():
 		return 0.0
@@ -560,13 +550,13 @@ func relieve(amount: float) -> float:
 	return taken
 
 
-## A rest room and the stairs (rules §8яа.3, §8яа.5): psychosis to the floor, free -
+## A rest room and the stairs (rules §8яа.3, §8яа.5): `amount` of psychosis off, free, not under the floor -
 ## the rest before the boss too. Returns what was taken.
-func relieve_rest() -> float:
+func relieve_rest(amount: float) -> float:
 	if not _psychosis_on():
 		return 0.0
 	var before := psychosis_total()
-	var taken := psychosis.to_floor()
+	var taken := psychosis.relieve(amount)
 	# §8яд: seen and heard - the bar drains, a sigh, the caption.
 	if taken > 0.001:
 		Events.psychosis_drained.emit(before, psychosis_total())
@@ -681,6 +671,11 @@ func ampoules_left() -> int:
 	return maxi(roundi(PsychosisLoop.tuned(&"psychosis/ampoules")) - _ampoules_used, 0)
 
 
+## The run gives ampoules at all (`psychosis/ampoules`): with none the key is deaf and the screen says nothing of them.
+func has_ampoules() -> bool:
+	return floor_on() and roundi(PsychosisLoop.tuned(&"psychosis/ampoules")) > 0
+
+
 ## §8яа.3: an ampoule may be pricked now - one left, psychosis over the floor
 ## (at the floor it is not spent: the counter grey).
 func can_use_ampoule() -> bool:
@@ -709,7 +704,7 @@ func use_ampoule() -> bool:
 ## drum's input off, the tree paused) it is not read - B closing the pause or the cards never pricks -
 ## and a press held from then counts only once let go.
 func _tick_ampoule(delta: float) -> void:
-	if not input_enabled or not floor_on():
+	if not input_enabled or not has_ampoules():
 		_ampoule_hold = 0.0
 		_ampoule_deaf = AMPOULE_DEAF
 		return

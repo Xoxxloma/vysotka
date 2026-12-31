@@ -30,16 +30,21 @@ const TUNING: Dictionary[StringName, float] = {
 	&"psychosis/phantom_kill": 0.0,
 	## §8яа.4: the breakdown over - psychosis to the floor, the floor up this.
 	&"psychosis/breakdown_floor": 10.0,
+	## What a rest (the one before the boss too), the stairs between the tiers and a boss down
+	## take off, never under the floor (Psychosis.MAX: down to it).
+	&"psychosis/rest_relief": 10.0,
+	&"psychosis/stairs_relief": 0.0,
+	&"psychosis/boss_relief": 0.0,
 	## §8яа.5: the tiers' floors (raised to as a tier begins) and the roof's.
 	&"psychosis/floor_t1": 0.0,
-	&"psychosis/floor_t2": 10.0,
-	&"psychosis/floor_t3": 20.0,
-	&"psychosis/floor_t4": 30.0,
-	&"psychosis/floor_t5": 40.0,
-	&"psychosis/floor_roof": 20.0,
-	## §8яа.3: the ampoules a run (the doctor's «Сброс» +1), the floor's rise by one
+	&"psychosis/floor_t2": 0.0,
+	&"psychosis/floor_t3": 0.0,
+	&"psychosis/floor_t4": 0.0,
+	&"psychosis/floor_t5": 0.0,
+	&"psychosis/floor_roof": 0.0,
+	## §8яа.3: the ampoules a run (the doctor's «Сброс» as many again), the floor's rise by one
 	## (his «Стабилизатор» -1 a step), the hero's prick.
-	&"psychosis/ampoules": 1.0,
+	&"psychosis/ampoules": 0.0,
 	&"psychosis/ampoule_floor": 5.0,
 	&"psychosis/ampoule_sec": 0.5,
 	## §8яу.10: the scrap's multipliers at 40+ and 70+.

@@ -686,7 +686,7 @@ const STAIRS_CARD := Vector2(1.5, 1.2)
 
 ## Rules §8с.2: the stairs between the tiers (Stairway) - room 0 of tier 2, no
 ## fight; a rest as the one in the middle of the tier (§8м: «Перестановка»,
-## «Перемена»; psychosis -½) healing t2/stair_heal (§8с.12) and the rest's
+## «Перемена»; psychosis by `psychosis/stairs_relief`) healing t2/stair_heal (§8с.12) and the rest's
 ## tier/rest_heal (the doctor's «Отдых»); the way up shut,
 ## E at it (BasementExit, as the shelter's) - to tier 2's room 1.
 func _start_stairs() -> void:
@@ -729,8 +729,7 @@ func _start_stairs() -> void:
 	room_started.emit(_info.copy())
 	_warm_on_stairs.call_deferred()
 	run.rests_taken += 1
-	# As the middle rest (§8с.2): psychosis to the floor.
-	var taken := drum.relieve_rest() if drum != null else 0.0
+	var taken := drum.relieve_rest(PsychosisLoop.tuned(&"psychosis/stairs_relief")) if drum != null else 0.0
 	_rest_caption(heal_told(Tiers.knob("stair_heal", run.level) + TierPlan.tuned(&"tier/rest_heal")), taken)
 	# §8с.14: the card after a boss (STAIRS_CARD), the style's rung, the way up shut - the director's.
 	stairs_reached.emit()
@@ -949,7 +948,7 @@ func _place_fused(layout: RoomLayout) -> void:
 func _tier_rest() -> void:
 	var drum := port.scene.drum()
 	port.live.run.rests_taken += 1
-	# Rules §8яа.3, §8яа.5: any rest takes psychosis to the floor (the one before the boss too).
-	var taken := drum.relieve_rest() if drum != null else 0.0
+	# Rules §8яа.3, §8яа.5: any rest takes psychosis off (the one before the boss too).
+	var taken := drum.relieve_rest(PsychosisLoop.tuned(&"psychosis/rest_relief")) if drum != null else 0.0
 	_rest_caption(heal_told(TierPlan.tuned(&"tier/rest_heal")), taken)
 	port.open_doors()

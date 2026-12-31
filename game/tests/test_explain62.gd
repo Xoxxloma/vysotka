@@ -150,6 +150,8 @@ func test_the_cobalt_s_captions() -> bool:
 	_controller.raise_floor_to(10.0)
 	check(_captions.is_empty(), "no rise: no caption")
 	_controller.set_psychosis_total(50.0)
+	# The prick's caption: the game gives no ampoule of itself.
+	Tuning.add_modifier(SOURCE, &"psychosis/ampoules", Tuning.Op.SET, 1.0)
 	check(_controller.use_ampoule(), "control: the prick")
 	check(_captions.has(Strings.of(&"PSY_AMPOULE_USED") % 5), "«УКОЛ · кобальт +5»: %s" % [_captions])
 	check(Strings.of(&"PSY_AMPOULE_USED").contains("кобальт"), "the word is cobalt: %s" % Strings.of(&"PSY_AMPOULE_USED"))
@@ -236,8 +238,8 @@ func test_six_more_first_meetings() -> bool:
 ## The floor of psychosis is «кобальт» in every word the player reads (the tier «Дно» is a place: its name
 ## stays).
 func test_the_floor_is_cobalt_to_the_player() -> bool:
-	for key: StringName in [&"PSY_FLOOR", &"PSY_AMPOULE_USED", &"PSY_BREAKDOWN_FLOOR", &"PSY_AT_FLOOR", &"PSY_REST_FLOOR",
-			&"HINT_AMPOULE", &"FIRST_AMPOULE", &"FIRST_REST_ROOM", &"STATS_PSYCHOSIS_FLOOR", &"PSY_FLOOR_RAISED", &"FIRST_FLOOR"]:
+	for key: StringName in [&"PSY_FLOOR", &"PSY_AMPOULE_USED", &"PSY_BREAKDOWN_FLOOR", &"PSY_AT_FLOOR",
+			&"HINT_AMPOULE", &"FIRST_AMPOULE", &"STATS_PSYCHOSIS_FLOOR", &"PSY_FLOOR_RAISED", &"FIRST_FLOOR"]:
 		var words := Strings.of(key).to_lower()
 		check(words.contains("кобальт"), "%s says cobalt: %s" % [key, words])
 		for old: String in [" дно", "дна", "дне ", "дном"]:

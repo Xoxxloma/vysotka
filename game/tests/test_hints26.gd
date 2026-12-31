@@ -159,7 +159,8 @@ func test_the_fight_meets_all_six() -> bool:
 	var under := ModuleDb.get_def(_controller.shot_under_hammer())
 	check(under != null and under.thrown, "control: «Синтез» under the hammer: %s" % _controller.shot_under_hammer())
 	check(await _seen_within(FirstHints.AIM_CHAMBER, 1.0), "§А9 the first throw chamber")
-	# An ampoule that may be pricked.
+	# An ampoule that may be pricked, where the run gives one.
+	Tuning.add_modifier(SOURCE, &"psychosis/ampoules", Tuning.Op.SET, 1.0)
 	_controller.set_psychosis_total(60.0)
 	check(_controller.can_use_ampoule(), "control: an ampoule may be pricked")
 	check(await _seen_within(FirstHints.AMPOULE, 1.0), "§А9 the first ampoule")

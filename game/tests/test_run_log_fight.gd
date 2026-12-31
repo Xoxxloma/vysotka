@@ -196,7 +196,7 @@ func test_psychosis_average_and_peak() -> bool:
 	var then := _controller.psychosis_total()
 	check(then > first + 1.0, "control: psychosis raised (%.1f -> %.1f)" % [first, then])
 	_log.advance(6.0)
-	_controller.relieve_rest()
+	_controller.relieve_rest(PsychosisLoop.tuned(&"psychosis/rest_relief"))
 	var after_rest := _controller.psychosis_total()
 	_director.enter(1, 2, &"fight")
 	var room: Dictionary = (_read().get("rooms", []) as Array)[0]

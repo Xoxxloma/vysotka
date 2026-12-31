@@ -20,7 +20,6 @@ const ROOMS_MAX := 9
 ## The stairs' own heal 0; they heal tier/rest_heal on top (pinned 17 below - the doctor's «Отдых»).
 const STAIR_HEAL := 0.0
 const REST_PIN := 17.0
-## §8c, §8s.2: a rest in the middle halves what psychosis piled up.
 const CREEP_HP := 1.15
 const ROLE_HP := 1.3
 const DAMAGE := 1.2
@@ -223,8 +222,8 @@ func test_the_trio_s_first_win_still_ends_the_run() -> bool:
 
 
 ## 1, 2, 7, 8: a win with tier 2 open - no end; her psychosis kept; the stairs: no
-## fight, «Ярус 2 · Цеха · лестница», heals t2/stair_heal + tier/rest_heal, psychosis piled up
-## to its floor (§8яа.3), the doors shut, E at the way up - room 1 of tier 2, 8-9 rooms; health, the
+## fight, «Ярус 2 · Цеха · лестница», heals t2/stair_heal + tier/rest_heal, psychosis as he
+## carried it, the doors shut, E at the way up - room 1 of tier 2, 8-9 rooms; health, the
 ## modules, psychosis and the scrap carried.
 func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
 	_fresh_meta(2)
@@ -237,11 +236,7 @@ func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
 	await physics_frames(10)
 	check(int(director.state) != int(RunDirector.State.VICTORY), "§8с.1 a win with tier 2 open: not the end")
 	check(_ended.is_empty(), "§8с.1 no end of the run at her fall")
-	# §8яа.5 (changes §8с.7): after every boss's win psychosis falls to its floor, the Trio's too with the run going on.
-	check_near(float(drum.psychosis.accumulated), float(drum.psychosis.floor_level), "§8яа.5 her fall: psychosis to its floor", 0.5)
-	# Piled up again before the stairs: their rest's share of it measured.
-	drum.set_psychosis_total(60.0)
-	piled = float(drum.psychosis.accumulated)
+	check_near(float(drum.psychosis.accumulated), piled, "§8яа.3 her fall takes no psychosis", 0.5)
 	# Hurt before the stairs: their heal measured.
 	player.health.invulnerable = false
 	player.set_casing(0)
@@ -255,18 +250,17 @@ func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
 	var said_before := captions.size()
 	check(await _out_of_her_room(), "§8с.1 her room's door open after the win: %s" % [_open_doors()])
 	await physics_frames(10)
-	# §8с.13: the rest's banner with what was healed and taken off.
+	# §8с.13: the rest's banner with what was healed; the stairs take no psychosis - no word of it.
 	var rest := ""
 	for i in range(said_before, captions.size()):
 		if captions[i].begins_with("ОТДЫХ"):
 			rest = captions[i].get_slice("|", 0)
-	check(_match("здоровье \\+17", rest) != null and _match("психоз [−-]\\d+", rest) != null, "§8с.13 the stairs' banner «ОТДЫХ: здоровье +N, психоз −N» (79.8: tier/rest_heal 17): «%s»" % rest)
+	check(_match("здоровье \\+17", rest) != null and not rest.contains("психоз"), "§8с.13 the stairs' banner «ОТДЫХ: здоровье +N» (79.8: tier/rest_heal 17): «%s»" % rest)
 	check_eq(_hud(), HUD_STAIRS, "§8с.7 the stairs: «Ярус 2 · Цеха · лестница»")
 	check(int(director.state) != int(RunDirector.State.FIGHT) and waves.get_enemies().is_empty(), "§8с.2 the stairs: no fight")
 	check_near(player.health.hp - hp, STAIR_HEAL + REST_PIN, "79.8 the stairs heal t2/stair_heal 0 + tier/rest_heal 17", 0.5)
 	check(Array(healed.slice(heals)).has(STAIR_HEAL + REST_PIN), "79.8 the heal of 17 told: %s" % [healed.slice(heals)])
-	check(float(drum.psychosis.accumulated) < piled - 1.0, "control: psychosis taken off on the stairs (%.1f of %.1f)" % [float(drum.psychosis.accumulated), piled])
-	check_near(float(drum.psychosis.accumulated), float(drum.psychosis.floor_level), "§8яа.3 (changes §8с.2's half) the stairs are a rest: psychosis to its floor", 0.5)
+	check_near(float(drum.psychosis.accumulated), piled, "§8яа.3 the stairs take no psychosis and raise no floor", 0.5)
 	check_eq(drum.drum.module_ids(), modules, "§8с.7 the drum's modules carried")
 	check_eq(int(director.run.scrap), scrap, "§8с.7 the run's scrap carried")
 	await game_seconds(2.0)

@@ -316,11 +316,9 @@ func win_tier() -> void:
 	var last := port.is_last_boss()
 	var drum := port.scene.drum()
 	var run := port.live.run
-	# Rules §8в.12 (§8с.7: at the run's last boss only): the boss dead, the loop's
-	# accumulated psychosis is 0 - when the run goes on, it goes on with it.
-	# §8яа.5: with the floor, every boss down - psychosis to the floor.
-	if drum != null and port.room_type() == Tiers.BOSS and (last or drum.floor_on()):
-		drum.clear_psychosis()
+	# §8яа.5: what a boss down takes off psychosis.
+	if drum != null and port.room_type() == Tiers.BOSS:
+		drum.relieve(PsychosisLoop.tuned(&"psychosis/boss_relief"))
 	# Rules §8л.3: the first win over the boss of tier 1 opens «ярус 2»; §8ф.8: the
 	# last tier's opens the roof (none past the roof).
 	if port.room_type() == Tiers.BOSS and not port.on_roof():

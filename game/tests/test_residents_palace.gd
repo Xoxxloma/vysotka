@@ -232,8 +232,8 @@ func _overclock_one() -> void:
 			return
 
 
-## The Guest: nothing adds psychosis till the tier's end, a rest still takes it off; the debt comes on the stairs after
-## their rest, all at once, short of the breakdown.
+## The Guest: nothing adds psychosis till the tier's end, a rest still takes it off; the debt comes on the stairs over
+## what he carried there, all at once, short of the breakdown.
 func test_the_guest_puts_psychosis_off() -> bool:
 	await _meet(&"guest", 118405)
 	_overclock_one()
@@ -245,6 +245,7 @@ func test_the_guest_puts_psychosis_off() -> bool:
 	check_near(drum.psychosis_total(), 50.0, "no growth of any kind")
 	drum.relieve(10.0)
 	check_near(drum.psychosis_total(), 40.0, "it still goes down")
+	drum.set_psychosis_total(20.0)
 	_told.clear()
 	var captions: Array[String] = []
 	var heard := func(text: String, _kind: StringName) -> void: captions.append(text)
@@ -253,11 +254,11 @@ func test_the_guest_puts_psychosis_off() -> bool:
 	Events.caption_requested.disconnect(heard)
 	var debt := Knob.default_of(&"event/guest/debt")
 	check(_director.on_stairs(), "control: the calm of the stairs")
-	check_near(drum.psychosis_total(), minf(drum.psychosis_floor() + debt, Psychosis.MAX - 1.0), "all at once, after the rest")
+	check_near(drum.psychosis_total(), minf(20.0 + debt, Psychosis.MAX - 1.0), "all at once, over what he carried")
 	check(_told.size() == 1 and _told[0].choice == ResidentDeal.PAID, "told")
 	check(captions.has(Strings.fill(&"EVENT_GUEST_DEBT", {"psychosis": roundi(_told[0].psychosis)})), "said on the screen with its number: %s" % [captions])
 	drum.add_psychosis(5.0, false)
-	check(drum.psychosis_total() > drum.psychosis_floor() + debt - 1.0, "and it grows again")
+	check_near(drum.psychosis_total(), minf(20.0 + debt, Psychosis.MAX - 1.0) + 5.0, "and it grows again")
 	return true
 
 

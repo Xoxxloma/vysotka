@@ -400,7 +400,7 @@ func _accumulated() -> float:
 
 ## 12, 17 with §8яу.10: a walk of the tier - the scrap of a fight cleared at 45 is
 ## x1.25 («ЛОМ ×1,25: +13»), at 75 x1.5 («ЛОМ ×1,5: +15»), a skirmish x1.25 is 6; a rest, the one
-## before the boss too, takes psychosis to its floor (§8яа.3); the record of the tier writes psychosis
+## before the boss too, takes 10 off psychosis; the record of the tier writes psychosis
 ## every 5 s.
 func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
 	await _setup(10574, {}, false)
@@ -445,7 +445,7 @@ func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
 		await physics_frames(5)
 		if type == &"rest_boss":
 			break
-		# Into the next room with 40 piled up: a rest in the middle halves it.
+		# Into the next room with 40 piled up: a rest takes 10 of it.
 		var base_now := drum.psychosis_total() - _accumulated()
 		drum.set_psychosis_total(base_now + 40.0)
 		var piled := _accumulated()
@@ -456,11 +456,10 @@ func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
 		var next: RoomInfo = director.room_info()
 		if next.type == &"rest":
 			rest_seen = true
-			# §8яа.3: any rest takes psychosis to its floor, free.
-			check_near(_accumulated(), float(drum.psychosis.floor_level), "§8яа.3 a rest in the middle: psychosis to its floor (%.1f -> %.1f)" % [piled, _accumulated()], 0.01)
+			check_near(piled - _accumulated(), 10.0, "§8яа.3 a rest in the middle takes 10 (%.1f -> %.1f)" % [piled, _accumulated()], 0.01)
 		elif next.type == &"rest_boss":
 			rest_boss_seen = true
-			check_near(_accumulated(), float(drum.psychosis.floor_level), "§8яа.3 the rest before the boss too: psychosis to its floor", 0.01)
+			check_near(piled - _accumulated(), 10.0, "§8яа.3 the rest before the boss too: 10", 0.01)
 	check(fights >= 2, "control: two fights cleared (%d)" % fights)
 	check(rest_seen and rest_boss_seen, "control: both rests met")
 	var curve: Array = (main.get(&"run_log") as RunLog).tier_snapshot().get("psychosis_curve", [])
@@ -471,9 +470,8 @@ func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
 	return true
 
 
-## 12: her fall (her death) clears what is piled up; the base stays; health at
-## the tier's exit is written.
-func test_her_death_clears_psychosis_and_the_record_takes_the_exit() -> bool:
+## §8яа.5: her fall (her death) leaves psychosis as it was; health at the tier's exit is written.
+func test_her_death_leaves_psychosis_and_the_record_takes_the_exit() -> bool:
 	# §8в.17 the exit of the run's one tier: her fall its end (§8с.1, §8ф.1 no roof).
 	await _setup(10575, {&"run/start_at_boss": 1.0, &"boss/hp": 1500.0, &"run/tiers": 1.0, &"run/roof": 0.0}, false)
 	await game_seconds(1.0)
@@ -483,14 +481,12 @@ func test_her_death_clears_psychosis_and_the_record_takes_the_exit() -> bool:
 			boss = node
 	check(boss != null, "control: she is there")
 	drum.set_psychosis_total(60.0)
-	var base := drum.psychosis_total() - _accumulated()
 	if boss != null:
 		# She falls down the chute at the end of her fight (Boss: Events.boss_fell; her
 		# whole fight to the fall is test_qa_boss_log's): the fall itself here.
 		Events.boss_fell.emit(boss)
 		await game_seconds(0.5)
-		check_near(_accumulated(), 0.0, "§8c.12 (R-51) her death: what was piled up is gone", 0.001)
-		check_near(drum.psychosis_total(), base, "§8c.12 (R-51) the base of the modules stays", 0.001)
+		check_near(drum.psychosis_total(), 60.0, "§8яа.3 her death takes no psychosis", 0.001)
 		var hp_exit: Dictionary = (main.get(&"run_log") as RunLog).tier_snapshot().get("hp_exit", {})
 		check_near(float(hp_exit.get("1", -1.0)), player.health.hp, "§8c.17 health at the tier's exit written (by tier: %s)" % [hp_exit], 0.5)
 	await finish()

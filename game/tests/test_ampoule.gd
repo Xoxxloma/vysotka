@@ -1,6 +1,6 @@
 ## Rules §8яа.3, 7, §8яа.8а, §8яд: the ampoule - a press drops psychosis to the floor and raises the
 ## floor, one a run, nothing spent at the floor or right after a screen; the install screen's
-## «психоз за выстрел: +N»; «Сыворотка Неверова» and the rest to the floor.
+## «психоз за выстрел: +N»; «Сыворотка Неверова» and the rest's drain.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -10,6 +10,11 @@ const SAID := preload("res://tests/stubs/said.gd")
 
 var _player: Player
 var _controller: DrumController
+
+
+## The run gives an ampoule: its own rules are read here, the game gives none.
+func pinned() -> Dictionary:
+	return {&"psychosis/ampoules": 1.0}
 
 
 func cleanup() -> void:
@@ -148,7 +153,7 @@ func test_the_serum_exactly_plus_25() -> bool:
 	return true
 
 
-## §8яд: a rest to the floor - the bar drains in 1 s, the caption «Отдых: психоз до дна» beside him.
+## §8яд: a rest - the bar drains in 1 s.
 func test_the_rest_drains_the_bar_in_a_second() -> bool:
 	_stage()
 	await physics_frames(3)
@@ -158,21 +163,24 @@ func test_the_rest_drains_the_bar_in_a_second() -> bool:
 	bar.bind(_controller)
 	_controller.raise_floor_to(10.0)
 	_controller.set_psychosis_total(50.0)
+	var relief := PsychosisLoop.tuned(&"psychosis/rest_relief")
+	var after := 50.0 - relief
+	check(relief > 1.0 and after > 10.0, "control: a rest takes some off, not down to the floor")
 	await physics_frames(2)
 	var drained: Array[float] = []
 	var heard := func(from: float, to: float) -> void: drained.append_array([from, to])
 	Events.psychosis_drained.connect(heard)
-	_controller.relieve_rest()
+	_controller.relieve_rest(relief)
 	await physics_frames(1)
 	Events.psychosis_drained.disconnect(heard)
-	check_eq(drained, [50.0, 10.0] as Array[float], "§8яд the rest's drain told: 50 -> 10")
-	check_near(_controller.psychosis_total(), 10.0, "psychosis at the floor at once", 0.01)
-	check(bar.is_draining() and bar.drawn_total() > 30.0, "§8яд the bar still drawing it high: %.1f" % bar.drawn_total())
+	check_eq(drained, [50.0, after] as Array[float], "§8яд the rest's drain told: 50 -> %.0f" % after)
+	check_near(_controller.psychosis_total(), after, "psychosis down at once", 0.01)
+	check(bar.is_draining() and bar.drawn_total() > 50.0 - relief * 0.5, "§8яд the bar still drawing it high: %.1f" % bar.drawn_total())
 	await seconds(0.5)
-	check(bar.drawn_total() > 15.0 and bar.drawn_total() < 40.0, "§8яд half way down at 0.5 s: %.1f" % bar.drawn_total())
+	check(bar.drawn_total() > after + relief * 0.125 and bar.drawn_total() < 50.0 - relief * 0.25, "§8яд half way down at 0.5 s: %.1f" % bar.drawn_total())
 	await seconds(0.6)
 	check(not bar.is_draining(), "§8яд gone down in 1 s")
-	check_near(bar.drawn_total(), 10.0, "at the floor", 0.01)
+	check_near(bar.drawn_total(), after, "at what is left", 0.01)
 	var caption := HeroCaption.of(_player)
-	check(caption != null and caption.said.has(Strings.of(ChamberMark.REST_TEXT)), "§8яд «Отдых: психоз до дна» beside him")
+	check(caption != null and caption.said.has(Strings.of(ChamberMark.REST_TEXT) % roundi(relief)), "§8яд «Отдых: психоз −N» beside him")
 	return true

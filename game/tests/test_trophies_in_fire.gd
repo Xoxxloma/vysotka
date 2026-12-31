@@ -322,6 +322,8 @@ func test_the_answer_the_plate_and_the_sheet_beside_the_fire() -> bool:
 	_check_fire(foe)
 	check_near(_took(foe, Trophies.RUBBER_STAMP), FIST * _number(&"trophy/stamp/share"), "«Штемпель» once", 0.01)
 	_leave([foe])
+	# The ampoule throws the sheets: a run of the game gives none.
+	_knob(&"psychosis/ampoules", 1.0)
 	await _stage([Trophies.PERSONAL_FILE], true)
 	foe = await _foe()
 	_fire()

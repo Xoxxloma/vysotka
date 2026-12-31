@@ -596,8 +596,8 @@ static func apply() -> void:
 		# Rules §8яа.7: the ampoule lifts the floor one less a step.
 		add.call(AMPOULE_FLOOR, Tuning.Op.ADD, -float(stabilizer))
 	if MetaStore.steps(&"purge") > 0:
-		# §8яа.7: one more ampoule a run.
-		add.call(AMPOULES, Tuning.Op.ADD, 1.0)
+		# §8яа.7: one more ampoule a run - as many as it gives, again: a run that gives none stays without.
+		add.call(AMPOULES, Tuning.Op.MUL, 2.0)
 	var shift := threshold_shift()
 	if shift != 0.0:
 		# One level of psychosis for the player: the phantoms,

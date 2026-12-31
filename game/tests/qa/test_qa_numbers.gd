@@ -2,14 +2,17 @@
 extends "res://tests/qa/qa_base.gd"
 
 ## Rules 8ya-a, the floor: the modules' base 0 (8ya-a.1), a phantom none (3), the breakdown's floor +10 (4),
-## the tiers' floors 0/10/20/30/40 and the roof's 20 (5); the ampoule's +5 and its 0.5 s (3). The Numbers table
+## no floor of a tier or the roof, a rest -10, the stairs and a boss down nothing, no ampoule; the
+## ampoule's +5 and its 0.5 s (3). The Numbers table
 ## still says 3 / 8 - the rules' 8ya-a.1 rules. A clean shot's +3 and a handmade one's +5 (8ya-a.2, 8a) are gone
 ## with §8яу.7: the knobs psychosis/shot and shot_handmade are none.
 const RULES_22: Dictionary[StringName, float] = {
 	&"psychosis/base_normal": 0.0, &"psychosis/base_handmade": 0.0, &"psychosis/phantom_kill": 0.0,
 	&"psychosis/breakdown_floor": 10.0,
-	&"psychosis/floor_t1": 0.0, &"psychosis/floor_t2": 10.0, &"psychosis/floor_t3": 20.0,
-	&"psychosis/floor_t4": 30.0, &"psychosis/floor_t5": 40.0, &"psychosis/floor_roof": 20.0,
+	&"psychosis/floor_t1": 0.0, &"psychosis/floor_t2": 0.0, &"psychosis/floor_t3": 0.0,
+	&"psychosis/floor_t4": 0.0, &"psychosis/floor_t5": 0.0, &"psychosis/floor_roof": 0.0,
+	&"psychosis/rest_relief": 10.0, &"psychosis/stairs_relief": 0.0, &"psychosis/boss_relief": 0.0,
+	&"psychosis/ampoules": 0.0,
 	&"psychosis/ampoule_floor": 5.0, &"psychosis/ampoule_sec": 0.5,
 }
 ## Rules §8яу: the overclock (3), its psychosis (4), the floor's cap (8), the
