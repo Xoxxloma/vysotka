@@ -144,15 +144,16 @@ func _count_shot_kill(hit: HitInfo) -> void:
 
 
 ## §8яу.23: a module's shot the drum pays flashed takings for, or an overclocked one - the lesson;
-## after an overclocked one «Конспект» slows those within perk/teacher/notes_radius. Any module's shot
+## after either «Конспект» slows those within perk/teacher/notes_radius. Any module's shot
 ## begins a count of its kills anew.
 func _on_drum_fired(result: ShotResult) -> void:
 	if result.outcome != Drum.OUT_MODULE:
 		return
 	_shot_kills = 0
-	if result.overclocked or (is_instance_valid(_controller) and _controller.flash_price() > 0.0):
-		_done(TeacherTasks.LESSON_CURSED)
-	if not result.overclocked or not _has(TeacherTasks.KONSPEKT) or not is_instance_valid(_player) or not is_inside_tree():
+	if not result.overclocked and (not is_instance_valid(_controller) or _controller.flash_price() <= 0.0):
+		return
+	_done(TeacherTasks.LESSON_CURSED)
+	if not _has(TeacherTasks.KONSPEKT) or not is_instance_valid(_player) or not is_inside_tree():
 		return
 	var radius := TeacherTasks.tuned(&"perk/teacher/notes_radius")
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):

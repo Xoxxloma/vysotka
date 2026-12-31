@@ -182,5 +182,5 @@ func test_the_rest_drains_the_bar_in_a_second() -> bool:
 	check(not bar.is_draining(), "§8яд gone down in 1 s")
 	check_near(bar.drawn_total(), after, "at what is left", 0.01)
 	var caption := HeroCaption.of(_player)
-	check(caption != null and caption.said.has(Strings.of(ChamberMark.REST_TEXT) % roundi(relief)), "§8яд «Отдых: психоз −N» beside him")
+	check(caption == null or caption.said.is_empty(), "nothing beside him: the room's caption says it once")
 	return true

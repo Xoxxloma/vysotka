@@ -265,7 +265,7 @@ func test_the_lesson_of_a_chamber_a_card_overclocked() -> bool:
 
 
 ## The lessons by a flashed taking of the drum, nothing overclocked: the next room's door counts the taking, a shot the
-## drum pays for counts itself; «Конспект» still wants an overclocked one.
+## drum pays for counts itself, and «Конспект» slows by it those within 5 m.
 func test_the_lessons_of_a_flashed_taking() -> bool:
 	_stage([&"chain"])
 	MetaStore.set_steps(&"notebook", 2)
@@ -278,9 +278,11 @@ func test_the_lessons_of_a_flashed_taking() -> bool:
 	teacher.bind_drum(_controller)
 	teacher.begin_run()
 	var near := _creep(Vector3(0.0, 0.0, -4.5))
+	var far := _creep(Vector3(0.0, 0.0, -6.0))
 	await physics_frames(2)
 	_controller.drum.hammer = 1
 	_controller.loop_shot()
+	check(not near.is_slowed(), "a clean drum's shot: no «Конспект»")
 	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
 	var done := MetaStore.tasks_done()
 	check(not done.has(TeacherTasks.LESSON_CURSED) and not done.has(TeacherTasks.LESSON_PSY40), "control: a clean drum, neither")
@@ -292,6 +294,6 @@ func test_the_lessons_of_a_flashed_taking() -> bool:
 	_controller.drum.hammer = 1
 	_controller.loop_shot()
 	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_CURSED), "a shot the drum pays for: done")
-	check(not near.is_slowed(), "«Конспект» not by it")
+	check(near.is_slowed() and not far.is_slowed(), "«Конспект» by it: within 5 m slowed, 6 m off not")
 	director.free()
 	return true

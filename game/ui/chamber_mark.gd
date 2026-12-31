@@ -12,9 +12,6 @@ const BLINK_SEC := 0.3
 const NAME_SEC := 0.6
 const MISFIRE_TEXT := &"SHOT_MISFIRE_HERO"
 const AT_FLOOR_TEXT := &"PSY_AT_FLOOR"
-## §8яд (section 6): a rest's drain, said this long.
-const REST_TEXT := &"PSY_REST"
-const REST_SEC := 1.6
 const NO_AMPOULES_TEXT := &"PSY_NO_AMPOULES"
 ## §8яд: «СОРВАН» beside him as his strong strike is broken off (the scriptwriter's).
 const BROKEN_TEXT := &"STRIKE_BROKEN"
@@ -175,7 +172,6 @@ func _ready() -> void:
 	add_child(_stroke)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.strike_refused.connect(_on_refused)
-	Events.psychosis_drained.connect(_on_drained)
 	# The run's statics made now, not in its first fight (engineering.md §11.1).
 	var pictures: Array[Texture2D] = [_edge.texture]
 	STATIC.warm(self, global_position + Vector3(0.0, -6.0, 0.0), pictures)
@@ -187,8 +183,6 @@ func _exit_tree() -> void:
 		Events.drum_fired.disconnect(_on_drum_fired)
 	if Events.strike_refused.is_connected(_on_refused):
 		Events.strike_refused.disconnect(_on_refused)
-	if Events.psychosis_drained.is_connected(_on_drained):
-		Events.psychosis_drained.disconnect(_on_drained)
 
 
 func _process(delta: float) -> void:
@@ -267,13 +261,6 @@ func _on_ampoule_refused(reason: StringName) -> void:
 	var hero := get_parent() as Node3D
 	if hero != null:
 		HeroCaption.say(hero, Strings.of(NO_AMPOULES_TEXT if reason == DrumLive.AMPOULE_NONE else AT_FLOOR_TEXT))
-
-
-## A rest's drain (§8яд, section 6): «Отдых: психоз −N» beside him.
-func _on_drained(from: float, to: float) -> void:
-	var hero := get_parent() as Node3D
-	if hero != null:
-		HeroCaption.say(hero, Strings.of(REST_TEXT) % roundi(from - to), REST_SEC)
 
 
 ## A press refused in the strike's pause: the mark blinks grey (§8яд).

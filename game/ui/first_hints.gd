@@ -321,12 +321,12 @@ func _look() -> void:
 				break
 
 
-## The first meetings of psychosis in a fight: an overclocked module in the drum, the floor over 0, a
+## The first meetings of psychosis in a fight: a flashed card in the drum, the floor over 0, a
 ## breakdown, a step of the ladder.
 func _look_psychosis() -> void:
 	if drum == null or not is_instance_valid(drum):
 		return
-	if drum.drum.has_overclocked():
+	if drum.drum.flashed_total() > 0:
 		notice(OVERCLOCK)
 	if drum.psychosis_floor() > 0.001:
 		notice(FLOOR)

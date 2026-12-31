@@ -197,8 +197,8 @@ func test_six_more_first_meetings() -> bool:
 	var drum := _controller.drum
 	var plain := Upgrades.PSYCH_CARDS.overload_target(drum)
 	check(plain >= 0, "control: a module in the drum")
-	drum.overclock(drum.module_at(plain))
-	check(await _seen_within(FirstHints.OVERCLOCK, 1.0), "the first overclocked module")
+	drum.flash(drum.module_at(plain))
+	check(await _seen_within(FirstHints.OVERCLOCK, 1.0), "the first flashed card")
 	_controller.raise_floor_to(10.0)
 	check(await _seen_within(FirstHints.FLOOR, 1.0), "the cobalt's first rise")
 	_controller.set_psychosis_total(35.0)
@@ -217,6 +217,34 @@ func test_six_more_first_meetings() -> bool:
 	check(await _seen_within(FirstHints.HERO_ARMOR, 1.0), "the first blow on the hero's armour")
 	for id: StringName in [FirstHints.OVERCLOCK, FirstHints.FLOOR, FirstHints.BREAKDOWN, FirstHints.PSY_STEP, FirstHints.RUNG, FirstHints.HERO_ARMOR]:
 		check(hints.words_of(id).length() > 40 and not hints.words_of(id).contains("{"), "%s: its words: %s" % [id, hints.words_of(id)])
+	return true
+
+
+## The hint of the flashed cards: a clean taking brings none, the first flashed one brings it, the next none again.
+func test_the_first_flashed_card_is_told_once() -> bool:
+	var hints := _hints()
+	for id: StringName in FirstHints.IDS:
+		if id != FirstHints.OVERCLOCK:
+			MetaStore.set_hint_seen(id)
+	var shown: Array[StringName] = []
+	hints.card.visibility_changed.connect(func() -> void:
+		if hints.card.visible:
+			shown.append(hints.current))
+	var drum := _controller.drum
+	var free: Array[int] = []
+	free.assign(range(drum.chamber_count()).filter(func(place: int) -> bool: return drum.module_at(place) == ModuleDb.NONE))
+	var clean := ModuleDb.own_passives(&"rail")
+	check(free.size() >= 2, "control: two places free")
+	_controller.install(free[0], clean[0])
+	check(drum.module_ids().has(clean[0]) and drum.flashed_total() == 0, "control: a clean one taken")
+	await seconds(0.6)
+	check(shown.is_empty(), "a clean one: no hint: %s" % [shown])
+	check(drum.flash(clean[0]), "control: its level taken flashed")
+	check(await _seen_within(FirstHints.OVERCLOCK, 1.0), "the first flashed taking: the hint")
+	_controller.install(free[1], clean[1])
+	check(drum.flash(clean[1]), "control: another one flashed")
+	await seconds(FirstHints.GAP_SEC + 0.8)
+	check_eq(shown, [FirstHints.OVERCLOCK] as Array[StringName], "told once")
 	return true
 
 

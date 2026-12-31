@@ -11,7 +11,7 @@ const LOOP := {
 ## The captions (rules 8ya-d.3, keys in strings.csv); §8яч.1: the floor is «кобальт» to the player.
 const AT_FLOOR := "Психоз на уровне кобальта"
 const NO_AMPOULES := "Ампул нет"
-const REST := "Отдых: психоз −10"
+const REST := "психоз −10"
 ## A rest takes this off psychosis.
 const REST_RELIEF := 10.0
 const MISFIRE := "ОСЕЧКА"
@@ -160,13 +160,16 @@ func _a_door() -> StringName:
 
 ## «Отдых показывает слив психоза»: walking the tier to its first rest, psychosis 30 over the
 ## floor at its door; in it psychosis falls by REST_RELIEF (Events.psychosis_drained), the bar draws
-## it going down over DRAIN_SEC - not at once - and «Отдых: психоз −10» beside him.
+## it going down over DRAIN_SEC - not at once; «психоз −10» is said once, by the room's caption, nothing beside him.
 func test_a_rest_takes_10_off_psychosis_seen() -> bool:
 	await start_main(25102, LOOP)
 	no_hit_stop()
 	var drained: Array = []
 	var heard := func(from: float, to: float) -> void: drained.append([from, to, clock.now])
 	Events.psychosis_drained.connect(heard)
+	var captions: Array[String] = []
+	var read := func(text: String, _kind: StringName) -> void: captions.append(text)
+	Events.caption_requested.connect(read)
 	var rested := false
 	for room in 12:
 		await physics_frames(3)
@@ -180,6 +183,7 @@ func test_a_rest_takes_10_off_psychosis_seen() -> bool:
 		drum.set_psychosis_total(floor_at + 30.0)
 		await physics_frames(2)
 		drained.clear()
+		captions.clear()
 		var from := _said_count()
 		if not await walk_through(kind):
 			break
@@ -201,9 +205,11 @@ func test_a_rest_takes_10_off_psychosis_seen() -> bool:
 		await game_seconds(DRAIN_SEC * 0.5 + 0.15)
 		check(not bar.is_draining(), "§8яд §6 drained in %.1f s" % DRAIN_SEC)
 		check_near(bar.drawn_total(), left, "§8яд §6 the bar at what is left", 0.01)
-		check(_said(from).has(REST), "§8яд §6 «%s» beside him: %s" % [REST, _said(from)])
+		check_eq(captions.filter(func(text: String) -> bool: return text.contains(REST)).size(), 1, "§8яд §6 «%s» said once: %s" % [REST, captions])
+		check(not _said(from).any(func(line: String) -> bool: return line.contains(REST)), "§8яд §6 nothing of it beside him: %s" % [_said(from)])
 		break
 	Events.psychosis_drained.disconnect(heard)
+	Events.caption_requested.disconnect(read)
 	check(rested, "control: a rest of the tier reached")
 	await finish()
 	return true
