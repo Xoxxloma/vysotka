@@ -1,64 +1,21 @@
-## «Горячий цех»'s billet (§8яф.18): a chamfered steel bar the killed phantom's body throws from its
-## hand, tumbling end over end in the plane of its way and landing flat at the rule's time;
-## white-hot, no red, no orange.
+## «Горячий цех»'s billet (§8яф.18): a chamfered steel bar tumbling end over end in the plane of its way and landing flat
+## at the rule's time; white-hot, no red, no orange. When it is thrown and what it deals: test_hot_shop.gd.
 extends TestCase
 
-const SOURCE := &"test_hot_billet89"
 const PLAYER_SCENE := preload("res://player/player.tscn")
-const CREEP_SCENE := preload("res://enemies/creep.tscn")
-const LOOK := preload("res://drum/hot_billet_look.gd")
-const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
-var _trophies: Trophies
 
 
 func cleanup() -> void:
 	super.cleanup()
-	Tuning.remove_modifiers(SOURCE)
-	Upgrades.clear()
-	for group: StringName in [HotBillet.GROUP, CharacterVisual.CORPSES_GROUP]:
-		for node in tree.get_nodes_in_group(group):
-			node.queue_free()
+	for node in tree.get_nodes_in_group(HotBillet.GROUP):
+		node.queue_free()
 
 
-func _knob(key: StringName, value: float) -> void:
-	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
-
-
-## The hero at the origin; «Горячий цех» in its slot; in a fight.
 func _stage() -> void:
-	Tuning.set_value(&"drum/enabled", 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
-	_player.set_aim_override(Vector3(0.0, 0.0, -1.0))
-	var holder := Node.new()
-	add_node(holder)
-	var rig := Stage.add_drum(holder, _player)
-	_trophies = rig.trophies
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 89
-	rig.drum.setup(rng)
-	rig.drum.combat_active = true
-	check(rig.drum.take_trophy(&"hot_shop") >= 0, "control: «Горячий цех» in its slot")
-
-
-func _enemy(at: Vector3, hp: float, scene: PackedScene) -> Enemy:
-	var enemy := scene.instantiate() as Enemy
-	enemy.setup(null, null)
-	enemy.position = at
-	add_node(enemy)
-	enemy.health.max_hp = hp
-	enemy.health.reset()
-	enemy.set_physics_process(false)
-	return enemy
-
-
-func _billet() -> HotBillet:
-	for node in tree.get_nodes_in_group(HotBillet.GROUP):
-		if node is HotBillet and not node.is_queued_for_deletion():
-			return node as HotBillet
-	return null
 
 
 func test_the_billet_is_a_chamfered_bar_of_steel() -> bool:
@@ -125,42 +82,4 @@ func test_it_tumbles_in_the_plane_of_its_way_and_lies_flat_along_it() -> bool:
 	check(absf(absf(length.dot(way)) - 1.0) < 0.01, "lying along its way: %s, the way %s" % [length, way])
 	check(bar.global_basis.y.normalized().dot(Vector3.UP) > 0.99 or bar.global_basis.y.normalized().dot(Vector3.UP) < -0.99, "lying flat")
 	check(bar.global_position.y < 0.2, "on the floor")
-	return true
-
-
-func test_the_phantom_killed_throws_it_out_of_its_hand() -> bool:
-	_stage()
-	var phantom := _enemy(Vector3(4.0, 0.0, 0.0), 20.0, Phantom.scene(false))
-	var target := _enemy(Vector3(4.0, 0.0, -5.0), 5000.0, CREEP_SCENE)
-	await physics_frames(3)
-	var look := phantom.visual.get_node_or_null(^"Look") as CharacterVisual
-	var model := look.model if look != null and look.has_model() else null
-	check(model != null, "control: the phantom's model there")
-	var stood := phantom.global_position
-	var aim := target.global_position
-	phantom.hurtbox.take_hit(PlayerDamage.hit(1000.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 0.0, &""))
-	check(phantom.health.is_dead(), "control: the hero killed it")
-	var billet := _billet()
-	check(billet != null, "control: its billet")
-	if billet == null or model == null:
-		return true
-	await physics_frames(1)
-	var corpse := model.get_parent() as Node3D
-	check(corpse != null and corpse.is_in_group(CharacterVisual.CORPSES_GROUP), "control: its body a corpse")
-	var player := ArtModel.animation_player_of(model)
-	check(player != null and String(player.current_animation).ends_with(LOOK.THROW), "task 89: its body throws (%s)" % (player.current_animation if player != null else &"-"))
-	var front := model.global_basis.z
-	front.y = 0.0
-	var want := aim - corpse.global_position
-	want.y = 0.0
-	check(front.normalized().dot(want.normalized()) > 0.95, "turned to the billet's target")
-	# In its hand till it lets go: near the body, over the floor.
-	var bar := billet.find_child("Bar", true, false) as Node3D
-	var held := bar.global_position
-	check(Flat.distance(held, stood) < 1.2 and held.y > 0.6, "in its hand: %s" % held)
-	await seconds(0.7)
-	check(billet.is_landed(), "§8яф.18 landed in its 0.6 s, the throw in them")
-	check(Flat.distance(bar.global_position, aim) < 0.05, "at its target")
-	if is_instance_valid(player):
-		check(not String(player.current_animation).ends_with(LOOK.THROW), "the throw done, its death played on (%s)" % player.current_animation)
 	return true

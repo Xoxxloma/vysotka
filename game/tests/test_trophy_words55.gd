@@ -29,7 +29,7 @@ const NUMBERS: Array[Array] = [
 	[&"desync", "6 секунд", &"trophy/desync/sec", 6.0],
 	[&"desync", "на 4% больше", &"trophy/desync/amp", 0.04],
 	[&"desync", "Не больше 20%", &"trophy/desync/most", 0.2],
-	[&"hot_shop", "70 урона", &"trophy/hot_shop/damage", 70.0],
+	[&"hot_shop", "Каждое пятое", &"trophy/hot_shop/every", 5.0],
 	[&"flourish", "на 0,5 секунды", &"trophy/sign/stun", 0.5],
 	[&"rubber_stamp", "40% урона", &"trophy/stamp/share", 0.4],
 	[&"rubber_stamp", "на 0,5 секунды", &"trophy/stamp/stun", 0.5],

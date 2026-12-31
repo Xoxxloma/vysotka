@@ -150,11 +150,10 @@ func warm_enemies() -> void:
 	SHIELD_GLASS.warm(under, hero.global_position)
 	# The water and the steam (the keys' trail the same kind), once a game.
 	WaterPuddle.warm(under, hero.global_position)
-	# The trophies' «Сцепка» chain, «Горячий цех» billet, «Таран-привод»'s wet floor, once a game.
+	# The trophies' «Сцепка» chain, «Таран-привод»'s wet floor, once a game.
 	COUPLING_LOOK.warm(under, hero.global_position)
-	HotBillet.warm(under, hero.global_position)
 	WetFloor.warm(under, hero.global_position)
-	# The Kadrovik's trophies' plate and sheets, once a game.
+	# The Kadrovik's trophies' plate and sheets, the trophies' own effects' looks, once a game.
 	Trophies.warm(under, hero.global_position)
 
 

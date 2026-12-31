@@ -1,6 +1,6 @@
-## Rules §8яф.18: «Горячий цех»'s billet, the hero's blow - a dead phantom throws a white-hot bar at the
-## nearest real enemy; landed, every enemy within `radius` takes `damage` × the fists' scale (§8яф.8) and a
-## push. White-hot and a cold white ring, no red: it is his and must not read as the enemies' danger.
+## Rules §8яф.18: «Горячий цех»'s billet, the hero's blow - a white-hot bar out of the enemy he killed at the
+## one nearest to it; landed, every enemy within `radius` takes `damage` as it is - no scale of his blows on it -
+## and a push. White-hot and a cold white ring, no red: it is his and must not read as the enemies' danger.
 class_name HotBillet
 extends Node3D
 
@@ -9,14 +9,13 @@ signal landed(hits: int)
 const GROUP := &"hot_billets"
 const LOOK := preload("res://drum/hot_billet_look.gd")
 const TAG := &"hot_shop"
-## It leaves the phantom at its hands' height.
+## It leaves the dead one at its chest's height.
 const FROM_HEIGHT := 1.2
-## In the phantom's hand this long of its `flight` (its arm brought over), then let go.
+## It winds up this long of its `flight` - drawn back and up this far (m) - then goes.
 const HOLD_SEC := 0.12
-## With no hand to throw it (no model): drawn back and up this far as it winds up (m).
 const WIND_BACK := 0.3
 const WIND_UP := 0.35
-## Its arc's top over the line from the hand to the floor (m); its turns end over end
+## Its arc's top over the line from its wind-up to the floor (m); its turns end over end
 ## in its flight, a whole number of halves (it lands flat).
 const ARC_HEIGHT := 1.6
 const TUMBLE := 1.0
@@ -43,7 +42,7 @@ var from: Vector3 = Vector3.ZERO
 var at: Vector3 = Vector3.ZERO
 var flight: float = 0.6
 var radius: float = 2.0
-var damage: float = 70.0
+var damage: float = 0.0
 var push: float = 8.0
 
 var _time: float = 0.0
@@ -54,14 +53,10 @@ var _glow: StandardMaterial3D
 var _trail: CPUParticles3D
 var _ring: Node3D
 var _spin_axis: Vector3 = Vector3.RIGHT
-## Along its way on the floor (its bar's length lies so), and where it left the hand.
+## Along its way on the floor (its bar's length lies so), and where its wind-up let it go.
 var _way: Vector3 = Vector3.RIGHT
 var _launch: Vector3 = Vector3.ZERO
 var _released: bool = false
-## The phantom's body throwing it (thrown_by()) and the throw on it.
-var _thrower_model: Node3D
-var _thrower_name: StringName = &""
-var _throw: LOOK
 ## Its materials kept for the game: each kind's shader stays compiled between the billets (engineering
 ## §11.1: no compile in the middle of a fight) - the hot steel, the trail's sparks, the ring and its ink.
 static var _kept: StandardMaterial3D
@@ -71,7 +66,7 @@ static var _ink_look: StandardMaterial3D
 static var _warmed: bool = false
 
 
-## Call before add_child(): from `p_from` (where the phantom fell) to the floor at
+## Call before add_child(): from `p_from` (where the killed one fell) to the floor at
 ## `p_at` in `p_flight` s; `p_damage` and `p_push` to all within `p_radius` of it.
 func setup(p_hero: Node, p_from: Vector3, p_at: Vector3, p_flight: float, p_radius: float, p_damage: float, p_push: float) -> HotBillet:
 	hero = p_hero
@@ -82,18 +77,6 @@ func setup(p_hero: Node, p_from: Vector3, p_at: Vector3, p_flight: float, p_radi
 	damage = p_damage
 	push = p_push
 	_launch = from
-	return self
-
-
-## Call before add_child(): out of `enemy`'s hand - the phantom killed; its body throws it.
-func thrown_by(enemy: Node3D) -> HotBillet:
-	var holder := (enemy as Enemy).visual if is_instance_valid(enemy) and enemy is Enemy else null
-	var look := holder.get_node_or_null(^"Look") as CharacterVisual if holder != null else null
-	if look == null:
-		return self
-	_thrower_name = look.model_name
-	# Its model, or (its look heard the death first) its corpse's, just left beside it.
-	_thrower_model = look.model if look.has_model() else LOOK.corpse_model_of(enemy)
 	return self
 
 
@@ -116,19 +99,6 @@ func _ready() -> void:
 		_way = way.normalized()
 	# End over end, its top going forward.
 	_spin_axis = Vector3.UP.cross(_way).normalized()
-	_throw = LOOK.new()
-	_place_bar()
-	if _thrower_model != null:
-		# After the phantom's death left its body a corpse (CharacterVisual, the same died).
-		_take_the_throw.call_deferred()
-
-
-## The phantom's body turns to its target and throws (HotBilletLook.swing).
-func _take_the_throw() -> void:
-	if _released or not is_instance_valid(_thrower_model):
-		return
-	if not _throw.swing(_thrower_model, _thrower_name, at, _hold() - _time):
-		_throw = LOOK.new()
 	_place_bar()
 
 
@@ -152,15 +122,14 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
-## Where it is on its arc at `share` of its time in the air (a parabola from the hand
-## that let it go to the floor).
+## Where it is on its arc at `share` of its time in the air (a parabola from where it was let go to the floor).
 func point_at(share: float) -> Vector3:
 	var t := clampf(share, 0.0, 1.0)
 	var line := _launch.lerp(_lying_point(), t)
 	return line + Vector3(0.0, ARC_HEIGHT * 4.0 * t * (1.0 - t), 0.0)
 
 
-## Its time in hand (of its `flight`).
+## Its wind-up's time (of its `flight`).
 func _hold() -> float:
 	return minf(HOLD_SEC, flight * 0.5)
 
@@ -169,12 +138,8 @@ func _lying_point() -> Vector3:
 	return at + Vector3(0.0, LOOK.SIDE * 0.5, 0.0)
 
 
-## In hand at `share` of its hold: the hand's grip, or (no hand) its own wind-up - drawn
-## back off its way and up.
+## At `share` of its wind-up: drawn back off its way and up.
 func _held_point(share: float) -> Vector3:
-	var grip := _throw.hand_point()
-	if grip.is_finite():
-		return grip
 	return from - _way * (WIND_BACK * sin(PI * share)) + Vector3(0.0, WIND_UP * share, 0.0)
 
 
@@ -200,7 +165,7 @@ func _place_bar() -> void:
 	if _time < hold:
 		var share := _time / hold
 		_bar.global_position = _held_point(share)
-		# Held upright behind, brought level as the arm comes over.
+		# Upright behind, brought level as it goes.
 		_bar.global_basis = _turned(-0.5 * PI * (1.0 - share))
 		return
 	if not _released:
@@ -225,8 +190,8 @@ func _land() -> void:
 	landed.emit(_hits)
 
 
-## Every enemy within `radius` of its spot: `damage` × the fists' damage scale now
-## and a push out of its middle, as the hero's blow. How many it struck.
+## Every enemy within `radius` of its spot: `damage`, not scaled, and a push out of its middle, as the hero's blow.
+## How many it struck.
 func _strike() -> int:
 	if not is_inside_tree():
 		return 0
@@ -247,7 +212,8 @@ func _strike() -> int:
 	var count := 0
 	for hurtbox in struck:
 		var away := Vector3(hurtbox.global_position.x - at.x, 0.0, hurtbox.global_position.z - at.z)
-		var hit := PlayerDamage.hit(damage * Trophies.fist_scale(), HitInfo.KIND_DRUM, hero if is_instance_valid(hero) else null, away.normalized() if away.length() > 0.01 else Vector3.BACK, push, TAG)
+		var way := away.normalized() if away.length() > 0.01 else Vector3.BACK
+		var hit := HitInfo.make(damage, HitInfo.KIND_DRUM, hero if is_instance_valid(hero) else null, way, push * PlayerDamage.knockback_scale(), TAG)
 		if hurtbox.take_hit(hit):
 			count += 1
 	return count
@@ -340,12 +306,11 @@ static func reset_warm() -> void:
 
 ## Engineering §11.1: the billet's materials - its hot steel, its trail, its ring and the ring's ink, half
 ## seen as they are in flight - drawn once a game under the floor at `at` under `parent` (a fighting room's
-## build: RunDirector's warm-up), so the first billet makes no long frame.
+## build: Trophies.warm), so the first billet makes no long frame.
 static func warm(parent: Node, at: Vector3) -> void:
 	if _warmed or parent == null or not parent.is_inside_tree():
 		return
 	_warmed = true
-	LOOK.warm_throws()
 	var holder := Node3D.new()
 	holder.name = "BilletWarmup"
 	holder.top_level = true

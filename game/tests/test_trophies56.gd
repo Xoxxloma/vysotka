@@ -23,9 +23,8 @@ func cleanup() -> void:
 	Upgrades.clear()
 	if Events.enemy_hit.is_connected(_on_enemy_hit):
 		Events.enemy_hit.disconnect(_on_enemy_hit)
-	for group: StringName in [WaterPuddle.GROUP, HotBillet.GROUP]:
-		for node in tree.get_nodes_in_group(group):
-			node.queue_free()
+	for node in tree.get_nodes_in_group(WaterPuddle.GROUP):
+		node.queue_free()
 
 
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
@@ -71,10 +70,6 @@ func _enemy(at: Vector3, hp: float = 5000.0, scene: PackedScene = CREEP_SCENE) -
 	enemy.health.reset()
 	enemy.set_physics_process(false)
 	return enemy
-
-
-func _phantom(at: Vector3, hp: float = 20.0) -> Enemy:
-	return _enemy(at, hp, Phantom.scene(false))
 
 
 ## What `enemy` took in hits tagged `tag` since the stage (or the last _forget()).
@@ -325,133 +320,4 @@ func test_desync_in_the_room_s_record() -> bool:
 		check_eq(int(record["desync"]["procs"]), 1, "§8яф.18 procs: the enemies put out of sync (one, though two shots hit it)")
 		check_near(float(record["desync"]["damage"]), _sum(near, &"desync"), "§8яф.18 damage: what it added on those out of sync", 0.01)
 		check(float(record["desync"]["damage"]) >= 100.0 * _desync_share(3) - 0.01, "control: the blow's share is in it")
-	return true
-
-
-# --- «Горячий цех» -------------------------------------------------------------------
-
-func _billets() -> Array[HotBillet]:
-	var out: Array[HotBillet] = []
-	for node in tree.get_nodes_in_group(HotBillet.GROUP):
-		if node is HotBillet and not node.is_queued_for_deletion():
-			out.append(node as HotBillet)
-	return out
-
-
-func test_hot_shop_a_phantom_the_hero_killed_throws_a_billet_at_the_nearest_real_enemy() -> bool:
-	_stage([&"hot_shop"])
-	var phantom := _phantom(Vector3(10.0, 0.0, 0.0))
-	check(Phantom.is_phantom(phantom), "control: a phantom")
-	var target := _enemy(Vector3(10.0, 0.0, -5.0))
-	var beside := _enemy(Vector3(11.2, 0.0, -5.0))
-	var farther := _enemy(Vector3(10.0, 0.0, 7.0))
-	var other_phantom := _phantom(Vector3(10.0, 0.0, -2.0), 5000.0)
-	var health := _player.get_node(^"Health") as Health
-	var thrown: Array[HotBillet] = []
-	_trophies.billet_thrown.connect(func(billet: HotBillet) -> void: thrown.append(billet))
-	await physics_frames(3)
-	# The hero beside its target: his billet never burns him.
-	_player.global_position = Vector3(9.0, 0.0, -5.0)
-	var hero_hp := health.hp
-	_hero_hit(phantom, 1000.0)
-	check(phantom.health.is_dead(), "control: the hero killed the phantom")
-	var billets := _billets()
-	check_eq(billets.size(), 1, "§8яф.18 a phantom the hero killed throws a billet")
-	if billets.is_empty():
-		return true
-	var billet := billets[0]
-	check(Flat.distance(billet.at, target.global_position) < 0.01, "§8яф.18 at the nearest real enemy (a nearer phantom is none): %s" % billet.at)
-	check(Flat.distance(billet.from, Vector3(10.0, 0.0, 0.0)) < 0.01, "from where the phantom fell")
-	check_eq(thrown, [billet] as Array[HotBillet], "for its look: the throw's word (Trophies.billet_thrown)")
-	check(billet.find_children("*", "Telegraph", true, false).is_empty() and billet.find_child("Telegraph", true, false) == null, "§8яф.18 the hero's billet: no red circle on the floor")
-	var bar := billet.find_child("Bar", true, false) as MeshInstance3D
-	var glow := bar.material_override as StandardMaterial3D if bar != null else null
-	check(glow != null and glow.albedo_color == HotBillet.HOT and HotBillet.HOT != BrigadeBillet.HOT, "hot steel - white-hot, his own, not the Brigade's orange (task 58; test_trophy_look58)")
-	check(_took(target, &"hot_shop").is_empty(), "control: on its way - nothing yet")
-	await seconds(0.7)
-	check(billet.is_landed(), "§8яф.18 0.6 s on its way")
-	check_eq(_took(target, &"hot_shop"), [70.0] as Array[float], "§8яф.18 70 with nothing to inherit")
-	check_eq(_took(beside, &"hot_shop"), [70.0] as Array[float], "§8яф.18 all within 2 m of its spot")
-	check(_took(farther, &"hot_shop").is_empty(), "one outside its 2 m: nothing")
-	check(beside.knockback_velocity().length() > 3.0, "§8яф.18 and a push out of its middle: %.1f m/s" % beside.knockback_velocity().length())
-	check(beside.knockback_velocity().x > 0.0, "away from where it fell")
-	check_near(health.hp, hero_hp, "never the hero standing by")
-	check(other_phantom.health.hp == 5000.0, "control: the phantom 3 m off its spot untouched")
-	for hit in _hits:
-		if hit[2] == &"hot_shop":
-			check_eq(hit[4], &"hot_shop", "the trophy's in the record")
-	return true
-
-
-func test_hot_shop_the_billet_strikes_with_the_fists_damage() -> bool:
-	_stage([&"hot_shop"])
-	Upgrades.apply({&"karepin": 1})
-	var scale := Tuning.f(&"fists/damage_scale", 1.0)
-	check(scale > 1.05, "control: «Карепин» on the fists' damage (%.2f)" % scale)
-	var phantom := _phantom(Vector3(10.0, 0.0, 0.0))
-	var target := _enemy(Vector3(10.0, 0.0, -5.0))
-	await physics_frames(3)
-	_hero_hit(phantom, 1000.0)
-	await seconds(0.7)
-	var took := _took(target, &"hot_shop")
-	check(took.size() == 1 and absf(took[0] - 70.0 * scale) < 0.01, "§8яф.18 70 × the fists' damage: %s, wanted %.2f" % [took, 70.0 * scale])
-	return true
-
-
-func test_hot_shop_no_billet_for_one_killed_by_another_a_real_one_or_with_nobody_in_reach() -> bool:
-	_stage([&"hot_shop"])
-	var by_another := _phantom(Vector3(10.0, 0.0, 0.0))
-	var real := _enemy(Vector3(10.0, 0.0, 2.0), 20.0)
-	var target := _enemy(Vector3(10.0, 0.0, -5.0))
-	await physics_frames(3)
-	# A phantom another's blow killed (a barrel, a brute's own).
-	by_another.hurtbox.take_hit(HitInfo.make(1000.0, HitInfo.KIND_AREA, target, Vector3.RIGHT, 0.0, &"barrel"))
-	check(by_another.health.is_dead() and _billets().is_empty(), "§8яф.18 a phantom not the hero killed: no billet")
-	# A real enemy the hero killed.
-	_hero_hit(real, 1000.0)
-	check(real.health.is_dead() and _billets().is_empty(), "§8яф.18 a real enemy killed: no billet")
-	# A phantom the hero killed with nobody real within 8 m of it (a phantom is nobody).
-	var lonely := _phantom(Vector3(-20.0, 0.0, 0.0))
-	_phantom(Vector3(-18.0, 0.0, 0.0), 5000.0)
-	await physics_frames(3)
-	_hero_hit(lonely, 1000.0)
-	check(lonely.health.is_dead() and _billets().is_empty(), "§8яф.18 no real enemy within 8 m of the phantom: no billet")
-	# Without the trophy: nothing.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 57
-	_controller.setup(rng)
-	_controller.combat_active = true
-	var plain := _phantom(Vector3(10.0, 0.0, -3.0))
-	await physics_frames(3)
-	_hero_hit(plain, 1000.0)
-	check(plain.health.is_dead() and _billets().is_empty(), "no «Горячий цех» in the slots: no billet")
-	return true
-
-
-func test_hot_shop_a_billet_that_kills_a_phantom_throws_the_next_and_the_record_counts_them() -> bool:
-	_stage([&"hot_shop"])
-	var metrics := FightMetrics.new()
-	metrics.attach(_player)
-	metrics.begin_run()
-	var first := _phantom(Vector3(10.0, 0.0, 0.0))
-	var target := _enemy(Vector3(10.0, 0.0, -5.0))
-	# A weak phantom by the target: the first billet kills it - by the hero's blow.
-	var second := _phantom(Vector3(11.0, 0.0, -5.0), 20.0)
-	# Its death as it comes (dead, it is soon freed).
-	var died: Array[StringName] = []
-	second.health.died.connect(func(hit: HitInfo) -> void: died.append(hit.tag))
-	await physics_frames(3)
-	_hero_hit(first, 1000.0)
-	check_eq(_billets().size(), 1, "control: the first billet")
-	await seconds(0.7)
-	check_eq(died, [&"hot_shop"] as Array[StringName], "control: the billet killed the phantom by its target")
-	check_eq(_billets().size(), 2, "§8яф.18 the billet's kill is the hero's: the next billet")
-	await seconds(0.7)
-	check_eq(_took(target, &"hot_shop"), [70.0, 70.0] as Array[float], "both at the real one")
-	var record: Dictionary = metrics.room_record().get("trophies", {})
-	metrics.detach()
-	check(record.has("hot_shop"), "§8яф.18 «Горячий цех» in the room's record: %s" % [record])
-	if record.has("hot_shop"):
-		check_eq(int(record["hot_shop"]["procs"]), 2, "§8яф.18 procs: the billets thrown")
-		check(float(record["hot_shop"]["damage"]) >= 140.0, "§8яф.18 damage: the billets' (%.0f)" % float(record["hot_shop"]["damage"]))
 	return true

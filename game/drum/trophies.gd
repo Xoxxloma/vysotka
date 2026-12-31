@@ -16,8 +16,6 @@ signal shared(from: Node3D, to: Array[Node3D], each: float)
 ## «Рассинхрон» (for its look): `enemy` put out of sync for `seconds` (one not out
 ## before; desynced() and desynced_left() say them all, a longer time too).
 signal desynced_one(enemy: Node3D, seconds: float)
-## «Горячий цех» (for its look): a phantom's billet thrown (HotBillet: from, at, flight).
-signal billet_thrown(billet: HotBillet)
 
 const GROUP := &"trophies"
 const TUNING: Dictionary[StringName, float] = {
@@ -63,13 +61,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trophy/desync/sec": 6.0,
 	&"trophy/desync/amp": 0.04,
 	&"trophy/desync/most": 0.2,
-	## §8яф.18: a phantom's billet - its damage (× the fists'), all within `radius` m of
-	## its spot, at an enemy within `reach` m of the phantom, a push (m/s), `flight` s on its way.
-	&"trophy/hot_shop/damage": 70.0,
-	&"trophy/hot_shop/radius": 2.0,
-	&"trophy/hot_shop/reach": 8.0,
-	&"trophy/hot_shop/push": 8.0,
-	&"trophy/hot_shop/flight": 0.6,
 	## §8яф.22: «Росчерк» - the blow back × the third blow of a series (`fists/finisher_damage`),
 	## its stun (s), the farthest the one that struck may stand (m: the
 	## typist's letter answers too).
@@ -99,7 +90,6 @@ const COUPLING := &"coupling"
 const COUNTER_PLAN := &"counter_plan"
 const SMOKE_BREAK := &"smoke_break"
 const DESYNC := &"desync"
-const HOT_SHOP := &"hot_shop"
 ## §8яф.22: the Kadrovik's four (their rules: trophies_kadr.gd, KADR).
 const FLOURISH := &"flourish"
 const RUBBER_STAMP := &"rubber_stamp"
@@ -463,8 +453,7 @@ static func by_shot(hit: HitInfo) -> bool:
 	return ShooterEffects.is_shot(hit) or (hit != null and hit.kind == HitInfo.KIND_DRUM and hit.tag == WATCH_CODE)
 
 
-func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
-	_throw_billet(enemy, hit)
+func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
 	if not has(COUNTER_PLAN) or not by_shot(hit):
 		return
 	var was := _plan
@@ -790,37 +779,6 @@ func _advance_desync(delta: float) -> void:
 	_desync.advance(delta)
 	if not has(DESYNC) and not _desync.all().is_empty():
 		_desync.clear()
-
-
-# --- «Горячий цех» -----------------------------------------------------------------
-
-## An enemy died: a phantom the hero killed (his blow the last: the fists, a shot,
-## a resident, a puddle, a billet) throws a hot billet at the nearest real enemy
-## within `reach` m of it; none there - no billet.
-func _throw_billet(enemy: Node3D, hit: HitInfo) -> void:
-	if hit == null or not is_instance_valid(enemy) or not Phantom.is_phantom(enemy) or not has(HOT_SHOP):
-		return
-	if not is_instance_valid(_player) or hit.source != _player or not is_instance_valid(_effects):
-		return
-	var from := Flat.of(enemy.global_position)
-	var best := tune(&"trophy/hot_shop/reach")
-	var target: Node3D = null
-	for other in _effects.targets():
-		if other == enemy or Phantom.is_phantom(other):
-			continue
-		var distance := Flat.distance(other.global_position, from)
-		if distance <= best:
-			best = distance
-			target = other
-	if target == null:
-		return
-	var billet := HotBillet.new().setup(_player, from, target.global_position, tune(&"trophy/hot_shop/flight"),
-		tune(&"trophy/hot_shop/radius"), tune(&"trophy/hot_shop/damage"), tune(&"trophy/hot_shop/push")).thrown_by(enemy)
-	_room().add_child(billet)
-	# The throw's sound, the Brigade's billet's toss (its landing hot_bar_land).
-	Events.sfx.emit(&"hot_shop_throw", from)
-	Events.trophy_worked.emit(HOT_SHOP, PROC, 1.0)
-	billet_thrown.emit(billet)
 
 
 # --- «Код вахты» ----------------------------------------------------------------

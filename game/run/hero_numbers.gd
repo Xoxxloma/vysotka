@@ -12,6 +12,7 @@ const RECHARGE := preload("res://drum/recharge.gd")
 const BODY := preload("res://player/player_numbers.gd")
 const DASH_UPS := preload("res://run/dash_upgrades.gd")
 const PSYCH := preload("res://run/psych_effects.gd")
+const HOT_SHOP := preload("res://drum/trophies/hot_shop.gd")
 ## The kind of its texts in the strings table.
 const TEXTS := &"NUMBER"
 ## The psychosis over the floor the psychosis' numbers are said at (they grow by it, and by nothing on the card).
@@ -184,6 +185,7 @@ static func _psychosis() -> Dictionary[StringName, Number]:
 			func(_build: Build) -> float: return PSYCH.tuned(&"psy/crit_per")),
 		&"breakdown_fist": Number.new(1.0, func(_build: Build) -> float: return _at_psychosis(_fist, 0.0, true)),
 		&"breakdown_taken": Number.new(1.0, func(_build: Build) -> float: return _at_psychosis(_taken, 0.0, true)),
+		&"billet_damage": Number.new(1.0, func(_build: Build) -> float: return _billet(), Callable(), true),
 	}
 
 
@@ -208,6 +210,12 @@ static func _at_psychosis(count: Callable, over: float = PSYCHOSIS_AT, breakdown
 	var build := Build.new({}, null)
 	build.lay(PSYCH.LIVE, PSYCH.lay.bind(PSYCH.numbers_at(over, over, breakdown)))
 	return build.counted(func(_build: Build) -> float: return count.call())
+
+
+## «Горячий цех»'s billet by the run's psychosis this moment; NAN - at none it does not fly.
+static func _billet() -> float:
+	var blow := HOT_SHOP.blow_in(Engine.get_main_loop() as SceneTree)
+	return blow if blow > 0.0 else NAN
 
 
 static func _cards_share() -> float:

@@ -81,6 +81,31 @@ func test_the_desync_in_the_glitch() -> bool:
 	return true
 
 
+## §8яф.18: with nobody to kill beside her no billet flies; the fifth killed by her throws his at her, the psychosis of it.
+func test_the_billet_on_her() -> bool:
+	const CREEP := preload("res://enemies/creep.tscn")
+	const PSYCHOSIS := 50.0
+	var boss := await _open(&"hot_shop")
+	var drum := _player.get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController
+	drum.set_psychosis_total(PSYCHOSIS)
+	var every := roundi(Knob.default_of(&"trophy/hot_shop/every"))
+	for blow in every:
+		_hit(boss, 1.0)
+	check(_player.get_tree().get_nodes_in_group(HotBillet.GROUP).is_empty(), "her alone: nothing flies")
+	for index in every:
+		var creep := CREEP.instantiate() as Enemy
+		creep.setup(null, null)
+		creep.position = boss.global_position + Vector3(4.0, 0.0, 0.0)
+		add_node(creep)
+		creep.set_physics_process(false)
+		await physics_frames(2)
+		creep.hurtbox.take_hit(PlayerDamage.hit(100000.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 0.0))
+	await _run(0.8)
+	_check_once(boss, &"hot_shop", PSYCHOSIS)
+	_end()
+	return true
+
+
 func test_the_arm_after_a_crit_in_the_glitch() -> bool:
 	var boss := await _open(&"extra_arms")
 	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, 1.0)

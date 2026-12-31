@@ -1,6 +1,5 @@
-## How «Горячий цех»'s billet (HotBillet) looks and leaves the phantom's hand: a chamfered white-hot bar
-## (faces brighter than chamfers, so its edges read from above as it tumbles; no red, no orange), thrown
-## overarm by the killed phantom's corpse - the shooter's Crouch_Pull_and_Throw retargeted onto it.
+## How «Горячий цех»'s billet (HotBillet) looks: a chamfered white-hot bar, faces brighter than chamfers, so its edges
+## read from above as it tumbles; no red, no orange.
 extends RefCounted
 
 ## The bar (m): its length, its square's side, its long edges' and its ends' chamfers.
@@ -20,31 +19,8 @@ const U_END := 0.75
 const DULL := Color(0.07, 0.065, 0.055)
 const MIDDLE := Color(0.3, 0.28, 0.24)
 
-## The throw: Crouch_Pull_and_Throw (the shooter's own), from the arm drawn back behind
-## (SWING_FROM) through the release, hand high in front (RELEASE_AT), to the follow
-## through (SWING_TO) - seconds of the clip (measured on the creep's and the shooter's
-## skeletons: the right hand from 1.1 m behind to 1.6 m in front, 3.3 -> 3.65).
-const THROW := "Crouch_Pull_and_Throw"
-const THROW_FROM_MODEL := &"shooter"
-const THROW_LIBRARY := &"hot_billet"
-const SWING_FROM := 3.3
-const RELEASE_AT := 3.65
-const SWING_TO := 4.4
-const BLEND := 0.05
-const HAND := "mixamorig_RightHand"
-const HAND_MIDDLE := "mixamorig_RightHandMiddle1"
-## Its corpse is the one this near where it died (m).
-const CORPSE_NEAR := 0.3
-
-## The throw put on each model with none of its own (model name -> Animation), kept.
-static var _throws: Dictionary = {}
 static var _ramp: GradientTexture1D
 static var _mesh: ArrayMesh
-
-## The body throwing (the corpse's skeleton) and its hand; none: the billet's own wind-up.
-var skeleton: Skeleton3D
-var hand: int = -1
-
 
 ## The bar's mesh, made once.
 static func bar_mesh() -> ArrayMesh:
@@ -125,127 +101,3 @@ static func _triangle(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, u: 
 		tool.set_normal(normal)
 		tool.set_uv(Vector2(u, 0.5))
 		tool.add_vertex(point)
-
-
-## The throw on the corpse of `model` (named `model_name`): it turns to `toward` and
-## throws, its hand at the release in `hold` s, its death played on after. False: no
-## corpse or no skeleton (the billet winds up on its own).
-func swing(model: Node3D, model_name: StringName, toward: Vector3, hold: float) -> bool:
-	if model == null or not is_instance_valid(model) or not model.is_inside_tree() or model.is_queued_for_deletion():
-		return false
-	var corpse := model.get_parent() as Node3D
-	if corpse == null or not corpse.is_in_group(CharacterVisual.CORPSES_GROUP):
-		return false
-	var bones := ArtModel.skeleton_of(model)
-	var player := ArtModel.animation_player_of(model)
-	if bones == null or player == null:
-		return false
-	var throw := _throw_on(player, model, bones, model_name)
-	if throw.is_empty():
-		return false
-	hand = bones.find_bone(HAND_MIDDLE)
-	if hand < 0:
-		hand = bones.find_bone(HAND)
-	if hand < 0:
-		return false
-	skeleton = bones
-	# Facing its target: the model's front is its +Z.
-	var front := model.global_basis.z
-	var want := toward - corpse.global_position
-	front.y = 0.0
-	want.y = 0.0
-	if front.length_squared() > 0.0001 and want.length_squared() > 0.0001:
-		corpse.global_basis = Basis(Vector3.UP, front.signed_angle_to(want, Vector3.UP)) * corpse.global_basis
-	# Its death as CharacterVisual began it, played on after the throw.
-	var death := player.current_animation
-	var death_at := player.current_animation_position
-	var death_speed := player.get_playing_speed()
-	var death_end := player.get_section_end_time() if player.has_section() else -1.0
-	var speed := (RELEASE_AT - SWING_FROM) / maxf(hold, 0.01)
-	player.speed_scale = 1.0
-	player.play_section(throw, SWING_FROM, SWING_TO, BLEND, speed)
-	player.seek(SWING_FROM, true)
-	if not death.is_empty():
-		corpse.create_tween().tween_callback(func() -> void:
-			if is_instance_valid(player) and player.has_animation(death):
-				player.play_section(death, death_at, death_end, BLEND * 2.0, death_speed)
-				player.seek(death_at, true)).set_delay((SWING_TO - SWING_FROM) / speed)
-	return true
-
-
-## The model of the corpse `enemy` has just left where it stands (CharacterVisual: the
-## newest corpse beside it); null: none.
-static func corpse_model_of(enemy: Node3D) -> Node3D:
-	var place := enemy.get_parent() if is_instance_valid(enemy) else null
-	if place == null:
-		return null
-	for index in range(place.get_child_count() - 1, -1, -1):
-		var corpse := place.get_child(index) as Node3D
-		if corpse == null or not corpse.is_in_group(CharacterVisual.CORPSES_GROUP) or corpse.get_child_count() == 0:
-			continue
-		if Flat.distance(corpse.global_position, enemy.global_position) < CORPSE_NEAR:
-			return corpse.get_child(0) as Node3D
-		return null
-	return null
-
-
-## Where the throwing hand is now; its grip on the bar (none: Vector3.INF).
-func hand_point() -> Vector3:
-	if skeleton == null or not is_instance_valid(skeleton) or hand < 0:
-		return Vector3.INF
-	return skeleton.global_transform * skeleton.get_bone_global_pose(hand).origin
-
-
-## The throw's name on `player`: the model's own, or the shooter's put on its skeleton
-## (kept for the model; a library on this player). "": none.
-static func _throw_on(player: AnimationPlayer, model: Node3D, bones: Skeleton3D, model_name: StringName) -> String:
-	if player.has_animation(THROW):
-		return THROW
-	var name := String(THROW_LIBRARY) + "/" + THROW
-	if player.has_animation(name):
-		return name
-	var clip := throw_for(model, bones, player, model_name)
-	if clip == null:
-		return ""
-	var library := AnimationLibrary.new()
-	library.add_animation(THROW, clip)
-	player.add_animation_library(THROW_LIBRARY, library)
-	return name
-
-
-## The shooter's throw put on `bones` of `model` (kept by `model_name`); null: no clip.
-static func throw_for(model: Node3D, bones: Skeleton3D, player: AnimationPlayer, model_name: StringName) -> Animation:
-	if _throws.has(model_name):
-		return _throws[model_name]
-	var path := ArtModel.character_path(THROW_FROM_MODEL)
-	var clip: Animation = null
-	if ResourceLoader.exists(path):
-		var to_skeleton := player.get_node(player.root_node).get_path_to(bones)
-		clip = MixamoClip.retarget(load(path) as PackedScene, bones, ArtModel.to_root(bones, model), to_skeleton, MixamoClip.HIPS_HEIGHT, THROW)
-	if clip != null:
-		clip.loop_mode = Animation.LOOP_NONE
-	_throws[model_name] = clip
-	return clip
-
-
-## Engineering §11: the phantoms' throws are put on their skeletons at a room's build, not at the first
-## throw (~20 ms a model): the creep's and the shooter's phantoms' models.
-static func warm_throws() -> void:
-	for shooter: bool in [false, true]:
-		var scene := Phantom.scene(shooter)
-		if scene == null:
-			continue
-		var enemy := scene.instantiate()
-		var look := enemy.find_child("Look", true, false) as CharacterVisual
-		var model_name: StringName = look.model_name if look != null else &""
-		enemy.free()
-		if model_name.is_empty() or _throws.has(model_name):
-			continue
-		var model := ArtModel.load_scene(ArtModel.character_path(model_name))
-		if model == null:
-			continue
-		var bones := ArtModel.skeleton_of(model)
-		var player := ArtModel.animation_player_of(model)
-		if bones != null and player != null and not player.has_animation(THROW):
-			throw_for(model, bones, player, model_name)
-		model.free()

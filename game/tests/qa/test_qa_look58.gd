@@ -22,8 +22,9 @@ const SMOKE_BACK := 0.25
 const SMOKE_SEC := 4.0
 const SMOKE_AWAY := 4.0
 const HP := 300.0
-## §8яф.18: «Горячий цех» - 70, a blow of 2 m, the nearest real enemy within 8 m.
-const BILLET := 70.0
+## §8яф.18: «Горячий цех» - every fifth kill, the psychosis (30 of it) in 2 m, the nearest enemy within 8 m.
+const BILLET_EVERY := 5
+const BILLET := 30.0
 const BILLET_RADIUS := 2.0
 
 var _sounds: Array[StringName] = []
@@ -353,8 +354,8 @@ func test_smoke_break_the_owed_quarter_on_the_health_arc() -> bool:
 
 # --- «Горячий цех» -------------------------------------------------------------------------------
 
-## A phantom his fist kills throws a billet at the nearest real enemy within 8 m: no red on it nor
-## round it, a thin cold white ring of its 2 m with a dark ink where the target stood, 70 to it.
+## The fifth his fists kill throws a billet at the nearest enemy within 8 m: no red on it nor
+## round it, a thin cold white ring of its 2 m with a dark ink where the target stood, his psychosis to it.
 func test_hot_shop_the_billet_is_his_no_red() -> bool:
 	await _setup(58104, {})
 	var way := _open_way(6.0)
@@ -365,7 +366,13 @@ func test_hot_shop_the_billet_is_his_no_red() -> bool:
 	check(int(drum.take_trophy(&"hot_shop")) >= 0, "control: «Горячий цех» in its slot")
 	var target := await _enemy(&"creep", _centre + way * 5.5)
 	var farther := await _enemy(&"creep", _centre - way * 5.0)
-	var phantom := await _phantom(_centre + way * 1.6, 5.0)
+	for index in BILLET_EVERY - 1:
+		kill(await _enemy(&"creep", _centre + way * 1.6))
+	check(tree.get_nodes_in_group(HotBillet.GROUP).is_empty(), "§8яф.18 four kills: no billet yet")
+	drum.set_psychosis_total(BILLET)
+	var fifth := await _enemy(&"creep", _centre + way * 1.6)
+	fifth.health.max_hp = 5.0
+	fifth.health.reset()
 	_sounds.clear()
 	_listen_sfx(true)
 	var stood := target.global_position
@@ -380,13 +387,13 @@ func test_hot_shop_the_billet_is_his_no_red() -> bool:
 		await physics_frames(1)
 		var all := tree.get_nodes_in_group(HotBillet.GROUP)
 		billet = all[0] as HotBillet if not all.is_empty() else null
-	check(not is_instance_valid(phantom) or phantom.health.is_dead(), "control: his fist killed the phantom")
-	check(billet != null, "§8яф.18 the phantom he killed threw a billet")
+	check(not is_instance_valid(fifth) or fifth.health.is_dead(), "control: his fist killed the fifth")
+	check(billet != null, "§8яф.18 the fifth he killed threw a billet")
 	if billet == null:
 		await _done()
 		return true
 	check_eq(_sounds.count(&"hot_shop_throw"), 1, "§8яф.18 (batch 58) its throw's sound")
-	check(flat_distance(billet.at, stood) < 0.05, "§8яф.18 at the nearest real enemy within 8 m, where it stood: %s, it %s" % [billet.at, stood])
+	check(flat_distance(billet.at, stood) < 0.05, "§8яф.18 at the nearest enemy within 8 m, where it stood: %s, it %s" % [billet.at, stood])
 	# In flight: no red on it or round it, no red circle; its ring a thin cold white with a dark ink.
 	await physics_frames(3)
 	var worn := _signals_under(billet)
@@ -423,7 +430,7 @@ func test_hot_shop_the_billet_is_his_no_red() -> bool:
 		worn = _signals_under(billet)
 		check(not worn.has(COLORS.RED), "§8яф.18 no red as it lies - %s" % [worn])
 	var blows := hits_on(target, from).filter(func(hit: Dictionary) -> bool: return hit["tag"] == HotBillet.TAG)
-	check(blows.size() == 1 and absf(float(blows[0]["amount"]) - BILLET) < 0.01, "§8яф.18 70 to the one it was thrown at: %s" % [blows.map(func(hit: Dictionary) -> float: return hit["amount"])])
+	check(blows.size() == 1 and absf(float(blows[0]["amount"]) - BILLET) < 0.01, "§8яф.18 the psychosis to the one it was thrown at: %s" % [blows.map(func(hit: Dictionary) -> float: return hit["amount"])])
 	check(hits_on(farther, from).is_empty(), "the farther one untouched")
 	await _done()
 	return true

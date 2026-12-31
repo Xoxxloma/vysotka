@@ -281,16 +281,19 @@ func test_the_desync_on_the_fire() -> bool:
 	return true
 
 
-func test_a_phantom_dead_of_the_fire_throws_one_billet() -> bool:
+## Killed by a tick of the pool, killed by what burns on after it.
+func test_the_fifth_dead_of_the_fire_throws_one_billet() -> bool:
+	const PSYCHOSIS := 30.0
 	for hp: float in [_number(&"module/arson/hit") + _tick() * 0.5, _whole_fire() - _tick() * 1.5]:
-		await _stage([Trophies.HOT_SHOP])
-		var ghost := await _foe(POOL, hp)
-		ghost.set_meta(Phantom.META, true)
-		var real := await _foe(POOL + Vector3(5.0, 0.0, 0.0))
+		await _stage([&"hot_shop"])
+		_knob(&"trophy/hot_shop/every", 1.0)
+		await _foe(POOL, hp)
+		var other := await _foe(POOL + Vector3(5.0, 0.0, 0.0))
 		_fire()
+		_rig.rig.drum.set_psychosis_total(PSYCHOSIS)
 		await seconds(LANDED + BURNT_OUT)
-		check_near(_took(real, Trophies.HOT_SHOP), _number(&"trophy/hot_shop/damage"), "%.0f health: one billet" % hp, 0.01)
-		_leave([real])
+		check_near(_took(other, &"hot_shop"), PSYCHOSIS, "%.0f health: one billet" % hp, 0.01)
+		_leave([other])
 	return true
 
 

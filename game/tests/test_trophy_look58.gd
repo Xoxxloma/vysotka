@@ -232,14 +232,15 @@ func test_sounds_of_the_throw_and_the_glitch_from_files_there_are() -> bool:
 		check(there >= 2, "task 58: %s sounds by files there are (%d of %s)" % [id, there, paths])
 		check(SfxPlayer.LEVEL_TABLE.LEVELS.has(id), "%s has its level (tools/audio/levels.py)" % id)
 		check(SfxPlayer.entry(id)[2] == AudioBuses.WORLD, "%s the hero's thing in the world: the world's bus" % id)
-	# The throw sounds as a phantom's billet goes.
+	# The throw sounds as the billet goes.
 	_stage([&"hot_shop"])
-	var phantom := _creep(Vector3(6.0, 0.0, 0.0), 20.0, Phantom.scene(false))
+	_knob(&"trophy/hot_shop/every", 1.0)
+	_controller.set_psychosis_total(30.0)
+	var killed := _creep(Vector3(6.0, 0.0, 0.0), 20.0)
 	_creep(Vector3(6.0, 0.0, -4.0))
 	await physics_frames(3)
-	check(Phantom.is_phantom(phantom), "control: a phantom")
-	phantom.hurtbox.take_hit(PlayerDamage.hit(100000.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 0.0, &""))
-	check(phantom.health.is_dead(), "control: the hero killed it")
+	killed.hurtbox.take_hit(PlayerDamage.hit(100000.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 0.0, &""))
+	check(killed.health.is_dead(), "control: the hero killed it")
 	check_eq(_sounds.count(&"hot_shop_throw"), 1, "§8яф.18 the billet thrown: its sound")
 	return true
 

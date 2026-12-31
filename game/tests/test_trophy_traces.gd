@@ -102,16 +102,18 @@ func test_what_the_other_trophies_laid_stays_behind_the_door() -> bool:
 	await _cleared_with([WATER, BILLET, STAMP])
 	var before := _seen()
 	var at := player.global_position
-	var phantom := Phantom.scene(false).instantiate() as Enemy
-	phantom.position = at + Vector3(0.0, 0.0, -3.0)
-	waves.add_child(phantom)
+	drum.set_psychosis_total(30.0)
+	var fifth: Array[Enemy] = []
+	for index in roundi(Knob.default_of(&"trophy/hot_shop/every")):
+		fifth.append(spawn(Roles.CREEP, at + Vector3(index - 2.0, 0.0, -3.0)))
 	var bag := spawn(Roles.BRUTE, at + Vector3(0.0, 0.0, -5.0))
 	await physics_frames(3)
 	var crit := PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, player, Vector3.RIGHT, 0.0)
 	crit.crit = true
 	Events.player_crit.emit(bag, crit)
 	Events.wall_slammed.emit(bag, PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, player, Vector3.RIGHT, 0.0))
-	kill(phantom)
+	for one in fifth:
+		kill(one)
 	var laid := _laid(before)
 	check(laid.size() > 0 and not WaterPuddle.all(player).is_empty() and not tree.get_nodes_in_group(HotBillet.GROUP).is_empty(), "control: the water and the billet lie in the room")
 	waves.stop()
