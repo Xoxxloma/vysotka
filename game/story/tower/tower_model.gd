@@ -180,6 +180,16 @@ static func share(span: Vector2, t: float) -> float:
 	return clampf(inverse_lerp(span.x, span.y, t), 0.0, 1.0)
 
 
+## How much he is still on the street at `t`, 1..0.
+static func outside(t: float) -> float:
+	return 1.0 - smoothstep(OUTSIDE.x, OUTSIDE.y, t)
+
+
+## How far the open air of `to` has lit up at `t`, 0..1; none behind walls.
+static func sky_light(to: PLACE, t: float) -> float:
+	return smoothstep(SKY_LIGHT.x, SKY_LIGHT.y, t) if to.open_air else 0.0
+
+
 ## How much of the static is on before `to` at `t`, 0..1: in its wall, or in the sky where there is none.
 static func static_level(to: PLACE, t: float) -> float:
 	if to.open_air:
@@ -194,8 +204,8 @@ static func way_done(t: float) -> float:
 
 
 func _show_sky(t: float, strength: float) -> void:
-	var out := 1.0 - smoothstep(OUTSIDE.x, OUTSIDE.y, t)
-	var light := smoothstep(SKY_LIGHT.x, SKY_LIGHT.y, t) if _to.open_air else 0.0
+	var out := outside(t)
+	var light := sky_light(_to, t)
 	if _roof != null:
 		_roof.set_shader_parameter(&"amount", light)
 	var area := _house.layers[&"city"].area

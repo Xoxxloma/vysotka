@@ -1,6 +1,6 @@
-## The sound of the show between the tiers (docs/tasks/139_tower_between_tiers.md): the wind with the camera's way in,
-## his steps up the stair, the static's crackle, each place's lamps as they light - at the picture's own moments, a
-## repeat too; dark and silent together, nothing sounding after it; under a fight, by the player's settings.
+## The sound of the show between the tiers (docs/tasks/139_tower_between_tiers.md): the rain outside, the wind with
+## the camera's way in, his steps up the stair, the static's crackle, each place's lamps as they light - at the picture's
+## own moments, a repeat too; dark and silent together, nothing sounding after it; under a fight, by the player's settings.
 extends TestCase
 
 const HOUSE := preload("res://story/tower/tower_house.gd")
@@ -10,6 +10,8 @@ const MODEL := preload("res://story/tower/tower_model.gd")
 const STEP := 1.0 / 60.0
 const FULL := 6.2
 const LOAD_MSEC := 20000
+const RAIN := &"amb_rain_loop"
+const RAIN_WALL := &"amb_rain_wall_loop"
 const WIND := &"amb_roof_loop"
 const STEPS := &"step_concrete"
 const CRACKLE := &"phantom_death"
@@ -152,6 +154,29 @@ func test_the_wind_rises_and_falls_with_the_camera() -> bool:
 	return true
 
 
+func test_the_rain_is_outside_and_comes_back_only_before_the_roof() -> bool:
+	for from in PLACES.ROWS.size() - 1:
+		var show := await _show(from)
+		var open := _voices(show, RAIN)[0]
+		var wall := _voices(show, RAIN_WALL)[0]
+		show.advance(1.0)
+		show.advance(0.0)
+		var street := open.volume_linear
+		check(open.playing and wall.playing, "%d: both of one rain run from the start" % from)
+		check(street > 0.0 and is_zero_approx(wall.volume_linear), "%d: in the open on the street" % from)
+		var on_street := _heard(open)
+		show.advance(2.2)
+		check(is_zero_approx(open.volume_linear) and wall.volume_linear > 0.0, "%d: behind the wall inside" % from)
+		check(_heard(wall) < on_street - 10.0, "%d: hardly heard there: %.1f, %.1f on the street" % [from, _heard(wall), on_street])
+		show.advance(2.0)
+		var roof := PLACES.of(HOUSE.new())[from + 1].open_air
+		check_eq(open.volume_linear > street * 0.5, roof, "%d: back in the open air alone" % from)
+		check_eq(is_zero_approx(wall.volume_linear), roof, "%d: no wall there" % from)
+		show.queue_free()
+		await frames(2)
+	return true
+
+
 func test_the_theatre_s_hum_grows_with_its_light() -> bool:
 	var show := await _show(3)
 	var hum := _voices(show, PLACES.of(HOUSE.new())[4].lamp)[0]
@@ -250,7 +275,7 @@ func test_a_long_frame_s_sounds_do_not_come_all_at_once() -> bool:
 	var show := await _show(1)
 	show.advance(2.5)
 	show.advance(1.9)
-	var singles := _voices(show).filter(func(voice: AudioStreamPlayer) -> bool: return voice.playing and _id(voice) != WIND)
+	var singles := _voices(show).filter(func(voice: AudioStreamPlayer) -> bool: return voice.playing and not [RAIN, RAIN_WALL, WIND].has(_id(voice)))
 	check(singles.size() <= 1, "two seconds at once: %s" % [singles])
 	return true
 

@@ -123,6 +123,9 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"amb_workshops_loop": ["ambience", A, false, 0.6, &""],
 	&"amb_roof_loop": ["ambience", A, false, 0.6, &""],
 	&"amb_shelter_loop": ["ambience", A, false, 0.6, &""],
+	# The show between the tiers (story/tower): the rain on the street, the same rain behind the wall.
+	&"amb_rain_loop": ["ambience", A, false, 0.6, &""],
+	&"amb_rain_wall_loop": ["ambience", A, false, 0.6, &""],
 }
 ## Walking through a door of `kind`.
 const DOORS: Dictionary[StringName, StringName] = {&"stairs": &"door_stairs", &"vent": &"vent_grate"}

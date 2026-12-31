@@ -87,7 +87,7 @@ func show_at(t: float, strength: float, steady: bool) -> void:
 	var rows := minf(size.y * get_viewport().get_final_transform().get_scale().y, MOST_ROWS)
 	model.size = Vector2i((size * rows / size.y).ceil())
 	model.show_at(t, size, strength, steady)
-	var out := 1.0 - smoothstep(MODEL.OUTSIDE.x, MODEL.OUTSIDE.y, t)
+	var out := MODEL.outside(t)
 	_rain_amount = 1.15 * out + 0.45
 	_rain.queue_redraw()
 	_show_air(t, out)
