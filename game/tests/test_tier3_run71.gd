@@ -1,4 +1,4 @@
-## Rules §8яэ.1-2: tier 3 «Учреждение» between the Brigade and the roof (run/tiers 3 and more): the Brigade's
+## Rules §8яэ.1-2: tier 3 «Отдел учёта» between the Brigade and the roof (run/tiers 3 and more): the Brigade's
 ## fall leads up to tier 3, its last room the Kadrovik's (§8яэ.4), his fall up to the roof; its numbers t3/*.
 ## run/tiers 2 keeps the two-tier run (the roof level 3).
 extends TestCase
@@ -99,7 +99,7 @@ func _take_door() -> bool:
 func test_three_tiers_and_the_roof_by_default() -> bool:
 	# Read first: default_of is 0 for a key no one has read in the process yet.
 	Tiers.register()
-	# Tier 4 «Дворец» after it - run/tiers 4 by default (test_tier4_run105).
+	# Tier 4 «Театр» after it - run/tiers 4 by default (test_tier4_run105).
 	check(Tiers.count() >= 3, "§8яэ.1 tier 3 in the run by default (%d tiers)" % Tiers.count())
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
@@ -107,7 +107,7 @@ func test_three_tiers_and_the_roof_by_default() -> bool:
 	check_eq(Tiers.levels(), 4, "three tiers and the roof: four levels")
 	check_eq(Tiers.roof_level(), 4, "the roof level 4")
 	check(not Tiers.is_roof(3) and Tiers.is_roof(4), "level 3 a tier, 4 the roof")
-	check_eq(Tiers.name_of(3), "Учреждение", "§8ях.1 its name")
+	check_eq(Tiers.name_of(3), "Отдел учёта", "§8ях.1 its name")
 	check_eq(Tiers.name_of(4), "Крыша", "the roof's")
 	var plan := TierPlan.build(7101, 3)
 	check(plan.size() >= 6, "a tier's plan, not the roof's one room: %d" % plan.size())

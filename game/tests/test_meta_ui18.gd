@@ -172,7 +172,7 @@ func _circle(overlay: RunOverlay) -> ChamberReorderScreen:
 
 
 ## While a screen of the purchases or of the rest is up, nothing under it shows through - the HUD
-## (the room's line «Убежище», a shot's caption «КАМОРА ВСКРЫТА»), the talk's panel, the task's
+## (the room's line «Подвал», a shot's caption «КАМОРА ВСКРЫТА»), the talk's panel, the task's
 ## banner; the talk still on, all back as it shuts.
 func test_nothing_seen_through_a_screen() -> bool:
 	var overlay := add_node(RunOverlay.new()) as RunOverlay

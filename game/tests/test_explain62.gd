@@ -248,8 +248,7 @@ func test_the_first_flashed_card_is_told_once() -> bool:
 	return true
 
 
-## The floor of psychosis is «кобальт» in every word the player reads (the tier «Дно» is a place: its name
-## stays).
+## The floor of psychosis is «кобальт» in every word the player reads.
 func test_the_floor_is_cobalt_to_the_player() -> bool:
 	for key: StringName in [&"PSY_FLOOR", &"PSY_AMPOULE_USED", &"PSY_BREAKDOWN_FLOOR", &"PSY_AT_FLOOR",
 			&"HINT_AMPOULE", &"FIRST_AMPOULE", &"STATS_PSYCHOSIS_FLOOR", &"PSY_FLOOR_RAISED", &"FIRST_FLOOR"]:

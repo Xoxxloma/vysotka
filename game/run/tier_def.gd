@@ -129,7 +129,7 @@ const FROM_TOP: Array[String] = ["reach", "notes", "pools", "first", "prefix", "
 ## The levels' rows by tier; the keys are the fields below.
 const TABLE: Dictionary[int, Dictionary] = {
 	1: {
-		"name_key": &"", "source": &"", "routes": {}, "base": true, "boss": TRIO,
+		"name_key": &"TIER_NAME_1", "source": &"", "routes": {}, "base": true, "boss": TRIO,
 		"board_stairs": &"", "board_rooms": &"T1", "board_noise": {}, "board_more": {}, "reach": "t1", "killer": "",
 		"notes": HOUSE_NOTES, "decrees": HOUSE_DECREES, "decrees_own_count": false,
 		"decrees_apart": true, "auditor": Roles.BRUTE, "house_paths": {},
@@ -242,7 +242,7 @@ static var _decree_registry: Dictionary[int, PackedStringArray] = {}
 var level: int
 ## The roof's level (rules §8ф.8).
 var roof: bool
-## The key of its name in the strings table (§8с.8); &"" for none (tier 1).
+## The key of its name in the strings table (§8с.8); &"" for none.
 var name_key: StringName
 ## The source of its numbers' modifiers on the enemies (Tiers.apply_numbers); &"" for none (tier 1).
 var source: StringName

@@ -1,4 +1,4 @@
-## Tier 4's hazards (docs/levels/tier4.md §1.0 «Опасности Дворца»): the one place of the t4/* knobs, and the palace's
+## Tier 4's hazards (docs/levels/tier4.md §1.0 «Опасности Театра»): the one place of the t4/* knobs, and the palace's
 ## look of tier 1's shared hazards (EnvTarget rules unchanged; no chute hatches here) - models from art/props/palace_<name>/ or
 ## stand-ins (palace_stand_ins.gd). The palace's dress (TierDress) gives each its model on a tier 4 place. No class_name: preload it.
 extends RefCounted

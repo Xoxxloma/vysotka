@@ -1,4 +1,4 @@
-## Tier 4 «Дворец» in the run (run/tiers 4 by default): the Kadrovik's fall leads up to tier 4, its last
+## Tier 4 «Театр» in the run (run/tiers 4 by default): the Kadrovik's fall leads up to tier 4, its last
 ## room the Conductor's stage, his fall up to the roof (level 5); its numbers t4/*,
 ## the ladder's next step; no roles of tiers 1-2 on it; its own texts.
 extends TestCase
@@ -116,7 +116,7 @@ func test_four_tiers_and_the_roof_by_default() -> bool:
 	check_eq(Tiers.levels(), 5, "four tiers and the roof: five levels")
 	check_eq(Tiers.roof_level(), 5, "the roof level 5")
 	check(not Tiers.is_roof(4) and Tiers.is_roof(5), "level 4 a tier, 5 the roof")
-	check_eq(Tiers.name_of(4), "Дворец", "105.16 its name")
+	check_eq(Tiers.name_of(4), "Театр", "105.16 its name")
 	check_eq(Tiers.name_of(5), "Крыша", "the roof's")
 	for n in 6:
 		var plan := TierPlan.build(10540 + n, 4)
@@ -167,7 +167,7 @@ func test_tier_4_numbers() -> bool:
 
 
 ## Tier 4's rows hold no roles of tiers 1-2 on any path -
-## «Изнанка» the institution's residents, «Театр» and «Парадные» the palace's.
+## «Изнанка» the institution's residents, «Партер» and «Парадные» the palace's.
 func test_tier_4_rooms_hold_no_roles_of_tiers_1_2() -> bool:
 	_knob(&"run/tiers", 4.0)
 	_knob(&"run/roof", 1.0)
@@ -191,7 +191,7 @@ func test_tier_4_rooms_hold_no_roles_of_tiers_1_2() -> bool:
 	return true
 
 
-## Tier 4's places - «Театр» and «Парадные» tier 1's forms as the palace (t4_*),
+## Tier 4's places - «Партер» and «Парадные» tier 1's forms as the palace (t4_*),
 ## «Изнанка» tier 2's ducts; its own texts.
 func test_tier_4_places_and_texts() -> bool:
 	_knob(&"run/tiers", 4.0)
@@ -210,7 +210,7 @@ func test_tier_4_places_and_texts() -> bool:
 	for id in backstage:
 		check(String(id).begins_with(RoomTemplates.tier_prefix(4)), "«Изнанка»: %s a palace's place" % id)
 	check_eq(RoomTemplates.tier_prefix(4), "t4_", "its prefix")
-	check_eq(TierPlan.route_key(&"ROUTE_STAIRS_8B", 4), &"ROUTE_T4_THEATRE_8B", "«Театр»")
+	check_eq(TierPlan.route_key(&"ROUTE_STAIRS_8B", 4), &"ROUTE_T4_THEATRE_8B", "«Партер»")
 	check_eq(TierPlan.route_key(&"ROUTE_VENT_NOTHING", 4), &"ROUTE_T4_BACKSTAGE_NOTHING", "«Изнанка»")
 	check_eq(TierPlan.route_key(&"ROUTE_FLATS_AUGMENT", 4), &"ROUTE_T4_PARADE_AUGMENT", "«Парадные»")
 	check_eq(TierPlan.route_key(&"ROUTE_VENT", 3), &"ROUTE_T3_TUBE", "tier 3's as before")

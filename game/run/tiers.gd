@@ -32,7 +32,7 @@ const TITLES: Dictionary[StringName, StringName] = {
 	REST: &"ROOM_REST", REST_BOSS: &"ROOM_REST_BOSS", BOSS: &"ROOM_BOSS",
 	EVENT: &"ROOM_EVENT",
 }
-## The most tiers a run goes through (run/tiers; tier 4 «Дворец» after the Kadrovik).
+## The most tiers a run goes through (run/tiers; tier 4 «Театр» after the Kadrovik).
 const MOST := 4
 ## Places added to a level's pools at run time (add_place: a test's own room), level -> ids; taken out by remove_place.
 static var _places_registered: Dictionary[int, Array] = {}
@@ -50,7 +50,7 @@ const RECORD_PATHS: Dictionary[StringName, String] = {
 }
 const TUNING: Dictionary[StringName, float] = {
 	## §8с.1: the tiers a run goes through (1: the Trio ends it); §8яэ.1: 3, tier 3
-	## «Учреждение» after the Brigade, then the roof; 4: tier 4 «Дворец» after the Kadrovik.
+	## «Отдел учёта» after the Brigade, then the roof; 4: tier 4 «Театр» after the Kadrovik.
 	&"run/tiers": 4.0,
 	## 2: a run begins on the stairs before tier 2's room 1 (debug, the tests);
 	## 3 on tier 3's stairs, 4 on tier 4's; 5 (§8ф, run/roof 1, run/tiers 4): on the roof's
@@ -147,7 +147,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## §8яэ.3: decrees on any path through tier 3, on any ordinary fighting room
 	## (TierDef.decrees_apart).
 	&"t3/decrees": 3.0,
-	## Tier 4 «Дворец» - the ladder's next step (+0.25 health, +0.15 damage). knob()
+	## Tier 4 «Театр» - the ladder's next step (+0.25 health, +0.15 damage). knob()
 	## reads t4/, then t3/, then t2/: a number tier 4 has none of is tier 3's.
 	&"t4/enemy_hp": 1.8,
 	&"t4/creep_hp": 1.15,

@@ -327,15 +327,15 @@ func test_tier_two_numbers_only_on_tier_two() -> bool:
 func test_the_summary_line_names_tier_two() -> bool:
 	var line := SummaryPlate.line_of(Contracts.summary({"level": 2, "tier": 2, "tier_name": "Цеха", "rooms_done": 17, "scrap": 40, "psychosis": 12.0}))
 	check_eq(line, "Ярус 2 · Цеха · комнат 17 · лом +40 · психоз 12", "§8с.8")
-	var old := SummaryPlate.line_of(Contracts.summary({"level": 1, "tier": 1, "tier_name": "", "rooms_done": 4, "scrap": 5, "psychosis": 3.0}))
-	check_eq(old, "Ярус 1 · комнат 4 · лом +5 · психоз 3", "tier 1 as before")
+	var old := SummaryPlate.line_of(Contracts.summary({"level": 1, "tier": 1, "tier_name": "Ячейки", "rooms_done": 4, "scrap": 5, "psychosis": 3.0}))
+	check_eq(old, "Ярус 1 · Ячейки · комнат 4 · лом +5 · психоз 3", "tier 1's name too")
 	var hud := GameHud.new()
 	add_node(hud)
 	await frames(1)
 	hud.set_room(2, 3, 9, false, "Цеха")
 	check(hud.get_room_text().begins_with("Ярус 2 · Цеха · комната 3/9"), "§8с.8 the HUD: %s" % hud.get_room_text())
-	hud.set_room(1, 3, 11)
-	check(hud.get_room_text().begins_with("Ярус 1 · комната 3/11"), "tier 1 as before: %s" % hud.get_room_text())
+	hud.set_room(1, 3, 11, false, "Ячейки")
+	check(hud.get_room_text().begins_with("Ярус 1 · Ячейки · комната 3/11"), "tier 1's name too: %s" % hud.get_room_text())
 	return true
 
 

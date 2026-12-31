@@ -206,7 +206,7 @@ static func closed_sign(path: StringName, tier: int, read: Callable = Strings.of
 
 
 ## The keys' tail of `path` on `tier` (TierDef.house_paths): tier 1's its own name, tiers 2-3 and the roof
-## tier 2's (T2_<record path>), tier 4's T4_<its name> («Театр», «Парадные», «Изнанка»).
+## tier 2's (T2_<record path>), tier 4's T4_<its name> («Партер», «Парадные», «Изнанка»).
 static func _path_tail(path: StringName, tier: int) -> String:
 	var tails := Tiers.def(tier).house_paths
 	return tails[path] if tails.has(path) else String(path).to_upper()

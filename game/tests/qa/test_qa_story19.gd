@@ -7,7 +7,7 @@ const SettingsScript := preload("res://autoload/settings.gd")
 const GOAL := "ВЫХОДЫ ИЗ ЗДАНИЯ ЗАКРЫТЫ · ЭВАКУАЦИЯ — ЧЕРЕЗ КРЫШУ"
 ## A new game's first start: the story on, the run opening in the shelter.
 const NEW_GAME := {&"story/intro": 1.0, &"run/basement": 1.0}
-const SUMMARY := "^Ярус 1 · комнат (\\d+) · лом \\+(\\d+) · психоз (\\d+)$"
+const SUMMARY := "^Ярус 1 · Ячейки · комнат (\\d+) · лом \\+(\\d+) · психоз (\\d+)$"
 
 
 ## A clean meta.cfg of this test's own (a new game), or with `scrap` in it.
@@ -298,7 +298,7 @@ func test_the_death_noise_the_shelter_and_the_summary() -> bool:
 	if plate != null:
 		var text := plate.text()
 		var found := RegEx.create_from_string(SUMMARY).search(text)
-		check(found != null, "§8н.8 «Ярус 1 · комнат N · лом +N · психоз N»: «%s»" % text)
+		check(found != null, "§8н.8 «Ярус 1 · Ячейки · комнат N · лом +N · психоз N»: «%s»" % text)
 		if found != null:
 			check_eq(int(found.get_string(1)), 2, "§8н.15а (R-85) the rooms cleared: death in the 3rd - 2")
 			check_eq(int(found.get_string(3)), 33, "§8н.15а (R-85) the psychosis at the run's end")

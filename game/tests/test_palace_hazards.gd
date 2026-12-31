@@ -1,4 +1,4 @@
-## tier4.md §1.0 «Опасности Дворца»: the shared hazards in the palace's look keep their rules; the chandelier
+## tier4.md §1.0 «Опасности Театра»: the shared hazards in the palace's look keep their rules; the chandelier
 ## falls over open floor on its clock, warned, 35 to enemies in its circle (the hero none), then lies a cover
 ## and a switchboard, at most 4 lying. The numbers are tier4.md's.
 extends TestCase

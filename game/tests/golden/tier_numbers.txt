@@ -1,5 +1,5 @@
 count=4 levels=5 roof=5 start=1
-t1 routes={} name_key=- roof=0
+t1 routes={} name_key=TIER_NAME_1 roof=0
 t2 knob belt_speed 4.000
 t2 knob creep_hp 1.150
 t2 knob death_sec 1.050

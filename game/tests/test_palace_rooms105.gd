@@ -62,7 +62,7 @@ static func _bodies(layout: RoomLayout) -> Array[Rect2]:
 
 
 func test_the_hall_is_the_theatre_s() -> bool:
-	check(RoomTemplates.tier_pool(RoomTemplates.PATH_STAIRS, 4).has(ID), "105.11: «Театр»'s pool has the auditorium")
+	check(RoomTemplates.tier_pool(RoomTemplates.PATH_STAIRS, 4).has(ID), "105.11: «Партер»'s pool has the auditorium")
 	check(not RoomTemplates.tier_pool(RoomTemplates.PATH_FLATS, 4).has(ID), "... «Парадные»'s not")
 	check(RoomForms.is_fight_id(ID), "a fight room")
 	for mirrored: bool in [false, true]:

@@ -15,10 +15,10 @@ func cleanup() -> void:
 	super()
 
 
-## §8с.8 the tiers' names (tier 1 none yet, the roof's its own); §8с.3 the paths' keys: tier 2's the workshop, the
+## §8с.8 the tiers' names (the roof's its own); §8с.3 the paths' keys: tier 2's the workshop, the
 ## cable tunnel, the store (the roof's too), §8яэ.1 tier 3's «Отдел», «Пневмопочта», «Архив», tier4.md §1.0 tier
-## 4's «Театр», «Изнанка», «Парадные».
-const NAMES: Dictionary[int, StringName] = {1: &"", 2: &"TIER_NAME_2", 3: &"TIER_NAME_3", 4: &"TIER_NAME_4"}
+## 4's «Партер», «Изнанка», «Парадные».
+const NAMES: Dictionary[int, StringName] = {1: &"TIER_NAME_1", 2: &"TIER_NAME_2", 3: &"TIER_NAME_3", 4: &"TIER_NAME_4"}
 const ROUTE_TAILS: Dictionary[int, Array] = {
 	2: ["T2_WORKSHOP", "T2_CABLE", "T2_STORE"], 3: ["T3_DEPT", "T3_TUBE", "T3_ARCHIVE"],
 	4: ["T4_THEATRE", "T4_BACKSTAGE", "T4_PARADE"],
@@ -44,7 +44,22 @@ func test_each_level_is_its_tables() -> bool:
 		for key: StringName in Tiers.enemy_keys():
 			check_eq(def.scale_of(key), Tiers.scale_of(key, level), "level %d: %s" % [level, key])
 	check_eq(Tiers.def(1).source, &"", "tier 1: no numbers of its own")
-	check_eq(Tiers.def(1).name_key, &"", "tier 1: no name yet")
+	return true
+
+
+## Every place has a name of its own, the basement too (§8с.8), and no path is called as its tier or another's.
+func test_each_place_has_a_name_of_its_own() -> bool:
+	var names: Array[String] = [Strings.of(&"TIER_NAME_0")]
+	for level: int in range(1, Tiers.levels() + 1):
+		names.append(Tiers.name_of(level))
+	for index in names.size():
+		check(names[index] != "" and not names[index].begins_with("TIER_NAME"), "place %d has a name: «%s»" % [index, names[index]])
+		check_eq(names.count(names[index]), 1, "«%s»: one place's" % names[index])
+	for level: int in range(1, Tiers.levels() + 1):
+		for path: StringName in Door.PATHS:
+			var key := TierPlan.route_key(StringName("ROUTE_%s" % String(path).to_upper()), level)
+			var way := Strings.of(key).get_slice(":", 0)
+			check(way != String(key) and not names.has(way), "level %d: the way «%s» is no place's name" % [level, way])
 	return true
 
 

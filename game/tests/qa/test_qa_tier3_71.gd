@@ -228,7 +228,7 @@ func test_after_the_brigade_the_run_goes_up_to_tier_3() -> bool:
 		await physics_frames(10)
 		check_eq(int(director.run.level), 3, "§8яэ.1 up the Brigade's door: tier 3 (level 3)")
 		check(director.on_stairs(), "§8яэ.1 its stairs first (room %d, %s)" % [int(director.run.room), director.room_type()])
-		check_eq(Tiers.name_of(3), "Учреждение", "§8яэ tier 3 «Учреждение»")
+		check_eq(Tiers.name_of(3), "Отдел учёта", "§8яэ tier 3 «Отдел учёта»")
 		check(not Tiers.is_roof(3), "§8яэ.1 level 3 is a tier, not the roof")
 		check_near(health.hp - hurt, STAIR_HEAL, "79.8 the stairs of tier 3 heal nothing of their own (t3/stair_heal 0)", 0.5)
 		var from := spawned.size()

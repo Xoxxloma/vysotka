@@ -254,7 +254,7 @@ func test_palace_force_shares_and_caps() -> bool:
 	return true
 
 
-## Every role a palace's own, an elite a palace's elite; the director's palace rooms (TierForce) on «Театр» and
+## Every role a palace's own, an elite a palace's elite; the director's palace rooms (TierForce) on «Партер» and
 ## «Парадные».
 func test_the_palace_s_roles_by_path() -> bool:
 	_knob(&"run/tiers", 4.0)
@@ -270,7 +270,7 @@ func test_the_palace_s_roles_by_path() -> bool:
 					check(Roles.of_tier(PalaceForce.TIER).has(role), "seed %d: a palace's role: %s" % [n, role])
 	var plain := Workforce.swap(TierPlan.waves_of(Tiers.FIGHT, true, true, Tiers.STAIRS, &"", [], 4))
 	var composed := TierForce.compose(plain, 4, Tiers.STAIRS, 3, true, hall)
-	check(PalaceForce.roles_of(composed).has(Roles.CORPS), "«Театр»: the palace's corps")
+	check(PalaceForce.roles_of(composed).has(Roles.CORPS), "«Партер»: the palace's corps")
 	var vent := Workforce.swap(TierPlan.waves_of(Tiers.FIGHT, true, true, Tiers.VENT, &"", [], 4))
 	var residents := TierForce.compose(vent, 4, Tiers.VENT, 3, true, hall)
 	check(not PalaceForce.roles_of(residents).has(Roles.CORPS), "«Изнанка»: the institution's residents")
@@ -355,7 +355,7 @@ func _crowds_on(path: StringName, run_seed: int) -> Array[int]:
 	return out
 
 
-## Every way through «Театр» or «Парадные» has its crowd: a room or two of the tier, never the first.
+## Every way through «Партер» or «Парадные» has its crowd: a room or two of the tier, never the first.
 func test_each_path_of_the_palace_has_its_crowd() -> bool:
 	_knob(&"run/tiers", 4.0)
 	for path: StringName in [Tiers.STAIRS, Tiers.FLATS]:

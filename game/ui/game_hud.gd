@@ -335,7 +335,7 @@ func set_room(level: int, room: int, rooms: int, rest: bool = false, tier_name: 
 	_refresh_room_line()
 
 
-## §8з: the basement, no room of the tier - its name alone, «Убежище» (§8к.8).
+## §8з: the basement, no room of the tier - its name alone, «Подвал» (§8к.8).
 func set_basement() -> void:
 	set_place(tr(SHELTER_TEXT))
 

@@ -3,7 +3,7 @@
 extends "res://tests/qa/qa_shelter.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const TITLE := "Убежище"
+const TITLE := "Подвал"
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 ## The hero's clips in the shelter (README «Герой в убежище»).
 const CALM_WALKS: Array[String] = ["walk_calm", "walk_unarmed", "walk_sad"]
@@ -519,9 +519,9 @@ func _screen_texts(text: String) -> PackedStringArray:
 
 
 ## 8: in the shelter none of the HUD (health, dash, drum, psychosis, controls), its line
-## «Убежище» and no «Ярус»; by an ally the same; talking to the engineer or the doctor the
+## «Подвал» and no «Ярус»; by an ally the same; talking to the engineer or the doctor the
 ## drum and the psychosis scale show, the rest not, after the talk all hidden; talking to
-## the teacher nothing; room 1 - all of it, its line «Ярус 1 · комната 1». §8л.4-5: the talk's line
+## the teacher nothing; room 1 - all of it, its line «Ярус 1 · Ячейки · комната 1». §8л.4-5: the talk's line
 ## «E — улучшения · лом N» in place of the one-run buys - no drum and no psychosis in any talk.
 func test_no_game_hud_in_the_shelter() -> bool:
 	var screens := FileAccess.file_exists(PERK_SCREEN) and FileAccess.get_file_as_string(PERK_SCREEN).contains(SCREENS_8L)
@@ -530,7 +530,7 @@ func test_no_game_hud_in_the_shelter() -> bool:
 	check(_hud() != null, "control: the game's HUD")
 	var none := {"health": false, "dash": false, "drum": false, "psychosis": false, "controls": false}
 	check_eq(_hud_parts(), none, "§8к.8 no game HUD in the shelter")
-	check(not _screen_texts(TITLE).is_empty(), "§8к.8 the room's line «Убежище»")
+	check(not _screen_texts(TITLE).is_empty(), "§8к.8 the room's line «Подвал»")
 	check(_screen_texts("Ярус").is_empty(), "§8к.8 no «Ярус» in the shelter: %s" % _screen_texts("Ярус"))
 	var places := _places()
 	for who in WHO:
@@ -557,8 +557,8 @@ func test_no_game_hud_in_the_shelter() -> bool:
 	check(await _out_by_door(), "control: up into room 1")
 	await physics_frames(10)
 	check_eq(_hud_parts(), {"health": true, "dash": true, "drum": true, "psychosis": true, "controls": true}, "§8к.8 room 1: the HUD as before")
-	check(not _screen_texts("Ярус 1 · комната 1").is_empty(), "§8к.8 room 1's line: %s" % _screen_texts("Ярус"))
-	check(_screen_texts(TITLE).is_empty(), "§8к.8 no «Убежище» in room 1")
+	check(not _screen_texts("Ярус 1 · Ячейки · комната 1").is_empty(), "§8к.8 room 1's line: %s" % _screen_texts("Ярус"))
+	check(_screen_texts(TITLE).is_empty(), "§8к.8 no «Подвал» in room 1")
 	await finish()
 	return true
 

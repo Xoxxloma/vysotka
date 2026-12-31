@@ -1,6 +1,6 @@
 ## A talk in the basement in the game's own scene (rules §8и.3-4, §8н.14, §8л.5): E by the doctor opens the
 ## window - her lines, then «E — улучшения · лом N», Esc ends it without the pause. Rules §8к.5, §8к.8: in the
-## shelter no game interface but «Убежище» (no drum in a talk either: nothing of it is bought there), the door by E.
+## shelter no game interface but «Подвал» (no drum in a talk either: nothing of it is bought there), the door by E.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -84,7 +84,7 @@ func test_the_shelter_shows_none_of_the_game_hud() -> bool:
 	var hud := overlay.hud
 	check(director.in_basement(), "control: the run begins in the basement")
 	check(hud.is_shelter(), "§8к.8 the shelter's HUD")
-	check_eq(hud.get_room_text(), "Убежище", "§8к.8 «Убежище» on the room line")
+	check_eq(hud.get_room_text(), "Подвал", "§8к.8 «Подвал» on the room line")
 	_check_hud(hud, false, false, "in the shelter")
 	for who: StringName in [BasementAlly.TEACHER, BasementAlly.ENGINEER, BasementAlly.DOCTOR]:
 		var ally: BasementAlly = null

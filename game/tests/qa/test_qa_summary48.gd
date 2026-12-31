@@ -272,7 +272,7 @@ func test_the_plate_after_a_death_in_the_pause_s_design() -> bool:
 	await frames(2)
 	_check_plate(plate.panel, "the plate")
 	_check_inks(plate.panel, "the plate")
-	check_eq(plate.label.text, "Ярус 1", "§8яж.7 the heading the place")
+	check_eq(plate.label.text, "Ярус 1 · Ячейки", "§8яж.7 the heading the place")
 	check(_near(Color(PAUSE47._ink(plate.label), 1.0), Palette.UI_HEAD), "§8яж.7 the heading in the interface's ochre: #%s" % PAUSE47._ink(plate.label).to_html(false))
 	var tiles := PackedStringArray()
 	for tile in plate.tiles.get_children():

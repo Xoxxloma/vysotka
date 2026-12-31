@@ -11,7 +11,7 @@ const TIER2 := {
 ## over tier 2's multiplier).
 const HARMLESS := {&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0}
 const HUD_STAIRS := "Ярус 2 · Цеха · лестница"
-const HUD_ROOM_1 := "^Ярус 1 · комната (\\d+)/(\\d+)"
+const HUD_ROOM_1 := "^Ярус 1 · Ячейки · комната (\\d+)/(\\d+)"
 const HUD_ROOM_2 := "^Ярус 2 · Цеха · комната (\\d+)/(\\d+)"
 const SUMMARY_2 := "^Ярус 2 · Цеха · комнат (\\d+) · лом \\+(\\d+) · психоз (\\d+)$"
 ## 8s.12: tier 2 is 8-9 rooms (the stairs, room 0, out of the count) with 1 fork.

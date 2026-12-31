@@ -2068,7 +2068,7 @@ test-only-api | game/story/comic_player.gd | 2 | game-developer-3 | step 6 | why
 test-only-api | game/story/resident_talk.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/story/roof_choice.gd | 2 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/story/stage_shows.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/story/summary_plate.gd | 4 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
+test-only-api | game/story/summary_plate.gd | 3 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/text/dialogues.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/ui/card_choice_screen.gd | 3 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/ui/debug_hud.gd | 10 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count

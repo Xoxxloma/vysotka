@@ -1,4 +1,4 @@
-## The look of tier 4's enemies («Дворец») on their Meshy models: own Mixamo clips (run, attack,
+## The look of tier 4's enemies («Театр») on their Meshy models: own Mixamo clips (run, attack,
 ## idle: ANIMS), the rest the hero's as on tier 3; arms swing (nothing held of the model's own); a
 ## Godot thing in a hand rides its bone. No behaviour here; each enemy's look is a file below this.
 class_name Tier4Look

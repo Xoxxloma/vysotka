@@ -924,7 +924,7 @@ func _music_marks(told: RoomInfo, slot: Dictionary) -> void:
 func _place_fused(layout: RoomLayout) -> void:
 	var arena := port.scene.arena()
 	var waves := port.scene.waves()
-	# §8ях.3: the fused stand by tier 2's machines (TierDef.machines) - tier 3 («Учреждение») has no
+	# §8ях.3: the fused stand by tier 2's machines (TierDef.machines) - tier 3 («Отдел учёта») has no
 	# enemies of tiers 1-2, nor tier 4.
 	if not Tiers.def(port.live.run.level).machines or layout.fused_spots.is_empty() or not port.scene.enemy_scenes.has(Roles.FUSED):
 		return

@@ -1,4 +1,4 @@
-## Tier 4's roles on «Театр» and «Парадные» for the one composer (TierComposer; docs/levels/tier4.md §2.2-2.3):
+## Tier 4's roles on «Партер» and «Парадные» for the one composer (TierComposer; docs/levels/tier4.md §2.2-2.3):
 ## the corps de ballet the mass, the violinist the line, the piano, the trumpeter and the ballerina the specials;
 ## the palace's own rules are hooks: «Колокол», the piano's floor, the rehearsal hall (tier4.md §1.9), its crowd.
 class_name PalaceForce

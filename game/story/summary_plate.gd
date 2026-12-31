@@ -147,7 +147,7 @@ static func line_of(summary: RunSummary) -> String:
 	return PART_SEP.join(parts)
 
 
-## «Ярус 2 · Цеха»; tier 1 has no name.
+## «Ярус 2 · Цеха»; a summary with no name by the tier alone.
 static func place_of(summary: RunSummary) -> String:
 	var named := Tiers.def(summary.tier).name_key != &"" and not summary.tier_name.is_empty()
 	return Strings.fill(PLACE_NAMED_KEY if named else PLACE_KEY, {"tier": summary.level, "name": summary.tier_name})

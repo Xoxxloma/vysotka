@@ -169,7 +169,7 @@ func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 	check(not director.hall_due(), "§8н.7 no hall after it")
 	var plate := StoryDirector.of(tree).plate
 	check(plate.is_open(), "§8н.8 the summary over the shelter")
-	check_eq(plate.text(), "Ярус 1 · комнат 0 · лом +5 · психоз %d" % roundi(summary.psychosis if summary != null else 0.0), "§8н.8 its line")
+	check_eq(plate.text(), "Ярус 1 · Ячейки · комнат 0 · лом +5 · психоз %d" % roundi(summary.psychosis if summary != null else 0.0), "§8н.8 its line")
 	check(not plate.text().to_lower().contains("смерть"), "no word «смерть»")
 	# Rules §8яж (A6, changes §8н.8): the run's results under it - it waits for E.
 	check(plate.is_held() and not plate.stats_text().is_empty(), "§8яж the results under it")
