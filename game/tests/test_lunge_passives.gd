@@ -7,9 +7,12 @@ const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const CREEP := preload("res://enemies/creep.tscn")
 const HANDS := preload("res://drum/passives/fists_look.gd")
 const SPARKS := preload("res://drum/passives/crackle_look.gd")
+const LEVELS := preload("res://drum/module_levels.gd")
 const LANE := 30.0
 const BLAST := 30.0
 const FLIGHT := 9.0
+## So far from an edge, m, one is surely within it or past it.
+const EDGE := 0.05
 ## Longer than the flight.
 const FLY_SEC := 0.45
 ## The flight itself: its metres at its speed.
@@ -45,39 +48,52 @@ func _hit(amount: float) -> bool:
 	return _rig.hero.hurtbox.take_hit(HitInfo.make(amount, HitInfo.KIND_MELEE))
 
 
-func test_the_lane_and_the_blast_half_as_wide_again() -> bool:
+func test_the_lane_and_the_blast_are_wider() -> bool:
 	await _stage([&"lunge_wide"])
-	await _flight_past(LANE, BLAST)
+	await _flight_past(1, LANE, BLAST)
 	return true
 
 
 func test_without_the_passive_they_stay_narrow() -> bool:
 	await _stage([])
-	await _flight_past(0.0, 0.0)
+	await _flight_past(1, 0.0, 0.0)
 	return true
 
 
-## A flight past one 1.3 m off its axis (he loses `by_lane`) and one 3.1 m from its landing (`by_blast`).
-func _flight_past(by_lane: float, by_blast: float) -> void:
-	var beside := _rig.dummy(Vector3(1.3, 0.0, -4.0))
-	var by_landing := _rig.dummy(Vector3(-2.2, 0.0, -FLIGHT - 2.2))
+## A flight past one just within the lane «Размах» makes at `level` (he loses `by_lane`), one just within its blast
+## (`by_blast`), and one just out of each: whole.
+func _flight_past(level: int, by_lane: float, by_blast: float) -> void:
+	var share := _wider(level)
+	var half := LEVELS.default_of(&"module/lunge/width") * 0.5 * share
+	var blast := LEVELS.default_of(&"module/lunge/splash_radius") * share
+	var slant := Vector3(-1.0, 0.0, -1.0).normalized()
+	var landing := Vector3(0.0, 0.0, -FLIGHT)
+	var beside := _rig.dummy(Vector3(half - EDGE, 0.0, -4.0))
+	var past_lane := _rig.dummy(Vector3(-half - EDGE, 0.0, -2.0))
+	var by_landing := _rig.dummy(landing + slant * (blast - EDGE))
+	var past_blast := _rig.dummy(landing + Vector3(-slant.x, 0.0, slant.z) * (blast + EDGE * 3.0))
 	await physics_frames(2)
 	check(await _press(), "control: F")
-	check_near(Rig.lost(beside), by_lane, "1.3 m off the axis")
-	check_near(Rig.lost(by_landing), by_blast, "3.1 m from the landing")
+	check_near(Rig.lost(beside), by_lane, "%.2f m off the axis" % (half - EDGE))
+	check_near(Rig.lost(past_lane), 0.0, "%.2f m off it: past the lane" % (half + EDGE))
+	check_near(Rig.lost(by_landing), by_blast, "%.2f m from the landing" % (blast - EDGE))
+	check_near(Rig.lost(past_blast), 0.0, "%.2f m from it: past the blast" % (blast + EDGE * 3.0))
 	check_near(_rig.hero.global_position.z, -FLIGHT, "the flight as long as ever", 0.3)
 
 
-## Rules §8яяг: level 3 is 75 % wider, a lane 3.5 m, a blast 4.375 m.
+## How many times the chamber's own width «Размах» makes at `level`, by its knob.
+static func _wider(level: int) -> float:
+	var passive := PassiveEffect.of(&"lunge_wide")
+	passive.supposed = level
+	return 1.0 + passive.tune(&"lunge_wide/more")
+
+
+## Rules §8яяг: each level is wider than the one before.
 func test_the_lane_and_the_blast_grow_by_level() -> bool:
+	check(_wider(1) < _wider(2) and _wider(2) < _wider(3), "wider by level")
 	await _stage([])
 	_rig.hold(&"lunge", [&"lunge_wide"], 3)
-	var beside := _rig.dummy(Vector3(1.7, 0.0, -4.0))
-	var by_landing := _rig.dummy(Vector3(-3.0, 0.0, -FLIGHT - 3.0))
-	await physics_frames(2)
-	check(await _press(), "control: F")
-	check_near(Rig.lost(beside), LANE, "1.7 m off the axis")
-	check_near(Rig.lost(by_landing), BLAST, "4.2 m from the landing")
+	await _flight_past(3, LANE, BLAST)
 	return true
 
 
@@ -547,14 +563,15 @@ func test_harder_and_faster_at_once() -> bool:
 func test_all_six_with_the_cards_of_a_dash() -> bool:
 	await _stage(ALL)
 	Upgrades.apply({&"chronotrail": 1, &"hard_landing": 1, &"tupolin": 1, &"opening": 1, &"mania": 1, &"dash_ram": 1, &"kinetic": 1})
-	var on_lane := _rig.dummy(Vector3(1.3, 0.0, -4.0))
+	var within := Vector3(LEVELS.default_of(&"module/lunge/width") * 0.5 * _wider(1) - EDGE, 0.0, -4.0)
+	var on_lane := _rig.dummy(within)
 	var frail := _rig.dummy(Vector3(-0.5, 0.0, -6.0), 20.0)
 	await physics_frames(2)
 	check(await _press(), "control: F")
 	check(not is_instance_valid(frail) or frail.health.is_dead(), "control: one killed")
 	check(_rig.rig.drum.cooldown_left() < _rig.rig.drum.cooldown_total() * 0.6, "a part of the recharge back")
 	on_lane.clear_knockback()
-	on_lane.global_position = Vector3(1.3, 0.0, -4.0)
+	on_lane.global_position = within
 	check(await _press(), "F: the way back")
 	check(_rig.hero.global_position.length() < 0.6, "home: %s" % _rig.hero.global_position)
 	check_eq(_rig.blows(on_lane, &"lunge").size(), 2, "the wider lane struck twice")

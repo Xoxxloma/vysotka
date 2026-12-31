@@ -15,9 +15,8 @@ const CANISTER := 20.0
 const LANDED := 0.6
 const FLOWN := 0.5
 
-## The numbers a card says at levels 1, 2, 3 beside its chamber alone, in its words' order.
+## The numbers a card says at levels 1, 2, 3 beside its chamber alone, in its words' order («Размах»'s: _cards()).
 const CARDS: Dictionary[StringName, Array] = {
-	&"lunge_wide": [["50"], ["62"], ["75"]],
 	&"lunge_ticket": [["0,5", "100"], ["0,5", "115"], ["0,5", "130"]],
 	&"lunge_fists": [["50", "3"], ["65", "3"], ["80", "3"]],
 	&"lunge_refund": [["40"], ["48"], ["56"]],
@@ -56,19 +55,20 @@ const CARDS: Dictionary[StringName, Array] = {
 ## §8яяг.3, .5: each comes into the drum by the game's own choice; its card has the numbers of the level it gives.
 func test_each_is_taken_and_its_card_has_its_numbers() -> bool:
 	var chambers: Array[StringName] = [&"lunge", &"arson", &"harpoon", &"rail", &"chain", &"wave"]
+	var cards := _cards()
 	for chamber in chambers:
 		await start_main(12900, CALM)
 		no_hit_stop()
 		await clear_room()
 		check(drum.drum.module_ids().has(chamber) or drum.drum.choose_own(chamber), "control: «%s» in the drum" % chamber)
-		for id: StringName in CARDS:
+		for id: StringName in cards:
 			if not String(id).begins_with(String(chamber) + "_"):
 				continue
 			drum.drum.setup_augments(chamber)
 			Events.drum_changed.emit()
 			for level in LEVELS:
 				var says := LINES.augment_line(id, level, drum.drum)
-				check_eq(SAID.numbers(says), CARDS[id][level - 1], "`%s` at level %d: «%s»" % [id, level, says])
+				check_eq(SAID.numbers(says), cards[id][level - 1], "`%s` at level %d: «%s»" % [id, level, says])
 				check(not says.contains("{"), "`%s`: no number left out: «%s»" % [id, says])
 			var rewards := director.services.rewards
 			rewards.open_augment_choice([id] as Array[StringName])
@@ -80,12 +80,26 @@ func test_each_is_taken_and_its_card_has_its_numbers() -> bool:
 	return true
 
 
+## CARDS and «Размах»'s card: its knob's percents.
+static func _cards() -> Dictionary[StringName, Array]:
+	var out := CARDS.duplicate()
+	out[&"lunge_wide"] = LEVELS.map(func(level: int) -> Array: return [str(roundi(_wider(level) * 100.0))])
+	return out
+
+
+## The share «Размах» widens by at `level`, by its knob.
+static func _wider(level: int) -> float:
+	var passive := PassiveEffect.of(&"lunge_wide")
+	passive.supposed = level
+	return passive.tune(&"lunge_wide/more")
+
+
 # --- «Стриж» ---------------------------------------------------------------------------------
 
 func test_the_swift_s_wider_lane_and_blast() -> bool:
 	await _run(&"lunge")
 	for level: int in [0, 1, 2, 3]:
-		var more := 1.0 if level == 0 else 1.0 + _by(level, 0.5, 0.62, 0.75)
+		var more := 1.0 if level == 0 else 1.0 + _wider(level)
 		await _anew(&"lunge", &"lunge_wide", level, [Vector3(4.0, 0.0, more - 0.08), Vector3(3.0, 0.0, -more - 0.08)])
 		await _fire(FLOWN)
 		check_near(_lost(_stood[0]), LANE, "level %d: struck within the lane's half, %.2f m" % [level, more], 0.1)

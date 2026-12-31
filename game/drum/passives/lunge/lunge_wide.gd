@@ -3,9 +3,9 @@
 extends PassiveEffect
 
 const TUNING: Dictionary[StringName, float] = {
-	&"lunge_wide/more": 0.5,
-	&"lunge_wide/more_l2": 0.62,
-	&"lunge_wide/more_l3": 0.75,
+	&"lunge_wide/more": 0.25,
+	&"lunge_wide/more_l2": 0.4,
+	&"lunge_wide/more_l3": 0.55,
 }
 
 
