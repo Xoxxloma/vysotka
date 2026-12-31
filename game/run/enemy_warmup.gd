@@ -1,6 +1,6 @@
 ## Rules §8н.6: a fighting room's start builds one enemy of each kind not built yet in this run
-## of the game, drawn under the floor and out of every group, for WARM_FRAMES - a kind's first
-## build mid-fight (model, textures, clips, first draw) costs half a second; it moves to the build.
+## of the game, drawn under the floor for WARM_FRAMES, in no group but their own (Groups.WARMED_BODIES) -
+## a kind's first build mid-fight (model, textures, clips, first draw) costs half a second; it moves to the build.
 class_name EnemyWarmup
 extends RefCounted
 
@@ -90,6 +90,7 @@ static func _build(parent: Node, packed: PackedScene, which: int, at: Vector3) -
 		look.take_model_of_kind(which)
 	parent.add_child(node)
 	_leave_groups(node)
+	node.add_to_group(Groups.WARMED_BODIES)
 	node.global_position = at
 	for look in looks:
 		look.warm_up()

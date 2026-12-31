@@ -74,6 +74,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	dark.name = "Dark"
 	dark.color = Color.BLACK
+	# By its z, not its place among the children: a child moved is drawn in its new place a frame late, and the picture
+	# would flash over the dark.
+	dark.z_index = 1
 	dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dark)
 

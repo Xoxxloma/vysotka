@@ -34,6 +34,8 @@ const SKY_LIGHT := Vector2(3.75, 4.7)
 const SKY_STATIC_ALPHA := 0.24
 ## A block of the wall, metres, and how the blocks give way: by their distance from the stair, by clumps, alone.
 const BLOCK := 0.3
+## A wall this near a whole number of blocks is that number of them.
+const EVEN := 0.01
 const TURNS := Vector3(0.62, 0.25, 0.13)
 const CLUMP := Vector2(5.0, 3.0)
 const EAT_PAST := 1.16
@@ -57,8 +59,10 @@ const COMES_TO := -2.6
 const LINE_PX := 1.3
 const LINE_LEAST := 0.05
 const TAIL := 3.2
-const SPOT_SIZE := 3.6
 const SPOT_REACH := Vector3(3.6, 1.3, 0.34)
+## Its reach grows by this share as it comes in; half its quad holds the widest.
+const SPOT_GROWS := 0.25
+const SPOT_SIZE := SPOT_REACH.x * (1.0 + SPOT_GROWS)
 ## The searchlights' feet (metres), their lean, the seconds of a sway, their light.
 const BEAMS: Array[Vector2] = [Vector2(-24.0, -2.0), Vector2(26.0, -2.0), Vector2(3.2, 33.0), Vector2(-3.2, 33.0)]
 const BEAM_WAYS: Array[Vector3] = [
@@ -301,7 +305,7 @@ func _show_way(t: float, open: float) -> void:
 	var calm := 1.0 - 0.35 * smoothstep(CALM.x, CALM.y, t)
 	_stroke(_line, line, width, 0.8)
 	_stroke(_tail, WAY.tail(line, TAIL), width * 1.5, 0.55 * calm)
-	_place_spot(line[-1], calm, 1.0 if climbed < 1.0 else 1.0 + 0.25 * came)
+	_place_spot(line[-1], calm, 1.0 if climbed < 1.0 else 1.0 + SPOT_GROWS * came)
 
 
 func _stroke(material: ShaderMaterial, line: PackedVector2Array, width: float, amount: float) -> void:
@@ -336,6 +340,7 @@ func _lay_way(under: Array[PLACE]) -> void:
 	# Its own size, whatever the house's height of a metre: a round spot on the plane.
 	_spot = _lay(SPOT, Rect2(-SPOT_SIZE, -SPOT_SIZE / _house.up, SPOT_SIZE * 2.0, SPOT_SIZE * 2.0 / _house.up))
 	_spot_quad = get_child(-1) as MeshInstance3D
+	_spot.set_shader_parameter(&"half_size", SPOT_SIZE)
 	_spot.set_shader_parameter(&"tint", _numbers(Palette.HERO))
 
 
@@ -395,13 +400,17 @@ func _storey(place: PLACE) -> ShaderMaterial:
 ## The closed wall of `place` as the house's front shows it, in blocks that give way in their turn.
 func _closed_wall(place: PLACE) -> ShaderMaterial:
 	var storey := place.storey
-	var low := storey.floor_at - _house.slab
-	var area := Rect2(-storey.half, low, storey.half * 2.0, storey.ceiling - low)
+	var high := storey.ceiling - storey.floor_at + _house.slab
+	var wall := Vector2(storey.half * 2.0, high) / BLOCK
+	# Whole blocks of the static: the last row always hangs below the wall, which itself ends where it ends.
+	var blocks := Vector2(ceilf(wall.x - EVEN), floorf(wall.y + EVEN) + 1.0)
+	var area := Rect2(-storey.half, storey.ceiling - blocks.y * BLOCK, blocks.x * BLOCK, blocks.y * BLOCK)
 	var material := _lay(WALL, area)
 	material.set_shader_parameter(&"wall", _textures.get(&"facade"))
 	material.set_shader_parameter(&"part", _part(_house.layers[&"facade"].area, area))
-	material.set_shader_parameter(&"turns", _turns(area, place.index))
-	material.set_shader_parameter(&"blocks", area.size / BLOCK)
+	material.set_shader_parameter(&"turns", _turns(Vector2i(blocks), storey.half, place.index))
+	material.set_shader_parameter(&"blocks", blocks)
+	material.set_shader_parameter(&"wall_blocks", wall)
 	material.set_shader_parameter(&"grain_alpha", GRAIN_ALPHA)
 	material.set_shader_parameter(&"line_alpha", LINE_ALPHA)
 	material.set_shader_parameter(&"white", _numbers(Palette.GLITCH))
@@ -409,12 +418,11 @@ func _closed_wall(place: PLACE) -> ShaderMaterial:
 
 
 ## When each block of the wall gives way (0..1): the nearer to the stair the sooner, in clumps, no two alike.
-func _turns(area: Rect2, seed_at: int) -> ImageTexture:
-	var blocks := Vector2i((area.size / BLOCK).ceil())
+func _turns(blocks: Vector2i, half: float, seed_at: int) -> ImageTexture:
 	var stair := (_house.shaft.x + _house.shaft.y) * 0.5
 	var image := Image.create_empty(blocks.x, blocks.y, false, Image.FORMAT_RF)
 	for x in blocks.x:
-		var far := absf(area.position.x + (x + 0.5) * BLOCK - stair) / (area.end.x - stair)
+		var far := absf((x + 0.5) * BLOCK - half - stair) / (half - stair)
 		for y in blocks.y:
 			var clump := PLACE.chance(floorf(x / CLUMP.x), floorf(y / CLUMP.y) + seed_at * 17)
 			var turn := far * TURNS.x + clump * TURNS.y + PLACE.chance(x, y + seed_at * 31) * TURNS.z

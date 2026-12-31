@@ -12,6 +12,9 @@ const PICTURES: Array[StringName] = [&"street", &"mist", &"grain"]
 ## The house is drawn in the window's own px, up to this many rows.
 const MOST_ROWS := 1440.0
 const NAME_FONT := 23
+## The dark round the letters: soft, no contour.
+const NAME_SHADE := 0.3
+const NAME_SHADE_PX := 9
 ## Off the wall's edge; no name past the screen's side.
 const NAME_OFF := Vector2(18.0, 3.0)
 const NAME_LEAST := 16.0
@@ -143,6 +146,8 @@ func _draw_rain() -> void:
 func _name_of(place: PLACE) -> Label:
 	var label := UiStyle.label(tr(place.name_key), NAME_FONT, Palette.UI_HEAD)
 	label.name = "Name-%d" % place.index
+	label.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, NAME_SHADE))
+	label.add_theme_constant_override(&"outline_size", NAME_SHADE_PX)
 	add_child(label)
 	return label
 

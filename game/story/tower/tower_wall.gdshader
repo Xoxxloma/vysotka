@@ -6,9 +6,10 @@ render_mode unshaded, blend_mix, depth_test_disabled, depth_draw_never, cull_dis
 
 uniform sampler2D wall : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 part = vec4(0.0, 0.0, 1.0, 1.0);
-// When each block gives way (0..1), a texel a block; the blocks on the quad, whole and parts.
+// When each block gives way (0..1), a texel a block; the blocks on the quad; how many of them the wall covers.
 uniform sampler2D turns : hint_default_white, filter_nearest, repeat_disable;
 uniform vec2 blocks = vec2(1.0);
+uniform vec2 wall_blocks = vec2(1.0);
 // How far the static has come; the width of its band.
 uniform float front = 0.0;
 uniform float band = 0.16;
@@ -38,12 +39,13 @@ bool runs(ivec2 at) {
 }
 
 void fragment() {
+	vec2 grid = UV * blocks;
 	vec4 closed = texture(wall, mix(part.xy, part.zw, UV));
+	closed.a *= step(grid.x, wall_blocks.x) * step(grid.y, wall_blocks.y);
 	if (strength <= 0.0) {
 		ALBEDO = closed.rgb;
 		ALPHA = closed.a * (1.0 - fade) * amount;
 	} else {
-		vec2 grid = UV * blocks;
 		ivec2 at = ivec2(floor(grid));
 		ivec2 last = textureSize(turns, 0) - 1;
 		bool on = runs(at);

@@ -29,7 +29,7 @@ vec3 mirror(vec2 px, float deep, float up) {
 	float strips = max(8.0, round((canvas_size.y - street_y) / 3.0));
 	float strip = floor(deep * strips) / strips;
 	vec2 at = vec2(px.x - sin(strip * 31.0 + t * 2.2) * strip * 5.0, street_y - deep * up);
-	vec2 blur = vec2(canvas_size.x / 400.0, up / 60.0) * 0.75;
+	vec2 blur = vec2(canvas_size.x / 400.0, up / 60.0) * 0.4;
 	vec3 sum = vec3(0.0);
 	for (int i = -1; i <= 1; i++) {
 		for (int j = -1; j <= 1; j++) {

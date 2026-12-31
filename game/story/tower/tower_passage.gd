@@ -1,5 +1,6 @@
 ## The run's call for the house between the tiers (StageCue.tower) played: the game stands paused under TowerShow and
-## INPUT_FRAMES more - a press that ends the show is no press of the room after it - then the call is done. Its owner
+## INPUT_FRAMES more - a press that ends the show is no press of the room after it - then the call is done. The room
+## under it, dark and unseen, is not drawn meanwhile: it costs several times the show. Its owner
 ## (StageShows) adds it to the tree and play()s it once; it frees itself. No class_name:
 ## preload("res://story/tower/tower_passage.gd").
 extends Node
@@ -17,6 +18,8 @@ var show: TowerShow
 var _cue: STAGE_CUE
 var _was_paused: bool = false
 var _left: int = -1
+## The enemies the shelter still warms by drawing them, under the show too.
+var _warmed: GroupList
 
 
 func _init() -> void:
@@ -27,6 +30,7 @@ func _init() -> void:
 
 func play(cue: STAGE_CUE) -> void:
 	_cue = cue
+	_warmed = GroupList.new(get_tree(), Groups.WARMED_BODIES)
 	_was_paused = get_tree().paused
 	get_tree().paused = true
 	var sound := ROOM_SOUND.find_in(get_tree().root) as ROOM_SOUND
@@ -49,6 +53,11 @@ static func place_of(level: int) -> int:
 	return PLACES.ROWS.size() - 1 if Tiers.is_roof(level) else level
 
 
+func _process(_delta: float) -> void:
+	if is_running():
+		get_tree().root.disable_3d = _warmed.first() == null
+
+
 func _physics_process(_delta: float) -> void:
 	if _left < 0:
 		return
@@ -66,12 +75,18 @@ func _input(event: InputEvent) -> void:
 func _exit_tree() -> void:
 	# The scene changed in the middle: the next one is not left paused.
 	if is_running():
-		get_tree().paused = _was_paused
+		_give_back()
+
+
+## The game as it was: the room drawn, the pause as before.
+func _give_back() -> void:
+	get_tree().root.disable_3d = false
+	get_tree().paused = _was_paused
 
 
 func _end() -> void:
 	var cue := _cue
 	_cue = null
-	get_tree().paused = _was_paused
+	_give_back()
 	queue_free()
 	cue.done(false)

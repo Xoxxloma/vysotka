@@ -167,6 +167,7 @@ func test_the_boss_the_trophy_the_show_the_stairs() -> bool:
 	check_eq([cursor.state_now()["kind"], cursor.state_now()["system"]], [FightCursor.Kind.NONE, false], "no cursor over it")
 	check(_director.room_fade().is_dark(), "the door's dark is under it")
 	check(show.layer > RoomFade.LAYER, "and it is over that dark")
+	check(tree.root.disable_3d, "the room under it is not drawn")
 	check_eq(_director.run.level, 1, "the next tier has not begun")
 	var psychosis := _director.ctx.drum.psychosis_total()
 	_play_out(show)
@@ -175,6 +176,7 @@ func test_the_boss_the_trophy_the_show_the_stairs() -> bool:
 	check_eq(_order, ["trophy", "show", String(Tiers.STAIRWAY)] as Array[String], "the boss, the trophy, the show, the stairs")
 	check_eq(_director.run.level, 2, "the second tier")
 	check(not tree.paused, "the game goes on")
+	check(not tree.root.disable_3d, "and is drawn again")
 	await _until(func() -> bool: return not _director.room_fade().is_on(), "the dark lifted")
 	check(not is_instance_valid(_passage), "the show gone")
 	var back: FightCursor.Kind = cursor.state_now()["kind"]
@@ -230,6 +232,7 @@ func test_the_second_time_it_is_short_and_a_new_game_begins_anew() -> bool:
 	_director.queue_free()
 	await frames(3)
 	check(not tree.paused, "the scene left in the middle of it: the game is not left standing")
+	check(not tree.root.disable_3d, "nor undrawn")
 	await _build()
 	_leave_the_shelter()
 	var short := (await _show_on()).seconds()
@@ -343,6 +346,25 @@ func test_the_next_tier_loads_under_it() -> bool:
 	check(begun.is_empty(), "its own pictures first")
 	var show := await _show_on()
 	check(begun.size() == 1 and show.view != null, "then the word for the tier's")
+	return true
+
+
+## The enemies the shelter has not warmed yet are warmed under the show, by being drawn: the room is drawn for them.
+func test_the_room_is_drawn_for_the_bodies_warmed_under_it() -> bool:
+	await _begin_after_a_return()
+	_leave_the_shelter()
+	var show := await _show_on()
+	check(tree.root.disable_3d, "control: nothing warmed, no room")
+	var held := EnemyWarmup.forget()
+	var scenes: Array[PackedScene] = [Roles.packed_scene_of(&"creep")]
+	EnemyWarmup.warm(_director, scenes, _player.global_position)
+	EnemyWarmup.remember(held)
+	await frames(1)
+	check(not tree.root.disable_3d, "a body warmed: the room is drawn")
+	await frames(EnemyWarmup.WARM_FRAMES + 2)
+	check(tree.root.disable_3d, "it is gone: no room again")
+	_play_out(show)
+	await _until(_room_begun(1), "room 1 after it")
 	return true
 
 

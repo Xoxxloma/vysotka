@@ -74,6 +74,13 @@ func test_every_way_up_plays_to_its_end_in_the_dark() -> bool:
 	return true
 
 
+## The picture comes in among the children after the dark: by their order alone it flashed over the dark for a frame.
+func test_the_dark_is_over_the_picture_from_its_first_frame() -> bool:
+	var show := await _show(0, 1)
+	check(show.dark.z_index > show.view.z_index, "over it by its z, which waits for no frame")
+	return true
+
+
 func test_a_repeat_is_four_seconds_and_gives_the_new_tier_its_time() -> bool:
 	var show := await _show(1, 2, true)
 	check_near(_length(show, FULL * 2.0), REPEAT, "a repeat is 4 s", 0.15)

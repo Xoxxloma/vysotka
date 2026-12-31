@@ -25,6 +25,8 @@ const RUN_DIRECTOR := &"run_director"
 const STORY_DIRECTOR := &"story_director"
 ## The films played by another than the story's director (the house between the tiers): in it while they are on.
 const FILMS := &"films"
+## The bodies drawn once under the floor before their first fight (EnemyWarmup): with one in, the room must be drawn.
+const WARMED_BODIES := &"warmed_bodies"
 ## The HUD a boss tells its bar (§8у.13).
 const GAME_HUD := &"game_hud"
 ## The HUD's panels a mark by the screen's edge keeps off (art/edge_pointer.gd).
