@@ -1,6 +1,7 @@
 ## Rules §8д.15-19 (D-048): an ad hologram over its projector - a presenter selling a useless product, amber and half
-## clear; round presenter - ripple - product - ripple, a new slogan each ripple. Psychosis §8д.18, the figure §8д.19
-## (HOLO_CODE), the place §8д.17 (WALL_RUN, ENTRY_CLEAR, SLOGAN_FLOOR). Built facing +Z, its projector at its origin.
+## clear; round presenter - ripple - product - ripple, a new slogan at each ripple it stays on screen after. Psychosis
+## §8д.18, the figure §8д.19 (HOLO_CODE), the place §8д.17 (WALL_RUN, ENTRY_CLEAR, SLOGAN_FLOOR). Built facing +Z, its
+## projector at its origin.
 class_name Hologram
 extends Node3D
 
@@ -524,9 +525,12 @@ func product_foot_offset() -> float:
 ## The slogan shows except while a product (not the glasses) shows in its place - GLASSES and
 ## the ripple back.
 func phase_shows_slogan() -> bool:
-	if String(HoloAds.of(ad_id)["product"]) == HoloAds.GLASSES:
-		return true
-	return phase != Phase.GLASSES and phase != Phase.RIPPLE_IN
+	return _slogan_stays() or (phase != Phase.GLASSES and phase != Phase.RIPPLE_IN)
+
+
+## The glasses stand over the slogan; any other product takes its place.
+func _slogan_stays() -> bool:
+	return String(HoloAds.of(ad_id)["product"]) == HoloAds.GLASSES
 
 
 static func _camera_pitch() -> float:
@@ -563,8 +567,7 @@ func _process(delta: float) -> void:
 	_tick_shake(delta)
 
 
-## §8д.15: the presenter, a ripple, the glasses, a ripple - its slogan another at
-## each ripple. 40+: the round stops on the presenter.
+## §8д.15: the presenter, a ripple, the glasses, a ripple. 40+: the round stops on the presenter.
 func _tick_phase(delta: float, glitch: int) -> void:
 	if glitch >= 1:
 		if phase != Phase.PRESENTER:
@@ -603,7 +606,9 @@ func _enter(next: Phase, gesture: bool = true) -> void:
 				glasses.rotation.y = 0.0
 		_:
 			_phase_left = RIPPLE_SEC
-			_next_slogan()
+			# A slogan dealt as the product is about to cover it would show for the ripple alone.
+			if next == Phase.RIPPLE_IN or _slogan_stays():
+				_next_slogan()
 	# The ripple tears what is there; then the other is.
 	if figure != null:
 		figure.visible = next == Phase.PRESENTER or next == Phase.RIPPLE_OUT

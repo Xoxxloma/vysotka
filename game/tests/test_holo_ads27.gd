@@ -69,7 +69,7 @@ func test_a_round_shows_each_slogan_once_the_news_and_the_price_last() -> bool:
 		add_node(holo)
 		var count := HoloAds.slogan_keys(id).size()
 		var shown: Array[String] = [holo.slogan_text()]
-		for i: int in 80 * Engine.physics_ticks_per_second:
+		for i: int in 130 * Engine.physics_ticks_per_second:
 			if shown.size() >= count * 2:
 				break
 			await physics_frames(1)
@@ -86,6 +86,39 @@ func test_a_round_shows_each_slogan_once_the_news_and_the_price_last() -> bool:
 			var enders := _words_of(id, ENDERS[id])
 			for text: String in lap.slice(count - enders.size()):
 				check(enders.has(text), "§8д.15 %s: the round ends with the news and the price: «%s»" % [id, text])
+		holo.queue_free()
+	return true
+
+
+## A round of every ad: each line stays on screen for a presenter's phase at least; «Горизонт», whose slogan never goes
+## out, has every other line over the product's phase and its ripple.
+func test_no_line_only_flashes_before_the_product() -> bool:
+	for id: String in HoloAds.ids():
+		var holo := Hologram.new()
+		holo.seed = 4
+		holo.ad_id = id
+		holo.level_override = 0
+		add_node(holo)
+		var least := Hologram.PRESENTER_SEC.x
+		if id == HoloAds.HORIZON:
+			least = Hologram.GLASSES_SEC.x + Hologram.RIPPLE_SEC
+		var count := HoloAds.slogan_keys(id).size()
+		var stays: Dictionary[String, float] = {}
+		var line := holo.slogan_text()
+		var seen := 0.0
+		for i: int in 80 * Engine.physics_ticks_per_second:
+			if stays.size() >= count:
+				break
+			await physics_frames(1)
+			if holo.slogan_text() != line:
+				stays[line] = seen
+				line = holo.slogan_text()
+				seen = 0.0
+			if holo.slogan.is_visible_in_tree():
+				seen += 1.0 / Engine.physics_ticks_per_second
+		check_eq(stays.size(), count, "§8д.15 %s: every line of the round shown" % id)
+		for text: String in stays:
+			check(stays[text] >= least - 0.05, "§8д.15 %s: «%s» on screen %.2f s, %.1f at least" % [id, text, stays[text], least])
 		holo.queue_free()
 	return true
 
