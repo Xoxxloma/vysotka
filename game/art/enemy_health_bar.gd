@@ -16,7 +16,8 @@
 ## count), all at once when a shot or a hazard breaks it; a cell going out
 ## flashes white as the bar's trail does. An elite's shield: a steel-white
 ## shield at the bar's left end while it holds (not amber: ochre is the
-## allies').
+## allies'). A wound that bleeds (Actor.bleeding): one pale drop at the right
+## end while there is any, whatever left it (no red: it would read as more health).
 ##
 ## It never covers the hero's chamber mark or his caption (ChamberMark,
 ## HeroCaption): drawn under them (render priority), and faded to
@@ -75,6 +76,11 @@ const CELL_GAP_X := 0.018
 ## The shield's mark: this big, left of the bar.
 const SHIELD_SIZE := 0.17
 const SHIELD_PX := 48
+## The wound's drop: this big, right of the bar; its picture's side, its dark rim's width (px).
+const DROP_SIZE := 0.24
+const DROP_PX := 64
+const DROP_RIM := 6.0
+const DROP_COLOR := Guards.WORD_COLOR
 ## The hurt mode's fade, and a fade's pace on and off (alpha a second).
 const FADE_SEC := 0.3
 const FADE_RATE := 6.0
@@ -92,6 +98,8 @@ static var _shield_texture: ImageTexture
 ## One paint of the bars' kind, held for good (engineering §11.1): their shader goes with the last bar's
 ## paint, and the next enemy to come in had it compiled anew, some 8 ms of that frame.
 static var _paint_kept: StandardMaterial3D
+## The drop's paint, one for every bar: made with the kept one, none in a fight.
+static var _drop_paint: StandardMaterial3D
 
 var enemy: Enemy
 var kind: StringName = KIND_MIDDLE
@@ -103,6 +111,7 @@ var _cells: Array[MeshInstance3D] = []
 var _cell_materials: Array[StandardMaterial3D] = []
 var _cell_flash: Array[float] = []
 var _shield: MeshInstance3D
+var _drop: MeshInstance3D
 var _length: float = 1.0
 var _height: float = HEIGHT_DEFAULT
 var _height_left: float = 0.0
@@ -143,6 +152,8 @@ static func warm() -> StandardMaterial3D:
 	if _paint_kept == null:
 		_paint_kept = _material(RED)
 		_paint_kept.get_rid()  # asked for its RID, a material builds its shader at once
+		_drop_paint = _material(DROP_COLOR)
+		_drop_paint.albedo_texture = _drop_texture()
 	return _paint_kept
 
 
@@ -197,6 +208,7 @@ func _ready() -> void:
 		enemy.health.died.connect(_on_died)
 	_build_armor()
 	_build_shield()
+	_build_drop()
 	_height = _top_of(enemy) + tuned(&"bars/above")
 	_place()
 	_draw()
@@ -209,6 +221,11 @@ func _ready() -> void:
 ## The bar's length, metres (tests).
 func length() -> float:
 	return _length
+
+
+## How far off its middle the marks at its ends reach, metres.
+func reach() -> float:
+	return _length * 0.5 + BORDER + DROP_SIZE
 
 
 ## What it shows now (tests, the probe): {share, trail, color, alpha, cells, cells_lit, shield, shown}.
@@ -399,16 +416,24 @@ func _shield_holds() -> bool:
 	return shield != null and shield.is_intact()
 
 
-## The fill and the trail as bright as `_alpha`; the back, the cells and the
-## shield's mark as seen as `_fade`.
+## The wound's drop at the bar's right end, the shield's mark across from it (_apply_alpha shows it).
+func _build_drop() -> void:
+	warm()
+	_drop = _quad("Drop", DROP_COLOR, Vector2(DROP_SIZE, DROP_SIZE), false, _drop_paint)
+	_drop.position = Vector3(_length * 0.5 + BORDER + DROP_SIZE * 0.5, 0.0, 0.0)
+
+
+## The fill and the trail as bright as `_alpha`; the back, the cells, the
+## shield's mark and the drop as seen as `_fade`.
 func _apply_alpha() -> void:
 	if _shield != null:
 		_shield.visible = _shield_holds()
+	_drop.visible = enemy.bleeding
 	var signal_through := 1.0 - clampf(_alpha, 0.0, 1.0)
 	var frame_through := 1.0 - clampf(_fade, 0.0, 1.0)
 	for part in [_trail, _fill]:
 		(part as GeometryInstance3D).transparency = signal_through
-	for part in [_back, _shield] + _cells:
+	for part in [_back, _shield, _drop] + _cells:
 		if part != null and is_instance_valid(part):
 			(part as GeometryInstance3D).transparency = frame_through
 
@@ -421,7 +446,7 @@ func _over_hero_labels() -> bool:
 	var hero := _heroes.first() as Node3D if is_inside_tree() else null
 	if camera == null or hero == null:
 		return false
-	var mine := _screen_rect(camera, global_position, Vector2(_length * 0.5 + SHIELD_SIZE, tuned(&"bars/thick") + CELL_THICK * 2.0))
+	var mine := _screen_rect(camera, global_position, Vector2(reach(), tuned(&"bars/thick") + CELL_THICK * 2.0))
 	var mark := hero.get_node_or_null(^"ChamberMark") as Node3D
 	if mark != null and mark.visible and mark.is_inside_tree():
 		if mine.intersects(_screen_rect(camera, mark.global_position, MARK_HALF)):
@@ -520,3 +545,22 @@ static func shield_texture() -> ImageTexture:
 				image.set_pixel(x, y, Color(0.08, 0.08, 0.1, 1.0) if rim else Color(1.0, 1.0, 1.0, 1.0))
 	_shield_texture = ImageTexture.create_from_image(image)
 	return _shield_texture
+
+
+## The drop's picture, white in a dark rim: a point over a round belly, by the distance to its edge.
+static func _drop_texture() -> ImageTexture:
+	var image := Image.create(DROP_PX, DROP_PX, false, Image.FORMAT_RGBA8)
+	var tip := Vector2(0.5, 0.02) * DROP_PX
+	var belly := Vector2(0.5, 0.65) * DROP_PX
+	var radius := 0.33 * DROP_PX
+	var side := asin(radius / tip.distance_to(belly))
+	for y: int in DROP_PX:
+		for x: int in DROP_PX:
+			var at := Vector2(x + 0.5, y + 0.5)
+			var off := Vector2(absf(at.x - tip.x), at.y - tip.y).rotated(side)
+			# Over the points where the sides touch the belly - the sides, under them - the belly.
+			var out := off.x if off.y < tip.distance_to(belly) * cos(side) else at.distance_to(belly) - radius
+			var lit := clampf(0.5 - DROP_RIM - out, 0.0, 1.0)
+			image.set_pixel(x, y, Color(Color(0.08, 0.08, 0.1).lerp(Color.WHITE, lit), clampf(0.5 - out, 0.0, 1.0)))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)

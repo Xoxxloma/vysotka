@@ -23,6 +23,7 @@ class Wound:
 	## Of its time what no blow has paid yet.
 	var owed: float = 0.0
 	var look: LOOK
+	var kind: LOOK.Kind
 
 
 var _body: Actor
@@ -30,7 +31,7 @@ var _wounds: Dictionary[StringName, Wound] = {}
 
 
 ## `source` leaves on `enemy` a loss of `per_sec` × `shot`'s scales a second for `seconds`, seen as `kind` (LOOK's
-## Kind.TORN - white torn sparks, Kind.FIRE - tongues of fire).
+## Kind.TORN - thin pale sparks, Kind.FIRE - tongues of fire).
 static func lay(enemy: Actor, source: StringName, shot: Shot, per_sec: float, seconds: float, kind: LOOK.Kind) -> void:
 	if not is_instance_valid(enemy) or enemy.health == null or enemy.health.is_dead() or per_sec <= 0.0 or seconds <= 0.0:
 		return
@@ -80,7 +81,7 @@ func _physics_process(delta: float) -> void:
 			_bite(source, wound, wound.owed)
 		if wound.left <= EPSILON or _body.health.is_dead():
 			_wounds.erase(source)
-			_body.wounded = not _wounds.is_empty()
+			_tell_body()
 			wound.look.go()
 
 
@@ -96,14 +97,21 @@ func begin(source: StringName, shot: Shot, per_sec: float, seconds: float, kind:
 	var wound: Wound = _wounds.get(source)
 	if wound == null:
 		wound = Wound.new()
+		wound.kind = kind
 		wound.look = LOOK.new()
 		add_child(wound.look)
 		wound.look.stand_on(_body, kind)
 		_wounds[source] = wound
-	_body.wounded = true
+	_tell_body()
 	wound.shot = shot
 	wound.per_sec = per_sec
 	wound.left = seconds
+
+
+## The body's facts of what eats at it now.
+func _tell_body() -> void:
+	_body.wounded = not _wounds.is_empty()
+	_body.bleeding = _wounds.values().any(func(wound: Wound) -> bool: return wound.kind == LOOK.Kind.TORN)
 
 
 ## A blow for `seconds` of `wound`.

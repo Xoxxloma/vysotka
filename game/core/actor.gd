@@ -54,6 +54,8 @@ var wounded: bool = false:
 		if value:
 			note_weakened()
 		wounded = value
+## Of `wounded`: a wound that bleeds, a fire is none (drum/wounds.gd keeps it): what its health bar marks.
+var bleeding: bool = false
 ## The number of its stretch of being weakened (is_weakened): one more each time it is weakened anew (Crit's «Уклон»
 ## counts its sure blows by it).
 var weak_stretch: int = 0

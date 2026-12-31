@@ -10,6 +10,7 @@ const SUPPORT_SCENE := preload("res://enemies/support.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const SOURCE := &"test_enemy_bars25"
+const WOUNDS := preload("res://drum/wounds.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _hud: GameHud
@@ -184,6 +185,41 @@ func test_an_elite_s_shield_mark() -> bool:
 	_hit(elite, 5.0, HitInfo.KIND_DRUM, &"wave")
 	await frames(2)
 	check(not bar.shown()["shield"], "broken: no mark")
+	return true
+
+
+## The wound's drop is seen on `bar`.
+func _bleeds(bar: EnemyHealthBar) -> bool:
+	return (bar.get_node(^"Drop") as MeshInstance3D).is_visible_in_tree()
+
+
+## A wound that bleeds marks the bar with one drop for as long as any of them lasts; a fire that clings marks nothing.
+func test_a_drop_while_a_wound_bleeds_none_for_a_fire() -> bool:
+	_begin()
+	var elite := _enemy(CREEP_SCENE, Vector3(-3.0, 0.0, -3.0), true, true)
+	var burnt := _enemy(CREEP_SCENE, Vector3(3.0, 0.0, -3.0))
+	await frames(3)
+	var bar := _bar(elite)
+	check(bar != null and _bar(burnt) != null, "control: bars")
+	if bar == null or _bar(burnt) == null:
+		return true
+	check(not _bleeds(bar), "unhurt: no drop")
+	var shot := Shot.new()
+	WOUNDS.lay(burnt, &"fire", shot, 1.0, 5.0, WOUNDS.LOOK.Kind.FIRE)
+	WOUNDS.lay(elite, &"fire", shot, 1.0, 5.0, WOUNDS.LOOK.Kind.FIRE)
+	WOUNDS.lay(elite, &"cut", shot, 1.0, 0.6, WOUNDS.LOOK.Kind.TORN)
+	WOUNDS.lay(elite, &"barbs", shot, 1.0, 1.2, WOUNDS.LOOK.Kind.TORN)
+	await frames(2)
+	check(burnt.wounded and not _bleeds(_bar(burnt)), "a fire alone: no drop")
+	check(_bleeds(bar), "bleeding: its drop")
+	var drop := bar.get_node(^"Drop") as MeshInstance3D
+	var shield := bar.get_node(^"Shield") as MeshInstance3D
+	check(drop.position.x > bar.length() * 0.5 and shield.position.x < -bar.length() * 0.5, "past the right end, the shield past the left")
+	check((drop.material_override as StandardMaterial3D).albedo_color.s < 0.15, "pale, no signal colour")
+	await seconds(0.9)
+	check(_bleeds(bar), "the first wound over, the second bleeds: the same drop")
+	await seconds(0.7)
+	check(elite.wounded and not _bleeds(bar), "no wound left, the fire still on: no drop")
 	return true
 
 
