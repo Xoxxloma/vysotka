@@ -553,7 +553,7 @@ static func levels_of(id: StringName) -> Array[StringName]:
 	return def.levels if def != null else ([] as Array[StringName])
 
 
-## The category name shown to the player; empty for an unknown category.
+## The category name shown to the player; empty for an unknown category and for a passive's (§8б.21: it says none).
 static func category_title(category: StringName) -> String:
 	return Strings.word(Strings.key_of(&"MODULE_CATEGORY", category))
 

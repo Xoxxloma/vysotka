@@ -6,7 +6,6 @@ class_name CardChoiceScreen
 extends OfferScreen
 
 const NOTE_ACTIVE := &"CARD_ACTIVE"
-const NOTE_PASSIVE := &"CARD_PASSIVE"
 ## §8л.12: an upgrade a task of the teacher's opened ("teacher": true).
 const NOTE_TEACHER := &"CARD_TEACHER"
 const PLACE := &"CARD_PLACE"
@@ -154,8 +153,8 @@ func _input(event: InputEvent) -> void:
 
 
 ## Shows a card offer: its cards, each {"id": StringName, "kind": CardKind.UPGRADE / ACTIVE / PASSIVE / ELITE,
-## "title": the name without quotes, "line": one line of effect, "note": a line under it (optional; an active or a
-## passive one has its own), "sign": a prize's (PRIZE_PLATE.SIGNS: its plate for a poster), "flashed": true
+## "title": the name without quotes, "line": one line of effect, "note": a line under it (optional; an active
+## one has its own), "sign": a prize's (PRIZE_PLATE.SIGNS: its plate for a poster), "flashed": true
 ## on one whose taking is flashed}; its extra answer's button (X) when it has one; Esc declines where it may be left. Another
 ## kind is not this screen's.
 func show_offer(offer: Offer) -> bool:
@@ -359,20 +358,14 @@ func card_frame(index: int) -> CardFrame:
 	return button.find_child("Frame", true, false) as CardFrame if button != null else null
 
 
-## The note an augmentation's card shows by its kind; empty for an upgrade.
+## The note under a card's line: its own, a teacher's perk's, an active augmentation's kind; empty for a passive one and
+## an upgrade.
 static func note_of(card: Dictionary) -> String:
 	if card.has("note"):
 		return str(card["note"])
 	if card.get("teacher", false):
 		return Strings.of(NOTE_TEACHER)
-	match card.get("kind", CardKind.UPGRADE):
-		CardKind.ACTIVE:
-			return Strings.of(NOTE_ACTIVE)
-		CardKind.PASSIVE:
-			# One he wears already says no more what a passive is.
-			var held: int = LEVEL.info(card).get("from", 0)
-			return Strings.of(NOTE_PASSIVE) if held <= 0 else ""
-	return ""
+	return Strings.of(NOTE_ACTIVE) if card.get("kind", CardKind.UPGRADE) == CardKind.ACTIVE else ""
 
 
 ## A card's line as it is printed: a dash keeps to the word before it, a number

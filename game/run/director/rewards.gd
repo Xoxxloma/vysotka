@@ -254,7 +254,7 @@ func taken_upgrades() -> Dictionary[StringName, int]:
 
 
 ## What the run has taken, for the pause menu (§8б.22): a line per kind, empty when nothing.
-## The augmentations are the drum's chambers, the passive ones said so.
+## The augmentations are the drum's chambers.
 func taken_text() -> String:
 	var lines := PackedStringArray()
 	var upgrades := Upgrades.list_text(taken_upgrades())
@@ -267,7 +267,7 @@ func taken_text() -> String:
 
 
 ## The augmentations in the drum of the rewards (§8б.22), in chamber order:
-## «Импульс Гарина» · «Кинетик» (пассивная); empty without the rewards' drum.
+## «Импульс Гарина» · «Кинетик»; empty without the rewards' drum.
 func _augments_text() -> String:
 	if port.drum() == null or not port.drum().rewards():
 		return ""
@@ -276,7 +276,7 @@ func _augments_text() -> String:
 		var def := ModuleDb.get_def(id)
 		if def == null:
 			continue
-		names.append(def.listed())
+		names.append(Strings.quoted(def.title))
 	return " · ".join(names)
 
 

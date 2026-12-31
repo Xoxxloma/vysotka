@@ -227,11 +227,6 @@ func letters() -> String:
 	return word if not word.is_empty() else NO_LETTERS
 
 
-## Its name among the others in a line: «Импульс Гарина», a passive one said so.
-func listed() -> String:
-	return Strings.fill(&"LIST_PASSIVE", {"name": title}) if passive else Strings.quoted(title)
-
-
 ## The key of its text `part` (TEXTS).
 func text_key(part: String) -> StringName:
 	return Strings.key_of(TEXTS, id, part)

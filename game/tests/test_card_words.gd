@@ -137,14 +137,27 @@ func _told(id: StringName, drum: Drum) -> Array:
 		not (level.find_child("Locked", true, false) as Label).text.is_empty(), note.text.replace("\u00a0", " ") if note.visible else ""]
 
 
-func test_a_passive_says_its_note_once() -> bool:
-	var passive := Strings.of(&"CARD_PASSIVE")
+## §8б.21: no line of what a passive is, on any chamber's; a flashed one's price stands right under its words.
+func test_no_chamber_s_passive_says_its_kind() -> bool:
+	for chamber in ModuleDb.start_chambers():
+		for id in ModuleDb.own_passives(chamber):
+			var card := _module_card(id, _drum([chamber]))
+			check(not (_shown(card).find_child("Note", true, false) as Label).visible, "%s: no note" % id)
+			card["flashed"] = true
+			var button := _shown(card)
+			var lines := (button.find_child("Line", true, false).get_parent().get_children() as Array[Node]).filter(func(node: Node) -> bool: return (node as Control).visible)
+			var at := lines.find(button.find_child("Flashed", true, false))
+			check(at > 0 and lines[at - 1].name in [&"Line", &"NowThen"], "%s flashed: its price under its words" % id)
+	return true
+
+
+func test_a_passive_says_what_it_replaces() -> bool:
 	var replaces := Strings.of(&"CARD_NOTE_REPLACES")
-	check_eq(_told(&"chain_rod", _drum([&"chain"])), ["новая", true, true, passive], "a free chamber: what a passive is")
+	check_eq(_told(&"chain_rod", _drum([&"chain"])), ["новая", true, true, ""], "a free chamber: its level alone")
 	check_eq(_told(&"chain_rod", _drum(([&"chain"] as Array[StringName]) + SIX)), ["новая", false, false, replaces], "a full drum: the one it replaces gives its level")
 	var held := _drum([&"chain", &"chain_rod", &"vent"])
 	held.open_levels(Tiers.def(2).drum_level)
-	check_eq(_told(&"chain_rod", held), ["ур. 1 → 2", true, true, ""], "a rise of a held one: nothing he does not know")
+	check_eq(_told(&"chain_rod", held), ["ур. 1 → 2", true, true, ""], "a rise of a held one: its level alone")
 	return true
 
 

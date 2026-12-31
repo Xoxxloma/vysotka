@@ -137,6 +137,7 @@ func open(module_id: StringName) -> void:
 	_name.add_theme_color_override(&"font_color", color)
 	_panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(color))
 	_category.text = ModuleDb.category_title(def.category)
+	_category.visible = not _category.text.is_empty()
 	_effect.text = LINES.augment_line(module_id)
 	_traits.text = traits_text(def)
 	_redraw_keys()

@@ -184,7 +184,7 @@ func refresh(live: RunLive, drum: DrumController) -> void:
 			_items.append(_chamber_item(drum.drum, places[index].place, index + 1))
 		if drum.rewards():
 			for id in drum.drum.module_ids():
-				_augments.append(ModuleDb.get_def(id).listed())
+				_augments.append(Strings.quoted(ModuleDb.get_def(id).title))
 	var shows_slots := shows_drum and drum.rewards()
 	if shows_slots:
 		for index in drum.trophy_slots().size():

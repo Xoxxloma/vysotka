@@ -5,7 +5,6 @@ extends "res://tests/qa/qa_base.gd"
 
 var META_PATH: String = qa_meta_path("augments")
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-const NOTE_PASSIVE := &"CARD_PASSIVE"
 const SAID := preload("res://tests/stubs/said.gd")
 const AFTER_FIGHT := "Аугментация — после боя"
 const QUIET := {
@@ -181,7 +180,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 	var text := String((overlay.screen(&"cards") as CardChoiceScreen).get_text())
 	for card: Dictionary in cards:
 		_check_passive_card(card, text)
-	check(text.replace("\u00a0", " ").contains(ui_text(NOTE_PASSIVE)), "§8b.21 the note «%s» on the cards" % ui_text(NOTE_PASSIVE))
+	check(not text.contains("пассивн"), "§8b.21 no card says «пассивная»: %s" % text)
 	check(_world_quiet(), "§8b.21 (the lead) the cards open: no label of the world, no caption of the HUD: %s" % [_shown_labels()])
 	await press_key(KEY_SPACE)
 	check((overlay.screen(&"cards") as CardChoiceScreen).is_open() and director.state == _state("CHOOSE"), "§8b.21 Space does nothing")

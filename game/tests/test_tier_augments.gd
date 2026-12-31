@@ -345,7 +345,7 @@ func test_the_log_and_the_pause_of_the_augmentations() -> bool:
 	check_eq(log.tier_snapshot()["chambers"], {"active": 1, "passive": 1}, "§8б.24 the chambers as the tier ends")
 	var pause_text := _director.taken_text()
 	var def := ModuleDb.get_def(passive)
-	check(pause_text.contains("Аугментации: «Импульс Гарина» · «%s» (пассивная)" % def.title), "§8б.22 the pause's line: %s" % pause_text)
+	check(pause_text.contains("Аугментации: «Импульс Гарина» · «%s»" % def.title) and not pause_text.contains("пассивн"), "§8б.22 the pause's line, no word of the kind: %s" % pause_text)
 	# «В ЛОМ» logged as scrap.
 	_director.run.augments_taken = 1
 	await _enter(Tiers.ELITE)
